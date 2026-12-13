@@ -1,0 +1,402 @@
+use std::num::NonZeroU8;
+
+use super::hudi::Hudi;
+use super::mianzi::{Group, Shape};
+use super::param::{HuleParam, RiichiKind, Win};
+use super::sum_han;
+use crate::tile::{Honor, Rank, Suit, Tile, TileKind};
+use crate::yaku::{Dragon, FanpaiKind, LastTile, Yaku};
+
+const ONE: NonZeroU8 = NonZeroU8::MIN;
+const TWO: NonZeroU8 = NonZeroU8::new(2).unwrap();
+const THREE: NonZeroU8 = NonZeroU8::new(3).unwrap();
+const FIVE: NonZeroU8 = NonZeroU8::new(5).unwrap();
+const SIX: NonZeroU8 = NonZeroU8::new(6).unwrap();
+
+pub(super) type HanList = Vec<(Yaku, NonZeroU8)>;
+
+pub(super) fn situational_yaku(param: &HuleParam, win: Win) -> HanList {
+    let mut yaku = Vec::new();
+    if let Some(riichi) = &param.riichi {
+        yaku.push(match riichi.kind {
+            RiichiKind::Single => (Yaku::Lizhi, ONE),
+            RiichiKind::Double => (Yaku::DoubleLizhi, TWO),
+        });
+        if riichi.ippatsu {
+            yaku.push((Yaku::Yifa, ONE));
+        }
+    }
+    match win {
+        Win::Haitei => yaku.push((Yaku::Haidi(LastTile::Haitei), ONE)),
+        Win::Houtei(_) => yaku.push((Yaku::Haidi(LastTile::Houtei), ONE)),
+        Win::Rinshan => yaku.push((Yaku::Lingshang, ONE)),
+        Win::Chankan(_) => yaku.push((Yaku::Qianggang, ONE)),
+        Win::Tsumo | Win::Ron(_) => {}
+    }
+    yaku
+}
+
+fn dora_of(indicator: Tile) -> TileKind {
+    match indicator.kind() {
+        TileKind::Number(suit, rank) => TileKind::Number(suit, rank.next_wrapping()),
+        TileKind::Honor(honor) => TileKind::Honor(match honor {
+            Honor::East => Honor::South,
+            Honor::South => Honor::West,
+            Honor::West => Honor::North,
+            Honor::North => Honor::East,
+            Honor::White => Honor::Green,
+            Honor::Green => Honor::Red,
+            Honor::Red => Honor::White,
+        }),
+    }
+}
+
+fn count<T>(items: impl Iterator<Item = T>) -> u8 {
+    sum_han(items.map(|_| 1))
+}
+
+fn count_dora(tiles: &[Tile], indicators: &[Tile]) -> u8 {
+    sum_han(
+        indicators
+            .iter()
+            .map(|i| dora_of(*i))
+            .map(|dora| count(tiles.iter().filter(|t| t.kind() == dora))),
+    )
+}
+
+pub(super) fn dora_yaku(tiles: &[Tile], param: &HuleParam) -> HanList {
+    let counts = [
+        (Yaku::Baopai, count_dora(tiles, &param.dora)),
+        (Yaku::Hongpai, count(tiles.iter().filter(|t| t.is_red()))),
+        (
+            Yaku::Fubaopai,
+            param
+                .riichi
+                .as_ref()
+                .map_or(0, |r| count_dora(tiles, &r.ura_dora)),
+        ),
+    ];
+    counts
+        .into_iter()
+        .filter_map(|(yaku, n)| Some((yaku, NonZeroU8::new(n)?)))
+        .collect()
+}
+
+pub(super) struct TileSet {
+    suits: [bool; 3],
+    honors: bool,
+    all_yaojiu: bool,
+    all_simple: bool,
+}
+
+impl TileSet {
+    pub(super) fn new(tiles: &[Tile]) -> TileSet {
+        let mut set = TileSet {
+            suits: [false; 3],
+            honors: false,
+            all_yaojiu: true,
+            all_simple: true,
+        };
+        for kind in tiles.iter().map(|t| t.kind()) {
+            match kind {
+                TileKind::Number(suit, _) => set.suits[suit.index()] = true,
+                TileKind::Honor(_) => set.honors = true,
+            }
+            let yaojiu = kind.is_yaojiu();
+            set.all_yaojiu &= yaojiu;
+            set.all_simple &= !yaojiu;
+        }
+        set
+    }
+
+    fn suit_count(&self) -> usize {
+        self.suits.iter().filter(|&&s| s).count()
+    }
+
+    fn hunyise(&self) -> bool {
+        self.honors && self.suit_count() <= 1
+    }
+
+    fn qingyise(&self) -> bool {
+        !self.honors && self.suit_count() == 1
+    }
+
+    fn hunlaotou(&self) -> bool {
+        self.honors && self.all_yaojiu
+    }
+}
+
+fn shunzi(groups: &[Group]) -> impl Iterator<Item = (Suit, Rank)> + '_ {
+    groups.iter().filter_map(|g| match g.shape {
+        Shape::Shunzi(suit, low) => Some((suit, low)),
+        _ => None,
+    })
+}
+
+fn kezi(groups: &[Group]) -> impl Iterator<Item = TileKind> + '_ {
+    groups.iter().filter_map(|g| g.shape.kezi())
+}
+
+fn has_kezi(groups: &[Group], honor: Honor) -> bool {
+    kezi(groups).any(|k| k == TileKind::Honor(honor))
+}
+
+fn has_shunzi(groups: &[Group], suit: Suit, low: u8) -> bool {
+    shunzi(groups).any(|(s, r)| s == suit && r.get() == low)
+}
+
+fn has_number_kezi(groups: &[Group], suit: Suit, rank: u8) -> bool {
+    kezi(groups).any(|k| matches!(k, TileKind::Number(s, r) if s == suit && r.get() == rank))
+}
+
+fn n_gangzi(groups: &[Group]) -> usize {
+    groups
+        .iter()
+        .filter(|g| matches!(g.shape, Shape::Gangzi(_)))
+        .count()
+}
+
+fn when(holds: bool, yaku: Yaku, han: NonZeroU8) -> Option<(Yaku, NonZeroU8)> {
+    holds.then_some((yaku, han))
+}
+
+fn beikou(groups: &[Group]) -> usize {
+    let mut counts = [[0usize; 7]; 3];
+    for (suit, low) in shunzi(groups) {
+        counts[suit.index()][usize::from(low.get() - 1)] += 1;
+    }
+    counts.iter().flatten().map(|n| n / 2).sum()
+}
+
+fn fanpai(groups: &[Group], param: &HuleParam) -> HanList {
+    [
+        FanpaiKind::RoundWind(param.round_wind),
+        FanpaiKind::SeatWind(param.seat_wind),
+        FanpaiKind::Dragon(Dragon::White),
+        FanpaiKind::Dragon(Dragon::Green),
+        FanpaiKind::Dragon(Dragon::Red),
+    ]
+    .into_iter()
+    .filter(|kind| {
+        has_kezi(
+            groups,
+            match kind {
+                FanpaiKind::RoundWind(w) | FanpaiKind::SeatWind(w) => w.honor(),
+                FanpaiKind::Dragon(d) => d.honor(),
+            },
+        )
+    })
+    .map(|kind| (Yaku::Fanpai(kind), ONE))
+    .collect()
+}
+
+pub(super) fn regular_yaku(
+    groups: &[Group],
+    hudi: Hudi,
+    tiles: &TileSet,
+    ron: bool,
+    param: &HuleParam,
+) -> HanList {
+    let menqian = hudi.menqian;
+    let by_menqian = |closed, open| if menqian { closed } else { open };
+    let n_shunzi = shunzi(groups).count();
+    let n_zipai = groups.iter().filter(|g| g.shape.honor().is_some()).count();
+    let all_yaojiu = groups.iter().all(|g| g.shape.has_yaojiu());
+    let beikou = if menqian { beikou(groups) } else { 0 };
+    let dragon_kezi = kezi(groups)
+        .filter(|k| matches!(k, TileKind::Honor(h) if h.is_dragon()))
+        .count();
+    let dragon_pair = groups
+        .iter()
+        .any(|g| matches!(g.shape, Shape::Pair(TileKind::Honor(h)) if h.is_dragon()));
+
+    let mut yaku: HanList = when(menqian && !ron, Yaku::Menqianqing, ONE)
+        .into_iter()
+        .collect();
+    yaku.extend(fanpai(groups, param));
+    yaku.extend(
+        [
+            when(hudi.pinghu, Yaku::Pinghu, ONE),
+            when(
+                tiles.all_simple && (param.rule.open_tanyao || menqian),
+                Yaku::Duanyaojiu,
+                ONE,
+            ),
+            when(beikou == 1, Yaku::Yibeikou, ONE),
+            when(
+                (1..=7).any(|n| Suit::ALL.iter().all(|&s| has_shunzi(groups, s, n))),
+                Yaku::Sansetongshun,
+                by_menqian(TWO, ONE),
+            ),
+            when(
+                Suit::ALL
+                    .iter()
+                    .any(|&s| [1, 4, 7].iter().all(|&n| has_shunzi(groups, s, n))),
+                Yaku::Yiqitongguan,
+                by_menqian(TWO, ONE),
+            ),
+            when(
+                all_yaojiu && n_shunzi > 0 && n_zipai > 0,
+                Yaku::Hunquandaiyaojiu,
+                by_menqian(TWO, ONE),
+            ),
+            when(kezi(groups).count() == 4, Yaku::Duiduihu, TWO),
+            when(
+                groups.iter().filter(|g| g.is_concealed_kezi(ron)).count() == 3,
+                Yaku::Sananke,
+                TWO,
+            ),
+            when(n_gangzi(groups) == 3, Yaku::Sangangzi, TWO),
+            when(
+                (1..=9).any(|n| Suit::ALL.iter().all(|&s| has_number_kezi(groups, s, n))),
+                Yaku::Sansetongke,
+                TWO,
+            ),
+            when(tiles.hunlaotou(), Yaku::Hunlaotou, TWO),
+            when(dragon_kezi == 2 && dragon_pair, Yaku::Xiaosanyuan, TWO),
+            when(tiles.hunyise(), Yaku::Hunyise, by_menqian(THREE, TWO)),
+            when(
+                all_yaojiu && n_shunzi > 0 && n_zipai == 0,
+                Yaku::Chunquandaiyaojiu,
+                by_menqian(THREE, TWO),
+            ),
+            when(beikou == 2, Yaku::Erbeikou, THREE),
+            when(tiles.qingyise(), Yaku::Qingyise, by_menqian(SIX, FIVE)),
+        ]
+        .into_iter()
+        .flatten(),
+    );
+    yaku
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::{Deposits, Ron, hule};
+    use super::*;
+    use crate::hand::Hand;
+    use crate::meld::Relative;
+    use crate::rule::Rule;
+    use crate::seat::Wind;
+    use crate::yaku::Value;
+
+    fn win(ron: Option<&str>) -> Win {
+        match ron {
+            None => Win::Tsumo,
+            Some(s) => Win::Ron(Ron {
+                tile: Tile::parse(&s[..2]).unwrap(),
+                from: match &s[2..] {
+                    "+" => Relative::Next,
+                    "=" => Relative::Across,
+                    _ => Relative::Prev,
+                },
+            }),
+        }
+    }
+
+    fn yaku_of(hand: &str, ron: Option<&str>) -> Option<Vec<(Yaku, Value)>> {
+        let param = HuleParam::new(
+            Rule::default(),
+            Wind::East,
+            Wind::South,
+            vec![Tile::parse("z1").unwrap()],
+            None,
+            Deposits::default(),
+        )
+        .unwrap();
+        let r = hule(&Hand::from_notation(hand).unwrap(), win(ron), &param).unwrap()?;
+        Some(
+            r.yaku
+                .into_iter()
+                .filter(|(y, _)| *y != Yaku::Baopai)
+                .collect(),
+        )
+    }
+
+    type HanTable = &'static [(Yaku, u8)];
+
+    fn han(list: &[(Yaku, u8)]) -> Option<Vec<(Yaku, Value)>> {
+        Some(
+            list.iter()
+                .map(|&(y, n)| (y, Value::Han(NonZeroU8::new(n).unwrap())))
+                .collect(),
+        )
+    }
+
+    #[test]
+    fn regular_hand_yaku() {
+        const WHITE: Yaku = Yaku::Fanpai(FanpaiKind::Dragon(Dragon::White));
+        const GREEN: Yaku = Yaku::Fanpai(FanpaiKind::Dragon(Dragon::Green));
+        let cases: &[(&str, Option<&str>, HanTable)] = &[
+            ("m33455p111s33789", Some("m4="), &[(Yaku::Yibeikou, 1)]),
+            ("m567p567s2256799", Some("s9="), &[(Yaku::Sansetongshun, 2)]),
+            (
+                "m567s2256799,p56-7",
+                Some("s9="),
+                &[(Yaku::Sansetongshun, 1)],
+            ),
+            ("m12456789s33789", Some("m3="), &[(Yaku::Yiqitongguan, 2)]),
+            (
+                "m12789s33789,m4-56",
+                Some("m3="),
+                &[(Yaku::Yiqitongguan, 1)],
+            ),
+            (
+                "m123999p789z33s12",
+                Some("s3="),
+                &[(Yaku::Hunquandaiyaojiu, 2)],
+            ),
+            (
+                "m123p789z33s12,m999+",
+                Some("s3="),
+                &[(Yaku::Hunquandaiyaojiu, 1)],
+            ),
+            ("m55888z333s22,p111=", Some("s2="), &[(Yaku::Duiduihu, 2)]),
+            ("p99s111m555,p345-,s3333", None, &[(Yaku::Sananke, 2)]),
+            (
+                "p11m45,s2222+,m888=8,z4444",
+                Some("m3="),
+                &[(Yaku::Sangangzi, 2)],
+            ),
+            (
+                "s12377m22,p222-,s222-",
+                Some("m2="),
+                &[(Yaku::Sansetongke, 2)],
+            ),
+            (
+                "z11p11199,m111=,z333+",
+                Some("p9="),
+                &[(Yaku::Duiduihu, 2), (Yaku::Hunlaotou, 2)],
+            ),
+            (
+                "z55577m567p22,z666-",
+                Some("p2="),
+                &[(WHITE, 1), (GREEN, 1), (Yaku::Xiaosanyuan, 2)],
+            ),
+            ("m111234789z1133", Some("z3="), &[(Yaku::Hunyise, 3)]),
+            ("z11333p23478,p111+", Some("p9="), &[(Yaku::Hunyise, 2)]),
+            (
+                "m11s123p789s789m99",
+                Some("m9="),
+                &[(Yaku::Chunquandaiyaojiu, 3)],
+            ),
+            (
+                "m11s123p789s78,m999=",
+                Some("s9="),
+                &[(Yaku::Chunquandaiyaojiu, 2)],
+            ),
+            ("m223344p667788s9", Some("s9="), &[(Yaku::Erbeikou, 3)]),
+            ("m222233334444s9", Some("s9="), &[(Yaku::Erbeikou, 3)]),
+            ("m1113456677778", Some("m9="), &[(Yaku::Qingyise, 6)]),
+            ("p2344555,p12-3,p7-89", Some("p1="), &[(Yaku::Qingyise, 5)]),
+        ];
+        for &(hand, ron, expected) in cases {
+            assert_eq!(yaku_of(hand, ron), han(expected), "{hand}");
+        }
+    }
+
+    #[test]
+    fn open_beikou_is_no_yaku() {
+        assert_eq!(yaku_of("m33455p111s33,s78-9", Some("m4=")), None);
+        assert_eq!(yaku_of("m223344p678s9,p678-", Some("s9=")), None);
+    }
+}

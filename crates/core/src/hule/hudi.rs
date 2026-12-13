@@ -50,7 +50,7 @@ pub(super) fn get_hudi(
                 if g.shape.has_yaojiu() {
                     f *= 2;
                 }
-                if !g.open && !(g.wait.is_some() && ron) {
+                if g.is_concealed_kezi(ron) {
                     f *= 2;
                 }
                 if matches!(g.shape, Shape::Gangzi(_)) {

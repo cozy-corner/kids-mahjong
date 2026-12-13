@@ -38,10 +38,23 @@ impl Shape {
     pub(super) fn has_yaojiu(self) -> bool {
         match self {
             Shape::Shunzi(_, low) => matches!(low.get(), 1 | 7),
-            Shape::Pair(k) | Shape::Kezi(k) | Shape::Gangzi(k) => match k {
-                TileKind::Number(_, r) => matches!(r.get(), 1 | 9),
-                TileKind::Honor(_) => true,
-            },
+            Shape::Pair(k) | Shape::Kezi(k) | Shape::Gangzi(k) => k.is_yaojiu(),
+        }
+    }
+
+    pub(super) fn honor(self) -> Option<Honor> {
+        match self {
+            Shape::Pair(TileKind::Honor(h))
+            | Shape::Kezi(TileKind::Honor(h))
+            | Shape::Gangzi(TileKind::Honor(h)) => Some(h),
+            _ => None,
+        }
+    }
+
+    pub(super) fn kezi(self) -> Option<TileKind> {
+        match self {
+            Shape::Kezi(k) | Shape::Gangzi(k) => Some(k),
+            _ => None,
         }
     }
 }
@@ -68,6 +81,10 @@ impl Group {
             open: true,
             wait: None,
         }
+    }
+
+    pub(super) fn is_concealed_kezi(&self, ron: bool) -> bool {
+        self.shape.kezi().is_some() && !self.open && !(self.wait.is_some() && ron)
     }
 }
 

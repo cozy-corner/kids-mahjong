@@ -71,6 +71,10 @@ impl Honor {
     pub(crate) fn number(self) -> u8 {
         self as u8 + 1
     }
+
+    pub(crate) fn is_dragon(self) -> bool {
+        matches!(self, Honor::White | Honor::Green | Honor::Red)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -123,6 +127,13 @@ impl TileKind {
             }
             27..KIND_COUNT => Some(TileKind::Honor(Honor::ALL[i - 27])),
             _ => None,
+        }
+    }
+
+    pub(crate) fn is_yaojiu(self) -> bool {
+        match self {
+            TileKind::Number(_, rank) => matches!(rank.get(), 1 | 9),
+            TileKind::Honor(_) => true,
         }
     }
 
