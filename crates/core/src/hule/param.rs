@@ -25,7 +25,20 @@ pub enum Win {
     Houtei(Ron),
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Completion {
+    Tsumo,
+    Ron,
+}
+
 impl Win {
+    pub(crate) fn completion(self) -> Completion {
+        match self.ron() {
+            Some(_) => Completion::Ron,
+            None => Completion::Tsumo,
+        }
+    }
+
     pub(crate) fn ron(self) -> Option<Ron> {
         match self {
             Win::Tsumo | Win::Heavenly(_) | Win::Rinshan | Win::Haitei => None,

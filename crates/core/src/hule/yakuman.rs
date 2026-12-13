@@ -1,6 +1,6 @@
 use super::hupai::{TileSet, kezi, n_gangzi};
 use super::mianzi::{Group, Reading, Shape};
-use super::param::Win;
+use super::param::{Completion, Win};
 use crate::meld::{Meld, Relative};
 use crate::tile::{Honor, KIND_COUNT, TileKind};
 use crate::yaku::{FourWinds, GuoshiWait, JiulianWait, SiankeWait, Yaku, YakumanMultiple};
@@ -53,9 +53,14 @@ fn pair_is(groups: &[Group], pick: fn(Honor) -> bool) -> bool {
         .any(|g| matches!(g.shape, Shape::Pair(TileKind::Honor(h)) if pick(h)))
 }
 
-fn regular_yakuman(groups: &[Group], ron: bool) -> YakumanList {
+fn regular_yakuman(groups: &[Group], completion: Completion) -> YakumanList {
     let mut yaku = Vec::new();
-    if groups.iter().filter(|g| g.is_concealed_kezi(ron)).count() == 4 {
+    if groups
+        .iter()
+        .filter(|g| g.is_concealed_kezi(completion))
+        .count()
+        == 4
+    {
         let tanki = groups
             .iter()
             .any(|g| matches!(g.shape, Shape::Pair(_)) && g.wait.is_some());
@@ -88,7 +93,7 @@ fn heavenly(win: Win) -> Option<Entry> {
 pub(super) fn yakuman(reading: &Reading, tiles: &TileSet, win: Win) -> Option<Yakuman> {
     let mut yaku: YakumanList = heavenly(win).into_iter().collect();
     if let Reading::Regular(groups) = reading {
-        yaku.extend(regular_yakuman(groups, win.ron().is_some()));
+        yaku.extend(regular_yakuman(groups, win.completion()));
     }
     yaku.extend(
         [

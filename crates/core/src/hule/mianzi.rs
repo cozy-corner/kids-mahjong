@@ -1,3 +1,4 @@
+use super::param::Completion;
 use crate::meld::Meld;
 use crate::tile::{Honor, KIND_COUNT, Rank, Suit, TileKind};
 
@@ -60,9 +61,15 @@ impl Shape {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Exposure {
+    Concealed,
+    Open,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Group {
     pub(super) shape: Shape,
-    pub(super) open: bool,
+    pub(super) exposure: Exposure,
     pub(super) wait: Option<Wait>,
 }
 
@@ -70,7 +77,7 @@ impl Group {
     fn concealed(shape: Shape) -> Group {
         Group {
             shape,
-            open: false,
+            exposure: Exposure::Concealed,
             wait: None,
         }
     }
@@ -78,13 +85,14 @@ impl Group {
     fn open(shape: Shape) -> Group {
         Group {
             shape,
-            open: true,
+            exposure: Exposure::Open,
             wait: None,
         }
     }
 
-    pub(super) fn is_concealed_kezi(&self, ron: bool) -> bool {
-        self.shape.kezi().is_some() && !self.open && !(self.wait.is_some() && ron)
+    pub(super) fn is_concealed_kezi(&self, completion: Completion) -> bool {
+        let completed_by_ron = self.wait.is_some() && completion == Completion::Ron;
+        self.shape.kezi().is_some() && self.exposure == Exposure::Concealed && !completed_by_ron
     }
 }
 
@@ -158,7 +166,7 @@ fn meld_group(meld: &Meld) -> Group {
 fn add_win(groups: &[Group], win: TileKind) -> Vec<Vec<Group>> {
     let mut out = Vec::new();
     for (i, g) in groups.iter().enumerate() {
-        if g.open || (i > 0 && groups[i - 1] == *g) {
+        if g.exposure == Exposure::Open || (i > 0 && groups[i - 1] == *g) {
             continue;
         }
         if let Some(wait) = g.shape.wait(win) {

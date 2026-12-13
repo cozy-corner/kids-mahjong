@@ -186,17 +186,17 @@ fn regular_result(
         Reading::Regular(groups) => {
             let hudi = hudi::get_hudi(
                 groups,
-                ron.is_some(),
+                win.completion(),
                 param.round_wind,
                 param.seat_wind,
                 &param.rule,
             );
-            let yaku = hupai::regular_yaku(groups, hudi, tile_set, ron.is_some(), param);
+            let yaku = hupai::regular_yaku(groups, hudi, tile_set, win.completion(), param);
             (hudi.fu, yaku)
         }
         Reading::SevenPairs => (
             Fu::SEVEN_PAIRS,
-            hupai::seven_pairs_yaku(tile_set, ron.is_some()),
+            hupai::seven_pairs_yaku(tile_set, win.completion()),
         ),
     };
     let mut yaku = situational.clone();
