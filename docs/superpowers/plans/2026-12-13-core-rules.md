@@ -74,7 +74,7 @@ crates/core/
 - [ ] **Step 3:** `cargo test -p mahjong-core` が失敗すること。
 - [ ] **Step 4:** 実装する。`Hand` の内部は、牌種ごとの枚数の配列（`majiang-core` の `_bingpai` に倣う）+ 副露の列 + ツモ牌 + リーチ。
 - [ ] **Step 5:** 同じテストが通ること。
-- [ ] **Step 6: CI:** `.github/workflows/ci.yml` で、プルリクエストと main への push のとき、`cargo test --locked` と `cargo clippy --locked --all-targets -- -D warnings` を実行する。
+- [ ] **Step 6: CI:** `.github/workflows/ci.yml` で、プルリクエストと main への push のとき、`cargo fmt --check`、`cargo test --locked`、`cargo clippy --locked --all-targets -- -D warnings` を実行する。
 - [ ] **Step 7: Commit:** `feat(core): add typed tiles and hand notation`。
 
 ### Task 2: ルール設定（PR 2）
