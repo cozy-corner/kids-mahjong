@@ -197,15 +197,14 @@ fn when(holds: bool, yaku: Yaku, han: Han) -> Option<(Yaku, Han)> {
 }
 
 fn beikou(groups: &Groups) -> SetCount {
-    let sets = groups.sets();
-    groups.count_sets(|set| {
-        let Some(run) = set.shape.shunzi() else {
+    let runs = groups.sets().map(|set| set.shape.shunzi());
+    let positions: [_; 4] = std::array::from_fn(|i| i);
+    SetCount::of(&positions, |&i| {
+        let Some(run) = runs[i] else {
             return false;
         };
-        sets.iter()
-            .take_while(|s| !std::ptr::eq(*s, set))
-            .filter(|s| s.shape.shunzi() == Some(run))
-            .fold(false, |unmatched, _| !unmatched)
+        let earlier = runs[..i].iter().filter(|&&r| r == Some(run)).count();
+        matches!(earlier, 1 | 3)
     })
 }
 
