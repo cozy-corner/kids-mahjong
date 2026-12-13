@@ -200,6 +200,27 @@ impl Run {
     pub(crate) fn has_terminal(self) -> bool {
         self.ranks().into_iter().any(Rank::is_terminal)
     }
+
+    pub(crate) fn rank_at(self, position: RunPosition) -> Rank {
+        let [low, middle, high] = self.ranks();
+        match position {
+            RunPosition::Low => low,
+            RunPosition::Middle => middle,
+            RunPosition::High => high,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(crate) enum RunPosition {
+    Low,
+    Middle,
+    High,
+}
+
+impl RunPosition {
+    pub(crate) const ALL: [RunPosition; 3] =
+        [RunPosition::Low, RunPosition::Middle, RunPosition::High];
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -386,6 +407,14 @@ pub struct NumberTile {
 }
 
 impl NumberTile {
+    pub(crate) fn in_run(suit: Suit, rank: Rank, red_five: bool) -> NumberTile {
+        NumberTile {
+            suit,
+            rank,
+            red: red_five && rank == Rank::FIVE,
+        }
+    }
+
     pub fn suit(self) -> Suit {
         self.suit
     }

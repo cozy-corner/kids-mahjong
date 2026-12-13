@@ -1,6 +1,6 @@
 use std::fmt;
 
-use crate::tile::{NumberTile, ParseError, Run, Suit, Tile, TileKind};
+use crate::tile::{NumberTile, ParseError, Run, RunPosition, Suit, Tile, TileKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Relative {
@@ -46,47 +46,62 @@ fn write_tiles(f: &mut fmt::Formatter<'_>, tiles: &[Tile]) -> fmt::Result {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Chi {
-    called: NumberTile,
-    own: [NumberTile; 2],
+    suit: Suit,
     run: Run,
+    called: RunPosition,
+    red_five: bool,
 }
 
 impl Chi {
-    pub fn new(called: NumberTile, mut own: [NumberTile; 2]) -> Result<Chi, ParseError> {
+    pub fn new(called: NumberTile, own: [NumberTile; 2]) -> Result<Chi, ParseError> {
         let suit = called.suit();
         if own.iter().any(|t| t.suit() != suit) {
             return Err(ParseError::InvalidMeld);
         }
-        let mut ranks = [called, own[0], own[1]].map(|t| t.rank());
+        let tiles = [called, own[0], own[1]];
+        let mut ranks = tiles.map(|t| t.rank());
         ranks.sort_unstable();
-        let [low, _, _] = ranks;
+        let [low, _, high] = ranks;
         let run = Run::starting_at(low)
             .filter(|run| run.ranks() == ranks)
             .ok_or(ParseError::InvalidMeld)?;
-        own.sort_unstable();
-        Ok(Chi { called, own, run })
+        let called = match called.rank() {
+            rank if rank == low => RunPosition::Low,
+            rank if rank == high => RunPosition::High,
+            _ => RunPosition::Middle,
+        };
+        let red_five = tiles.into_iter().any(|t| Tile::from(t).is_red());
+        Ok(Chi {
+            suit,
+            run,
+            called,
+            red_five,
+        })
+    }
+
+    fn tile_at(&self, position: RunPosition) -> NumberTile {
+        NumberTile::in_run(self.suit, self.run.rank_at(position), self.red_five)
     }
 
     fn sorted(&self) -> [(NumberTile, bool); 3] {
-        let mut v = [
-            (self.called, true),
-            (self.own[0], false),
-            (self.own[1], false),
-        ];
-        v.sort_by_key(|(t, _)| t.rank());
-        v
+        RunPosition::ALL.map(|position| (self.tile_at(position), position == self.called))
     }
 
     pub fn called(&self) -> NumberTile {
-        self.called
+        self.tile_at(self.called)
     }
 
     pub fn own(&self) -> [NumberTile; 2] {
-        self.own
+        let own = match self.called {
+            RunPosition::Low => [RunPosition::Middle, RunPosition::High],
+            RunPosition::Middle => [RunPosition::Low, RunPosition::High],
+            RunPosition::High => [RunPosition::Low, RunPosition::Middle],
+        };
+        own.map(|position| self.tile_at(position))
     }
 
     pub(crate) fn run(&self) -> (Suit, Run) {
-        (self.called.suit(), self.run)
+        (self.suit, self.run)
     }
 }
 
@@ -289,7 +304,10 @@ impl Meld {
 
     pub fn tiles(&self) -> MeldTiles {
         match self {
-            Meld::Chi(m) => MeldTiles::Three([m.called, m.own[0], m.own[1]].map(Tile::from)),
+            Meld::Chi(m) => {
+                let [a, b] = m.own();
+                MeldTiles::Three([m.called(), a, b].map(Tile::from))
+            }
             Meld::Pon(m) => MeldTiles::Three(m.tiles),
             Meld::Daiminkan(m) => {
                 let [a, b, c] = m.own;
@@ -393,6 +411,19 @@ mod tests {
         let quad: Vec<String> = tiles("m5550+").into_iter().map(|t| t.to_string()).collect();
         assert_eq!(quad, ["m5", "m5", "m5", "m0"]);
         assert_eq!(tiles("z111=").as_slice().len(), 3);
+    }
+
+    #[test]
+    fn chi_tiles_come_from_its_run() {
+        let t = |s| NumberTile::try_from(Tile::parse(s).unwrap()).unwrap();
+        let chi = Chi::new(t("p0"), [t("p6"), t("p4")]).unwrap();
+        assert_eq!(chi.called(), t("p0"));
+        assert_eq!(chi.own(), [t("p4"), t("p6")]);
+        let chi = Chi::new(t("s3"), [t("s0"), t("s4")]).unwrap();
+        assert_eq!(chi.called(), t("s3"));
+        assert_eq!(chi.own(), [t("s4"), t("s0")]);
+        assert_eq!(chi.to_string(), "s3-40");
+        assert_ne!(chi, Chi::new(t("s3"), [t("s5"), t("s4")]).unwrap());
     }
 
     #[test]
