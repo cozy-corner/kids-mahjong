@@ -2,6 +2,7 @@ use std::num::NonZeroU8;
 
 use super::hupai::{TileSet, kezi, n_gangzi};
 use super::mianzi::{Group, Reading, Shape};
+use super::param::Win;
 use crate::meld::{Meld, Relative};
 use crate::tile::{Honor, KIND_COUNT, TileKind};
 use crate::yaku::{FourWinds, Yaku};
@@ -46,11 +47,18 @@ fn regular_yakuman(groups: &[Group], ron: bool) -> YakumanList {
     yaku
 }
 
-pub(super) fn yakuman(reading: &Reading, tiles: &TileSet, ron: bool) -> YakumanList {
-    let mut yaku = match reading {
-        Reading::Regular(groups) => regular_yakuman(groups, ron),
-        Reading::SevenPairs => Vec::new(),
-    };
+pub(super) fn heavenly(win: Win) -> YakumanList {
+    match win {
+        Win::Heavenly(h) => vec![(Yaku::Tianhu(h), SINGLE)],
+        _ => Vec::new(),
+    }
+}
+
+pub(super) fn yakuman(reading: &Reading, tiles: &TileSet, win: Win) -> YakumanList {
+    let mut yaku = heavenly(win);
+    if let Reading::Regular(groups) = reading {
+        yaku.extend(regular_yakuman(groups, win.ron().is_some()));
+    }
     yaku.extend(
         [
             (Yaku::Ziyise, tiles.ziyise()),
@@ -144,14 +152,14 @@ pub(super) fn shape_yakuman(
 #[cfg(test)]
 mod tests {
     use super::super::{
-        Deposits, HuleParam, HuleResult, HuleValue, Riichi, RiichiKind, Ron, Win, hule,
+        Deposits, HuleError, HuleParam, HuleResult, HuleValue, Riichi, RiichiKind, Ron, Win, hule,
     };
     use super::*;
     use crate::hand::Hand;
     use crate::rule::Rule;
     use crate::seat::{Seats, Wind};
     use crate::tile::Tile;
-    use crate::yaku::Value;
+    use crate::yaku::{Heavenly, Value};
 
     fn hule_with(hand: &str, ron: Option<&str>, rule: Rule, dora: &str) -> HuleResult {
         let param = HuleParam::new(
@@ -474,5 +482,92 @@ mod tests {
             single,
         );
         assert_eq!(r.payments, Seats::from([-16300, 33300, -16000, 0]));
+    }
+
+    fn heavenly_param(seat: Wind, dora: &[&str], riichi: bool) -> HuleParam {
+        HuleParam::new(
+            Rule::default(),
+            Wind::East,
+            seat,
+            dora.iter().map(|t| Tile::parse(t).unwrap()).collect(),
+            riichi.then(|| Riichi {
+                kind: RiichiKind::Double,
+                ippatsu: false,
+                ura_dora: dora.iter().map(|t| Tile::parse(t).unwrap()).collect(),
+            }),
+            Deposits::default(),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn heavenly_wins_are_yakuman() {
+        let tenhou = Win::Heavenly(Heavenly::Tenhou);
+        let chiihou = Win::Heavenly(Heavenly::Chiihou);
+        let hand = |s| Hand::from_notation(s).unwrap();
+        let plain = hand("m344556s24678z66s3");
+        let dealer = heavenly_param(Wind::East, &["z1"], false);
+        let south = heavenly_param(Wind::South, &["z1"], false);
+
+        let r = hule(&plain, tenhou, &dealer).unwrap().unwrap();
+        assert_eq!(r.yaku, yakuman(&[(Yaku::Tianhu(Heavenly::Tenhou), 1)]));
+        assert_eq!((r.value, r.score), (count(1), 48000));
+        assert_eq!(r.payments, Seats::from([48000, -16000, -16000, -16000]));
+
+        let r = hule(&plain, chiihou, &south).unwrap().unwrap();
+        assert_eq!(r.yaku, yakuman(&[(Yaku::Tianhu(Heavenly::Chiihou), 1)]));
+        assert_eq!((r.value, r.score), (count(1), 32000));
+
+        let r = hule(&hand("m19p19s19z1234567m1"), tenhou, &dealer)
+            .unwrap()
+            .unwrap();
+        let thirteen = Yaku::Guoshiwushuang {
+            thirteen_wait: true,
+        };
+        assert_eq!(
+            r.yaku,
+            yakuman(&[(Yaku::Tianhu(Heavenly::Tenhou), 1), (thirteen, 2)])
+        );
+        assert_eq!((r.value, r.score), (count(3), 144000));
+
+        let r = hule(&hand("m33m111p333s777z111"), chiihou, &south)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            r.yaku,
+            yakuman(&[
+                (Yaku::Tianhu(Heavenly::Chiihou), 1),
+                (Yaku::Sianke { tanki: false }, 1)
+            ])
+        );
+
+        assert_eq!(hule(&hand("m344556s24678z16s3"), tenhou, &dealer), Ok(None));
+    }
+
+    #[test]
+    fn heavenly_wins_need_the_first_uninterrupted_draw() {
+        let tenhou = Win::Heavenly(Heavenly::Tenhou);
+        let chiihou = Win::Heavenly(Heavenly::Chiihou);
+        let hand = |s| Hand::from_notation(s).unwrap();
+        let plain = hand("m344556s24678z66s3");
+        let dealer = heavenly_param(Wind::East, &["z1"], false);
+        let south = heavenly_param(Wind::South, &["z1"], false);
+        assert_eq!(hule(&plain, tenhou, &south), Err(HuleError::HeavenlySeat));
+        assert_eq!(hule(&plain, chiihou, &dealer), Err(HuleError::HeavenlySeat));
+        let interrupted = [
+            (
+                hand("m344556s24678z66s3*"),
+                heavenly_param(Wind::South, &["z1"], true),
+            ),
+            (
+                hand("m344556s24z66s3,z7777"),
+                heavenly_param(Wind::South, &["z1", "z2"], false),
+            ),
+            (hand("m344556s24z66s3,p888+"), south.clone()),
+            (plain, heavenly_param(Wind::South, &["z1", "z2"], false)),
+        ];
+        for (h, p) in interrupted {
+            assert_eq!(hule(&h, chiihou, &p), Err(HuleError::HeavenlyInterrupted));
+        }
     }
 }

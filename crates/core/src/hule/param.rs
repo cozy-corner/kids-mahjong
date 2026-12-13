@@ -4,6 +4,7 @@ use crate::meld::Relative;
 use crate::rule::Rule;
 use crate::seat::Wind;
 use crate::tile::Tile;
+use crate::yaku::Heavenly;
 
 const MAX_DORA: usize = 5;
 
@@ -16,6 +17,7 @@ pub struct Ron {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Win {
     Tsumo,
+    Heavenly(Heavenly),
     Rinshan,
     Haitei,
     Ron(Ron),
@@ -26,7 +28,7 @@ pub enum Win {
 impl Win {
     pub(crate) fn ron(self) -> Option<Ron> {
         match self {
-            Win::Tsumo | Win::Rinshan | Win::Haitei => None,
+            Win::Tsumo | Win::Heavenly(_) | Win::Rinshan | Win::Haitei => None,
             Win::Ron(ron) | Win::Chankan(ron) | Win::Houtei(ron) => Some(ron),
         }
     }

@@ -34,6 +34,12 @@ impl Dragon {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Heavenly {
+    Tenhou,
+    Chiihou,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum FourWinds {
     Little,
     Big,
@@ -66,6 +72,7 @@ pub enum Yaku {
     Chunquandaiyaojiu,
     Erbeikou,
     Qingyise,
+    Tianhu(Heavenly),
     Guoshiwushuang { thirteen_wait: bool },
     Sianke { tanki: bool },
     Dasanyuan,

@@ -1,7 +1,7 @@
 use mahjong_core::rule::Rule;
 use mahjong_core::{
-    Deposits, Dragon, FanpaiKind, FourWinds, Hand, HuleParam, HuleValue, LastTile, Relative,
-    Riichi, RiichiKind, Ron, Seats, Shanten, Tile, Value, Win, Wind, Yaku,
+    Deposits, Dragon, FanpaiKind, FourWinds, Hand, Heavenly, HuleParam, HuleValue, LastTile,
+    Relative, Riichi, RiichiKind, Ron, Seats, Shanten, Tile, Value, Win, Wind, Yaku,
 };
 use serde::Deserialize;
 use std::num::NonZeroU8;
@@ -72,6 +72,8 @@ struct RawHupaiFlags {
     lingshang: bool,
     #[serde(default)]
     haidi: u8,
+    #[serde(default)]
+    tianhu: u8,
 }
 
 #[derive(Deserialize)]
@@ -182,6 +184,8 @@ fn yaku(name: &str) -> Option<Yaku> {
         "純全帯幺九" => Yaku::Chunquandaiyaojiu,
         "二盃口" => Yaku::Erbeikou,
         "清一色" => Yaku::Qingyise,
+        "天和" => Yaku::Tianhu(Heavenly::Tenhou),
+        "地和" => Yaku::Tianhu(Heavenly::Chiihou),
         "国士無双" => Yaku::Guoshiwushuang {
             thirteen_wait: false,
         },
@@ -223,7 +227,12 @@ fn value(fanshu: &serde_json::Value) -> Value {
 
 fn win(rongpai: Option<&str>, h: &RawHupaiFlags) -> Win {
     match (rongpai.map(ron), h.lingshang, h.qianggang, h.haidi) {
-        (None, false, false, 0) => Win::Tsumo,
+        (None, false, false, 0) => match h.tianhu {
+            0 => Win::Tsumo,
+            1 => Win::Heavenly(Heavenly::Tenhou),
+            2 => Win::Heavenly(Heavenly::Chiihou),
+            n => panic!("tianhu {n}"),
+        },
         (None, true, false, 0) => Win::Rinshan,
         (None, false, false, 1) => Win::Haitei,
         (Some(r), false, false, 0) => Win::Ron(r),
