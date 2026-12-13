@@ -61,8 +61,6 @@ kids-mahjong/
   crates/wasm/   wasm-bindgen の公開口（TypeScript の型定義つき）
   web/           TypeScript の UI
   docs/
-  .github/workflows/ci.yml   整形・lint・テスト
-  AGENTS.md  CLAUDE.md       エージェント向けの決まり
 ```
 
 - `core` は文字を持たない。役などは ID だけ持ち、日本語と英語の翻訳は `web/` が持つ。
