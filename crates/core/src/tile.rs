@@ -72,8 +72,18 @@ impl Honor {
         self as u8 + 1
     }
 
+    pub(crate) fn is_wind(self) -> bool {
+        match self {
+            Honor::East | Honor::South | Honor::West | Honor::North => true,
+            Honor::White | Honor::Green | Honor::Red => false,
+        }
+    }
+
     pub(crate) fn is_dragon(self) -> bool {
-        matches!(self, Honor::White | Honor::Green | Honor::Red)
+        match self {
+            Honor::East | Honor::South | Honor::West | Honor::North => false,
+            Honor::White | Honor::Green | Honor::Red => true,
+        }
     }
 }
 

@@ -308,6 +308,7 @@ pub(super) fn seven_pairs_yaku(tiles: &TileSet, ron: bool) -> HanList {
 
 #[cfg(test)]
 mod tests {
+    use super::super::tests::HanTable;
     use super::super::{Deposits, Ron, hule};
     use super::*;
     use crate::hand::Hand;
@@ -348,8 +349,6 @@ mod tests {
                 .collect(),
         )
     }
-
-    type HanTable = &'static [(Yaku, u8)];
 
     fn han(list: &[(Yaku, u8)]) -> Option<Vec<(Yaku, Value)>> {
         Some(
