@@ -153,6 +153,10 @@ impl YakumanCount {
     pub(crate) fn checked_add(self, multiple: YakumanMultiple) -> Option<YakumanCount> {
         YakumanCount::new(self.0.checked_add(YakumanCount::from(multiple).0)?)
     }
+
+    pub(crate) fn checked_sub(self, multiple: YakumanMultiple) -> Option<YakumanCount> {
+        YakumanCount::new(self.0.checked_sub(YakumanCount::from(multiple).0)?)
+    }
 }
 
 impl From<YakumanMultiple> for YakumanCount {
@@ -194,5 +198,7 @@ mod tests {
         assert_eq!(YakumanCount::from(YakumanMultiple::Double), double);
         let twenty = YakumanCount::new(20).unwrap();
         assert_eq!(twenty.checked_add(YakumanMultiple::Single), None);
+        assert_eq!(double.checked_sub(YakumanMultiple::Double), None);
+        assert_eq!(double.checked_sub(YakumanMultiple::Single), Some(single));
     }
 }

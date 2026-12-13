@@ -5,27 +5,58 @@ use crate::rule::Rule;
 use crate::seat::{Seats, Wind};
 use crate::yaku::{Han, YakumanCount, YakumanMultiple};
 
-const MANGAN: i32 = 2000;
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct BasePoints(i32);
 
-fn base_points(han: Han, fu: Fu, rule: &Rule) -> i32 {
-    match han.get() {
-        13.. if rule.counted_yakuman => MANGAN * 4,
-        11.. => MANGAN * 3,
-        8.. => MANGAN * 2,
-        6.. => MANGAN * 3 / 2,
-        _ => {
-            let points = i32::from(fu.get()) << (2 + han.get());
-            if rule.round_up_mangan && points == 1920 {
-                MANGAN
-            } else {
-                points.min(MANGAN)
-            }
-        }
+impl BasePoints {
+    const ZERO: BasePoints = BasePoints(0);
+    const MANGAN: BasePoints = BasePoints(2000);
+    const HANEMAN: BasePoints = BasePoints(3000);
+    const BAIMAN: BasePoints = BasePoints(4000);
+    const SANBAIMAN: BasePoints = BasePoints(6000);
+    const YAKUMAN: BasePoints = BasePoints(8000);
+    const NEAR_MANGAN: BasePoints = BasePoints(1920);
+
+    fn from_fu(fu: Fu, han: Han) -> BasePoints {
+        BasePoints(i32::from(fu.get()) << (2 + han.get()))
+    }
+
+    fn times(self, factor: u8) -> BasePoints {
+        BasePoints(self.0 * i32::from(factor))
+    }
+
+    fn half(self) -> BasePoints {
+        BasePoints(self.0 / 2)
+    }
+
+    fn plus(self, other: BasePoints) -> BasePoints {
+        BasePoints(self.0 + other.0)
+    }
+
+    fn round_up(self) -> BasePoints {
+        BasePoints((self.0 + 99) / 100 * 100)
+    }
+
+    fn points(self) -> i32 {
+        self.0
     }
 }
 
-fn round_up(points: i32) -> i32 {
-    (points + 99) / 100 * 100
+fn base_points(han: Han, fu: Fu, rule: &Rule) -> BasePoints {
+    match han.get() {
+        13.. if rule.counted_yakuman => BasePoints::YAKUMAN,
+        11.. => BasePoints::SANBAIMAN,
+        8.. => BasePoints::BAIMAN,
+        6.. => BasePoints::HANEMAN,
+        _ => {
+            let points = BasePoints::from_fu(fu, han);
+            if rule.round_up_mangan && points == BasePoints::NEAR_MANGAN {
+                BasePoints::MANGAN
+            } else {
+                points.min(BasePoints::MANGAN)
+            }
+        }
+    }
 }
 
 pub(super) struct Defen {
@@ -51,8 +82,8 @@ pub(super) enum Base {
     },
 }
 
-fn yakuman_base(count: YakumanCount) -> i32 {
-    MANGAN * 4 * i32::from(count.get())
+fn yakuman_base(count: YakumanCount) -> BasePoints {
+    BasePoints::YAKUMAN.times(count.get())
 }
 
 pub(super) fn get_defen(
@@ -65,7 +96,7 @@ pub(super) fn get_defen(
     let honba = i32::from(deposits.honba.get());
     let sticks = i32::from(deposits.riichi_sticks.get());
     let dealer = seat_wind == Wind::East;
-    let rate = if dealer { 6 } else { 4 };
+    let rate: u8 = if dealer { 6 } else { 4 };
     let mut payments = Seats::default();
     let mut score = 0;
     let (rest, pao_pays_all) = match base {
@@ -75,26 +106,38 @@ pub(super) fn get_defen(
             total,
             pao: Some(pao),
         } => {
-            let liable = YakumanCount::from(pao.count).min(total);
-            let share = yakuman_base(liable) / if ron.is_some() { 2 } else { 1 };
-            score += share * rate;
-            payments[seat_wind] += share * rate;
-            payments[pao.seat] -= share * rate;
-            let all = ron.is_none() && liable == total;
-            (yakuman_base(total) - share, all.then_some(pao.seat))
+            let (liable, extra) = match total.checked_sub(pao.count) {
+                Some(extra) => (YakumanCount::from(pao.count), Some(extra)),
+                None => (total, None),
+            };
+            let liable = yakuman_base(liable);
+            let (share, kept) = match ron {
+                Some(_) => (liable.half(), liable.half()),
+                None => (liable, BasePoints::ZERO),
+            };
+            let paid = share.times(rate).points();
+            score += paid;
+            payments[seat_wind] += paid;
+            payments[pao.seat] -= paid;
+            let rest = match extra {
+                Some(extra) => yakuman_base(extra).plus(kept),
+                None => kept,
+            };
+            let all = ron.is_none() && extra.is_none();
+            (rest, all.then_some(pao.seat))
         }
     };
     let payer = ron.map(|from| seat_wind.shift(from)).or(pao_pays_all);
     match payer {
         Some(payer) => {
-            let points = round_up(rest * rate);
+            let points = rest.times(rate).round_up().points();
             score += points;
             payments[seat_wind] += points + honba * 300 + sticks * 1000;
             payments[payer] -= points + honba * 300;
         }
         None => {
-            let from_dealer = round_up(rest * 2);
-            let from_other = round_up(rest);
+            let from_dealer = rest.times(2).round_up().points();
+            let from_other = rest.round_up().points();
             let mut points = 0;
             for wind in Wind::ALL.into_iter().filter(|w| *w != seat_wind) {
                 let share = if wind == Wind::East || dealer {
@@ -135,20 +178,20 @@ mod tests {
     #[test]
     fn base_points_follow_han_and_fu() {
         let rule = Rule::default();
-        assert_eq!(base_points(han(1), fu(30), &rule), 240);
-        assert_eq!(base_points(han(4), fu(30), &rule), 1920);
-        assert_eq!(base_points(han(3), fu(70), &rule), 2000);
-        assert_eq!(base_points(han(6), fu(20), &rule), 3000);
-        assert_eq!(base_points(han(8), fu(20), &rule), 4000);
-        assert_eq!(base_points(han(11), fu(20), &rule), 6000);
-        assert_eq!(base_points(han(13), fu(20), &rule), 8000);
+        assert_eq!(base_points(han(1), fu(30), &rule).points(), 240);
+        assert_eq!(base_points(han(4), fu(30), &rule).points(), 1920);
+        assert_eq!(base_points(han(3), fu(70), &rule).points(), 2000);
+        assert_eq!(base_points(han(6), fu(20), &rule).points(), 3000);
+        assert_eq!(base_points(han(8), fu(20), &rule).points(), 4000);
+        assert_eq!(base_points(han(11), fu(20), &rule).points(), 6000);
+        assert_eq!(base_points(han(13), fu(20), &rule).points(), 8000);
         let rule = Rule {
             counted_yakuman: false,
             round_up_mangan: true,
             ..Rule::default()
         };
-        assert_eq!(base_points(han(4), fu(30), &rule), 2000);
-        assert_eq!(base_points(han(13), fu(20), &rule), 6000);
+        assert_eq!(base_points(han(4), fu(30), &rule).points(), 2000);
+        assert_eq!(base_points(han(13), fu(20), &rule).points(), 6000);
     }
 
     #[test]
