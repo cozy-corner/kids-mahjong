@@ -48,8 +48,6 @@ fn write_tiles(f: &mut fmt::Formatter<'_>, tiles: &[Tile]) -> fmt::Result {
 pub struct Chi {
     called: Tile,
     own: [Tile; 2],
-    suit: Suit,
-    low: Rank,
 }
 
 impl Chi {
@@ -68,12 +66,7 @@ impl Chi {
             return Err(ParseError::InvalidMeld);
         }
         own.sort_unstable();
-        Ok(Chi {
-            called,
-            own,
-            suit,
-            low: ranks[0],
-        })
+        Ok(Chi { called, own })
     }
 
     fn sorted(&self) -> [(Tile, bool); 3] {
@@ -94,12 +87,11 @@ impl Chi {
         self.own
     }
 
-    pub(crate) fn suit(&self) -> Suit {
-        self.suit
-    }
-
-    pub(crate) fn low(&self) -> Rank {
-        self.low
+    pub(crate) fn lowest(&self) -> (Suit, Rank) {
+        match self.sorted()[0].0.kind() {
+            TileKind::Number(suit, rank) => (suit, rank),
+            TileKind::Honor(_) => unreachable!("Chi::new accepts number tiles only"),
+        }
     }
 }
 
@@ -356,6 +348,14 @@ mod tests {
         assert_ne!(Meld::parse("m5550+"), Meld::parse("m5505+"));
         assert_ne!(Meld::parse("m555=0"), Meld::parse("m555=5"));
         assert_eq!(Meld::parse("m5505+").unwrap().to_string(), "m5505+");
+    }
+
+    #[test]
+    fn chi_lowest_tile() {
+        let Meld::Chi(chi) = Meld::parse("p4-35").unwrap() else {
+            panic!("not a chi");
+        };
+        assert_eq!(chi.lowest(), (Suit::Pin, Rank::new(3).unwrap()));
     }
 
     #[test]
