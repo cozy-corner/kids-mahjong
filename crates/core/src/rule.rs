@@ -38,6 +38,12 @@ impl StartingPoints {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DoubleWindPairFu {
+    Four,
+    Two,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kuikae {
     Forbidden,
     Suji,
@@ -109,7 +115,7 @@ pub struct RankPoints {
 pub struct Rule {
     pub starting_points: StartingPoints,
     pub rank_points: RankPoints,
-    pub double_wind_pair_two_fu: bool,
+    pub double_wind_pair_fu: DoubleWindPairFu,
     pub red_tiles: RedTiles,
     pub open_tanyao: bool,
     pub kuikae: Kuikae,
@@ -149,7 +155,7 @@ impl Default for Rule {
                 third: RankPoint::Tenths(-100),
                 fourth: RankPoint::Tenths(-200),
             },
-            double_wind_pair_two_fu: false,
+            double_wind_pair_fu: DoubleWindPairFu::Four,
             red_tiles: RedTiles::new(TileCount::ONE, TileCount::ONE, TileCount::ONE),
             open_tanyao: true,
             kuikae: Kuikae::Forbidden,
@@ -196,7 +202,7 @@ mod tests {
                 fourth: RankPoint::Tenths(-200),
             }
         );
-        assert!(!r.double_wind_pair_two_fu);
+        assert_eq!(r.double_wind_pair_fu, DoubleWindPairFu::Four);
         for suit in Suit::ALL {
             assert_eq!(r.red_tiles.count(suit), TileCount::ONE);
         }

@@ -1,6 +1,6 @@
 use super::mianzi::{Exposure, Group, Shape, Wait};
 use super::param::Completion;
-use crate::rule::Rule;
+use crate::rule::{DoubleWindPairFu, Rule};
 use crate::seat::Wind;
 use crate::tile::TileKind;
 
@@ -44,7 +44,7 @@ fn pair_fu(kind: TileKind, round_wind: Wind, seat_wind: Wind, rule: &Rule) -> u8
     if honor.is_dragon() {
         fu += 2;
     }
-    if rule.double_wind_pair_two_fu && fu > 2 {
+    if rule.double_wind_pair_fu == DoubleWindPairFu::Two && fu > 2 {
         2
     } else {
         fu
@@ -167,7 +167,7 @@ mod tests {
             fu_list("m222234p456s789z1z1", "z1", Completion::Tsumo, &rule),
             [40]
         );
-        rule.double_wind_pair_two_fu = true;
+        rule.double_wind_pair_fu = DoubleWindPairFu::Two;
         assert_eq!(
             fu_list("m222234p456s789z1z1", "z1", Completion::Tsumo, &rule),
             [30]
