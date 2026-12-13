@@ -138,3 +138,18 @@ fn chi_own_tiles_are_normalized() {
     assert_eq!(a, b);
     assert_eq!(a.to_notation(), "m123,m1-23");
 }
+
+#[test]
+fn pon_notation_does_not_mark_the_called_tile() {
+    let a = Meld::parse("m055=").unwrap();
+    assert_eq!(a, Meld::parse("m505=").unwrap());
+    assert_eq!(a, Meld::parse("m550=").unwrap());
+    assert_eq!(a.to_string(), "m550=");
+}
+
+#[test]
+fn daiminkan_and_kakan_keep_the_red_tile_position() {
+    assert_ne!(Meld::parse("m5550+"), Meld::parse("m5505+"));
+    assert_ne!(Meld::parse("m555=0"), Meld::parse("m555=5"));
+    assert_eq!(Meld::parse("m5505+").unwrap().to_string(), "m5505+");
+}
