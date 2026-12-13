@@ -49,6 +49,21 @@ impl SetCount {
         })
     }
 
+    pub(crate) fn identical_pairs<T: PartialEq>(sets: &[Option<T>; 4]) -> SetCount {
+        let mut pairs: u8 = 0;
+        for (i, item) in sets.iter().enumerate() {
+            let Some(item) = item else {
+                continue;
+            };
+            let first = !sets[..i].iter().flatten().any(|earlier| earlier == item);
+            if first {
+                let copies = sets.iter().flatten().filter(|other| *other == item);
+                pairs += copies.fold(0u8, |n, _| n + 1) / 2;
+            }
+        }
+        SetCount(pairs)
+    }
+
     pub(crate) fn concealed_capacity(self) -> TileTotal {
         TileTotal(TileTotal::FULL_HAND.0 - 3 * self.0)
     }
@@ -221,6 +236,11 @@ mod tests {
         assert_eq!(SetCount::new(5), None);
         assert_eq!(SetCount::new(4), Some(SetCount::FOUR));
         assert_eq!(SetCount::of(&[1, 2, 3, 4], |&n| n > 1), SetCount::THREE);
+        let pairs = |sets: [Option<u8>; 4]| SetCount::identical_pairs(&sets);
+        assert_eq!(pairs([Some(1), Some(1), Some(1), Some(1)]), SetCount::TWO);
+        assert_eq!(pairs([Some(1), Some(2), Some(1), Some(1)]), SetCount::ONE);
+        assert_eq!(pairs([Some(1), None, Some(2), None]), SetCount::ZERO);
+        assert_eq!(pairs([Some(2), Some(1), Some(2), Some(1)]), SetCount::TWO);
         let capacity = |n| SetCount::new(n).unwrap().concealed_capacity();
         assert_eq!(capacity(0), TileTotal::FULL_HAND);
         assert_eq!(capacity(4), TileTotal::new(2).unwrap());
