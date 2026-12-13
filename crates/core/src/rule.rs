@@ -82,15 +82,30 @@ pub enum RiichiAnkan {
     KeepWaits,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct RankPoints {
-    pub first: f64,
-    pub second: f64,
-    pub third: f64,
-    pub fourth: f64,
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RankPoint {
+    Whole(i32),
+    Tenths(i32),
 }
 
-#[derive(Debug, Clone, PartialEq)]
+impl RankPoint {
+    pub fn tenths(self) -> i64 {
+        match self {
+            RankPoint::Whole(n) => i64::from(n) * 10,
+            RankPoint::Tenths(n) => i64::from(n),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct RankPoints {
+    pub first: RankPoint,
+    pub second: RankPoint,
+    pub third: RankPoint,
+    pub fourth: RankPoint,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Rule {
     pub starting_points: StartingPoints,
     pub rank_points: RankPoints,
@@ -129,10 +144,10 @@ impl Default for Rule {
         Rule {
             starting_points: DEFAULT_STARTING_POINTS,
             rank_points: RankPoints {
-                first: 20.0,
-                second: 10.0,
-                third: -10.0,
-                fourth: -20.0,
+                first: RankPoint::Tenths(200),
+                second: RankPoint::Tenths(100),
+                third: RankPoint::Tenths(-100),
+                fourth: RankPoint::Tenths(-200),
             },
             double_wind_pair_two_fu: false,
             red_tiles: RedTiles::new(TileCount::ONE, TileCount::ONE, TileCount::ONE),
@@ -175,10 +190,10 @@ mod tests {
         assert_eq!(
             r.rank_points,
             RankPoints {
-                first: 20.0,
-                second: 10.0,
-                third: -10.0,
-                fourth: -20.0,
+                first: RankPoint::Tenths(200),
+                second: RankPoint::Tenths(100),
+                third: RankPoint::Tenths(-100),
+                fourth: RankPoint::Tenths(-200),
             }
         );
         assert!(!r.double_wind_pair_two_fu);
@@ -209,6 +224,13 @@ mod tests {
         assert!(r.counted_yakuman);
         assert!(r.yakuman_pao);
         assert!(!r.round_up_mangan);
+    }
+
+    #[test]
+    fn rank_points_keep_how_they_are_written() {
+        assert_eq!(RankPoint::Whole(-20).tenths(), -200);
+        assert_eq!(RankPoint::Tenths(155).tenths(), 155);
+        assert_ne!(RankPoint::Whole(20), RankPoint::Tenths(200));
     }
 
     #[test]
