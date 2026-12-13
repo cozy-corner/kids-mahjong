@@ -11,7 +11,24 @@ pub enum LastTile {
 pub enum FanpaiKind {
     RoundWind(Wind),
     SeatWind(Wind),
-    Dragon(Honor),
+    Dragon(Dragon),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Dragon {
+    White,
+    Green,
+    Red,
+}
+
+impl Dragon {
+    pub(crate) fn honor(self) -> Honor {
+        match self {
+            Dragon::White => Honor::White,
+            Dragon::Green => Honor::Green,
+            Dragon::Red => Honor::Red,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

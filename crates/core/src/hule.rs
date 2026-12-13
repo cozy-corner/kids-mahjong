@@ -7,7 +7,7 @@ use crate::meld::Relative;
 use crate::rule::Rule;
 use crate::seat::{Seats, Wind};
 use crate::tile::{Honor, KIND_COUNT, Rank, Tile, TileKind};
-use crate::yaku::{FanpaiKind, LastTile, Value, Yaku};
+use crate::yaku::{Dragon, FanpaiKind, LastTile, Value, Yaku};
 use hudi::Hudi;
 use mianzi::{Group, Shape};
 
@@ -150,14 +150,14 @@ fn hand_yaku(groups: &[Group], hudi: Hudi, tsumo: bool, param: &HuleParam) -> Ve
     let fanpai = [
         FanpaiKind::RoundWind(param.round_wind),
         FanpaiKind::SeatWind(param.seat_wind),
-        FanpaiKind::Dragon(Honor::White),
-        FanpaiKind::Dragon(Honor::Green),
-        FanpaiKind::Dragon(Honor::Red),
+        FanpaiKind::Dragon(Dragon::White),
+        FanpaiKind::Dragon(Dragon::Green),
+        FanpaiKind::Dragon(Dragon::Red),
     ];
     for kind in fanpai {
         let honor = match kind {
             FanpaiKind::RoundWind(w) | FanpaiKind::SeatWind(w) => w.honor(),
-            FanpaiKind::Dragon(h) => h,
+            FanpaiKind::Dragon(d) => d.honor(),
         };
         if has_kezi(groups, honor) {
             yaku.push((Yaku::Fanpai(kind), one));
