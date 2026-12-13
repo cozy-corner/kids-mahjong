@@ -153,3 +153,13 @@ fn daiminkan_and_kakan_keep_the_red_tile_position() {
     assert_ne!(Meld::parse("m555=0"), Meld::parse("m555=5"));
     assert_eq!(Meld::parse("m5505+").unwrap().to_string(), "m5505+");
 }
+
+#[test]
+fn leftover_characters_are_rejected() {
+    for s in ["m123x", "m123*x", "m123 ", "m123p"] {
+        assert_eq!(Hand::from_notation(s), Err(ParseError::InvalidTile), "{s}");
+    }
+    for s in ["m123,m555=x", "m123,m1-23x", "m123,m5555+x", "m123,m555=5x"] {
+        assert_eq!(Hand::from_notation(s), Err(ParseError::InvalidMeld), "{s}");
+    }
+}
