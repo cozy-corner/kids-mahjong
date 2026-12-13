@@ -112,3 +112,20 @@ fn meld_parse_display() {
     assert_eq!(m.to_string(), "m1-23");
     assert!(Meld::parse("m555").is_err());
 }
+
+#[test]
+fn riichi_requires_closed_hand() {
+    for s in [
+        "m123p456s78z11*,m555=",
+        "m123p456s78z11*,m1-23",
+        "m123p456s78z11*,m5555+",
+        "m123p456s78z11*,m555=5",
+    ] {
+        assert_eq!(Hand::from_notation(s), Err(ParseError::InvalidMeld), "{s}");
+    }
+    assert!(
+        Hand::from_notation("m123p456s78z11*,m5555")
+            .unwrap()
+            .is_riichi()
+    );
+}

@@ -64,6 +64,10 @@ impl Hand {
             }
         }
 
+        if riichi && melds.iter().any(|m| !matches!(m, Meld::Ankan(_))) {
+            return Err(ParseError::InvalidMeld);
+        }
+
         let capacity = FULL_HAND
             .checked_sub(melds.len() * 3)
             .ok_or(ParseError::TooMany)?;
