@@ -51,7 +51,7 @@ pub struct Chi {
 }
 
 impl Chi {
-    pub fn new(called: Tile, own: [Tile; 2]) -> Result<Chi, ParseError> {
+    pub fn new(called: Tile, mut own: [Tile; 2]) -> Result<Chi, ParseError> {
         let mut ranks = [0u8; 3];
         let mut suit = None;
         for (slot, tile) in ranks.iter_mut().zip([called, own[0], own[1]]) {
@@ -67,6 +67,7 @@ impl Chi {
         if ranks[0] + 1 != ranks[1] || ranks[1] + 1 != ranks[2] {
             return Err(ParseError::InvalidMeld);
         }
+        own.sort_unstable();
         Ok(Chi { called, own })
     }
 
