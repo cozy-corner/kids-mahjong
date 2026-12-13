@@ -40,7 +40,9 @@ impl fmt::Display for HuleError {
             HuleError::RinshanWithoutKan => "rinshan win without a kan",
             HuleError::IppatsuOnRinshan => "ippatsu on a rinshan win",
             HuleError::HeavenlySeat => "heavenly win does not fit the seat",
-            HuleError::HeavenlyInterrupted => "heavenly win after a call, kan or riichi",
+            HuleError::HeavenlyInterrupted => {
+                "heavenly win with riichi, a meld or more than one dora indicator"
+            }
         })
     }
 }
