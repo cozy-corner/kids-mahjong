@@ -100,7 +100,7 @@ struct RawHuleOutput {
 
 #[allow(dead_code)]
 pub struct HuleExpected {
-    pub yaku: Option<Vec<(Yaku, Value)>>,
+    pub yaku: Vec<(Yaku, Value)>,
     pub value: HuleValue,
     pub score: i32,
     pub payments: Seats<i32>,
@@ -280,7 +280,10 @@ fn expected(raw: RawHuleOutput) -> HuleExpected {
         yaku: raw
             .hupai
             .iter()
-            .map(|h| Some((yaku(&h.name)?, value(&h.fanshu))))
+            .map(|h| {
+                let y = yaku(&h.name).unwrap_or_else(|| panic!("yaku {}", h.name));
+                (y, value(&h.fanshu))
+            })
             .collect(),
         value: match (raw.fanshu, raw.fu, raw.damanguan) {
             (None, None, Some(n)) => HuleValue::Yakuman(count(n.into())),
