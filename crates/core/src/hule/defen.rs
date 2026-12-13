@@ -1,11 +1,9 @@
-use std::num::NonZeroU8;
-
 use super::hudi::Fu;
 use super::param::Deposits;
 use crate::meld::Relative;
 use crate::rule::Rule;
 use crate::seat::{Seats, Wind};
-use crate::yaku::Han;
+use crate::yaku::{Han, YakumanCount, YakumanMultiple};
 
 const MANGAN: i32 = 2000;
 
@@ -38,16 +36,22 @@ pub(super) struct Defen {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Pao {
     pub(super) seat: Wind,
-    pub(super) count: NonZeroU8,
+    pub(super) count: YakumanMultiple,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Base {
-    Han { han: Han, fu: Fu },
-    Yakuman { total: NonZeroU8, pao: Option<Pao> },
+    Han {
+        han: Han,
+        fu: Fu,
+    },
+    Yakuman {
+        total: YakumanCount,
+        pao: Option<Pao>,
+    },
 }
 
-fn yakuman_base(count: NonZeroU8) -> i32 {
+fn yakuman_base(count: YakumanCount) -> i32 {
     MANGAN * 4 * i32::from(count.get())
 }
 
@@ -71,7 +75,7 @@ pub(super) fn get_defen(
             total,
             pao: Some(pao),
         } => {
-            let liable = pao.count.min(total);
+            let liable = YakumanCount::from(pao.count).min(total);
             let share = yakuman_base(liable) / if ron.is_some() { 2 } else { 1 };
             score += share * rate;
             payments[seat_wind] += share * rate;
@@ -162,20 +166,16 @@ mod tests {
         assert_eq!(d.payments, Seats::from([0, 3300, 0, -1300]));
     }
 
-    fn yakuman(total: u8, pao: Option<(Wind, u8)>) -> Base {
-        let count = |n| NonZeroU8::new(n).unwrap();
+    fn yakuman(total: u8, pao: Option<(Wind, YakumanMultiple)>) -> Base {
         Base::Yakuman {
-            total: count(total),
-            pao: pao.map(|(seat, n)| Pao {
-                seat,
-                count: count(n),
-            }),
+            total: YakumanCount::new(total).unwrap(),
+            pao: pao.map(|(seat, count)| Pao { seat, count }),
         }
     }
 
     #[test]
     fn pao_pays_for_its_yakuman() {
-        let base = yakuman(1, Some((Wind::North, 1)));
+        let base = yakuman(1, Some((Wind::North, YakumanMultiple::Single)));
         let d = get_defen(base, &Rule::default(), None, Wind::East, deposits(1, 1));
         assert_eq!(d.score, 48000);
         assert_eq!(d.payments, Seats::from([49300, 0, 0, -48300]));
@@ -200,7 +200,7 @@ mod tests {
 
     #[test]
     fn pao_pays_only_for_its_own_yakuman() {
-        let base = yakuman(3, Some((Wind::West, 2)));
+        let base = yakuman(3, Some((Wind::West, YakumanMultiple::Double)));
         let d = get_defen(base, &Rule::default(), None, Wind::South, deposits(1, 1));
         assert_eq!(d.score, 96000);
         assert_eq!(d.payments, Seats::from([-16100, 97300, -72100, -8100]));
@@ -224,7 +224,7 @@ mod tests {
 
     #[test]
     fn pao_never_pays_more_than_the_total() {
-        let base = yakuman(1, Some((Wind::West, 2)));
+        let base = yakuman(1, Some((Wind::West, YakumanMultiple::Double)));
         let d = get_defen(base, &Rule::default(), None, Wind::South, deposits(1, 1));
         assert_eq!(d.score, 32000);
         assert_eq!(d.payments, Seats::from([0, 33300, -32300, 0]));
