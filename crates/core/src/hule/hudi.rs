@@ -1,7 +1,7 @@
 use super::mianzi::{Group, Shape, Wait};
 use crate::rule::Rule;
 use crate::seat::Wind;
-use crate::tile::{Honor, TileKind};
+use crate::tile::TileKind;
 
 const MAX_FU: u8 = 170;
 const FU_BOUND: &str = "fu is at most 20 + 6 pair + 4 * 32 quads + 10 closed ron = 164";
@@ -40,7 +40,7 @@ fn pair_fu(kind: TileKind, round_wind: Wind, seat_wind: Wind, rule: &Rule) -> u8
     if honor == seat_wind.honor() {
         fu += 2;
     }
-    if matches!(honor, Honor::White | Honor::Green | Honor::Red) {
+    if honor.is_dragon() {
         fu += 2;
     }
     if rule.double_wind_pair_two_fu && fu > 2 {

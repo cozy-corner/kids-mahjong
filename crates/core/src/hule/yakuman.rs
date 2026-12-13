@@ -55,10 +55,6 @@ fn pair_is(groups: &[Group], pick: fn(Honor) -> bool) -> bool {
         .any(|g| matches!(g.shape, Shape::Pair(TileKind::Honor(h)) if pick(h)))
 }
 
-fn is_wind(honor: Honor) -> bool {
-    !honor.is_dragon()
-}
-
 fn regular_yakuman(groups: &[Group], ron: bool) -> YakumanList {
     let mut yaku = Vec::new();
     if groups.iter().filter(|g| g.is_concealed_kezi(ron)).count() == 4 {
@@ -70,9 +66,11 @@ fn regular_yakuman(groups: &[Group], ron: bool) -> YakumanList {
     if honor_kezi(groups, Honor::is_dragon) == 3 {
         yaku.push((Yaku::Dasanyuan, SINGLE));
     }
-    match honor_kezi(groups, is_wind) {
+    match honor_kezi(groups, Honor::is_wind) {
         4 => yaku.push((Yaku::Sixihu(FourWinds::Big), DOUBLE)),
-        3 if pair_is(groups, is_wind) => yaku.push((Yaku::Sixihu(FourWinds::Little), SINGLE)),
+        3 if pair_is(groups, Honor::is_wind) => {
+            yaku.push((Yaku::Sixihu(FourWinds::Little), SINGLE))
+        }
         _ => {}
     }
     yaku
@@ -153,7 +151,7 @@ fn called_honor(meld: &Meld) -> Option<(Honor, Option<Relative>)> {
 pub(super) fn pao(melds: &[Meld], yaku: Yaku) -> Option<Relative> {
     let (pick, needed): (fn(Honor) -> bool, usize) = match yaku {
         Yaku::Dasanyuan => (Honor::is_dragon, 3),
-        Yaku::Sixihu(FourWinds::Big) => (is_wind, 4),
+        Yaku::Sixihu(FourWinds::Big) => (Honor::is_wind, 4),
         _ => return None,
     };
     let called: Vec<Option<Relative>> = melds

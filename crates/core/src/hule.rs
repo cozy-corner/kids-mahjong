@@ -270,7 +270,7 @@ mod tests {
     use crate::seat::Wind;
     use crate::yaku::{FanpaiKind, LastTile};
 
-    type HanTable = &'static [(Yaku, u8)];
+    pub(super) type HanTable = &'static [(Yaku, u8)];
 
     fn han(n: u8) -> Value {
         Value::Han(NonZeroU8::new(n).unwrap())
