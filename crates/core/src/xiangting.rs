@@ -134,14 +134,27 @@ impl PairSlot {
     }
 }
 
-fn regular_shanten(sets: [SetSlot; 4], head: HeadSlot) -> Shanten {
-    let useful = sets.map(SetSlot::useful).iter().sum::<i8>() + head.useful();
-    Shanten(Shanten::FARTHEST.0 - useful)
+#[derive(Clone, Copy)]
+struct Useful(i8);
+
+impl Useful {
+    fn regular(sets: [SetSlot; 4], head: HeadSlot) -> Useful {
+        Useful(sets.map(SetSlot::useful).iter().sum::<i8>() + head.useful())
+    }
+
+    fn chiitoi(slots: [PairSlot; 7]) -> Useful {
+        Useful(slots.map(PairSlot::useful).iter().sum())
+    }
+
+    fn kokushi(held: Orphans, pair: OrphanPair) -> Useful {
+        Useful(held.0 + pair.useful())
+    }
 }
 
-fn chiitoi_shanten(slots: [PairSlot; 7]) -> Shanten {
-    let useful = slots.map(PairSlot::useful).iter().sum::<i8>();
-    Shanten(Shanten::FARTHEST.0 - useful)
+impl From<Useful> for Shanten {
+    fn from(useful: Useful) -> Shanten {
+        Shanten(Shanten::FARTHEST.0 - useful.0)
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -185,10 +198,6 @@ impl OrphanPair {
     }
 }
 
-fn kokushi_shanten(held: Orphans, pair: OrphanPair) -> Shanten {
-    Shanten(Shanten::FARTHEST.0 - held.0 - pair.useful())
-}
-
 #[derive(Clone, Copy)]
 struct Split {
     fewer_isolated: Blocks,
@@ -216,7 +225,7 @@ fn formula(blocks: Blocks, has_pair: bool) -> Shanten {
         (false, false) => HeadSlot::Isolated,
         (false, true) => HeadSlot::Empty,
     };
-    regular_shanten(sets, head)
+    Shanten::from(Useful::regular(sets, head))
 }
 
 fn partial_groups(suit: RankCounts) -> Split {
@@ -316,13 +325,16 @@ fn regular(counts: &TileCounts, melds: &[Meld], drawn_from_meld: bool) -> Shante
 }
 
 fn kokushi(counts: &TileCounts) -> Shanten {
-    kokushi_shanten(Orphans::held(counts), OrphanPair::of(counts))
+    Shanten::from(Useful::kokushi(
+        Orphans::held(counts),
+        OrphanPair::of(counts),
+    ))
 }
 
 fn chiitoi(counts: &TileCounts) -> Shanten {
     let mut pairs = counts.iter().filter(|&(_, n)| n >= TileCount::TWO).count();
     let mut singles = counts.iter().filter(|&(_, n)| n == TileCount::ONE).count();
-    chiitoi_shanten([(); 7].map(|()| {
+    Shanten::from(Useful::chiitoi([(); 7].map(|()| {
         if let Some(n) = pairs.checked_sub(1) {
             pairs = n;
             PairSlot::Pair
@@ -332,7 +344,7 @@ fn chiitoi(counts: &TileCounts) -> Shanten {
         } else {
             PairSlot::Empty
         }
-    }))
+    })))
 }
 
 pub fn xiangting_regular(hand: &Hand) -> Shanten {
