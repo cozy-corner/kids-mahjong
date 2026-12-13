@@ -12,20 +12,16 @@ impl Shanten {
     pub const COMPLETE: Shanten = Shanten(-1);
     pub const TENPAI: Shanten = Shanten(0);
 
-    const FARTHEST: i8 = 13;
+    pub const FARTHEST: Shanten = Shanten(13);
 
     pub fn new(n: i8) -> Option<Shanten> {
-        (Shanten::COMPLETE.0..=Shanten::FARTHEST)
+        (Shanten::COMPLETE.0..=Shanten::FARTHEST.0)
             .contains(&n)
             .then_some(Shanten(n))
     }
 
     pub fn get(self) -> i8 {
         self.0
-    }
-
-    fn from_useful(useful: i8) -> Shanten {
-        Shanten(Shanten::FARTHEST - useful)
     }
 }
 
@@ -139,11 +135,13 @@ impl PairSlot {
 }
 
 fn regular_shanten(sets: [SetSlot; 4], head: HeadSlot) -> Shanten {
-    Shanten::from_useful(sets.map(SetSlot::useful).iter().sum::<i8>() + head.useful())
+    let useful = sets.map(SetSlot::useful).iter().sum::<i8>() + head.useful();
+    Shanten(Shanten::FARTHEST.0 - useful)
 }
 
 fn chiitoi_shanten(slots: [PairSlot; 7]) -> Shanten {
-    Shanten::from_useful(slots.map(PairSlot::useful).iter().sum())
+    let useful = slots.map(PairSlot::useful).iter().sum::<i8>();
+    Shanten(Shanten::FARTHEST.0 - useful)
 }
 
 #[derive(Clone, Copy)]
@@ -188,7 +186,7 @@ impl OrphanPair {
 }
 
 fn kokushi_shanten(held: Orphans, pair: OrphanPair) -> Shanten {
-    Shanten::from_useful(held.0 + pair.useful())
+    Shanten(Shanten::FARTHEST.0 - held.0 - pair.useful())
 }
 
 #[derive(Clone, Copy)]
@@ -292,7 +290,7 @@ fn meld_blocks(melds: &[Meld]) -> Blocks {
 fn all_groups(counts: &TileCounts, melds: Blocks, has_pair: bool) -> Shanten {
     let [man, pin, sou] = Suit::ALL.map(|suit| split_suit(counts.suit(suit), Some(Rank::ONE)));
     let fixed = melds + honor_blocks(counts);
-    let mut min = Shanten::from_useful(0);
+    let mut min = Shanten::FARTHEST;
     for m in man.both() {
         for p in pin.both() {
             for s in sou.both() {
@@ -409,7 +407,7 @@ mod tests {
         assert!(Shanten::new(14).is_none());
         assert_eq!(Shanten::new(-1), Some(Shanten::COMPLETE));
         assert_eq!(Shanten::new(0), Some(Shanten::TENPAI));
-        assert_eq!(Shanten::new(13).map(Shanten::get), Some(13));
+        assert_eq!(Shanten::new(13), Some(Shanten::FARTHEST));
     }
 
     #[test]
