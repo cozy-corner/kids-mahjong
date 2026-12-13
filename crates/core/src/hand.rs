@@ -1,5 +1,5 @@
 use crate::meld::Meld;
-use crate::tile::{KIND_COUNT, ParseError, Tile, TileKind};
+use crate::tile::{HONOR_LETTER, KIND_COUNT, ParseError, Suit, Tile, TileKind};
 
 const FULL_HAND: usize = 14;
 const MAX_PER_KIND: u8 = 4;
@@ -24,7 +24,7 @@ fn parse_tiles(s: &str) -> Result<Vec<Tile>, ParseError> {
     let mut suit: Option<char> = None;
     let mut run_has_tile = true;
     for c in s.chars() {
-        if matches!(c, 'm' | 'p' | 's' | 'z') {
+        if c == HONOR_LETTER || Suit::from_letter(c).is_some() {
             if !run_has_tile {
                 return Err(ParseError::InvalidTile);
             }

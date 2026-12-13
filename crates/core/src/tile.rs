@@ -37,6 +37,10 @@ impl Suit {
         }
     }
 
+    pub(crate) fn from_letter(c: char) -> Option<Suit> {
+        Suit::ALL.into_iter().find(|s| s.letter() == c)
+    }
+
     pub(crate) fn index(self) -> usize {
         self as usize
     }
@@ -88,6 +92,8 @@ pub enum TileKind {
     Honor(Honor),
 }
 
+pub(crate) const HONOR_LETTER: char = 'z';
+
 pub(crate) const KIND_COUNT: usize = 34;
 
 impl TileKind {
@@ -112,7 +118,7 @@ impl TileKind {
     pub(crate) fn suit_letter(self) -> char {
         match self {
             TileKind::Number(suit, _) => suit.letter(),
-            TileKind::Honor(_) => 'z',
+            TileKind::Honor(_) => HONOR_LETTER,
         }
     }
 }
@@ -159,19 +165,14 @@ impl Tile {
 
     pub(crate) fn from_chars(suit: char, digit: char) -> Result<Tile, ParseError> {
         let n = digit.to_digit(10).ok_or(ParseError::InvalidTile)? as u8;
-        let suit = match suit {
-            'm' => Suit::Man,
-            'p' => Suit::Pin,
-            's' => Suit::Sou,
-            'z' => {
-                let honor = n
-                    .checked_sub(1)
-                    .and_then(|i| Honor::ALL.get(usize::from(i)))
-                    .ok_or(ParseError::InvalidTile)?;
-                return Ok(Tile::plain(TileKind::Honor(*honor)));
-            }
-            _ => return Err(ParseError::InvalidTile),
-        };
+        if suit == HONOR_LETTER {
+            let honor = n
+                .checked_sub(1)
+                .and_then(|i| Honor::ALL.get(usize::from(i)))
+                .ok_or(ParseError::InvalidTile)?;
+            return Ok(Tile::plain(TileKind::Honor(*honor)));
+        }
+        let suit = Suit::from_letter(suit).ok_or(ParseError::InvalidTile)?;
         if n == 0 {
             return Ok(Tile::red_five(suit));
         }
