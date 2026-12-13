@@ -1,0 +1,304 @@
+use std::fmt;
+
+use crate::tile::{ParseError, Tile, TileKind};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Relative {
+    Next,
+    Across,
+    Prev,
+}
+
+impl Relative {
+    fn symbol(self) -> char {
+        match self {
+            Relative::Next => '+',
+            Relative::Across => '=',
+            Relative::Prev => '-',
+        }
+    }
+
+    fn from_symbol(c: char) -> Option<Relative> {
+        match c {
+            '+' => Some(Relative::Next),
+            '=' => Some(Relative::Across),
+            '-' => Some(Relative::Prev),
+            _ => None,
+        }
+    }
+}
+
+fn same_kind(tiles: &[Tile]) -> Result<TileKind, ParseError> {
+    let first = tiles.first().ok_or(ParseError::InvalidMeld)?.kind();
+    if tiles.iter().all(|t| t.kind() == first) {
+        Ok(first)
+    } else {
+        Err(ParseError::InvalidMeld)
+    }
+}
+
+fn write_tiles(f: &mut fmt::Formatter<'_>, tiles: &[Tile]) -> fmt::Result {
+    for t in tiles {
+        write!(f, "{}", t.digit())?;
+    }
+    Ok(())
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Chi {
+    called: Tile,
+    own: [Tile; 2],
+}
+
+impl Chi {
+    pub fn new(called: Tile, own: [Tile; 2]) -> Result<Chi, ParseError> {
+        let mut ranks = [0u8; 3];
+        let mut suit = None;
+        for (slot, tile) in ranks.iter_mut().zip([called, own[0], own[1]]) {
+            match tile.kind() {
+                TileKind::Number(s, rank) if suit.is_none_or(|x| x == s) => {
+                    suit = Some(s);
+                    *slot = rank.get();
+                }
+                _ => return Err(ParseError::InvalidMeld),
+            }
+        }
+        ranks.sort_unstable();
+        if ranks[0] + 1 != ranks[1] || ranks[1] + 1 != ranks[2] {
+            return Err(ParseError::InvalidMeld);
+        }
+        Ok(Chi { called, own })
+    }
+
+    fn sorted(&self) -> [(Tile, bool); 3] {
+        let mut v = [
+            (self.called, true),
+            (self.own[0], false),
+            (self.own[1], false),
+        ];
+        v.sort_by_key(|(t, _)| t.kind());
+        v
+    }
+
+    pub fn called(&self) -> Tile {
+        self.called
+    }
+
+    pub fn own(&self) -> [Tile; 2] {
+        self.own
+    }
+}
+
+impl fmt::Display for Chi {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let sorted = self.sorted();
+        write!(f, "{}", sorted[0].0.kind().suit_letter())?;
+        for (tile, is_called) in sorted {
+            write!(f, "{}", tile.digit())?;
+            if is_called {
+                f.write_str("-")?;
+            }
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Pon {
+    tiles: [Tile; 3],
+    from: Relative,
+}
+
+impl Pon {
+    pub fn new(mut tiles: [Tile; 3], from: Relative) -> Result<Pon, ParseError> {
+        same_kind(&tiles)?;
+        tiles.sort_unstable();
+        Ok(Pon { tiles, from })
+    }
+
+    pub fn tiles(&self) -> [Tile; 3] {
+        self.tiles
+    }
+
+    pub fn from(&self) -> Relative {
+        self.from
+    }
+}
+
+impl fmt::Display for Pon {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.tiles[0].kind().suit_letter())?;
+        write_tiles(f, &self.tiles)?;
+        write!(f, "{}", self.from.symbol())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Daiminkan {
+    own: [Tile; 3],
+    called: Tile,
+    from: Relative,
+}
+
+impl Daiminkan {
+    pub fn new(mut own: [Tile; 3], called: Tile, from: Relative) -> Result<Daiminkan, ParseError> {
+        let all = [own[0], own[1], own[2], called];
+        same_kind(&all)?;
+        own.sort_unstable();
+        Ok(Daiminkan { own, called, from })
+    }
+
+    pub fn own(&self) -> [Tile; 3] {
+        self.own
+    }
+
+    pub fn called(&self) -> Tile {
+        self.called
+    }
+
+    pub fn from(&self) -> Relative {
+        self.from
+    }
+}
+
+impl fmt::Display for Daiminkan {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.called.kind().suit_letter())?;
+        write_tiles(f, &self.own)?;
+        write!(f, "{}{}", self.called.digit(), self.from.symbol())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Kakan {
+    pon: Pon,
+    added: Tile,
+}
+
+impl Kakan {
+    pub fn new(pon: Pon, added: Tile) -> Result<Kakan, ParseError> {
+        if added.kind() != pon.tiles[0].kind() {
+            return Err(ParseError::InvalidMeld);
+        }
+        Ok(Kakan { pon, added })
+    }
+
+    pub fn pon(&self) -> Pon {
+        self.pon
+    }
+
+    pub fn added(&self) -> Tile {
+        self.added
+    }
+}
+
+impl fmt::Display for Kakan {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}{}", self.pon, self.added.digit())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Ankan {
+    tiles: [Tile; 4],
+}
+
+impl Ankan {
+    pub fn new(mut tiles: [Tile; 4]) -> Result<Ankan, ParseError> {
+        same_kind(&tiles)?;
+        tiles.sort_unstable();
+        Ok(Ankan { tiles })
+    }
+
+    pub fn tiles(&self) -> [Tile; 4] {
+        self.tiles
+    }
+}
+
+impl fmt::Display for Ankan {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.tiles[0].kind().suit_letter())?;
+        write_tiles(f, &self.tiles)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Meld {
+    Chi(Chi),
+    Pon(Pon),
+    Daiminkan(Daiminkan),
+    Kakan(Kakan),
+    Ankan(Ankan),
+}
+
+impl Meld {
+    pub fn parse(s: &str) -> Result<Meld, ParseError> {
+        let mut chars = s.chars();
+        let suit = chars.next().ok_or(ParseError::InvalidMeld)?;
+        let mut before = Vec::new();
+        let mut after = Vec::new();
+        let mut symbol = None;
+        for c in chars {
+            if let Some(rel) = Relative::from_symbol(c) {
+                if symbol.replace(rel).is_some() {
+                    return Err(ParseError::InvalidMeld);
+                }
+            } else if symbol.is_none() {
+                before.push(c);
+            } else {
+                after.push(c);
+            }
+        }
+        let tile = |c: &char| Tile::from_chars(suit, *c).map_err(|_| ParseError::InvalidMeld);
+        let before = before.iter().map(tile).collect::<Result<Vec<_>, _>>()?;
+        let after = after.iter().map(tile).collect::<Result<Vec<_>, _>>()?;
+
+        match (symbol, before.as_slice(), after.as_slice()) {
+            (None, &[a, b, c, d], []) => Ok(Meld::Ankan(Ankan::new([a, b, c, d])?)),
+            (Some(from), &[a, b, c, d], []) => {
+                Ok(Meld::Daiminkan(Daiminkan::new([a, b, c], d, from)?))
+            }
+            (Some(from), &[a, b, c], rest @ ([] | [_])) if same_kind(&[a, b, c]).is_ok() => {
+                let pon = Pon::new([a, b, c], from)?;
+                match rest {
+                    [added] => Ok(Meld::Kakan(Kakan::new(pon, *added)?)),
+                    _ => Ok(Meld::Pon(pon)),
+                }
+            }
+            (Some(Relative::Prev), before, after) if !before.is_empty() => {
+                let (called, mut own) = (
+                    before[before.len() - 1],
+                    before[..before.len() - 1].to_vec(),
+                );
+                own.extend_from_slice(after);
+                match own.as_slice() {
+                    &[x, y] => Ok(Meld::Chi(Chi::new(called, [x, y])?)),
+                    _ => Err(ParseError::InvalidMeld),
+                }
+            }
+            _ => Err(ParseError::InvalidMeld),
+        }
+    }
+
+    pub fn tiles(&self) -> Vec<Tile> {
+        match self {
+            Meld::Chi(m) => vec![m.called, m.own[0], m.own[1]],
+            Meld::Pon(m) => m.tiles.to_vec(),
+            Meld::Daiminkan(m) => [m.own.as_slice(), &[m.called]].concat(),
+            Meld::Kakan(m) => [m.pon.tiles.as_slice(), &[m.added]].concat(),
+            Meld::Ankan(m) => m.tiles.to_vec(),
+        }
+    }
+}
+
+impl fmt::Display for Meld {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Meld::Chi(m) => m.fmt(f),
+            Meld::Pon(m) => m.fmt(f),
+            Meld::Daiminkan(m) => m.fmt(f),
+            Meld::Kakan(m) => m.fmt(f),
+            Meld::Ankan(m) => m.fmt(f),
+        }
+    }
+}

@@ -1,0 +1,175 @@
+use crate::meld::Meld;
+use crate::tile::{KIND_COUNT, ParseError, Tile, TileKind};
+
+const FULL_HAND: usize = 14;
+const MAX_PER_KIND: u8 = 4;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Drawn {
+    Tile(Tile),
+    Meld,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Hand {
+    counts: [u8; KIND_COUNT],
+    reds: [u8; 3],
+    melds: Vec<Meld>,
+    drawn: Option<Drawn>,
+    riichi: bool,
+}
+
+fn parse_tiles(s: &str) -> Result<Vec<Tile>, ParseError> {
+    let mut tiles = Vec::new();
+    let mut suit: Option<char> = None;
+    let mut run_has_tile = true;
+    for c in s.chars() {
+        if matches!(c, 'm' | 'p' | 's' | 'z') {
+            if !run_has_tile {
+                return Err(ParseError::InvalidTile);
+            }
+            suit = Some(c);
+            run_has_tile = false;
+        } else {
+            let suit = suit.ok_or(ParseError::InvalidTile)?;
+            tiles.push(Tile::from_chars(suit, c)?);
+            run_has_tile = true;
+        }
+    }
+    if run_has_tile {
+        Ok(tiles)
+    } else {
+        Err(ParseError::InvalidTile)
+    }
+}
+
+impl Hand {
+    pub fn from_notation(s: &str) -> Result<Hand, ParseError> {
+        let mut parts = s.split(',');
+        let concealed = parts.next().unwrap_or_default();
+        let (concealed, riichi) = match concealed.strip_suffix('*') {
+            Some(rest) => (rest, true),
+            None => (concealed, false),
+        };
+        let tiles = parse_tiles(concealed)?;
+
+        let mut melds = Vec::new();
+        let mut drawn_meld = false;
+        let rest: Vec<&str> = parts.collect();
+        for (i, part) in rest.iter().enumerate() {
+            if part.is_empty() && i + 1 == rest.len() && i > 0 {
+                drawn_meld = true;
+            } else {
+                melds.push(Meld::parse(part)?);
+            }
+        }
+
+        let capacity = FULL_HAND
+            .checked_sub(melds.len() * 3)
+            .ok_or(ParseError::TooMany)?;
+        if tiles.len() > capacity {
+            return Err(ParseError::TooMany);
+        }
+        let drawn = if drawn_meld {
+            if tiles.len() != capacity {
+                return Err(ParseError::InvalidMeld);
+            }
+            Some(Drawn::Meld)
+        } else if tiles.len() == capacity {
+            tiles.last().copied().map(Drawn::Tile)
+        } else {
+            None
+        };
+
+        let mut hand = Hand {
+            counts: [0; KIND_COUNT],
+            reds: [0; 3],
+            melds,
+            drawn,
+            riichi,
+        };
+        let mut total = [0u8; KIND_COUNT];
+        for t in &tiles {
+            hand.counts[t.kind().index()] += 1;
+            if let (true, TileKind::Number(suit, _)) = (t.is_red(), t.kind()) {
+                hand.reds[suit.index()] += 1;
+            }
+        }
+        for m in &hand.melds {
+            for t in m.tiles() {
+                total[t.kind().index()] += 1;
+            }
+        }
+        for (t, c) in total.iter_mut().zip(hand.counts) {
+            *t += c;
+            if *t > MAX_PER_KIND {
+                return Err(ParseError::TooMany);
+            }
+        }
+        Ok(hand)
+    }
+
+    pub fn is_riichi(&self) -> bool {
+        self.riichi
+    }
+
+    pub fn melds(&self) -> &[Meld] {
+        &self.melds
+    }
+
+    fn concealed_tiles(&self) -> Vec<Tile> {
+        let mut tiles = Vec::new();
+        let mut reds = self.reds;
+        for (i, &n) in self.counts.iter().enumerate() {
+            let Some(kind) = TileKind::from_index(i) else {
+                continue;
+            };
+            for _ in 0..n {
+                tiles.push(match kind {
+                    TileKind::Number(suit, rank) if rank.get() == 5 && reds[suit.index()] > 0 => {
+                        reds[suit.index()] -= 1;
+                        Tile::red_five(suit)
+                    }
+                    _ => Tile::plain(kind),
+                });
+            }
+        }
+        tiles
+    }
+
+    pub fn to_notation(&self) -> String {
+        let mut tiles = self.concealed_tiles();
+        let mut separate = None;
+        if let Some(Drawn::Tile(drawn)) = self.drawn
+            && tiles.last() != Some(&drawn)
+            && let Some(pos) = tiles.iter().position(|t| *t == drawn)
+        {
+            separate = Some(tiles.remove(pos));
+        }
+
+        let mut out = String::new();
+        let mut current = None;
+        for t in &tiles {
+            let letter = t.kind().suit_letter();
+            if current != Some(letter) {
+                out.push(letter);
+                current = Some(letter);
+            }
+            out.push(t.digit());
+        }
+        if let Some(t) = separate {
+            out.push_str(&t.to_string());
+        }
+        if self.riichi {
+            out.push('*');
+        }
+        for m in &self.melds {
+            out.push(',');
+            out.push_str(&m.to_string());
+        }
+        if self.drawn == Some(Drawn::Meld) {
+            out.push(',');
+        }
+        out
+    }
+}
