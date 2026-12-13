@@ -127,7 +127,10 @@ fn concealed_sets(counts: &[u8; KIND_COUNT]) -> Vec<Vec<Shape>> {
 
 fn meld_group(meld: &Meld) -> Group {
     match meld {
-        Meld::Chi(m) => Group::open(Shape::Shunzi(m.suit(), m.low())),
+        Meld::Chi(m) => {
+            let (suit, low) = m.lowest();
+            Group::open(Shape::Shunzi(suit, low))
+        }
         Meld::Pon(m) => Group::open(Shape::Kezi(m.tiles()[0].kind())),
         Meld::Daiminkan(m) => Group::open(Shape::Gangzi(m.called().kind())),
         Meld::Kakan(m) => Group::open(Shape::Gangzi(m.added().kind())),
