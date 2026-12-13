@@ -195,3 +195,33 @@ impl fmt::Display for Tile {
         write!(f, "{}{}", self.kind.suit_letter(), self.digit())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tile_construction_rules() {
+        assert_eq!(
+            Tile::new(TileKind::Honor(Honor::East), true),
+            Err(ParseError::InvalidTile)
+        );
+        assert_eq!(Tile::parse("z0"), Err(ParseError::InvalidTile));
+        let three = Tile::parse("m3").unwrap();
+        assert_eq!(Tile::new(three.kind(), true), Err(ParseError::InvalidTile));
+        let red = Tile::parse("p0").unwrap();
+        assert!(red.is_red());
+        assert_eq!(red.to_string(), "p0");
+        assert_eq!(Tile::parse("z7").unwrap().to_string(), "z7");
+        assert_eq!(Tile::parse("s5").unwrap().to_string(), "s5");
+        assert_eq!(Tile::parse("m55"), Err(ParseError::InvalidTile));
+    }
+
+    #[test]
+    fn kind_index_roundtrips() {
+        for i in 0..KIND_COUNT {
+            assert_eq!(TileKind::from_index(i).unwrap().index(), i);
+        }
+        assert!(TileKind::from_index(KIND_COUNT).is_none());
+    }
+}
