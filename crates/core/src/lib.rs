@@ -15,4 +15,4 @@ pub use tile::{Honor, ParseError, Rank, Suit, Tile, TileKind};
 pub use xiangting::{
     Shanten, tingpai, xiangting, xiangting_chiitoi, xiangting_kokushi, xiangting_regular,
 };
-pub use yaku::{FanpaiKind, LastTile, Value, Yaku};
+pub use yaku::{Dragon, FanpaiKind, LastTile, Value, Yaku};

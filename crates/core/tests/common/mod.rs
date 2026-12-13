@@ -2,7 +2,7 @@
 
 use mahjong_core::rule::Rule;
 use mahjong_core::{
-    FanpaiKind, Hand, Heavenly, Honor, HuleParam, LastTile, Relative, RiichiKind, Ron, Seats,
+    Dragon, FanpaiKind, Hand, Heavenly, HuleParam, LastTile, Relative, RiichiKind, Ron, Seats,
     Shanten, Tile, Value, Wind, Yaku,
 };
 use serde::Deserialize;
@@ -148,9 +148,9 @@ fn yaku(name: &str) -> Option<Yaku> {
             "場風" => Some(Yaku::Fanpai(FanpaiKind::RoundWind(wind?))),
             "自風" => Some(Yaku::Fanpai(FanpaiKind::SeatWind(wind?))),
             "翻牌" => match w {
-                "白" => dragon(Honor::White),
-                "發" => dragon(Honor::Green),
-                "中" => dragon(Honor::Red),
+                "白" => dragon(Dragon::White),
+                "發" => dragon(Dragon::Green),
+                "中" => dragon(Dragon::Red),
                 _ => None,
             },
             _ => None,
