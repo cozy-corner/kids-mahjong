@@ -49,8 +49,10 @@ fn parse_tiles(s: &str) -> Result<Vec<Tile>, ParseError> {
 
 impl Hand {
     pub fn from_notation(s: &str) -> Result<Hand, ParseError> {
-        let mut parts = s.split(',');
-        let concealed = parts.next().unwrap_or_default();
+        let (concealed, rest) = match s.split_once(',') {
+            Some((concealed, melds)) => (concealed, melds.split(',').collect()),
+            None => (s, Vec::new()),
+        };
         let (concealed, riichi) = match concealed.strip_suffix('*') {
             Some(rest) => (rest, true),
             None => (concealed, false),
@@ -59,7 +61,6 @@ impl Hand {
 
         let mut melds = Vec::new();
         let mut drawn_meld = false;
-        let rest: Vec<&str> = parts.collect();
         for (i, part) in rest.iter().enumerate() {
             if part.is_empty() && i + 1 == rest.len() && i > 0 {
                 drawn_meld = true;
