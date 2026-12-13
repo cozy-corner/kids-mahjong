@@ -18,7 +18,7 @@ impl Relative {
         }
     }
 
-    pub fn from_symbol(c: char) -> Option<Relative> {
+    fn from_symbol(c: char) -> Option<Relative> {
         match c {
             '+' => Some(Relative::Next),
             '=' => Some(Relative::Across),
