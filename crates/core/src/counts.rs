@@ -55,19 +55,23 @@ impl SetCount {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct MeldList(Vec<Meld>);
+pub(crate) struct MeldList {
+    melds: Vec<Meld>,
+    count: SetCount,
+}
 
 impl MeldList {
     pub(crate) fn new(melds: Vec<Meld>) -> Option<MeldList> {
-        SetCount::new(melds.len()).map(|_| MeldList(melds))
+        let count = SetCount::new(melds.len())?;
+        Some(MeldList { melds, count })
     }
 
     pub(crate) fn as_slice(&self) -> &[Meld] {
-        &self.0
+        &self.melds
     }
 
     pub(crate) fn count(&self) -> SetCount {
-        self.0.iter().fold(SetCount::ZERO, |n, _| SetCount(n.0 + 1))
+        self.count
     }
 }
 
