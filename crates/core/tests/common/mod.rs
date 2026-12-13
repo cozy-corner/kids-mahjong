@@ -6,6 +6,7 @@ use mahjong_core::{
     Shanten, Tile, Value, Wind, Yaku,
 };
 use serde::Deserialize;
+use std::num::NonZeroU8;
 
 #[derive(Deserialize)]
 struct RawCase {
@@ -174,12 +175,16 @@ fn yaku(name: &str) -> Option<Yaku> {
     })
 }
 
+fn count(n: u64) -> NonZeroU8 {
+    NonZeroU8::new(u8::try_from(n).unwrap()).unwrap()
+}
+
 fn value(fanshu: &serde_json::Value) -> Value {
     match fanshu {
-        serde_json::Value::Number(n) => Value::Han(u8::try_from(n.as_u64().unwrap()).unwrap()),
+        serde_json::Value::Number(n) => Value::Han(count(n.as_u64().unwrap())),
         serde_json::Value::String(s) => {
             assert!(s.chars().all(|c| c == '*'), "{s}");
-            Value::Yakuman(u8::try_from(s.len()).unwrap())
+            Value::Yakuman(count(s.len() as u64))
         }
         other => panic!("{other}"),
     }
@@ -228,8 +233,8 @@ fn expected(raw: RawHuleOutput) -> HuleExpected {
             .collect(),
         fu: raw.fu,
         value: match (raw.fanshu, raw.damanguan) {
-            (_, Some(n)) => Value::Yakuman(n),
-            (Some(n), None) => Value::Han(n),
+            (_, Some(n)) => Value::Yakuman(count(n.into())),
+            (Some(n), None) => Value::Han(count(n.into())),
             (None, None) => panic!("no value"),
         },
         score: raw.defen,

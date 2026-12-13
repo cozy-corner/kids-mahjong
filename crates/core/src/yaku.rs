@@ -1,3 +1,5 @@
+use std::num::NonZeroU8;
+
 use crate::seat::Wind;
 use crate::tile::Honor;
 
@@ -50,6 +52,6 @@ pub enum Yaku {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Value {
-    Han(u8),
-    Yakuman(u8),
+    Han(NonZeroU8),
+    Yakuman(NonZeroU8),
 }

@@ -2,6 +2,8 @@ mod defen;
 mod hudi;
 mod mianzi;
 
+use std::num::NonZeroU8;
+
 use crate::hand::Hand;
 use crate::meld::Relative;
 use crate::rule::Rule;
@@ -67,28 +69,29 @@ impl HuleResult {
     }
 }
 
-fn han(n: usize) -> Value {
-    Value::Han(u8::try_from(n).unwrap_or(u8::MAX))
-}
+const ONE: NonZeroU8 = NonZeroU8::MIN;
+const TWO: NonZeroU8 = NonZeroU8::MIN.saturating_add(1);
 
-fn situational_yaku(param: &HuleParam) -> Vec<(Yaku, Value)> {
+type HanList = Vec<(Yaku, NonZeroU8)>;
+
+fn situational_yaku(param: &HuleParam) -> HanList {
     let mut yaku = Vec::new();
     match param.riichi {
-        Some(RiichiKind::Single) => yaku.push((Yaku::Lizhi, Value::Han(1))),
-        Some(RiichiKind::Double) => yaku.push((Yaku::DoubleLizhi, Value::Han(2))),
+        Some(RiichiKind::Single) => yaku.push((Yaku::Lizhi, ONE)),
+        Some(RiichiKind::Double) => yaku.push((Yaku::DoubleLizhi, TWO)),
         None => {}
     }
     if param.ippatsu {
-        yaku.push((Yaku::Yifa, Value::Han(1)));
+        yaku.push((Yaku::Yifa, ONE));
     }
     if let Some(last) = param.last_tile {
-        yaku.push((Yaku::Haidi(last), Value::Han(1)));
+        yaku.push((Yaku::Haidi(last), ONE));
     }
     if param.rinshan {
-        yaku.push((Yaku::Lingshang, Value::Han(1)));
+        yaku.push((Yaku::Lingshang, ONE));
     }
     if param.chankan {
-        yaku.push((Yaku::Qianggang, Value::Han(1)));
+        yaku.push((Yaku::Qianggang, ONE));
     }
     yaku
 }
@@ -108,18 +111,22 @@ fn dora_of(indicator: Tile) -> Option<TileKind> {
     })
 }
 
-fn count_dora(tiles: &[Tile], indicators: &[Tile]) -> usize {
+fn count<T>(items: impl Iterator<Item = T>) -> u8 {
+    items.fold(0, |n, _| n + 1)
+}
+
+fn count_dora(tiles: &[Tile], indicators: &[Tile]) -> u8 {
     indicators
         .iter()
         .filter_map(|i| dora_of(*i))
-        .map(|dora| tiles.iter().filter(|t| t.kind() == dora).count())
+        .map(|dora| count(tiles.iter().filter(|t| t.kind() == dora)))
         .sum()
 }
 
-fn dora_yaku(tiles: &[Tile], param: &HuleParam) -> Vec<(Yaku, Value)> {
+fn dora_yaku(tiles: &[Tile], param: &HuleParam) -> HanList {
     let counts = [
         (Yaku::Baopai, count_dora(tiles, &param.dora)),
-        (Yaku::Hongpai, tiles.iter().filter(|t| t.is_red()).count()),
+        (Yaku::Hongpai, count(tiles.iter().filter(|t| t.is_red()))),
         (
             Yaku::Fubaopai,
             param
@@ -130,8 +137,7 @@ fn dora_yaku(tiles: &[Tile], param: &HuleParam) -> Vec<(Yaku, Value)> {
     ];
     counts
         .into_iter()
-        .filter(|(_, n)| *n > 0)
-        .map(|(yaku, n)| (yaku, han(n)))
+        .filter_map(|(yaku, n)| Some((yaku, NonZeroU8::new(n)?)))
         .collect()
 }
 
@@ -141,11 +147,10 @@ fn has_kezi(groups: &[Group], honor: Honor) -> bool {
     )
 }
 
-fn hand_yaku(groups: &[Group], hudi: Hudi, tsumo: bool, param: &HuleParam) -> Vec<(Yaku, Value)> {
+fn hand_yaku(groups: &[Group], hudi: Hudi, tsumo: bool, param: &HuleParam) -> HanList {
     let mut yaku = Vec::new();
-    let one = Value::Han(1);
     if hudi.menqian && tsumo {
-        yaku.push((Yaku::Menqianqing, one));
+        yaku.push((Yaku::Menqianqing, ONE));
     }
     let fanpai = [
         FanpaiKind::RoundWind(param.round_wind),
@@ -160,14 +165,14 @@ fn hand_yaku(groups: &[Group], hudi: Hudi, tsumo: bool, param: &HuleParam) -> Ve
             FanpaiKind::Dragon(d) => d.honor(),
         };
         if has_kezi(groups, honor) {
-            yaku.push((Yaku::Fanpai(kind), one));
+            yaku.push((Yaku::Fanpai(kind), ONE));
         }
     }
     if hudi.pinghu {
-        yaku.push((Yaku::Pinghu, one));
+        yaku.push((Yaku::Pinghu, ONE));
     }
     if !groups.iter().any(|g| g.shape.has_yaojiu()) && (param.rule.open_tanyao || hudi.menqian) {
-        yaku.push((Yaku::Duanyaojiu, one));
+        yaku.push((Yaku::Duanyaojiu, ONE));
     }
     yaku
 }
@@ -214,18 +219,12 @@ pub fn hule(hand: &Hand, ron: Option<Ron>, param: &HuleParam) -> Option<HuleResu
         );
         let mut yaku = situational.clone();
         yaku.extend(hand_yaku(&groups, hudi, ron.is_none(), param));
-        if yaku.is_empty() {
+        let Some(total) = NonZeroU8::new(yaku.iter().map(|(_, n)| n.get()).sum()) else {
             continue;
-        }
+        };
+        let total = total.saturating_add(dora.iter().map(|(_, n)| n.get()).sum());
         yaku.extend(dora.iter().copied());
-        let total = yaku
-            .iter()
-            .map(|(_, v)| match v {
-                Value::Han(n) => *n,
-                Value::Yakuman(_) => 0,
-            })
-            .fold(0u8, u8::saturating_add);
-        let base = defen::base_points(total, hudi.fu, &param.rule);
+        let base = defen::base_points(total.get(), hudi.fu, &param.rule);
         let defen = defen::get_defen(
             base,
             ron.map(|r| r.from),
@@ -234,7 +233,7 @@ pub fn hule(hand: &Hand, ron: Option<Ron>, param: &HuleParam) -> Option<HuleResu
             param.riichi_sticks,
         );
         let result = HuleResult {
-            yaku,
+            yaku: yaku.into_iter().map(|(y, n)| (y, Value::Han(n))).collect(),
             fu: hudi.fu,
             value: Value::Han(total),
             score: defen.score,
@@ -250,6 +249,10 @@ pub fn hule(hand: &Hand, ron: Option<Ron>, param: &HuleParam) -> Option<HuleResu
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn han(n: u8) -> Value {
+        Value::Han(NonZeroU8::new(n).unwrap())
+    }
 
     fn param() -> HuleParam {
         HuleParam {
@@ -287,7 +290,7 @@ mod tests {
         let mut p = param();
         p.riichi = Some(RiichiKind::Single);
         let r = hule(&h, ron("z3", Relative::Next), &p).unwrap();
-        assert_eq!(r.yaku, [(Yaku::Lizhi, Value::Han(1))]);
+        assert_eq!(r.yaku, [(Yaku::Lizhi, han(1))]);
         assert_eq!((r.fu, r.score), (40, 1300));
     }
 
@@ -307,14 +310,8 @@ mod tests {
     fn highest_reading_wins() {
         let h = hand("m22233344p234s66");
         let r = hule(&h, ron("m4", Relative::Prev), &param()).unwrap();
-        assert_eq!(
-            r.yaku,
-            [
-                (Yaku::Pinghu, Value::Han(1)),
-                (Yaku::Duanyaojiu, Value::Han(1))
-            ]
-        );
-        assert_eq!((r.fu, r.value, r.score), (30, Value::Han(2), 2000));
+        assert_eq!(r.yaku, [(Yaku::Pinghu, han(1)), (Yaku::Duanyaojiu, han(1))]);
+        assert_eq!((r.fu, r.value, r.score), (30, han(2), 2000));
         assert_eq!(r.payments, Seats::from([-2000, 2000, 0, 0]));
     }
 
@@ -330,20 +327,17 @@ mod tests {
         assert_eq!(
             r.yaku,
             [
-                (Yaku::DoubleLizhi, Value::Han(2)),
-                (Yaku::Yifa, Value::Han(1)),
-                (Yaku::Haidi(LastTile::Haitei), Value::Han(1)),
-                (Yaku::Menqianqing, Value::Han(1)),
-                (
-                    Yaku::Fanpai(FanpaiKind::RoundWind(Wind::East)),
-                    Value::Han(1)
-                ),
-                (Yaku::Baopai, Value::Han(6)),
-                (Yaku::Hongpai, Value::Han(1)),
-                (Yaku::Fubaopai, Value::Han(2)),
+                (Yaku::DoubleLizhi, han(2)),
+                (Yaku::Yifa, han(1)),
+                (Yaku::Haidi(LastTile::Haitei), han(1)),
+                (Yaku::Menqianqing, han(1)),
+                (Yaku::Fanpai(FanpaiKind::RoundWind(Wind::East)), han(1)),
+                (Yaku::Baopai, han(6)),
+                (Yaku::Hongpai, han(1)),
+                (Yaku::Fubaopai, han(2)),
             ]
         );
-        assert_eq!(r.value, Value::Han(15));
+        assert_eq!(r.value, han(15));
         assert_eq!(r.payments, Seats::from([-16000, 32000, -8000, -8000]));
     }
 }
