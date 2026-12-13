@@ -128,15 +128,13 @@ impl Hand {
             let Some(kind) = TileKind::from_index(i) else {
                 continue;
             };
-            for _ in 0..n {
-                tiles.push(match kind {
-                    TileKind::Number(suit, rank) if rank.get() == 5 && reds[suit.index()] > 0 => {
-                        reds[suit.index()] -= 1;
-                        Tile::red_five(suit)
-                    }
-                    _ => Tile::plain(kind),
-                });
-            }
+            tiles.extend((0..n).map(|_| match kind {
+                TileKind::Number(suit, rank) if rank.get() == 5 && reds[suit.index()] > 0 => {
+                    reds[suit.index()] -= 1;
+                    Tile::red_five(suit)
+                }
+                _ => Tile::plain(kind),
+            }));
         }
         tiles
     }
