@@ -227,7 +227,7 @@ impl Split {
 
 fn formula(blocks: Blocks, has_pair: bool) -> Shanten {
     let mut left = blocks;
-    let sets = [(); 4].map(|()| left.take());
+    let sets: [SetSlot; 4] = std::array::from_fn(|_| left.take());
     let head = match (has_pair, left.is_empty()) {
         (true, _) => HeadSlot::Pair,
         (false, false) => HeadSlot::Isolated,
