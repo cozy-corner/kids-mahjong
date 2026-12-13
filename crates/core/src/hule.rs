@@ -152,10 +152,10 @@ pub fn hule(hand: &Hand, win: Win, param: &HuleParam) -> Result<Option<HuleResul
             if yakuman.is_empty() {
                 regular_result(reading, &situational, &dora, &tile_set, win, param)
             } else {
-                Some(yakuman_result(yakuman, win, param))
+                Some(yakuman_result(yakuman, hand.melds(), win, param))
             }
         })
-        .chain(shape.map(|yaku| yakuman_result(vec![yaku], win, param)));
+        .chain(shape.map(|yaku| yakuman_result(vec![yaku], hand.melds(), win, param)));
     let mut best: Option<HuleResult> = None;
     for result in results {
         if best.as_ref().is_none_or(|b| result.outranks(b)) {
@@ -198,7 +198,13 @@ fn regular_result(
         .expect(HAN_BOUND);
     yaku.extend(dora.iter().copied());
     let base = defen::base_points(total.get(), fu, &param.rule);
-    let defen = defen::get_defen(base, ron.map(|r| r.from), param.seat_wind, param.deposits);
+    let defen = defen::get_defen(
+        base,
+        None,
+        ron.map(|r| r.from),
+        param.seat_wind,
+        param.deposits,
+    );
     Some(HuleResult {
         yaku: yaku.into_iter().map(|(y, n)| (y, Value::Han(n))).collect(),
         value: HuleValue::Han { han: total, fu },
@@ -207,7 +213,7 @@ fn regular_result(
     })
 }
 
-fn yakuman_result(yakuman: YakumanList, win: Win, param: &HuleParam) -> HuleResult {
+fn yakuman_result(yakuman: YakumanList, melds: &[Meld], win: Win, param: &HuleParam) -> HuleResult {
     let rule = &param.rule;
     let yaku: YakumanList = yakuman
         .into_iter()
@@ -230,9 +236,19 @@ fn yakuman_result(yakuman: YakumanList, win: Win, param: &HuleParam) -> HuleResu
     } else {
         NonZeroU8::MIN
     };
-    let base = defen::yakuman_base(total);
+    let pao = yaku
+        .iter()
+        .filter(|_| rule.yakuman_pao)
+        .find_map(|&(y, n)| {
+            let from = yakuman::pao(melds, y)?;
+            Some(defen::Pao {
+                seat: param.seat_wind.shift(from),
+                base: defen::yakuman_base(n.min(total)),
+            })
+        });
     let defen = defen::get_defen(
-        base,
+        defen::yakuman_base(total),
+        pao,
         win.ron().map(|r| r.from),
         param.seat_wind,
         param.deposits,

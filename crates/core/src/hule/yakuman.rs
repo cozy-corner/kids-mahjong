@@ -2,7 +2,7 @@ use std::num::NonZeroU8;
 
 use super::hupai::{TileSet, kezi, n_gangzi};
 use super::mianzi::{Group, Reading, Shape};
-use crate::meld::Meld;
+use crate::meld::{Meld, Relative};
 use crate::tile::{Honor, KIND_COUNT, TileKind};
 use crate::yaku::{FourWinds, Yaku};
 
@@ -97,6 +97,39 @@ fn jiulianbaodeng(counts: &[u8; KIND_COUNT], win: TileKind) -> Option<(Yaku, Non
     ))
 }
 
+fn called_honor(meld: &Meld) -> Option<(Honor, Option<Relative>)> {
+    let (tile, from) = match meld {
+        Meld::Chi(_) => return None,
+        Meld::Pon(m) => (m.tiles()[0], Some(m.from())),
+        Meld::Daiminkan(m) => (m.called(), Some(m.from())),
+        Meld::Kakan(m) => (m.added(), Some(m.pon().from())),
+        Meld::Ankan(m) => (m.tiles()[0], None),
+    };
+    match tile.kind() {
+        TileKind::Honor(honor) => Some((honor, from)),
+        TileKind::Number(..) => None,
+    }
+}
+
+pub(super) fn pao(melds: &[Meld], yaku: Yaku) -> Option<Relative> {
+    let (pick, needed): (fn(Honor) -> bool, usize) = match yaku {
+        Yaku::Dasanyuan => (Honor::is_dragon, 3),
+        Yaku::Sixihu(FourWinds::Big) => (is_wind, 4),
+        _ => return None,
+    };
+    let called: Vec<Option<Relative>> = melds
+        .iter()
+        .filter_map(called_honor)
+        .filter(|(honor, _)| pick(*honor))
+        .map(|(_, from)| from)
+        .collect();
+    if called.len() == needed {
+        called.last().copied().flatten()
+    } else {
+        None
+    }
+}
+
 pub(super) fn shape_yakuman(
     counts: &[u8; KIND_COUNT],
     melds: &[Meld],
@@ -115,7 +148,6 @@ mod tests {
     };
     use super::*;
     use crate::hand::Hand;
-    use crate::meld::Relative;
     use crate::rule::Rule;
     use crate::seat::{Seats, Wind};
     use crate::tile::Tile;
@@ -354,5 +386,93 @@ mod tests {
         );
         assert_eq!((r.value, r.score), (count(1), 32000));
         assert_eq!(r.payments, Seats::from([-16000, 32000, -8000, -8000]));
+    }
+
+    fn pao_hule(hand: &str, ron: Option<(&str, Relative)>, rule: Rule) -> HuleResult {
+        let param = HuleParam::new(
+            rule,
+            Wind::East,
+            Wind::South,
+            vec![Tile::parse("m1").unwrap()],
+            None,
+            Deposits {
+                honba: 1,
+                riichi_sticks: 1,
+            },
+        )
+        .unwrap();
+        let win = match ron {
+            None => Win::Tsumo,
+            Some((t, from)) => Win::Ron(Ron {
+                tile: Tile::parse(t).unwrap(),
+                from,
+            }),
+        };
+        hule(&Hand::from_notation(hand).unwrap(), win, &param)
+            .unwrap()
+            .unwrap()
+    }
+
+    #[test]
+    fn the_last_called_meld_makes_pao() {
+        let no_pao = Rule {
+            yakuman_pao: false,
+            ..Rule::default()
+        };
+        let cases = [
+            (
+                "m2234,z555-5,z6666,z777+",
+                "m5",
+                Seats::from([0, 33300, -16000, -16300]),
+                Seats::from([0, 33300, 0, -32300]),
+            ),
+            (
+                "m2,z222+,z4444,z333+,z111-",
+                "m2",
+                Seats::from([-32000, 65300, 0, -32300]),
+                Seats::from([0, 65300, 0, -64300]),
+            ),
+        ];
+        for (hand, tile, with_pao, without) in cases {
+            let ron = Some((tile, Relative::Across));
+            let r = pao_hule(hand, ron, Rule::default());
+            assert_eq!(r.payments, with_pao, "{hand}");
+            assert_eq!(
+                pao_hule(hand, ron, no_pao.clone()).payments,
+                without,
+                "{hand}"
+            );
+        }
+    }
+
+    #[test]
+    fn ankan_makes_no_pao() {
+        let r = pao_hule(
+            "m2234,z555+,z666+,z7777",
+            Some(("m5", Relative::Across)),
+            Rule::default(),
+        );
+        assert_eq!(r.payments, Seats::from([0, 33300, 0, -32300]));
+    }
+
+    #[test]
+    fn pao_for_a_single_yakuman_count() {
+        let single = Rule {
+            yakuman_compound: false,
+            ..Rule::default()
+        };
+        let r = pao_hule("z77,z111-,z2222,z333=3,z444+", None, single.clone());
+        assert_eq!(
+            r.yaku,
+            yakuman(&[(Yaku::Sixihu(FourWinds::Big), 2), (Yaku::Ziyise, 1)])
+        );
+        assert_eq!((r.value, r.score), (count(1), 32000));
+        assert_eq!(r.payments, Seats::from([0, 33300, -32300, 0]));
+        let r = pao_hule(
+            "z7,z111-,z2222,z333=3,z444+",
+            Some(("z7", Relative::Prev)),
+            single,
+        );
+        assert_eq!(r.payments, Seats::from([-16300, 33300, -16000, 0]));
     }
 }
