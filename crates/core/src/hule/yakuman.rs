@@ -1,8 +1,9 @@
 use super::hupai::{TileSet, kezi, n_gangzi};
 use super::mianzi::{Group, Reading, Shape};
 use super::param::{Completion, Win};
+use crate::counts::{RankCounts, TileCounts};
 use crate::meld::{Meld, Relative};
-use crate::tile::{Honor, KIND_COUNT, TileKind};
+use crate::tile::{Honor, Rank, TileCount, TileKind};
 use crate::yaku::{FourWinds, GuoshiWait, JiulianWait, SiankeWait, Yaku, YakumanMultiple};
 
 const SINGLE: YakumanMultiple = YakumanMultiple::Single;
@@ -113,11 +114,14 @@ pub(super) fn yakuman(reading: &Reading, tiles: &TileSet, win: Win) -> Option<Ya
     Yakuman::from_list(yaku)
 }
 
-fn guoshiwushuang(counts: &[u8; KIND_COUNT], win: TileKind) -> Option<(Yaku, YakumanMultiple)> {
-    let yaojiu = || TileKind::all().filter(|k| k.is_yaojiu());
-    let pairs = yaojiu().filter(|k| counts[k.index()] == 2).count();
-    let shape = pairs == 1 && yaojiu().all(|k| matches!(counts[k.index()], 1 | 2));
-    let entry = if counts[win.index()] == 2 {
+fn guoshiwushuang(counts: &TileCounts, win: TileKind) -> Option<(Yaku, YakumanMultiple)> {
+    let yaojiu = TileKind::YAOJIU.map(|k| counts[k]);
+    let pairs = yaojiu.iter().filter(|&&n| n == TileCount::TWO).count();
+    let shape = pairs == 1
+        && yaojiu
+            .iter()
+            .all(|&n| matches!(n, TileCount::ONE | TileCount::TWO));
+    let entry = if counts[win] == TileCount::TWO {
         (Yaku::Guoshiwushuang(GuoshiWait::Thirteen), DOUBLE)
     } else {
         (Yaku::Guoshiwushuang(GuoshiWait::Single), SINGLE)
@@ -125,17 +129,20 @@ fn guoshiwushuang(counts: &[u8; KIND_COUNT], win: TileKind) -> Option<(Yaku, Yak
     shape.then_some(entry)
 }
 
-fn jiulianbaodeng(counts: &[u8; KIND_COUNT], win: TileKind) -> Option<(Yaku, YakumanMultiple)> {
-    const PURE: [u8; 9] = [3, 1, 1, 1, 1, 1, 1, 1, 3];
+fn jiulianbaodeng(counts: &TileCounts, win: TileKind) -> Option<(Yaku, YakumanMultiple)> {
     let TileKind::Number(suit, rank) = win else {
         return None;
     };
-    let mut suit_counts = [0u8; 9];
-    suit_counts.copy_from_slice(&counts[suit.index() * 9..][..9]);
-    let total: u8 = suit_counts.iter().sum();
-    let shape = total == 14 && suit_counts.iter().zip(PURE).all(|(&n, min)| n >= min);
-    suit_counts[usize::from(rank.get() - 1)] -= 1;
-    let entry = if suit_counts == PURE {
+    let pure = RankCounts::from_fn(|r| {
+        if r.is_terminal() {
+            TileCount::THREE
+        } else {
+            TileCount::ONE
+        }
+    });
+    let suit_counts = counts.suit(suit);
+    let shape = suit_counts.total() == 14 && Rank::ALL.iter().all(|&r| suit_counts[r] >= pure[r]);
+    let entry = if suit_counts.without(rank, TileCount::ONE) == Some(pure) {
         (Yaku::Jiulianbaodeng(JiulianWait::Nine), DOUBLE)
     } else {
         (Yaku::Jiulianbaodeng(JiulianWait::Single), SINGLE)
@@ -177,7 +184,7 @@ pub(super) fn pao(melds: &[Meld], yaku: Yaku) -> Option<Relative> {
 }
 
 pub(super) fn shape_yakuman(
-    counts: &[u8; KIND_COUNT],
+    counts: &TileCounts,
     melds: &[Meld],
     win: TileKind,
 ) -> Option<(Yaku, YakumanMultiple)> {

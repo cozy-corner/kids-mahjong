@@ -1,0 +1,157 @@
+use std::ops::{Index, IndexMut};
+
+use crate::tile::{Honor, Rank, Run, Suit, TileCount, TileKind};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub(crate) struct SuitMap<T>([T; 3]);
+
+impl<T> Index<Suit> for SuitMap<T> {
+    type Output = T;
+
+    fn index(&self, suit: Suit) -> &T {
+        &self.0[suit as usize]
+    }
+}
+
+impl<T> IndexMut<Suit> for SuitMap<T> {
+    fn index_mut(&mut self, suit: Suit) -> &mut T {
+        &mut self.0[suit as usize]
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) struct RankCounts([TileCount; 9]);
+
+impl RankCounts {
+    pub(crate) fn from_fn(f: impl FnMut(Rank) -> TileCount) -> RankCounts {
+        RankCounts(Rank::ALL.map(f))
+    }
+
+    pub(crate) fn total(&self) -> u8 {
+        self.0.iter().map(|n| n.get()).sum()
+    }
+
+    pub(crate) fn without(mut self, rank: Rank, n: TileCount) -> Option<RankCounts> {
+        self[rank] = self[rank].checked_sub(n)?;
+        Some(self)
+    }
+
+    pub(crate) fn without_run(self, run: Run) -> Option<RankCounts> {
+        run.ranks()
+            .into_iter()
+            .try_fold(self, |counts, rank| counts.without(rank, TileCount::ONE))
+    }
+}
+
+impl Index<Rank> for RankCounts {
+    type Output = TileCount;
+
+    fn index(&self, rank: Rank) -> &TileCount {
+        &self.0[rank.offset()]
+    }
+}
+
+impl IndexMut<Rank> for RankCounts {
+    fn index_mut(&mut self, rank: Rank) -> &mut TileCount {
+        &mut self.0[rank.offset()]
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) struct TileCounts {
+    numbers: SuitMap<RankCounts>,
+    honors: [TileCount; 7],
+}
+
+impl TileCounts {
+    pub(crate) fn suit(&self, suit: Suit) -> RankCounts {
+        self.numbers[suit]
+    }
+
+    pub(crate) fn iter(&self) -> impl Iterator<Item = (TileKind, TileCount)> + '_ {
+        TileKind::all().map(|kind| (kind, self[kind]))
+    }
+
+    pub(crate) fn total(&self) -> usize {
+        self.iter().map(|(_, n)| usize::from(n.get())).sum()
+    }
+
+    pub(crate) fn with_one(mut self, kind: TileKind) -> Option<TileCounts> {
+        self[kind] = self[kind].checked_add(TileCount::ONE)?;
+        Some(self)
+    }
+
+    pub(crate) fn without(mut self, kind: TileKind, n: TileCount) -> Option<TileCounts> {
+        self[kind] = self[kind].checked_sub(n)?;
+        Some(self)
+    }
+}
+
+impl Index<TileKind> for TileCounts {
+    type Output = TileCount;
+
+    fn index(&self, kind: TileKind) -> &TileCount {
+        match kind {
+            TileKind::Number(suit, rank) => &self.numbers[suit][rank],
+            TileKind::Honor(honor) => &self.honors[honor_offset(honor)],
+        }
+    }
+}
+
+impl IndexMut<TileKind> for TileCounts {
+    fn index_mut(&mut self, kind: TileKind) -> &mut TileCount {
+        match kind {
+            TileKind::Number(suit, rank) => &mut self.numbers[suit][rank],
+            TileKind::Honor(honor) => &mut self.honors[honor_offset(honor)],
+        }
+    }
+}
+
+fn honor_offset(honor: Honor) -> usize {
+    honor as usize
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn counts_stay_within_four_copies() {
+        let m1 = TileKind::Number(Suit::Man, Rank::ONE);
+        let full = (0..4).try_fold(TileCounts::default(), |c, _| c.with_one(m1));
+        let full = full.unwrap();
+        assert_eq!(full[m1], TileCount::FOUR);
+        assert_eq!(full.with_one(m1), None);
+        assert_eq!(full.total(), 4);
+        assert_eq!(full.suit(Suit::Man)[Rank::ONE], TileCount::FOUR);
+        assert_eq!(full.suit(Suit::Pin).total(), 0);
+        let two = full.without(m1, TileCount::TWO).unwrap();
+        assert_eq!(two[m1], TileCount::TWO);
+        assert_eq!(two.without(m1, TileCount::THREE), None);
+    }
+
+    #[test]
+    fn runs_need_every_rank() {
+        let counts = RankCounts::from_fn(|r| {
+            if r == Rank::THREE {
+                TileCount::ZERO
+            } else {
+                TileCount::ONE
+            }
+        });
+        let run = |r| Run::starting_at(r).unwrap();
+        assert_eq!(counts.without_run(run(Rank::TWO)), None);
+        let rest = counts.without_run(run(Rank::FOUR)).unwrap();
+        assert_eq!(rest.total(), 5);
+        assert_eq!(rest[Rank::FIVE], TileCount::ZERO);
+    }
+
+    #[test]
+    fn kinds_iterate_in_notation_order() {
+        let counts = TileCounts::default();
+        let kinds: Vec<TileKind> = counts.iter().map(|(k, _)| k).collect();
+        assert_eq!(kinds.len(), 34);
+        assert_eq!(kinds[0], TileKind::Number(Suit::Man, Rank::ONE));
+        assert_eq!(kinds[33], TileKind::Honor(Honor::Red));
+    }
+}

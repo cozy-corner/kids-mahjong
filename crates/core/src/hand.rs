@@ -1,8 +1,8 @@
+use crate::counts::{SuitMap, TileCounts};
 use crate::meld::Meld;
-use crate::tile::{HONOR_LETTER, KIND_COUNT, ParseError, Suit, Tile, TileKind};
+use crate::tile::{HONOR_LETTER, ParseError, Rank, Suit, Tile, TileCount, TileKind};
 
 const FULL_HAND: usize = 14;
-const MAX_PER_KIND: u8 = 4;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Drawn {
@@ -12,8 +12,8 @@ enum Drawn {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hand {
-    counts: [u8; KIND_COUNT],
-    reds: [u8; 3],
+    counts: TileCounts,
+    reds: SuitMap<TileCount>,
     melds: Vec<Meld>,
     drawn: Option<Drawn>,
     riichi: bool,
@@ -87,32 +87,28 @@ impl Hand {
             None
         };
 
-        let mut hand = Hand {
-            counts: [0; KIND_COUNT],
-            reds: [0; 3],
+        let mut counts = TileCounts::default();
+        let mut reds = SuitMap::<TileCount>::default();
+        for t in &tiles {
+            counts = counts.with_one(t.kind()).ok_or(ParseError::TooMany)?;
+            if let (true, TileKind::Number(suit, _)) = (t.is_red(), t.kind()) {
+                reds[suit] = reds[suit]
+                    .checked_add(TileCount::ONE)
+                    .ok_or(ParseError::TooMany)?;
+            }
+        }
+        melds
+            .iter()
+            .flat_map(|m| m.tiles())
+            .try_fold(counts, |total, t| total.with_one(t.kind()))
+            .ok_or(ParseError::TooMany)?;
+        Ok(Hand {
+            counts,
+            reds,
             melds,
             drawn,
             riichi,
-        };
-        let mut total = [0u8; KIND_COUNT];
-        for t in &tiles {
-            hand.counts[t.kind().index()] += 1;
-            if let (true, TileKind::Number(suit, _)) = (t.is_red(), t.kind()) {
-                hand.reds[suit.index()] += 1;
-            }
-        }
-        for m in &hand.melds {
-            for t in m.tiles() {
-                total[t.kind().index()] += 1;
-            }
-        }
-        for (t, c) in total.iter_mut().zip(hand.counts) {
-            *t += c;
-            if *t > MAX_PER_KIND {
-                return Err(ParseError::TooMany);
-            }
-        }
-        Ok(hand)
+        })
     }
 
     pub fn is_riichi(&self) -> bool {
@@ -123,7 +119,7 @@ impl Hand {
         &self.melds
     }
 
-    pub(crate) fn kind_counts(&self) -> &[u8; KIND_COUNT] {
+    pub(crate) fn counts(&self) -> &TileCounts {
         &self.counts
     }
 
@@ -132,8 +128,7 @@ impl Hand {
     }
 
     pub(crate) fn awaits_tile(&self) -> bool {
-        let concealed: usize = self.counts.iter().map(|&n| usize::from(n)).sum();
-        self.drawn.is_none() && capacity(self.melds.len()) == Some(concealed + 1)
+        self.drawn.is_none() && capacity(self.melds.len()) == Some(self.counts.total() + 1)
     }
 
     pub(crate) fn drawn_from_meld(&self) -> bool {
@@ -150,14 +145,16 @@ impl Hand {
     pub(crate) fn concealed_tiles(&self) -> Vec<Tile> {
         let mut tiles = Vec::new();
         let mut reds = self.reds;
-        for (i, &n) in self.counts.iter().enumerate() {
-            let Some(kind) = TileKind::from_index(i) else {
-                continue;
-            };
-            tiles.extend((0..n).map(|_| match kind {
-                TileKind::Number(suit, rank) if rank.get() == 5 && reds[suit.index()] > 0 => {
-                    reds[suit.index()] -= 1;
-                    Tile::red_five(suit)
+        for (kind, n) in self.counts.iter() {
+            tiles.extend((0..n.get()).map(|_| match kind {
+                TileKind::Number(suit, Rank::FIVE) => {
+                    match reds[suit].checked_sub(TileCount::ONE) {
+                        Some(left) => {
+                            reds[suit] = left;
+                            Tile::red_five(suit)
+                        }
+                        None => Tile::plain(kind),
+                    }
                 }
                 _ => Tile::plain(kind),
             }));

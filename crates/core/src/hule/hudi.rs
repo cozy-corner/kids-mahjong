@@ -109,7 +109,7 @@ mod tests {
     fn fu_list(hand: &str, win: &str, completion: Completion, rule: &Rule) -> Vec<u8> {
         let hand = Hand::from_notation(hand).unwrap();
         let win = Tile::parse(win).unwrap().kind();
-        hule_mianzi(hand.kind_counts(), hand.melds(), win)
+        hule_mianzi(hand.counts(), hand.melds(), win)
             .iter()
             .map(|g| {
                 get_hudi(g, completion, Wind::East, Wind::East, rule)
@@ -138,7 +138,7 @@ mod tests {
         );
         let hand = Hand::from_notation("m2366p234456s789m4").unwrap();
         let win = Tile::parse("m4").unwrap().kind();
-        let g = &hule_mianzi(hand.kind_counts(), hand.melds(), win)[0];
+        let g = &hule_mianzi(hand.counts(), hand.melds(), win)[0];
         let ron = get_hudi(g, Completion::Ron, Wind::East, Wind::South, &rule);
         assert_eq!((ron.fu.get(), ron.pinghu), (30, true));
     }
