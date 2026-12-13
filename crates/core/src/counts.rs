@@ -1,5 +1,6 @@
 use std::ops::{Index, IndexMut};
 
+use crate::meld::Meld;
 use crate::tile::{Honor, Rank, Run, Suit, TileCount, TileKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -50,6 +51,23 @@ impl SetCount {
 
     pub(crate) fn concealed_capacity(self) -> TileTotal {
         TileTotal(TileTotal::FULL_HAND.0 - 3 * self.0)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct MeldList(Vec<Meld>);
+
+impl MeldList {
+    pub(crate) fn new(melds: Vec<Meld>) -> Option<MeldList> {
+        SetCount::new(melds.len()).map(|_| MeldList(melds))
+    }
+
+    pub(crate) fn as_slice(&self) -> &[Meld] {
+        &self.0
+    }
+
+    pub(crate) fn count(&self) -> SetCount {
+        self.0.iter().fold(SetCount::ZERO, |n, _| SetCount(n.0 + 1))
     }
 }
 

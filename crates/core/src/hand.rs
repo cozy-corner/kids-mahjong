@@ -1,4 +1,4 @@
-use crate::counts::{SetCount, SuitMap, TileCounts, TileTotal};
+use crate::counts::{MeldList, SuitMap, TileCounts, TileTotal};
 use crate::meld::Meld;
 use crate::tile::{HONOR_LETTER, ParseError, Rank, Suit, Tile, TileCount, TileKind};
 
@@ -12,8 +12,7 @@ enum Drawn {
 pub struct Hand {
     counts: TileCounts,
     reds: SuitMap<TileCount>,
-    melds: Vec<Meld>,
-    meld_count: SetCount,
+    melds: MeldList,
     drawn: Option<Drawn>,
     riichi: bool,
 }
@@ -68,8 +67,8 @@ impl Hand {
             return Err(ParseError::InvalidMeld);
         }
 
-        let meld_count = SetCount::new(melds.len()).ok_or(ParseError::TooMany)?;
-        let capacity = meld_count.concealed_capacity();
+        let melds = MeldList::new(melds).ok_or(ParseError::TooMany)?;
+        let capacity = melds.count().concealed_capacity();
         let concealed = TileTotal::new(tiles.len()).ok_or(ParseError::TooMany)?;
         if concealed > capacity {
             return Err(ParseError::TooMany);
@@ -96,6 +95,7 @@ impl Hand {
             }
         }
         melds
+            .as_slice()
             .iter()
             .flat_map(|m| m.tiles())
             .try_fold(counts, |total, t| total.with_one(t.kind()))
@@ -104,7 +104,6 @@ impl Hand {
             counts,
             reds,
             melds,
-            meld_count,
             drawn,
             riichi,
         })
@@ -115,7 +114,7 @@ impl Hand {
     }
 
     pub fn melds(&self) -> &[Meld] {
-        &self.melds
+        self.melds.as_slice()
     }
 
     pub(crate) fn counts(&self) -> &TileCounts {
@@ -128,7 +127,7 @@ impl Hand {
 
     pub(crate) fn awaits_tile(&self) -> bool {
         self.drawn.is_none()
-            && Some(self.meld_count.concealed_capacity()) == self.counts.total().next()
+            && Some(self.melds.count().concealed_capacity()) == self.counts.total().next()
     }
 
     pub(crate) fn drawn_from_meld(&self) -> bool {
@@ -188,7 +187,7 @@ impl Hand {
         if self.riichi {
             out.push('*');
         }
-        for m in &self.melds {
+        for m in self.melds.as_slice() {
             out.push(',');
             out.push_str(&m.to_string());
         }
