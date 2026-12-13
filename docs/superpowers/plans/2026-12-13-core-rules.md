@@ -50,13 +50,14 @@ crates/core/
   src/lib.rs  tile.rs  meld.rs  hand.rs  rule.rs  seat.rs  xiangting.rs  yaku.rs  hule.rs
   tests/common/mod.rs      電脳麻将のデータ → 型への変換
   tests/fixtures/          xiangting_1〜4.json（Task 3）  hule.json（Task 4）
-  tests/                   notation.rs  rule_defaults.rs  oracle_xiangting.rs  oracle_hule.rs
+  tests/                   notation.rs  oracle_xiangting.rs  oracle_hule.rs
+  単体テストは各 src ファイルの `#[cfg(test)] mod tests`。tests/ は結合テスト（公開APIだけを使う）
 ```
 
 ### Task 1: 土台と、牌・手牌の型（PR 1）
 
 **Files:**
-- Create: `.gitignore`, `LICENSE`, `Cargo.toml`, `crates/core/Cargo.toml`, `crates/core/src/lib.rs`, `crates/core/src/tile.rs`, `meld.rs`, `hand.rs`、`crates/core/tests/notation.rs`
+- Create: `.gitignore`, `LICENSE`, `Cargo.toml`, `crates/core/Cargo.toml`, `crates/core/src/lib.rs`, `crates/core/src/tile.rs`, `meld.rs`, `hand.rs`、`crates/core/tests/notation.rs`、`.github/workflows/ci.yml`
 
 **Interfaces:**
 - Produces:
@@ -69,22 +70,23 @@ crates/core/
   - `pub struct Hand`。`Hand::from_notation(&str) -> Result<Hand, ParseError>`、`to_notation(&self) -> String`、`is_riichi(&self) -> bool`。
 
 - [ ] **Step 1: 土台:** `.gitignore` に `target/`、`tiles/`、`.worktrees/`、`.superpowers/`。`LICENSE` に MIT 本文と、Global Constraints の2行の著作権表示。ワークスペースと `mahjong-core`（空の `lib.rs`）。`cargo test` が成功し、`mkdir tiles && touch tiles/x.png && git check-ignore tiles/x.png` が `tiles/x.png` を出力すること（確認後に `tiles/` を削除）。設計書、この計画と合わせて `chore: initialize workspace and license`。（済）
-- [ ] **Step 2: テストを書く（`notation.rs`）:** `from_notation("m123p456s789z1122").unwrap().to_notation() == "m123p456s789z1122"`、`"m123p456s789z11,m555="` のラウンドトリップ、`"m123p456s789z1122*"` で `is_riichi()` が true、赤牌 `"m055"` が `to_notation` で保たれる、`from_notation("m10")` が `Ok`（m1 と赤 m0。電脳麻将は `0` を赤5の数字として受け付ける）、`Tile::new(TileKind::Honor(Honor::East), true)` と `Tile::parse("z0")` が `Err`、`Tile::new` で3に `red = true` を指定すると `Err`、`from_notation("z8")` が `Err(ParseError::InvalidTile)`、`from_notation("m11111")` が `Err(ParseError::TooMany)`。
+- [ ] **Step 2: テストを書く（単体テストは各ファイルの `mod tests`、往復の確認は `tests/notation.rs`）:** `from_notation("m123p456s789z1122").unwrap().to_notation() == "m123p456s789z1122"`、`"m123p456s789z11,m555="` のラウンドトリップ、`"m123p456s789z1122*"` で `is_riichi()` が true、赤牌 `"m055"` が `to_notation` で保たれる、`from_notation("m10")` が `Ok`（m1 と赤 m0。電脳麻将は `0` を赤5の数字として受け付ける）、`Tile::new(TileKind::Honor(Honor::East), true)` と `Tile::parse("z0")` が `Err`、`Tile::new` で3に `red = true` を指定すると `Err`、`from_notation("z8")` が `Err(ParseError::InvalidTile)`、`from_notation("m11111")` が `Err(ParseError::TooMany)`。
 - [ ] **Step 3:** `cargo test -p mahjong-core` が失敗すること。
 - [ ] **Step 4:** 実装する。`Hand` の内部は、牌種ごとの枚数の配列（`majiang-core` の `_bingpai` に倣う）+ 副露の列 + ツモ牌 + リーチ。
 - [ ] **Step 5:** 同じテストが通ること。
-- [ ] **Step 6: Commit:** `feat(core): add typed tiles and hand notation`。
+- [ ] **Step 6: CI:** `.github/workflows/ci.yml` で、プルリクエストと main への push のとき、`cargo test --locked` と `cargo clippy --locked --all-targets -- -D warnings` を実行する。
+- [ ] **Step 7: Commit:** `feat(core): add typed tiles and hand notation`。
 
 ### Task 2: ルール設定（PR 2）
 
 **Files:**
-- Create: `crates/core/src/rule.rs`、`crates/core/tests/rule_defaults.rs`
+- Create: `crates/core/src/rule.rs`（単体テストは同じファイルの `mod tests`）
 - Modify: `crates/core/src/lib.rs`（`pub mod`）
 
 **Interfaces:**
 - Produces: `pub struct Rule`（`lib/rule.js` の全項目を、英語の snake_case のフィールドで持つ）。数値のコードで選ぶ項目は、すべて `enum`（`場数` → `GameLength { OneRound, East, EastSouth, Full }`、`連荘方式`・`延長戦方式`・`最大同時和了数`・`喰い替え許可レベル`・`リーチ後暗槓許可レベル` も同様）。赤牌は `RedTiles`（色ごとの赤5の枚数。初期値は各1）。`impl Default for Rule`（初期値は `rule.js` のまま）。
 
-- [ ] **Step 1: テストを書く（`rule_defaults.rs`）:** `Rule::default()` の全フィールドが `rule.js` の初期値と等しいこと（値は、テストに `rule.js` のとおり書く）。
+- [ ] **Step 1: テストを書く（`rule.rs` の `mod tests`）:** `Rule::default()` の全フィールドが `rule.js` の初期値と等しいこと（値は、テストに `rule.js` のとおり書く）。
 - [ ] **Step 2:** 失敗を確認 → **Step 3:** 実装 → **Step 4:** 通ること。
 - [ ] **Step 5: Commit:** `feat(core): add rule settings with majiang defaults`。（済）
 
