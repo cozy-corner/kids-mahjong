@@ -10,7 +10,38 @@ use crate::yaku::{FourWinds, Yaku};
 const SINGLE: NonZeroU8 = NonZeroU8::MIN;
 const DOUBLE: NonZeroU8 = NonZeroU8::new(2).unwrap();
 
-pub(super) type YakumanList = Vec<(Yaku, NonZeroU8)>;
+pub(super) type Entry = (Yaku, NonZeroU8);
+
+type YakumanList = Vec<Entry>;
+
+pub(super) struct Yakuman {
+    pub(super) first: Entry,
+    pub(super) rest: Vec<Entry>,
+}
+
+impl Yakuman {
+    fn from_list(list: YakumanList) -> Option<Yakuman> {
+        let mut entries = list.into_iter();
+        let first = entries.next()?;
+        Some(Yakuman {
+            first,
+            rest: entries.collect(),
+        })
+    }
+
+    pub(super) fn with_shape(win: Win, shape: Entry) -> Yakuman {
+        match heavenly(win) {
+            Some(first) => Yakuman {
+                first,
+                rest: vec![shape],
+            },
+            None => Yakuman {
+                first: shape,
+                rest: Vec::new(),
+            },
+        }
+    }
+}
 
 fn honor_kezi(groups: &[Group], pick: fn(Honor) -> bool) -> usize {
     kezi(groups)
@@ -47,15 +78,15 @@ fn regular_yakuman(groups: &[Group], ron: bool) -> YakumanList {
     yaku
 }
 
-pub(super) fn heavenly(win: Win) -> YakumanList {
+fn heavenly(win: Win) -> Option<Entry> {
     match win {
-        Win::Heavenly(h) => vec![(Yaku::Tianhu(h), SINGLE)],
-        _ => Vec::new(),
+        Win::Heavenly(h) => Some((Yaku::Tianhu(h), SINGLE)),
+        _ => None,
     }
 }
 
-pub(super) fn yakuman(reading: &Reading, tiles: &TileSet, win: Win) -> YakumanList {
-    let mut yaku = heavenly(win);
+pub(super) fn yakuman(reading: &Reading, tiles: &TileSet, win: Win) -> Option<Yakuman> {
+    let mut yaku: YakumanList = heavenly(win).into_iter().collect();
     if let Reading::Regular(groups) = reading {
         yaku.extend(regular_yakuman(groups, win.ron().is_some()));
     }
@@ -74,7 +105,7 @@ pub(super) fn yakuman(reading: &Reading, tiles: &TileSet, win: Win) -> YakumanLi
     {
         yaku.push((Yaku::Sigangzi, SINGLE));
     }
-    yaku
+    Yakuman::from_list(yaku)
 }
 
 fn guoshiwushuang(counts: &[u8; KIND_COUNT], win: TileKind) -> Option<(Yaku, NonZeroU8)> {

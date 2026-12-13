@@ -17,7 +17,7 @@ use crate::yaku::{Heavenly, Value, Yaku};
 use hupai::HanList;
 use mianzi::Reading;
 pub use param::{Deposits, HuleParam, HuleParamError, Riichi, RiichiKind, Ron, Win};
-use yakuman::YakumanList;
+use yakuman::Yakuman;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HuleError {
@@ -77,7 +77,7 @@ impl HuleResult {
     }
 }
 
-const YAKUMAN_BOUND: &str = "a nonempty yakuman list of at most 10 doubles fits in u8";
+const YAKUMAN_BOUND: &str = "yakuman count fits in u8: at most 10 yakuman, each at most double";
 const HAN_BOUND: &str = "han fits in u8: at most 14 tiles and 5 dora and 5 ura dora indicators";
 
 fn sum_han(han: impl Iterator<Item = u8>) -> u8 {
@@ -147,18 +147,13 @@ pub fn hule(hand: &Hand, win: Win, param: &HuleParam) -> Result<Option<HuleResul
     let shape = yakuman::shape_yakuman(&counts, hand.melds(), win_tile.kind());
     let results = readings
         .iter()
-        .filter_map(|reading| {
-            let yakuman = yakuman::yakuman(reading, &tile_set, win);
-            if yakuman.is_empty() {
-                regular_result(reading, &situational, &dora, &tile_set, win, param)
-            } else {
-                Some(yakuman_result(yakuman, hand.melds(), win, param))
-            }
+        .filter_map(|reading| match yakuman::yakuman(reading, &tile_set, win) {
+            Some(yakuman) => Some(yakuman_result(yakuman, hand.melds(), win, param)),
+            None => regular_result(reading, &situational, &dora, &tile_set, win, param),
         })
-        .chain(shape.map(|yaku| {
-            let mut list = yakuman::heavenly(win);
-            list.push(yaku);
-            yakuman_result(list, hand.melds(), win, param)
+        .chain(shape.map(|shape| {
+            let yakuman = Yakuman::with_shape(win, shape);
+            yakuman_result(yakuman, hand.melds(), win, param)
         }));
     let mut best: Option<HuleResult> = None;
     for result in results {
@@ -217,29 +212,29 @@ fn regular_result(
     })
 }
 
-fn yakuman_result(yakuman: YakumanList, melds: &[Meld], win: Win, param: &HuleParam) -> HuleResult {
+fn yakuman_result(yakuman: Yakuman, melds: &[Meld], win: Win, param: &HuleParam) -> HuleResult {
     let rule = &param.rule;
-    let yaku: YakumanList = yakuman
+    let count = |n: NonZeroU8| {
+        if rule.double_yakuman {
+            n
+        } else {
+            NonZeroU8::MIN
+        }
+    };
+    let first = (yakuman.first.0, count(yakuman.first.1));
+    let rest: Vec<_> = yakuman
+        .rest
         .into_iter()
-        .map(|(y, n)| {
-            (
-                y,
-                if rule.double_yakuman {
-                    n
-                } else {
-                    NonZeroU8::MIN
-                },
-            )
-        })
+        .map(|(y, n)| (y, count(n)))
         .collect();
     let total = if rule.yakuman_compound {
-        yaku.iter()
-            .try_fold(0u8, |total, (_, n)| total.checked_add(n.get()))
-            .and_then(NonZeroU8::new)
-            .expect(YAKUMAN_BOUND)
+        rest.iter().fold(first.1, |total, (_, n)| {
+            total.checked_add(n.get()).expect(YAKUMAN_BOUND)
+        })
     } else {
         NonZeroU8::MIN
     };
+    let yaku: Vec<_> = std::iter::once(first).chain(rest).collect();
     let pao = yaku
         .iter()
         .filter(|_| rule.yakuman_pao)
