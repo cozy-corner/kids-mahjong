@@ -117,7 +117,7 @@ impl HeadSlot {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum PairSlot {
     Empty,
     Single,
@@ -125,6 +125,14 @@ enum PairSlot {
 }
 
 impl PairSlot {
+    fn of(count: TileCount) -> PairSlot {
+        match count {
+            TileCount::ZERO => PairSlot::Empty,
+            TileCount::ONE => PairSlot::Single,
+            _ => PairSlot::Pair,
+        }
+    }
+
     fn useful(self) -> i8 {
         match self {
             PairSlot::Empty => 0,
@@ -332,19 +340,10 @@ fn kokushi(counts: &TileCounts) -> Shanten {
 }
 
 fn chiitoi(counts: &TileCounts) -> Shanten {
-    let mut pairs = counts.iter().filter(|&(_, n)| n >= TileCount::TWO).count();
-    let mut singles = counts.iter().filter(|&(_, n)| n == TileCount::ONE).count();
-    Shanten::from(Useful::chiitoi([(); 7].map(|()| {
-        if let Some(n) = pairs.checked_sub(1) {
-            pairs = n;
-            PairSlot::Pair
-        } else if let Some(n) = singles.checked_sub(1) {
-            singles = n;
-            PairSlot::Single
-        } else {
-            PairSlot::Empty
-        }
-    })))
+    let mut slots = TileKind::ALL.map(|kind| PairSlot::of(counts[kind]));
+    slots.sort_unstable_by(|a, b| b.cmp(a));
+    let [a, b, c, d, e, f, g, ..] = slots;
+    Shanten::from(Useful::chiitoi([a, b, c, d, e, f, g]))
 }
 
 pub fn xiangting_regular(hand: &Hand) -> Shanten {

@@ -229,11 +229,45 @@ impl TileKind {
         TileKind::Honor(Honor::Red),
     ];
 
+    pub(crate) const ALL: [TileKind; 34] = [
+        TileKind::Number(Suit::Man, Rank::ONE),
+        TileKind::Number(Suit::Man, Rank::TWO),
+        TileKind::Number(Suit::Man, Rank::THREE),
+        TileKind::Number(Suit::Man, Rank::FOUR),
+        TileKind::Number(Suit::Man, Rank::FIVE),
+        TileKind::Number(Suit::Man, Rank::SIX),
+        TileKind::Number(Suit::Man, Rank::SEVEN),
+        TileKind::Number(Suit::Man, Rank::EIGHT),
+        TileKind::Number(Suit::Man, Rank::NINE),
+        TileKind::Number(Suit::Pin, Rank::ONE),
+        TileKind::Number(Suit::Pin, Rank::TWO),
+        TileKind::Number(Suit::Pin, Rank::THREE),
+        TileKind::Number(Suit::Pin, Rank::FOUR),
+        TileKind::Number(Suit::Pin, Rank::FIVE),
+        TileKind::Number(Suit::Pin, Rank::SIX),
+        TileKind::Number(Suit::Pin, Rank::SEVEN),
+        TileKind::Number(Suit::Pin, Rank::EIGHT),
+        TileKind::Number(Suit::Pin, Rank::NINE),
+        TileKind::Number(Suit::Sou, Rank::ONE),
+        TileKind::Number(Suit::Sou, Rank::TWO),
+        TileKind::Number(Suit::Sou, Rank::THREE),
+        TileKind::Number(Suit::Sou, Rank::FOUR),
+        TileKind::Number(Suit::Sou, Rank::FIVE),
+        TileKind::Number(Suit::Sou, Rank::SIX),
+        TileKind::Number(Suit::Sou, Rank::SEVEN),
+        TileKind::Number(Suit::Sou, Rank::EIGHT),
+        TileKind::Number(Suit::Sou, Rank::NINE),
+        TileKind::Honor(Honor::East),
+        TileKind::Honor(Honor::South),
+        TileKind::Honor(Honor::West),
+        TileKind::Honor(Honor::North),
+        TileKind::Honor(Honor::White),
+        TileKind::Honor(Honor::Green),
+        TileKind::Honor(Honor::Red),
+    ];
+
     pub(crate) fn all() -> impl Iterator<Item = TileKind> {
-        let numbers = Suit::ALL
-            .into_iter()
-            .flat_map(|suit| Rank::ALL.map(move |rank| TileKind::Number(suit, rank)));
-        numbers.chain(Honor::ALL.into_iter().map(TileKind::Honor))
+        TileKind::ALL.into_iter()
     }
 
     pub(crate) fn is_yaojiu(self) -> bool {
@@ -446,6 +480,12 @@ mod tests {
         assert_eq!((all[26].as_str(), all[33].as_str()), ("s9", "z7"));
         let yaojiu: Vec<TileKind> = TileKind::all().filter(|k| k.is_yaojiu()).collect();
         assert_eq!(yaojiu, TileKind::YAOJIU);
+        let built: Vec<TileKind> = Suit::ALL
+            .into_iter()
+            .flat_map(|suit| Rank::ALL.map(move |rank| TileKind::Number(suit, rank)))
+            .chain(Honor::ALL.map(TileKind::Honor))
+            .collect();
+        assert_eq!(built, TileKind::ALL);
         assert_eq!(Rank::ALL.map(Rank::offset), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
         assert_eq!(Rank::NINE.next_wrapping(), Rank::ONE);
         assert_eq!(Rank::FOUR.next_wrapping(), Rank::FIVE);
