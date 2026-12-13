@@ -84,7 +84,10 @@ pub(super) fn dora_yaku(tiles: &[Tile], param: &HuleParam) -> HanList {
 
 fn is_green(kind: TileKind) -> bool {
     match kind {
-        TileKind::Number(Suit::Sou, rank) => matches!(rank.get(), 2 | 3 | 4 | 6 | 8),
+        TileKind::Number(Suit::Sou, rank) => matches!(
+            rank,
+            Rank::TWO | Rank::THREE | Rank::FOUR | Rank::SIX | Rank::EIGHT
+        ),
         TileKind::Number(..) => false,
         TileKind::Honor(honor) => honor == Honor::Green,
     }
@@ -170,8 +173,8 @@ fn has_shunzi(groups: &[Group], suit: Suit, low: u8) -> bool {
     shunzi(groups).any(|(s, r)| s == suit && r.get() == low)
 }
 
-fn has_number_kezi(groups: &[Group], suit: Suit, rank: u8) -> bool {
-    kezi(groups).any(|k| matches!(k, TileKind::Number(s, r) if s == suit && r.get() == rank))
+fn has_number_kezi(groups: &[Group], suit: Suit, rank: Rank) -> bool {
+    kezi(groups).any(|k| k == TileKind::Number(suit, rank))
 }
 
 pub(super) fn n_gangzi(groups: &[Group]) -> usize {
@@ -278,7 +281,9 @@ pub(super) fn regular_yaku(
             ),
             when(n_gangzi(groups) == 3, Yaku::Sangangzi, TWO),
             when(
-                (1..=9).any(|n| Suit::ALL.iter().all(|&s| has_number_kezi(groups, s, n))),
+                Rank::ALL
+                    .iter()
+                    .any(|&r| Suit::ALL.iter().all(|&s| has_number_kezi(groups, s, r))),
                 Yaku::Sansetongke,
                 TWO,
             ),

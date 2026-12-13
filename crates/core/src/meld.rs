@@ -356,7 +356,7 @@ mod tests {
         let Meld::Chi(chi) = Meld::parse("p4-35").unwrap() else {
             panic!("not a chi");
         };
-        assert_eq!(chi.lowest(), (Suit::Pin, Rank::new(3).unwrap()));
+        assert_eq!(chi.lowest(), (Suit::Pin, Rank::THREE));
     }
 
     #[test]
