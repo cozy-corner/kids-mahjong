@@ -1,5 +1,6 @@
 use std::num::NonZeroU8;
 
+use super::hudi::Fu;
 use super::param::Deposits;
 use crate::meld::Relative;
 use crate::rule::Rule;
@@ -7,14 +8,14 @@ use crate::seat::{Seats, Wind};
 
 const MANGAN: i32 = 2000;
 
-pub(super) fn base_points(han: u8, fu: u8, rule: &Rule) -> i32 {
+pub(super) fn base_points(han: u8, fu: Fu, rule: &Rule) -> i32 {
     match han {
         13.. if rule.counted_yakuman => MANGAN * 4,
         11.. => MANGAN * 3,
         8.. => MANGAN * 2,
         6.. => MANGAN * 3 / 2,
         _ => {
-            let points = i32::from(fu) << (2 + han);
+            let points = i32::from(fu.get()) << (2 + han);
             if rule.round_up_mangan && points == 1920 {
                 MANGAN
             } else {
@@ -111,23 +112,27 @@ mod tests {
         }
     }
 
+    fn fu(n: u8) -> Fu {
+        Fu::new(n).unwrap()
+    }
+
     #[test]
     fn base_points_follow_han_and_fu() {
         let rule = Rule::default();
-        assert_eq!(base_points(1, 30, &rule), 240);
-        assert_eq!(base_points(4, 30, &rule), 1920);
-        assert_eq!(base_points(3, 70, &rule), 2000);
-        assert_eq!(base_points(6, 20, &rule), 3000);
-        assert_eq!(base_points(8, 20, &rule), 4000);
-        assert_eq!(base_points(11, 20, &rule), 6000);
-        assert_eq!(base_points(13, 20, &rule), 8000);
+        assert_eq!(base_points(1, fu(30), &rule), 240);
+        assert_eq!(base_points(4, fu(30), &rule), 1920);
+        assert_eq!(base_points(3, fu(70), &rule), 2000);
+        assert_eq!(base_points(6, fu(20), &rule), 3000);
+        assert_eq!(base_points(8, fu(20), &rule), 4000);
+        assert_eq!(base_points(11, fu(20), &rule), 6000);
+        assert_eq!(base_points(13, fu(20), &rule), 8000);
         let rule = Rule {
             counted_yakuman: false,
             round_up_mangan: true,
             ..Rule::default()
         };
-        assert_eq!(base_points(4, 30, &rule), 2000);
-        assert_eq!(base_points(13, 20, &rule), 6000);
+        assert_eq!(base_points(4, fu(30), &rule), 2000);
+        assert_eq!(base_points(13, fu(20), &rule), 6000);
     }
 
     #[test]

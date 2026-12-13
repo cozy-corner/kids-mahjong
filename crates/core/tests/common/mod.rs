@@ -1,6 +1,6 @@
 use mahjong_core::rule::Rule;
 use mahjong_core::{
-    Deposits, Dragon, FanpaiKind, FourWinds, Hand, Heavenly, HuleParam, HuleValue, LastTile,
+    Deposits, Dragon, FanpaiKind, FourWinds, Fu, Hand, Heavenly, HuleParam, HuleValue, LastTile,
     Relative, Riichi, RiichiKind, Ron, Seats, Shanten, Tile, Value, Win, Wind, Yaku,
 };
 use serde::Deserialize;
@@ -289,7 +289,7 @@ fn expected(raw: RawHuleOutput) -> HuleExpected {
             (None, None, Some(n)) => HuleValue::Yakuman(count(n.into())),
             (Some(n), Some(fu), None) => HuleValue::Han {
                 han: count(n.into()),
-                fu,
+                fu: Fu::new(fu).unwrap(),
             },
             other => panic!("value {other:?}"),
         },

@@ -3,11 +3,28 @@ use crate::rule::Rule;
 use crate::seat::Wind;
 use crate::tile::{Honor, TileKind};
 
-pub(super) const SEVEN_PAIRS_FU: u8 = 25;
+const MAX_FU: u8 = 170;
+const FU_BOUND: &str = "fu is at most 20 + 6 pair + 4 * 32 quads + 10 closed ron = 164";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Fu(u8);
+
+impl Fu {
+    pub(super) const SEVEN_PAIRS: Fu = Fu(25);
+
+    pub fn new(n: u8) -> Option<Fu> {
+        let rounded = n.is_multiple_of(10) && (20..=MAX_FU).contains(&n);
+        (rounded || n == Fu::SEVEN_PAIRS.0).then_some(Fu(n))
+    }
+
+    pub fn get(self) -> u8 {
+        self.0
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Hudi {
-    pub(super) fu: u8,
+    pub(super) fu: Fu,
     pub(super) menqian: bool,
     pub(super) pinghu: bool,
 }
@@ -77,7 +94,7 @@ pub(super) fn get_hudi(
         fu = 30;
     }
     Hudi {
-        fu: fu.div_ceil(10) * 10,
+        fu: Fu::new(fu.div_ceil(10) * 10).expect(FU_BOUND),
         menqian,
         pinghu,
     }
@@ -95,8 +112,18 @@ mod tests {
         let win = Tile::parse(win).unwrap().kind();
         hule_mianzi(hand.kind_counts(), hand.melds(), win)
             .iter()
-            .map(|g| get_hudi(g, ron, Wind::East, Wind::East, rule).fu)
+            .map(|g| get_hudi(g, ron, Wind::East, Wind::East, rule).fu.get())
             .collect()
+    }
+
+    #[test]
+    fn fu_is_range_checked() {
+        for n in [0, 15, 21, 26, 180, 255] {
+            assert_eq!(Fu::new(n), None, "{n}");
+        }
+        for n in [20, 25, 30, 110, 170] {
+            assert_eq!(Fu::new(n).map(Fu::get), Some(n));
+        }
     }
 
     #[test]
@@ -107,7 +134,7 @@ mod tests {
         let win = Tile::parse("m4").unwrap().kind();
         let g = &hule_mianzi(hand.kind_counts(), hand.melds(), win)[0];
         let ron = get_hudi(g, true, Wind::East, Wind::South, &rule);
-        assert_eq!((ron.fu, ron.pinghu), (30, true));
+        assert_eq!((ron.fu.get(), ron.pinghu), (30, true));
     }
 
     #[test]
