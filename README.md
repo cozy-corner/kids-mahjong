@@ -12,18 +12,10 @@
 
 ## 開発
 
-Rust 1.88 以上が必要。
-
-```sh
-cargo fmt --check
-cargo test --locked
-cargo clippy --locked --all-targets -- -D warnings
-```
-
-貢献するエージェントと人が守る決まりは [`AGENTS.md`](AGENTS.md)。
+開発の決まりと、コミット前に通すコマンドは [`AGENTS.md`](AGENTS.md)。
 
 ## ライセンス
 
 MIT。[`LICENSE`](LICENSE) を参照。
 
-ルール判定は、[電脳麻将](https://github.com/kobalab/Majiang)（Satoshi Kobayashi、MIT）の `majiang-core` に倣って、Rust で書き直している。テストには、`majiang-core` が公開しているテストデータを使う。
+ルール判定は、[電脳麻将](https://github.com/kobalab/Majiang)（Satoshi Kobayashi、MIT）の `majiang-core` に倣って、Rust で書き直している。
