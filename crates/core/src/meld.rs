@@ -1,6 +1,6 @@
 use std::fmt;
 
-use crate::tile::{ParseError, Rank, Suit, Tile, TileKind};
+use crate::tile::{NumberTile, ParseError, Rank, Suit, Tile, TileKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Relative {
@@ -46,61 +46,55 @@ fn write_tiles(f: &mut fmt::Formatter<'_>, tiles: &[Tile]) -> fmt::Result {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Chi {
-    called: Tile,
-    own: [Tile; 2],
+    called: NumberTile,
+    own: [NumberTile; 2],
 }
 
 impl Chi {
-    pub fn new(called: Tile, mut own: [Tile; 2]) -> Result<Chi, ParseError> {
-        let TileKind::Number(suit, _) = called.kind() else {
+    pub fn new(called: NumberTile, mut own: [NumberTile; 2]) -> Result<Chi, ParseError> {
+        let suit = called.suit();
+        if own.iter().any(|t| t.suit() != suit) {
             return Err(ParseError::InvalidMeld);
-        };
-        let rank = |tile: Tile| match tile.kind() {
-            TileKind::Number(s, r) if s == suit => Ok(r),
-            _ => Err(ParseError::InvalidMeld),
-        };
-        let mut ranks = [rank(called)?, rank(own[0])?, rank(own[1])?];
+        }
+        let mut ranks = [called, own[0], own[1]].map(|t| t.rank().get());
         ranks.sort_unstable();
-        let [low, mid, high] = ranks.map(Rank::get);
-        if low + 1 != mid || mid + 1 != high {
+        if ranks[0] + 1 != ranks[1] || ranks[1] + 1 != ranks[2] {
             return Err(ParseError::InvalidMeld);
         }
         own.sort_unstable();
         Ok(Chi { called, own })
     }
 
-    fn sorted(&self) -> [(Tile, bool); 3] {
+    fn sorted(&self) -> [(NumberTile, bool); 3] {
         let mut v = [
             (self.called, true),
             (self.own[0], false),
             (self.own[1], false),
         ];
-        v.sort_by_key(|(t, _)| t.kind());
+        v.sort_by_key(|(t, _)| t.rank());
         v
     }
 
-    pub fn called(&self) -> Tile {
+    pub fn called(&self) -> NumberTile {
         self.called
     }
 
-    pub fn own(&self) -> [Tile; 2] {
+    pub fn own(&self) -> [NumberTile; 2] {
         self.own
     }
 
     pub(crate) fn lowest(&self) -> (Suit, Rank) {
-        match self.sorted()[0].0.kind() {
-            TileKind::Number(suit, rank) => (suit, rank),
-            TileKind::Honor(_) => unreachable!("Chi::new accepts number tiles only"),
-        }
+        let low = self.sorted()[0].0;
+        (low.suit(), low.rank())
     }
 }
 
 impl fmt::Display for Chi {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let sorted = self.sorted();
-        write!(f, "{}", sorted[0].0.kind().suit_letter())?;
+        write!(f, "{}", sorted[0].0.suit().letter())?;
         for (tile, is_called) in sorted {
-            write!(f, "{}", tile.digit())?;
+            write!(f, "{}", Tile::from(tile).digit())?;
             if is_called {
                 f.write_str("-")?;
             }
@@ -278,7 +272,14 @@ impl Meld {
                 );
                 own.extend_from_slice(after);
                 match own.as_slice() {
-                    &[x, y] => Ok(Meld::Chi(Chi::new(called, [x, y])?)),
+                    &[x, y] => {
+                        let number =
+                            |t: Tile| NumberTile::try_from(t).map_err(|_| ParseError::InvalidMeld);
+                        Ok(Meld::Chi(Chi::new(
+                            number(called)?,
+                            [number(x)?, number(y)?],
+                        )?))
+                    }
                     _ => Err(ParseError::InvalidMeld),
                 }
             }
@@ -288,7 +289,7 @@ impl Meld {
 
     pub fn tiles(&self) -> Vec<Tile> {
         match self {
-            Meld::Chi(m) => vec![m.called, m.own[0], m.own[1]],
+            Meld::Chi(m) => [m.called, m.own[0], m.own[1]].map(Tile::from).to_vec(),
             Meld::Pon(m) => m.tiles.to_vec(),
             Meld::Daiminkan(m) => [m.own.as_slice(), &[m.called]].concat(),
             Meld::Kakan(m) => [m.pon.tiles.as_slice(), &[m.added]].concat(),
@@ -361,7 +362,10 @@ mod tests {
     #[test]
     fn constructors_validate() {
         let t = |s| Tile::parse(s).unwrap();
-        assert!(Chi::new(t("m1"), [t("m2"), t("p3")]).is_err());
+        let n = |s| NumberTile::try_from(t(s)).unwrap();
+        assert!(Chi::new(n("m1"), [n("m2"), n("p3")]).is_err());
+        assert!(Chi::new(n("m1"), [n("m2"), n("m4")]).is_err());
+        assert!(Chi::new(n("m3"), [n("m1"), n("m2")]).is_ok());
         assert!(Pon::new([t("m1"), t("m1"), t("m2")], Relative::Next).is_err());
         assert!(Ankan::new([t("z1"), t("z1"), t("z1"), t("z2")]).is_err());
         let pon = Pon::new([t("m1"), t("m1"), t("m1")], Relative::Next).unwrap();

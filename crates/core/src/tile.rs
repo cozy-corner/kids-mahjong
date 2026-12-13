@@ -201,6 +201,47 @@ impl Tile {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct NumberTile {
+    suit: Suit,
+    rank: Rank,
+    red: bool,
+}
+
+impl NumberTile {
+    pub fn suit(self) -> Suit {
+        self.suit
+    }
+
+    pub fn rank(self) -> Rank {
+        self.rank
+    }
+}
+
+impl From<NumberTile> for Tile {
+    fn from(t: NumberTile) -> Tile {
+        Tile {
+            kind: TileKind::Number(t.suit, t.rank),
+            red: t.red,
+        }
+    }
+}
+
+impl TryFrom<Tile> for NumberTile {
+    type Error = ParseError;
+
+    fn try_from(t: Tile) -> Result<NumberTile, ParseError> {
+        match t.kind {
+            TileKind::Number(suit, rank) => Ok(NumberTile {
+                suit,
+                rank,
+                red: t.red,
+            }),
+            TileKind::Honor(_) => Err(ParseError::InvalidTile),
+        }
+    }
+}
+
 impl fmt::Display for Tile {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}{}", self.kind.suit_letter(), self.digit())
@@ -226,6 +267,18 @@ mod tests {
         assert_eq!(Tile::parse("z7").unwrap().to_string(), "z7");
         assert_eq!(Tile::parse("s5").unwrap().to_string(), "s5");
         assert_eq!(Tile::parse("m55"), Err(ParseError::InvalidTile));
+    }
+
+    #[test]
+    fn number_tiles_convert_to_and_from_tiles() {
+        let red = Tile::parse("s0").unwrap();
+        let n = NumberTile::try_from(red).unwrap();
+        assert_eq!((n.suit(), n.rank().get()), (Suit::Sou, 5));
+        assert_eq!(Tile::from(n), red);
+        assert_eq!(
+            NumberTile::try_from(Tile::parse("z1").unwrap()),
+            Err(ParseError::InvalidTile)
+        );
     }
 
     #[test]
