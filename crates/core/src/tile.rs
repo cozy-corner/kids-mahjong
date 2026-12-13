@@ -84,6 +84,10 @@ impl Rank {
     pub fn get(self) -> u8 {
         self.0
     }
+
+    pub(crate) fn next_wrapping(self) -> Rank {
+        Rank(self.0 % 9 + 1)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -97,6 +101,13 @@ pub(crate) const HONOR_LETTER: char = 'z';
 pub(crate) const KIND_COUNT: usize = 34;
 
 impl TileKind {
+    pub(crate) fn all() -> impl Iterator<Item = TileKind> {
+        let numbers = Suit::ALL
+            .into_iter()
+            .flat_map(|suit| (1..=9).map(move |n| TileKind::Number(suit, Rank(n))));
+        numbers.chain(Honor::ALL.into_iter().map(TileKind::Honor))
+    }
+
     pub(crate) fn index(self) -> usize {
         match self {
             TileKind::Number(suit, rank) => suit.index() * 9 + usize::from(rank.get()) - 1,
@@ -222,6 +233,10 @@ mod tests {
         for i in 0..KIND_COUNT {
             assert_eq!(TileKind::from_index(i).unwrap().index(), i);
         }
+        let all: Vec<usize> = TileKind::all().map(TileKind::index).collect();
+        assert_eq!(all, (0..KIND_COUNT).collect::<Vec<_>>());
+        assert_eq!(Rank::new(9).unwrap().next_wrapping(), Rank::new(1).unwrap());
+        assert_eq!(Rank::new(4).unwrap().next_wrapping(), Rank::new(5).unwrap());
         assert!(TileKind::from_index(KIND_COUNT).is_none());
     }
 }
