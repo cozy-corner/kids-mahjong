@@ -6,7 +6,9 @@ use crate::seat::{Seats, Wind};
 use crate::yaku::{Han, YakumanCount, YakumanMultiple};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-struct BasePoints(i32);
+struct BasePoints(u32);
+
+const PAYMENT_BOUND: &str = "payments are at most 20 yakuman * 8000 * 6 = 960000";
 
 impl BasePoints {
     const ZERO: BasePoints = BasePoints(0);
@@ -18,11 +20,11 @@ impl BasePoints {
     const NEAR_MANGAN: BasePoints = BasePoints(1920);
 
     fn from_fu(fu: Fu, han: Han) -> BasePoints {
-        BasePoints(i32::from(fu.get()) << (2 + han.get()))
+        BasePoints(u32::from(fu.get()) << (2 + han.get()))
     }
 
     fn times(self, factor: u8) -> BasePoints {
-        BasePoints(self.0 * i32::from(factor))
+        BasePoints(self.0 * u32::from(factor))
     }
 
     fn half(self) -> BasePoints {
@@ -34,11 +36,11 @@ impl BasePoints {
     }
 
     fn round_up(self) -> BasePoints {
-        BasePoints((self.0 + 99) / 100 * 100)
+        BasePoints(self.0.div_ceil(100) * 100)
     }
 
     fn points(self) -> i32 {
-        self.0
+        i32::try_from(self.0).expect(PAYMENT_BOUND)
     }
 }
 
