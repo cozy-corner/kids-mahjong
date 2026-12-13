@@ -1,12 +1,18 @@
 pub mod hand;
+pub mod hule;
 pub mod meld;
 pub mod rule;
+pub mod seat;
 pub mod tile;
 pub mod xiangting;
+pub mod yaku;
 
 pub use hand::Hand;
+pub use hule::{Heavenly, HuleParam, HuleResult, RiichiKind, Ron, hule};
 pub use meld::{Ankan, Chi, Daiminkan, Kakan, Meld, Pon, Relative};
+pub use seat::{Seats, Wind};
 pub use tile::{Honor, ParseError, Rank, Suit, Tile, TileKind};
 pub use xiangting::{
     Shanten, tingpai, xiangting, xiangting_chiitoi, xiangting_kokushi, xiangting_regular,
 };
+pub use yaku::{FanpaiKind, LastTile, Value, Yaku};

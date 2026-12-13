@@ -133,7 +133,14 @@ impl Hand {
         self.drawn == Some(Drawn::Meld)
     }
 
-    fn concealed_tiles(&self) -> Vec<Tile> {
+    pub(crate) fn drawn_tile(&self) -> Option<Tile> {
+        match self.drawn {
+            Some(Drawn::Tile(tile)) => Some(tile),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn concealed_tiles(&self) -> Vec<Tile> {
         let mut tiles = Vec::new();
         let mut reds = self.reds;
         for (i, &n) in self.counts.iter().enumerate() {

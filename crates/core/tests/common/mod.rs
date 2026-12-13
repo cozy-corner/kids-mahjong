@@ -1,4 +1,10 @@
-use mahjong_core::{Hand, Shanten};
+#![allow(dead_code)]
+
+use mahjong_core::rule::Rule;
+use mahjong_core::{
+    FanpaiKind, Hand, Heavenly, Honor, HuleParam, LastTile, Relative, RiichiKind, Ron, Seats,
+    Shanten, Tile, Value, Wind, Yaku,
+};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -25,6 +31,220 @@ pub fn load_cases(json: &str) -> Vec<Case> {
                 kokushi: Some(kokushi),
                 chiitoi: Some(chiitoi),
             }
+        })
+        .collect()
+}
+
+#[derive(Deserialize)]
+struct RawHuleCase {
+    #[serde(rename = "in")]
+    input: RawHuleInput,
+    out: Option<RawHuleOutput>,
+}
+
+#[derive(Deserialize)]
+struct RawHuleInput {
+    shoupai: String,
+    rongpai: Option<String>,
+    param: RawHuleParam,
+}
+
+#[derive(Deserialize)]
+struct RawHuleParam {
+    zhuangfeng: usize,
+    menfeng: usize,
+    hupai: RawHupaiFlags,
+    baopai: Vec<String>,
+    fubaopai: Vec<String>,
+    jicun: RawJicun,
+}
+
+#[derive(Deserialize)]
+struct RawHupaiFlags {
+    #[serde(default)]
+    lizhi: u8,
+    #[serde(default)]
+    yifa: bool,
+    #[serde(default)]
+    qianggang: bool,
+    #[serde(default)]
+    lingshang: bool,
+    #[serde(default)]
+    haidi: u8,
+    #[serde(default)]
+    tianhu: u8,
+}
+
+#[derive(Deserialize)]
+struct RawJicun {
+    changbang: u32,
+    lizhibang: u32,
+}
+
+#[derive(Deserialize)]
+struct RawHupai {
+    name: String,
+    fanshu: serde_json::Value,
+}
+
+#[derive(Deserialize)]
+struct RawHuleOutput {
+    hupai: Vec<RawHupai>,
+    fu: Option<u8>,
+    fanshu: Option<u8>,
+    damanguan: Option<u8>,
+    defen: i32,
+    fenpei: [i32; 4],
+}
+
+pub struct HuleExpected {
+    pub yaku: Option<Vec<(Yaku, Value)>>,
+    pub fu: Option<u8>,
+    pub value: Value,
+    pub score: i32,
+    pub payments: Seats<i32>,
+}
+
+pub struct HuleCase {
+    pub hand: Hand,
+    pub ron: Option<Ron>,
+    pub param: HuleParam,
+    pub expected: Option<HuleExpected>,
+}
+
+fn wind(n: usize) -> Wind {
+    Wind::ALL[n]
+}
+
+fn tiles(v: &[String]) -> Vec<Tile> {
+    v.iter().map(|s| Tile::parse(s).unwrap()).collect()
+}
+
+fn ron(s: &str) -> Ron {
+    let (tile, from) = s.split_at(2);
+    let from = match from {
+        "+" => Relative::Next,
+        "=" => Relative::Across,
+        "-" => Relative::Prev,
+        _ => panic!("{s}"),
+    };
+    Ron {
+        tile: Tile::parse(tile).unwrap(),
+        from,
+    }
+}
+
+fn yaku(name: &str) -> Option<Yaku> {
+    let winds = [
+        ("東", Wind::East),
+        ("南", Wind::South),
+        ("西", Wind::West),
+        ("北", Wind::North),
+    ];
+    if let Some((kind, w)) = name.split_once(' ') {
+        let dragon = |h| Some(Yaku::Fanpai(FanpaiKind::Dragon(h)));
+        let wind = winds.iter().find(|(n, _)| *n == w).map(|(_, w)| *w);
+        return match kind {
+            "場風" => Some(Yaku::Fanpai(FanpaiKind::RoundWind(wind?))),
+            "自風" => Some(Yaku::Fanpai(FanpaiKind::SeatWind(wind?))),
+            "翻牌" => match w {
+                "白" => dragon(Honor::White),
+                "發" => dragon(Honor::Green),
+                "中" => dragon(Honor::Red),
+                _ => None,
+            },
+            _ => None,
+        };
+    }
+    Some(match name {
+        "立直" => Yaku::Lizhi,
+        "ダブル立直" => Yaku::DoubleLizhi,
+        "一発" => Yaku::Yifa,
+        "海底摸月" => Yaku::Haidi(LastTile::Haitei),
+        "河底撈魚" => Yaku::Haidi(LastTile::Houtei),
+        "嶺上開花" => Yaku::Lingshang,
+        "槍槓" => Yaku::Qianggang,
+        "門前清自摸和" => Yaku::Menqianqing,
+        "平和" => Yaku::Pinghu,
+        "断幺九" => Yaku::Duanyaojiu,
+        "ドラ" => Yaku::Baopai,
+        "赤ドラ" => Yaku::Hongpai,
+        "裏ドラ" => Yaku::Fubaopai,
+        _ => return None,
+    })
+}
+
+fn value(fanshu: &serde_json::Value) -> Value {
+    match fanshu {
+        serde_json::Value::Number(n) => Value::Han(u8::try_from(n.as_u64().unwrap()).unwrap()),
+        serde_json::Value::String(s) => {
+            assert!(s.chars().all(|c| c == '*'), "{s}");
+            Value::Yakuman(u8::try_from(s.len()).unwrap())
+        }
+        other => panic!("{other}"),
+    }
+}
+
+fn param(raw: RawHuleParam) -> HuleParam {
+    let h = raw.hupai;
+    HuleParam {
+        round_wind: wind(raw.zhuangfeng),
+        seat_wind: wind(raw.menfeng),
+        riichi: match h.lizhi {
+            0 => None,
+            1 => Some(RiichiKind::Single),
+            2 => Some(RiichiKind::Double),
+            n => panic!("lizhi {n}"),
+        },
+        ippatsu: h.yifa,
+        chankan: h.qianggang,
+        rinshan: h.lingshang,
+        last_tile: match h.haidi {
+            0 => None,
+            1 => Some(LastTile::Haitei),
+            2 => Some(LastTile::Houtei),
+            n => panic!("haidi {n}"),
+        },
+        heavenly: match h.tianhu {
+            0 => None,
+            1 => Some(Heavenly::Tenhou),
+            2 => Some(Heavenly::Chiihou),
+            n => panic!("tianhu {n}"),
+        },
+        dora: tiles(&raw.baopai),
+        ura_dora: (!raw.fubaopai.is_empty()).then(|| tiles(&raw.fubaopai)),
+        honba: raw.jicun.changbang,
+        riichi_sticks: raw.jicun.lizhibang,
+        rule: Rule::default(),
+    }
+}
+
+fn expected(raw: RawHuleOutput) -> HuleExpected {
+    HuleExpected {
+        yaku: raw
+            .hupai
+            .iter()
+            .map(|h| Some((yaku(&h.name)?, value(&h.fanshu))))
+            .collect(),
+        fu: raw.fu,
+        value: match (raw.fanshu, raw.damanguan) {
+            (_, Some(n)) => Value::Yakuman(n),
+            (Some(n), None) => Value::Han(n),
+            (None, None) => panic!("no value"),
+        },
+        score: raw.defen,
+        payments: Seats::from(raw.fenpei),
+    }
+}
+
+pub fn load_hule_cases(json: &str) -> Vec<HuleCase> {
+    let raw: Vec<RawHuleCase> = serde_json::from_str(json).unwrap();
+    raw.into_iter()
+        .map(|c| HuleCase {
+            hand: Hand::from_notation(&c.input.shoupai).unwrap(),
+            ron: c.input.rongpai.as_deref().map(ron),
+            param: param(c.input.param),
+            expected: c.out.map(expected),
         })
         .collect()
 }
