@@ -5,8 +5,6 @@ use crate::tile::{KIND_COUNT, Tile, TileKind};
 pub struct Shanten(i8);
 
 impl Shanten {
-    pub const UNREACHABLE: Shanten = Shanten(i8::MAX);
-
     pub fn new(n: i8) -> Option<Shanten> {
         (-1..=13).contains(&n).then_some(Shanten(n))
     }
@@ -197,7 +195,7 @@ fn wrap(n: i32) -> Shanten {
     i8::try_from(n)
         .ok()
         .and_then(Shanten::new)
-        .unwrap_or(Shanten::UNREACHABLE)
+        .expect("shanten formulas stay within -1..=13")
 }
 
 fn regular_of(hand: &Hand) -> i32 {
@@ -208,30 +206,32 @@ fn regular_of(hand: &Hand) -> i32 {
     )
 }
 
-fn kokushi_of(hand: &Hand) -> Option<i32> {
-    hand.melds().is_empty().then(|| kokushi(hand.kind_counts()))
-}
-
-fn chiitoi_of(hand: &Hand) -> Option<i32> {
-    hand.melds().is_empty().then(|| chiitoi(hand.kind_counts()))
-}
-
 pub fn xiangting_regular(hand: &Hand) -> Shanten {
     wrap(regular_of(hand))
 }
 
-pub fn xiangting_kokushi(hand: &Hand) -> Shanten {
-    kokushi_of(hand).map_or(Shanten::UNREACHABLE, wrap)
+pub fn xiangting_kokushi(hand: &Hand) -> Option<Shanten> {
+    hand.melds()
+        .is_empty()
+        .then(|| wrap(kokushi(hand.kind_counts())))
 }
 
-pub fn xiangting_chiitoi(hand: &Hand) -> Shanten {
-    chiitoi_of(hand).map_or(Shanten::UNREACHABLE, wrap)
+pub fn xiangting_chiitoi(hand: &Hand) -> Option<Shanten> {
+    hand.melds()
+        .is_empty()
+        .then(|| wrap(chiitoi(hand.kind_counts())))
 }
 
 pub fn xiangting(hand: &Hand) -> Shanten {
-    xiangting_regular(hand)
-        .min(xiangting_kokushi(hand))
-        .min(xiangting_chiitoi(hand))
+    [
+        Some(xiangting_regular(hand)),
+        xiangting_kokushi(hand),
+        xiangting_chiitoi(hand),
+    ]
+    .into_iter()
+    .flatten()
+    .min()
+    .expect("regular form always exists")
 }
 
 fn best(counts: &Counts, melds: usize) -> i32 {
@@ -290,7 +290,6 @@ mod tests {
         assert!(Shanten::new(-2).is_none());
         assert!(Shanten::new(14).is_none());
         assert_eq!(Shanten::new(-1).unwrap().get(), -1);
-        assert!(sh(13) < Shanten::UNREACHABLE);
     }
 
     #[test]
@@ -328,12 +327,9 @@ mod tests {
             ("m119p19s19z12345", 1),
         ];
         for (s, n) in cases {
-            assert_eq!(xiangting_kokushi(&hand(s)), sh(n), "{s}");
+            assert_eq!(xiangting_kokushi(&hand(s)), Some(sh(n)), "{s}");
         }
-        assert_eq!(
-            xiangting_kokushi(&hand("m19p19s19z1234,z777=")),
-            Shanten::UNREACHABLE
-        );
+        assert_eq!(xiangting_kokushi(&hand("m19p19s19z1234,z777=")), None);
     }
 
     #[test]
@@ -349,12 +345,9 @@ mod tests {
             ("m1188s05z1122", 3),
         ];
         for (s, n) in cases {
-            assert_eq!(xiangting_chiitoi(&hand(s)), sh(n), "{s}");
+            assert_eq!(xiangting_chiitoi(&hand(s)), Some(sh(n)), "{s}");
         }
-        assert_eq!(
-            xiangting_chiitoi(&hand("m1188p288s05z2,z111=")),
-            Shanten::UNREACHABLE
-        );
+        assert_eq!(xiangting_chiitoi(&hand("m1188p288s05z2,z111=")), None);
     }
 
     #[test]

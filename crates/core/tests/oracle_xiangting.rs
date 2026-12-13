@@ -10,7 +10,11 @@ fn check(json: &str) -> usize {
         assert_eq!(xiangting_regular(&c.hand), c.regular, "regular #{i} {n}");
         assert_eq!(xiangting_kokushi(&c.hand), c.kokushi, "kokushi #{i} {n}");
         assert_eq!(xiangting_chiitoi(&c.hand), c.chiitoi, "chiitoi #{i} {n}");
-        let min = c.regular.min(c.kokushi).min(c.chiitoi);
+        let min = [Some(c.regular), c.kokushi, c.chiitoi]
+            .into_iter()
+            .flatten()
+            .min()
+            .unwrap();
         assert_eq!(xiangting(&c.hand), min, "xiangting #{i} {n}");
     }
     cases.len()
