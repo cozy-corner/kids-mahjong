@@ -19,20 +19,20 @@ impl RedTiles {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct StartingPoints(u32);
+pub struct StartingPoints(i32);
 
 impl StartingPoints {
-    const UNIT: u32 = 100;
+    const UNIT: i32 = 100;
 
-    pub const fn new(points: u32) -> Option<StartingPoints> {
-        if points.is_multiple_of(StartingPoints::UNIT) {
+    pub const fn new(points: i32) -> Option<StartingPoints> {
+        if points >= 0 && points % StartingPoints::UNIT == 0 {
             Some(StartingPoints(points))
         } else {
             None
         }
     }
 
-    pub fn get(self) -> u32 {
+    pub fn get(self) -> i32 {
         self.0
     }
 }
@@ -242,6 +242,8 @@ mod tests {
     #[test]
     fn starting_points_come_in_hundreds() {
         assert_eq!(StartingPoints::new(25050), None);
+        assert_eq!(StartingPoints::new(-100), None);
+        assert_eq!(StartingPoints::new(0).map(StartingPoints::get), Some(0));
         assert_eq!(
             StartingPoints::new(30000).map(StartingPoints::get),
             Some(30000)
