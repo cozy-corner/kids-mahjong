@@ -71,10 +71,18 @@ pub enum RiichiAnkan {
     KeepWaits,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RankPoints {
+    pub first: f64,
+    pub second: f64,
+    pub third: f64,
+    pub fourth: f64,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Rule {
     pub starting_points: u32,
-    pub rank_points: [f64; 4],
+    pub rank_points: RankPoints,
     pub double_wind_pair_two_fu: bool,
     pub red_tiles: RedTiles,
     pub open_tanyao: bool,
@@ -107,7 +115,12 @@ impl Default for Rule {
     fn default() -> Rule {
         Rule {
             starting_points: 25000,
-            rank_points: [20.0, 10.0, -10.0, -20.0],
+            rank_points: RankPoints {
+                first: 20.0,
+                second: 10.0,
+                third: -10.0,
+                fourth: -20.0,
+            },
             double_wind_pair_two_fu: false,
             red_tiles: RedTiles {
                 man: 1,
@@ -150,7 +163,15 @@ mod tests {
     fn defaults_match_majiang_rule_js() {
         let r = Rule::default();
         assert_eq!(r.starting_points, 25000);
-        assert_eq!(r.rank_points, [20.0, 10.0, -10.0, -20.0]);
+        assert_eq!(
+            r.rank_points,
+            RankPoints {
+                first: 20.0,
+                second: 10.0,
+                third: -10.0,
+                fourth: -20.0,
+            }
+        );
         assert!(!r.double_wind_pair_two_fu);
         assert_eq!(r.red_tiles, RedTiles::new(1, 1, 1).unwrap());
         assert!(r.open_tanyao);
