@@ -11,9 +11,9 @@ use std::num::NonZeroU8;
 
 use crate::hand::Hand;
 use crate::meld::Meld;
-use crate::seat::Seats;
+use crate::seat::{Seats, Wind};
 use crate::tile::{KIND_COUNT, Tile};
-use crate::yaku::{Value, Yaku};
+use crate::yaku::{Heavenly, Value, Yaku};
 use hupai::HanList;
 use mianzi::Reading;
 pub use param::{Deposits, HuleParam, HuleParamError, Riichi, RiichiKind, Ron, Win};
@@ -26,6 +26,8 @@ pub enum HuleError {
     RiichiMismatch,
     RinshanWithoutKan,
     IppatsuOnRinshan,
+    HeavenlySeat,
+    HeavenlyInterrupted,
 }
 
 impl fmt::Display for HuleError {
@@ -36,6 +38,8 @@ impl fmt::Display for HuleError {
             HuleError::RiichiMismatch => "riichi differs between hand and parameters",
             HuleError::RinshanWithoutKan => "rinshan win without a kan",
             HuleError::IppatsuOnRinshan => "ippatsu on a rinshan win",
+            HuleError::HeavenlySeat => "heavenly win does not fit the seat",
+            HuleError::HeavenlyInterrupted => "heavenly win after a call, kan or riichi",
         })
     }
 }
@@ -106,6 +110,14 @@ fn check_situation(hand: &Hand, win: Win, param: &HuleParam) -> Result<(), HuleE
     if win == Win::Rinshan && !hand.melds().iter().any(is_kan) {
         return Err(HuleError::RinshanWithoutKan);
     }
+    if let Win::Heavenly(heavenly) = win {
+        if (heavenly == Heavenly::Tenhou) != (param.seat_wind == Wind::East) {
+            return Err(HuleError::HeavenlySeat);
+        }
+        if param.riichi.is_some() || !hand.melds().is_empty() || param.dora.len() > 1 {
+            return Err(HuleError::HeavenlyInterrupted);
+        }
+    }
     Ok(())
 }
 
@@ -148,14 +160,18 @@ pub fn hule(hand: &Hand, win: Win, param: &HuleParam) -> Result<Option<HuleResul
     let results = readings
         .iter()
         .filter_map(|reading| {
-            let yakuman = yakuman::yakuman(reading, &tile_set, ron.is_some());
+            let yakuman = yakuman::yakuman(reading, &tile_set, win);
             if yakuman.is_empty() {
                 regular_result(reading, &situational, &dora, &tile_set, win, param)
             } else {
                 Some(yakuman_result(yakuman, hand.melds(), win, param))
             }
         })
-        .chain(shape.map(|yaku| yakuman_result(vec![yaku], hand.melds(), win, param)));
+        .chain(shape.map(|yaku| {
+            let mut list = yakuman::heavenly(win);
+            list.push(yaku);
+            yakuman_result(list, hand.melds(), win, param)
+        }));
     let mut best: Option<HuleResult> = None;
     for result in results {
         if best.as_ref().is_none_or(|b| result.outranks(b)) {
