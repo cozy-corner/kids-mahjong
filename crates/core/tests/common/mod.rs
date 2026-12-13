@@ -1,5 +1,3 @@
-#![allow(dead_code)]
-
 use mahjong_core::rule::Rule;
 use mahjong_core::{
     Deposits, Dragon, FanpaiKind, Hand, HuleParam, LastTile, Relative, Riichi, RiichiKind, Ron,
@@ -14,6 +12,7 @@ struct RawCase {
     x: [i8; 3],
 }
 
+#[allow(dead_code)]
 pub struct Case {
     pub hand: Hand,
     pub regular: Shanten,
@@ -21,6 +20,7 @@ pub struct Case {
     pub chiitoi: Option<Shanten>,
 }
 
+#[allow(dead_code)]
 pub fn load_cases(json: &str) -> Vec<Case> {
     let raw: Vec<RawCase> = serde_json::from_str(json).unwrap();
     raw.into_iter()
@@ -96,6 +96,7 @@ struct RawHuleOutput {
     fenpei: [i32; 4],
 }
 
+#[allow(dead_code)]
 pub struct HuleExpected {
     pub yaku: Option<Vec<(Yaku, Value)>>,
     pub fu: Option<u8>,
@@ -104,6 +105,7 @@ pub struct HuleExpected {
     pub payments: Seats<i32>,
 }
 
+#[allow(dead_code)]
 pub struct HuleCase {
     pub hand: Hand,
     pub win: Win,
@@ -121,15 +123,13 @@ fn tiles(v: &[String]) -> Vec<Tile> {
 
 fn ron(s: &str) -> Ron {
     let (tile, from) = s.split_at(2);
-    let from = match from {
-        "+" => Relative::Next,
-        "=" => Relative::Across,
-        "-" => Relative::Prev,
-        _ => panic!("{s}"),
+    let mut from = from.chars();
+    let (Some(from), None) = (from.next(), from.next()) else {
+        panic!("{s}");
     };
     Ron {
         tile: Tile::parse(tile).unwrap(),
-        from,
+        from: Relative::from_symbol(from).unwrap(),
     }
 }
 
@@ -251,6 +251,7 @@ fn expected(raw: RawHuleOutput) -> HuleExpected {
     }
 }
 
+#[allow(dead_code)]
 pub fn load_hule_cases(json: &str) -> Vec<HuleCase> {
     let raw: Vec<RawHuleCase> = serde_json::from_str(json).unwrap();
     raw.into_iter()
