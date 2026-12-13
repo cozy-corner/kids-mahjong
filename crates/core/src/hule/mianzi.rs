@@ -1,11 +1,11 @@
 use super::param::Completion;
 use crate::meld::Meld;
-use crate::tile::{Honor, KIND_COUNT, Rank, Suit, TileKind};
+use crate::tile::{Honor, KIND_COUNT, Rank, Run, Suit, TileKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Shape {
     Pair(TileKind),
-    Shunzi(Suit, Rank),
+    Shunzi(Suit, Run),
     Kezi(TileKind),
     Gangzi(TileKind),
 }
@@ -24,11 +24,13 @@ impl Shape {
         match (self, win) {
             (Shape::Pair(k), _) if k == win => Some(Wait::Tanki),
             (Shape::Kezi(k), _) if k == win => Some(Wait::Shanpon),
-            (Shape::Shunzi(suit, low), TileKind::Number(s, r)) if s == suit => {
-                match (low.get(), r.get().checked_sub(low.get())) {
-                    (7, Some(0)) | (1, Some(2)) => Some(Wait::Penchan),
-                    (_, Some(0 | 2)) => Some(Wait::Ryanmen),
-                    (_, Some(1)) => Some(Wait::Kanchan),
+            (Shape::Shunzi(suit, run), TileKind::Number(s, r)) if s == suit => {
+                let [low, middle, high] = run.ranks();
+                match r {
+                    _ if r == low && high == Rank::NINE => Some(Wait::Penchan),
+                    _ if r == high && low == Rank::ONE => Some(Wait::Penchan),
+                    _ if r == low || r == high => Some(Wait::Ryanmen),
+                    _ if r == middle => Some(Wait::Kanchan),
                     _ => None,
                 }
             }
@@ -38,7 +40,7 @@ impl Shape {
 
     pub(super) fn has_yaojiu(self) -> bool {
         match self {
-            Shape::Shunzi(_, low) => matches!(low.get(), 1 | 7),
+            Shape::Shunzi(_, run) => run.has_terminal(),
             Shape::Pair(k) | Shape::Kezi(k) | Shape::Gangzi(k) => k.is_yaojiu(),
         }
     }
@@ -105,10 +107,13 @@ fn suit_sets(suit: Suit, counts: &mut [u8; 9], n: u8) -> Vec<Vec<Shape>> {
         return suit_sets(suit, counts, n + 1);
     }
     let mut out = Vec::new();
-    if i + 2 < counts.len() && counts[i + 1] > 0 && counts[i + 2] > 0 {
+    if let Some(run) = Run::starting_at(rank)
+        && counts[i + 1] > 0
+        && counts[i + 2] > 0
+    {
         counts[i..i + 3].iter_mut().for_each(|c| *c -= 1);
         for mut rest in suit_sets(suit, counts, n) {
-            rest.insert(0, Shape::Shunzi(suit, rank));
+            rest.insert(0, Shape::Shunzi(suit, run));
             out.push(rest);
         }
         counts[i..i + 3].iter_mut().for_each(|c| *c += 1);
@@ -153,8 +158,8 @@ fn concealed_sets(counts: &[u8; KIND_COUNT]) -> Vec<Vec<Shape>> {
 fn meld_group(meld: &Meld) -> Group {
     match meld {
         Meld::Chi(m) => {
-            let (suit, low) = m.lowest();
-            Group::open(Shape::Shunzi(suit, low))
+            let (suit, run) = m.run();
+            Group::open(Shape::Shunzi(suit, run))
         }
         Meld::Pon(m) => Group::open(Shape::Kezi(m.tiles()[0].kind())),
         Meld::Daiminkan(m) => Group::open(Shape::Gangzi(m.called().kind())),

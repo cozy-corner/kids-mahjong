@@ -4,7 +4,7 @@ use super::hudi::Hudi;
 use super::mianzi::{Group, Shape};
 use super::param::{Completion, HuleParam, RiichiKind, Win};
 use super::sum_han;
-use crate::tile::{Honor, Rank, Suit, Tile, TileKind};
+use crate::tile::{Honor, Rank, Run, Suit, Tile, TileKind};
 use crate::yaku::{Dragon, FanpaiKind, Han, LastTile, Yaku};
 
 const ONE: Han = Han::new(1).unwrap();
@@ -154,9 +154,9 @@ impl TileSet {
     }
 }
 
-fn shunzi(groups: &[Group]) -> impl Iterator<Item = (Suit, Rank)> + '_ {
+fn shunzi(groups: &[Group]) -> impl Iterator<Item = (Suit, Run)> + '_ {
     groups.iter().filter_map(|g| match g.shape {
-        Shape::Shunzi(suit, low) => Some((suit, low)),
+        Shape::Shunzi(suit, run) => Some((suit, run)),
         _ => None,
     })
 }
@@ -169,8 +169,8 @@ fn has_kezi(groups: &[Group], honor: Honor) -> bool {
     kezi(groups).any(|k| k == TileKind::Honor(honor))
 }
 
-fn has_shunzi(groups: &[Group], suit: Suit, low: u8) -> bool {
-    shunzi(groups).any(|(s, r)| s == suit && r.get() == low)
+fn has_shunzi(groups: &[Group], suit: Suit, run: Run) -> bool {
+    shunzi(groups).any(|shunzi| shunzi == (suit, run))
 }
 
 fn has_number_kezi(groups: &[Group], suit: Suit, rank: Rank) -> bool {
@@ -189,7 +189,7 @@ fn when(holds: bool, yaku: Yaku, han: Han) -> Option<(Yaku, Han)> {
 }
 
 fn beikou(groups: &[Group]) -> usize {
-    let mut runs: Vec<(Suit, Rank)> = shunzi(groups).collect();
+    let mut runs: Vec<(Suit, Run)> = shunzi(groups).collect();
     runs.sort();
     runs.chunk_by(|a, b| a == b)
         .map(|same| same.len() / 2)
@@ -253,14 +253,16 @@ pub(super) fn regular_yaku(
             ),
             when(beikou == 1, Yaku::Yibeikou, ONE),
             when(
-                (1..=7).any(|n| Suit::ALL.iter().all(|&s| has_shunzi(groups, s, n))),
+                Run::ALL
+                    .iter()
+                    .any(|&run| Suit::ALL.iter().all(|&s| has_shunzi(groups, s, run))),
                 Yaku::Sansetongshun,
                 by_menqian(TWO, ONE),
             ),
             when(
                 Suit::ALL
                     .iter()
-                    .any(|&s| [1, 4, 7].iter().all(|&n| has_shunzi(groups, s, n))),
+                    .any(|&s| Run::STRAIGHT.iter().all(|&run| has_shunzi(groups, s, run))),
                 Yaku::Yiqitongguan,
                 by_menqian(TWO, ONE),
             ),

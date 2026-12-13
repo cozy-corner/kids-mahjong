@@ -158,6 +158,36 @@ impl Rank {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(crate) struct Run(Rank);
+
+impl Run {
+    pub(crate) const ALL: [Run; 7] = [
+        Run(Rank::ONE),
+        Run(Rank::TWO),
+        Run(Rank::THREE),
+        Run(Rank::FOUR),
+        Run(Rank::FIVE),
+        Run(Rank::SIX),
+        Run(Rank::SEVEN),
+    ];
+
+    pub(crate) const STRAIGHT: [Run; 3] = [Run(Rank::ONE), Run(Rank::FOUR), Run(Rank::SEVEN)];
+
+    pub(crate) fn starting_at(low: Rank) -> Option<Run> {
+        Run::ALL.into_iter().find(|run| run.0 == low)
+    }
+
+    pub(crate) fn ranks(self) -> [Rank; 3] {
+        let Rank(low) = self.0;
+        [self.0, Rank(low + 1), Rank(low + 2)]
+    }
+
+    pub(crate) fn has_terminal(self) -> bool {
+        self.ranks().into_iter().any(Rank::is_terminal)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum TileKind {
     Number(Suit, Rank),
     Honor(Honor),
@@ -367,6 +397,12 @@ mod tests {
         assert_eq!(Rank::ALL.map(Rank::get), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
         assert!(Rank::ONE.is_terminal() && Rank::NINE.is_terminal());
         assert!(!Rank::FIVE.is_terminal());
+        assert_eq!(
+            Run::starting_at(Rank::SEVEN).map(Run::ranks),
+            Some([Rank::SEVEN, Rank::EIGHT, Rank::NINE])
+        );
+        assert_eq!(Run::starting_at(Rank::EIGHT), None);
+        assert!(Run::starting_at(Rank::TWO).is_some_and(|r| !r.has_terminal()));
         assert!(TileKind::from_index(KIND_COUNT).is_none());
     }
 }

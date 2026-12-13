@@ -1,6 +1,6 @@
 use std::fmt;
 
-use crate::tile::{NumberTile, ParseError, Rank, Suit, Tile, TileKind};
+use crate::tile::{NumberTile, ParseError, Run, Suit, Tile, TileKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Relative {
@@ -48,6 +48,7 @@ fn write_tiles(f: &mut fmt::Formatter<'_>, tiles: &[Tile]) -> fmt::Result {
 pub struct Chi {
     called: NumberTile,
     own: [NumberTile; 2],
+    run: Run,
 }
 
 impl Chi {
@@ -56,13 +57,14 @@ impl Chi {
         if own.iter().any(|t| t.suit() != suit) {
             return Err(ParseError::InvalidMeld);
         }
-        let mut ranks = [called, own[0], own[1]].map(|t| t.rank().get());
+        let mut ranks = [called, own[0], own[1]].map(|t| t.rank());
         ranks.sort_unstable();
-        if ranks[0] + 1 != ranks[1] || ranks[1] + 1 != ranks[2] {
-            return Err(ParseError::InvalidMeld);
-        }
+        let [low, _, _] = ranks;
+        let run = Run::starting_at(low)
+            .filter(|run| run.ranks() == ranks)
+            .ok_or(ParseError::InvalidMeld)?;
         own.sort_unstable();
-        Ok(Chi { called, own })
+        Ok(Chi { called, own, run })
     }
 
     fn sorted(&self) -> [(NumberTile, bool); 3] {
@@ -83,9 +85,8 @@ impl Chi {
         self.own
     }
 
-    pub(crate) fn lowest(&self) -> (Suit, Rank) {
-        let low = self.sorted()[0].0;
-        (low.suit(), low.rank())
+    pub(crate) fn run(&self) -> (Suit, Run) {
+        (self.called.suit(), self.run)
     }
 }
 
@@ -313,6 +314,7 @@ impl fmt::Display for Meld {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tile::Rank;
 
     #[test]
     fn parse_display() {
@@ -352,11 +354,14 @@ mod tests {
     }
 
     #[test]
-    fn chi_lowest_tile() {
+    fn chi_run() {
         let Meld::Chi(chi) = Meld::parse("p4-35").unwrap() else {
             panic!("not a chi");
         };
-        assert_eq!(chi.lowest(), (Suit::Pin, Rank::THREE));
+        assert_eq!(
+            chi.run(),
+            (Suit::Pin, Run::starting_at(Rank::THREE).unwrap())
+        );
     }
 
     #[test]
