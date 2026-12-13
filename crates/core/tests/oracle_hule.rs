@@ -9,7 +9,7 @@ fn simple_yaku_hands() {
     let mut checked = 0;
     for (i, c) in cases.iter().enumerate() {
         let n = c.hand.to_notation();
-        let actual = hule(&c.hand, c.ron, &c.param);
+        let actual = hule(&c.hand, c.win, &c.param).unwrap();
         let Some(e) = &c.expected else {
             assert_eq!(actual, None, "#{i} {n}");
             checked += 1;
