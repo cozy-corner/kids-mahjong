@@ -3,7 +3,7 @@ use super::mianzi::{Groups, Reading, Shape};
 use super::param::{Completion, Win};
 use crate::counts::{RankCounts, SetCount, TileCounts, TileTotal};
 use crate::meld::{Meld, Relative};
-use crate::tile::{Honor, Rank, TileCount, TileKind};
+use crate::tile::{Honor, HonorClass, Rank, TileCount, TileKind};
 use crate::yaku::{FourWinds, GuoshiWait, JiulianWait, SiankeWait, Yaku, YakumanMultiple};
 
 const SINGLE: YakumanMultiple = YakumanMultiple::Single;
@@ -42,14 +42,21 @@ impl Yakuman {
     }
 }
 
-fn honor_kezi(groups: &Groups, pick: fn(Honor) -> bool) -> SetCount {
-    groups.count_sets(|g| matches!(g.shape.kezi(), Some(TileKind::Honor(h)) if pick(h)))
+fn every_kind(class: HonorClass) -> SetCount {
+    match class {
+        HonorClass::Winds => SetCount::FOUR,
+        HonorClass::Dragons => SetCount::THREE,
+    }
 }
 
-fn pair_is(groups: &Groups, pick: fn(Honor) -> bool) -> bool {
+fn honor_kezi(groups: &Groups, class: HonorClass) -> SetCount {
+    groups.count_sets(|g| matches!(g.shape.kezi(), Some(TileKind::Honor(h)) if class.contains(h)))
+}
+
+fn pair_is(groups: &Groups, class: HonorClass) -> bool {
     groups
         .iter()
-        .any(|g| matches!(g.shape, Shape::Pair(TileKind::Honor(h)) if pick(h)))
+        .any(|g| matches!(g.shape, Shape::Pair(TileKind::Honor(h)) if class.contains(h)))
 }
 
 fn regular_yakuman(groups: &Groups, completion: Completion) -> YakumanList {
@@ -64,12 +71,12 @@ fn regular_yakuman(groups: &Groups, completion: Completion) -> YakumanList {
             (Yaku::Sianke(SiankeWait::Shanpon), SINGLE)
         });
     }
-    if honor_kezi(groups, Honor::is_dragon) == SetCount::THREE {
+    if honor_kezi(groups, HonorClass::Dragons) == every_kind(HonorClass::Dragons) {
         yaku.push((Yaku::Dasanyuan, SINGLE));
     }
-    match honor_kezi(groups, Honor::is_wind) {
+    match honor_kezi(groups, HonorClass::Winds) {
         SetCount::FOUR => yaku.push((Yaku::Sixihu(FourWinds::Big), DOUBLE)),
-        SetCount::THREE if pair_is(groups, Honor::is_wind) => {
+        SetCount::THREE if pair_is(groups, HonorClass::Winds) => {
             yaku.push((Yaku::Sixihu(FourWinds::Little), SINGLE))
         }
         _ => {}
@@ -159,19 +166,18 @@ fn called_honor(meld: &Meld) -> Option<(Honor, Option<Relative>)> {
 }
 
 pub(super) fn pao(melds: &[Meld], yaku: Yaku) -> Option<Relative> {
-    let pick: fn(Honor) -> bool = match yaku {
-        Yaku::Dasanyuan => Honor::is_dragon,
-        Yaku::Sixihu(FourWinds::Big) => Honor::is_wind,
+    let class = match yaku {
+        Yaku::Dasanyuan => HonorClass::Dragons,
+        Yaku::Sixihu(FourWinds::Big) => HonorClass::Winds,
         _ => return None,
     };
-    let needed = Honor::ALL.into_iter().filter(|&h| pick(h)).count();
     let called: Vec<Option<Relative>> = melds
         .iter()
         .filter_map(called_honor)
-        .filter(|(honor, _)| pick(*honor))
+        .filter(|&(honor, _)| class.contains(honor))
         .map(|(_, from)| from)
         .collect();
-    if called.len() == needed {
+    if SetCount::new(called.len()) == Some(every_kind(class)) {
         called.last().copied().flatten()
     } else {
         None

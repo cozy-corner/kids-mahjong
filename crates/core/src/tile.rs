@@ -95,6 +95,21 @@ impl Honor {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum HonorClass {
+    Winds,
+    Dragons,
+}
+
+impl HonorClass {
+    pub(crate) fn contains(self, honor: Honor) -> bool {
+        match self {
+            HonorClass::Winds => honor.is_wind(),
+            HonorClass::Dragons => honor.is_dragon(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Rank(u8);
 
