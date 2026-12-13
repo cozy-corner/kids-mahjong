@@ -31,17 +31,19 @@
 4. 同じ手が複数の面子分解で和了できるとき、最高点の解釈を選ぶ。二盃口と七対子の両方で和了できる手は、データに無いので、`test/hule.js` の手書きケースを移して試す（Task 5）。
 5. 赤牌（`0`）を含む手牌 → 赤ドラとして数える。赤5以外の牌を赤にする構築は、型で作れない（Task 1・4）。
 
-## PR の区切り
+## タスクと PR
 
-| PR | タスク | 確認の中心 |
-|---|---|---|
-| PR 1 | Task 1: 土台と、牌・手牌の型 | 型の設計、表記の読み書き |
-| PR 2 | Task 2: ルール設定 | `lib/rule.js` の全項目と初期値 |
-| PR 3 | Task 3: シャンテンと待ち牌 | シャンテン数の全件一致 |
-| PR 4 | Task 4: 和了の基盤と基本の役 | 基本の役の和了判定の全件一致 |
-| PR 5 | Task 5: 残りの役（通常役と役満） | 和了判定の全件一致 |
-| PR 6 | Task 6: 型の見直し（Task 1〜3 のコード） | 意味のある型への置き換え。既存のテストが全部通る |
-| PR 7 | Task 7: ドキュメントコメント | 公開項目の責務と、電脳麻将の名前の対応 |
+1つのタスクが、1つの PR になる。計画の中では、PR の番号ではなく、タスクの番号で呼ぶ。
+
+| タスク | 確認の中心 |
+|---|---|
+| Task 1: 土台と、牌・手牌の型 | 型の設計、表記の読み書き |
+| Task 2: ルール設定 | `lib/rule.js` の全項目と初期値 |
+| Task 3: シャンテンと待ち牌 | シャンテン数の全件一致 |
+| Task 4: 和了の基盤と基本の役 | 基本の役の和了判定の全件一致 |
+| Task 5: 残りの役（通常役と役満） | 和了判定の全件一致 |
+| Task 6: 型の見直し（Task 1〜3 のコード） | 意味のある型への置き換え。既存のテストが全部通る |
+| Task 7: ドキュメントコメント | 公開項目の責務と、電脳麻将の名前の対応 |
 
 ## ファイル構成
 
@@ -56,7 +58,7 @@ crates/core/
   単体テストは各 src ファイルの `#[cfg(test)] mod tests`。tests/ は結合テスト（公開APIだけを使う）
 ```
 
-### Task 1: 土台と、牌・手牌の型（PR 1）
+### Task 1: 土台と、牌・手牌の型
 
 **Files:**
 - Create: `.gitignore`, `LICENSE`, `Cargo.toml`, `crates/core/Cargo.toml`, `crates/core/src/lib.rs`, `crates/core/src/tile.rs`, `meld.rs`, `hand.rs`、`crates/core/tests/notation.rs`、`.github/workflows/ci.yml`
@@ -79,7 +81,7 @@ crates/core/
 - [ ] **Step 6: CI:** `.github/workflows/ci.yml` で、プルリクエストと main への push のとき、`cargo fmt --check`、`cargo test --locked`、`cargo clippy --locked --all-targets -- -D warnings` を実行する。
 - [ ] **Step 7: Commit:** `feat(core): add typed tiles and hand notation`。
 
-### Task 2: ルール設定（PR 2）
+### Task 2: ルール設定
 
 **Files:**
 - Create: `crates/core/src/rule.rs`（単体テストは同じファイルの `mod tests`）
@@ -92,7 +94,7 @@ crates/core/
 - [ ] **Step 2:** 失敗を確認 → **Step 3:** 実装 → **Step 4:** 通ること。
 - [ ] **Step 5: Commit:** `feat(core): add rule settings with majiang defaults`。（済）
 
-### Task 3: シャンテン数と待ち牌（PR 3）
+### Task 3: シャンテン数と待ち牌
 
 **Files:**
 - Create: `crates/core/src/xiangting.rs`、`crates/core/tests/common/mod.rs`、`crates/core/tests/oracle_xiangting.rs`、`crates/core/tests/fixtures/xiangting_{1,2,3,4}.json`
@@ -108,7 +110,7 @@ crates/core/
 - [ ] **Step 3:** 失敗を確認 → **Step 4:** 実装 → **Step 5:** 全件一致。
 - [ ] **Step 6: Commit:** `feat(core): add shanten and tingpai`。
 
-### Task 4: 和了判定の基盤と基本の役（PR 4）
+### Task 4: 和了判定の基盤と基本の役
 
 **Files:**
 - Create: `crates/core/src/seat.rs`、`yaku.rs`、`hule.rs`、`hule/param.rs`・`mianzi.rs`・`hudi.rs`・`defen.rs`、`crates/core/tests/oracle_hule.rs`、`crates/core/tests/fixtures/hule.json`
@@ -132,7 +134,7 @@ crates/core/
 - [ ] **Step 3:** 失敗を確認 → **Step 4:** 実装 → **Step 5:** 対象の全件一致。
 - [ ] **Step 6: Commit:** `feat(core): add hule basics with simple yaku`。
 
-### Task 5: 残りの役（通常役と役満）（PR 5）
+### Task 5: 残りの役（通常役と役満）
 
 **Files:**
 - Create: `crates/core/src/hule/hupai.rs`（通常役）、`hule/yakuman.rs`（役満）
@@ -145,7 +147,7 @@ crates/core/
 - [ ] **Step 2:** 失敗を確認 → **Step 3:** 実装 → **Step 4:** 全件一致、`cargo test` が全部通る。
 - [ ] **Step 5: Commit:** `feat(core): add remaining yaku`。
 
-### Task 6: 型の見直し（Task 1〜3 のコード）（PR 6）
+### Task 6: 型の見直し（Task 1〜3 のコード）
 
 **Files:**
 - Modify: `crates/core/src/hand.rs`、`tile.rs`、`meld.rs`、`rule.rs`、`xiangting.rs`、`hule/mianzi.rs`、`hule/hupai.rs`（上の型を使う箇所）、各ファイルの `mod tests`、`crates/core/tests/common/mod.rs`
@@ -164,7 +166,7 @@ crates/core/
 - [ ] **Step 3:** 全件一致の件数が変わらず、`cargo fmt --check`・`cargo test --locked`・`cargo clippy --locked --all-targets -- -D warnings` が通る。
 - [ ] **Step 4: Commit:** ファイルごとに `refactor(core): ...`。
 
-### Task 7: ドキュメントコメント（PR 7）
+### Task 7: ドキュメントコメント
 
 **Files:**
 - Modify: `crates/core/src/` の全ファイル、`crates/core/src/lib.rs`
