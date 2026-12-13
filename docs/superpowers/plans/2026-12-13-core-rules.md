@@ -109,17 +109,19 @@ crates/core/
 ### Task 4: 和了判定の基盤と基本の役（PR 4）
 
 **Files:**
-- Create: `crates/core/src/seat.rs`、`yaku.rs`、`hule.rs`、`crates/core/tests/oracle_hule.rs`、`crates/core/tests/fixtures/hule.json`
+- Create: `crates/core/src/seat.rs`、`yaku.rs`、`hule.rs`、`hule/param.rs`・`mianzi.rs`・`hudi.rs`・`defen.rs`、`crates/core/tests/oracle_hule.rs`、`crates/core/tests/fixtures/hule.json`
 - Modify: `crates/core/src/lib.rs`、`crates/core/tests/common/mod.rs`
 
 **Interfaces:**
 - Consumes: `Hand`、`Relative`（Task 1）、`Rule`（Task 2）。
 - Produces:
   - `pub enum Wind { East, South, West, North }`、`pub struct Seats<T>`（4席の値。`Index<Wind>`）。
-  - `pub enum Yaku`。バリアント名は、電脳麻将の `lib/hule.js` の役の関数名（ピンイン）を CamelCase にしたもの。電脳麻将が日本語名の違いを倍数で表す役（国士無双／十三面、四暗刻／単騎、大四喜／小四喜、九蓮宝燈／純正）は、同じバリアントで、`Value::Yakuman` の倍数で区別する。このタスクの分: `Lizhi`・`DoubleLizhi`・`Yifa`・`Haidi(LastTile)`・`Lingshang`・`Qianggang`・`Menqianqing`・`Fanpai(FanpaiKind)`・`Pinghu`・`Duanyaojiu`・`Baopai`・`Hongpai`・`Fubaopai`。`FanpaiKind { RoundWind(Wind), SeatWind(Wind), Dragon(Honor) }`。以降のタスクがバリアントを足す。既存の `src/yaku.rs` を読んで、名前を合わせる。
-  - `pub struct HuleParam { round_wind: Wind, seat_wind: Wind, riichi: Option<RiichiKind>, ippatsu: bool, chankan: bool, rinshan: bool, last_tile: Option<LastTile>, heavenly: Option<Heavenly>, dora: Vec<Tile>, ura_dora: Option<Vec<Tile>>, honba: u32, riichi_sticks: u32, rule: Rule }`。`RiichiKind { Single, Double }`、`LastTile { Haitei, Houtei }`、`Heavenly { Tenhou, Chiihou }`。
-  - `pub struct Ron { pub tile: Tile, pub from: Relative }`、`pub enum Value { Han(u8), Yakuman(u8) }`、`pub struct HuleResult { yaku: Vec<(Yaku, Value)>, fu: u8, value: Value, score: i32, payments: Seats<i32> }`。
-  - `pub fn hule(hand: &Hand, ron: Option<Ron>, param: &HuleParam) -> Option<HuleResult>`。`lib/hule.js` の `hule_mianzi`（一般形の面子分解）、`get_hudi`（符）、`get_defen`（点数）に倣い、複数の解釈から最高点を選ぶ。
+  - `pub enum Yaku`。バリアント名は、電脳麻将の `lib/hule.js` の役の関数名（ピンイン）を CamelCase にしたもの。電脳麻将が日本語名の違いを倍数で表す役（国士無双／十三面、四暗刻／単騎、大四喜／小四喜、九蓮宝燈／純正）は、同じバリアントで、`Value::Yakuman` の倍数で区別する。このタスクの分: `Lizhi`・`DoubleLizhi`・`Yifa`・`Haidi(LastTile)`・`Lingshang`・`Qianggang`・`Menqianqing`・`Fanpai(FanpaiKind)`・`Pinghu`・`Duanyaojiu`・`Baopai`・`Hongpai`・`Fubaopai`。`FanpaiKind { RoundWind(Wind), SeatWind(Wind), Dragon(Dragon) }`、`Dragon { White, Green, Red }`。以降のタスクがバリアントを足す。既存の `src/yaku.rs` を読んで、名前を合わせる。
+  - `pub enum Win { Tsumo, Rinshan, Haitei, Ron(Ron), Chankan(Ron), Houtei(Ron) }`、`pub struct Ron { pub tile: Tile, pub from: Relative }`。海底・河底・嶺上・搶槓は、和了の種類で決まる（不正な組み合わせは作れない）。
+  - `pub struct Riichi { pub kind: RiichiKind, pub ippatsu: bool, pub ura_dora: Vec<Tile> }`、`RiichiKind { Single, Double }`、`LastTile { Haitei, Houtei }`、`pub struct Deposits { pub honba: u16, pub riichi_sticks: u16 }`。
+  - `pub struct HuleParam`（フィールドは非公開）。`HuleParam::new(rule, round_wind, seat_wind, dora, Option<Riichi>, Deposits) -> Result<HuleParam, HuleParamError>`。`HuleParamError { DoraCount, UraDoraCount, IppatsuDisabled }`（ドラ表示牌は、カンドラありのとき1〜5枚、なしのとき1枚。裏ドラの枚数はそれに合う）。
+  - `pub enum Value { Han(NonZeroU8), Yakuman(NonZeroU8) }`、`pub struct HuleResult { yaku: Vec<(Yaku, Value)>, fu: u8, value: Value, score: i32, payments: Seats<i32> }`。
+  - `pub fn hule(hand: &Hand, win: Win, param: &HuleParam) -> Result<Option<HuleResult>, HuleError>`。`HuleError { TileCount, FifthTile, RiichiMismatch, RinshanWithoutKan, IppatsuOnRinshan }`。`Ok(None)` は、正しい手だが和了でない（役なしを含む）。`lib/hule.js` の `hule_mianzi`（一般形の面子分解）、`get_hudi`（符）、`get_defen`（点数）に倣い、複数の解釈から最高点を選ぶ。
 - データ: `hule.json` は `[{ "in": { "shoupai", "rongpai"?, "param": { "zhuangfeng", "menfeng", "hupai", "baopai", "fubaopai", "jicun": { "changbang", "lizhibang" } } }, "out": { "hupai": [{ "name", "fanshu" }], "fu", "fanshu", "damanguan", "defen", "fenpei" } }]`、10000件。`.../v1.4.1/test/data/hule.json` から取得する。
 - テストの変換（`tests/common/mod.rs`）: `in.param` の数値・フラグ → 上の型。役の日本語名（`name`）→ `Yaku`（役満の倍数は `Value`）の対応表。
 
@@ -134,7 +136,7 @@ crates/core/
 - Modify: `crates/core/src/hule.rs`、`yaku.rs`、`crates/core/tests/oracle_hule.rs`
 
 **Interfaces:**
-- Produces: `Yaku` に、通常役 `Yibeikou`・`Sansetongshun`・`Yiqitongguan`・`Hunquandaiyaojiu`・`Qiduizi`・`Duiduihu`・`Sananke`・`Sangangzi`・`Sansetongke`・`Hunlaotou`・`Xiaosanyuan`・`Hunyise`・`Chunquandaiyaojiu`・`Erbeikou`・`Qingyise`、役満 `Tianhu(Heavenly)`・`Guoshiwushuang`・`Sianke`・`Dasanyuan`・`Sixihu`・`Ziyise`・`Lvyise`・`Qinglaotou`・`Sigangzi`・`Jiulianbaodeng` を足す。`hule` が、七対子の分解（`hule_mianzi_qidui`）、国士（`hule_mianzi_guoshi`）、九蓮（`hule_mianzi_jiulian`）、複合・ダブル役満（`Rule` の設定に従う）を扱う。役満の `fanshu`（`'*'`、`'**'`）は、文字列の長さを `Value::Yakuman` の倍数にする。
+- Produces: `Yaku` に、通常役 `Yibeikou`・`Sansetongshun`・`Yiqitongguan`・`Hunquandaiyaojiu`・`Qiduizi`・`Duiduihu`・`Sananke`・`Sangangzi`・`Sansetongke`・`Hunlaotou`・`Xiaosanyuan`・`Hunyise`・`Chunquandaiyaojiu`・`Erbeikou`・`Qingyise`、役満 `Tianhu`・`Guoshiwushuang`・`Sianke`・`Dasanyuan`・`Sixihu`・`Ziyise`・`Lvyise`・`Qinglaotou`・`Sigangzi`・`Jiulianbaodeng` を足す。`Heavenly { Tenhou, Chiihou }` を、不正な組み合わせを作れない形で `Win` と `HuleParam` に足す。符のない役満を表せる型にする（`HuleResult.fu`）。`hule` が、七対子の分解（`hule_mianzi_qidui`）、国士（`hule_mianzi_guoshi`）、九蓮（`hule_mianzi_jiulian`）、複合・ダブル役満（`Rule` の設定に従う）を扱う。役満の `fanshu`（`'*'`、`'**'`）は、文字列の長さを `Value::Yakuman` の倍数にする。
 
 - [ ] **Step 1: テストを書く:** 対象を `hule.json` の全件に広げ、全件が一致すること。加えて、`test/hule.js` の手書きケース（二盃口と七対子の両方で和了できる手）を移して、高い点の解釈になること。
 - [ ] **Step 2:** 失敗を確認 → **Step 3:** 実装 → **Step 4:** 全件一致、`cargo test` が全部通る。
