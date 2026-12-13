@@ -2,8 +2,8 @@
 
 use mahjong_core::rule::Rule;
 use mahjong_core::{
-    Dragon, FanpaiKind, Hand, HuleParam, LastTile, Relative, RiichiKind, Ron, Seats, Shanten, Tile,
-    Value, Wind, Yaku,
+    Deposits, Dragon, FanpaiKind, Hand, HuleParam, LastTile, Relative, Riichi, RiichiKind, Ron,
+    Seats, Shanten, Tile, Value, Win, Wind, Yaku,
 };
 use serde::Deserialize;
 use std::num::NonZeroU8;
@@ -76,8 +76,8 @@ struct RawHupaiFlags {
 
 #[derive(Deserialize)]
 struct RawJicun {
-    changbang: u32,
-    lizhibang: u32,
+    changbang: u16,
+    lizhibang: u16,
 }
 
 #[derive(Deserialize)]
@@ -106,7 +106,7 @@ pub struct HuleExpected {
 
 pub struct HuleCase {
     pub hand: Hand,
-    pub ron: Option<Ron>,
+    pub win: Win,
     pub param: HuleParam,
     pub expected: Option<HuleExpected>,
 }
@@ -188,32 +188,49 @@ fn value(fanshu: &serde_json::Value) -> Value {
     }
 }
 
-fn param(raw: RawHuleParam) -> HuleParam {
-    let h = raw.hupai;
-    HuleParam {
-        round_wind: wind(raw.zhuangfeng),
-        seat_wind: wind(raw.menfeng),
-        riichi: match h.lizhi {
-            0 => None,
-            1 => Some(RiichiKind::Single),
-            2 => Some(RiichiKind::Double),
-            n => panic!("lizhi {n}"),
-        },
-        ippatsu: h.yifa,
-        chankan: h.qianggang,
-        rinshan: h.lingshang,
-        last_tile: match h.haidi {
-            0 => None,
-            1 => Some(LastTile::Haitei),
-            2 => Some(LastTile::Houtei),
-            n => panic!("haidi {n}"),
-        },
-        dora: tiles(&raw.baopai),
-        ura_dora: (!raw.fubaopai.is_empty()).then(|| tiles(&raw.fubaopai)),
-        honba: raw.jicun.changbang,
-        riichi_sticks: raw.jicun.lizhibang,
-        rule: Rule::default(),
+fn win(rongpai: Option<&str>, h: &RawHupaiFlags) -> Win {
+    match (rongpai.map(ron), h.lingshang, h.qianggang, h.haidi) {
+        (None, false, false, 0) => Win::Tsumo,
+        (None, true, false, 0) => Win::Rinshan,
+        (None, false, false, 1) => Win::Haitei,
+        (Some(r), false, false, 0) => Win::Ron(r),
+        (Some(r), false, true, 0) => Win::Chankan(r),
+        (Some(r), false, false, 2) => Win::Houtei(r),
+        _ => panic!("win situation {rongpai:?}"),
     }
+}
+
+fn param(raw: &RawHuleParam) -> HuleParam {
+    let h = &raw.hupai;
+    let kind = match h.lizhi {
+        0 => None,
+        1 => Some(RiichiKind::Single),
+        2 => Some(RiichiKind::Double),
+        n => panic!("lizhi {n}"),
+    };
+    let riichi = match kind {
+        Some(kind) => Some(Riichi {
+            kind,
+            ippatsu: h.yifa,
+            ura_dora: tiles(&raw.fubaopai),
+        }),
+        None => {
+            assert!(!h.yifa && raw.fubaopai.is_empty());
+            None
+        }
+    };
+    HuleParam::new(
+        Rule::default(),
+        wind(raw.zhuangfeng),
+        wind(raw.menfeng),
+        tiles(&raw.baopai),
+        riichi,
+        Deposits {
+            honba: raw.jicun.changbang,
+            riichi_sticks: raw.jicun.lizhibang,
+        },
+    )
+    .unwrap()
 }
 
 fn expected(raw: RawHuleOutput) -> HuleExpected {
@@ -239,8 +256,8 @@ pub fn load_hule_cases(json: &str) -> Vec<HuleCase> {
     raw.into_iter()
         .map(|c| HuleCase {
             hand: Hand::from_notation(&c.input.shoupai).unwrap(),
-            ron: c.input.rongpai.as_deref().map(ron),
-            param: param(c.input.param),
+            win: win(c.input.rongpai.as_deref(), &c.input.param.hupai),
+            param: param(&c.input.param),
             expected: c.out.map(expected),
         })
         .collect()
