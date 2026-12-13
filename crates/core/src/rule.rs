@@ -18,6 +18,25 @@ impl RedTiles {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct StartingPoints(u32);
+
+impl StartingPoints {
+    const UNIT: u32 = 100;
+
+    pub const fn new(points: u32) -> Option<StartingPoints> {
+        if points.is_multiple_of(StartingPoints::UNIT) {
+            Some(StartingPoints(points))
+        } else {
+            None
+        }
+    }
+
+    pub fn get(self) -> u32 {
+        self.0
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kuikae {
     Forbidden,
@@ -73,7 +92,7 @@ pub struct RankPoints {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Rule {
-    pub starting_points: u32,
+    pub starting_points: StartingPoints,
     pub rank_points: RankPoints,
     pub double_wind_pair_two_fu: bool,
     pub red_tiles: RedTiles,
@@ -103,10 +122,12 @@ pub struct Rule {
     pub round_up_mangan: bool,
 }
 
+const DEFAULT_STARTING_POINTS: StartingPoints = StartingPoints::new(25000).unwrap();
+
 impl Default for Rule {
     fn default() -> Rule {
         Rule {
-            starting_points: 25000,
+            starting_points: DEFAULT_STARTING_POINTS,
             rank_points: RankPoints {
                 first: 20.0,
                 second: 10.0,
@@ -150,7 +171,7 @@ mod tests {
     #[test]
     fn defaults_match_majiang_rule_js() {
         let r = Rule::default();
-        assert_eq!(r.starting_points, 25000);
+        assert_eq!(r.starting_points.get(), 25000);
         assert_eq!(
             r.rank_points,
             RankPoints {
@@ -188,6 +209,15 @@ mod tests {
         assert!(r.counted_yakuman);
         assert!(r.yakuman_pao);
         assert!(!r.round_up_mangan);
+    }
+
+    #[test]
+    fn starting_points_come_in_hundreds() {
+        assert_eq!(StartingPoints::new(25050), None);
+        assert_eq!(
+            StartingPoints::new(30000).map(StartingPoints::get),
+            Some(30000)
+        );
     }
 
     #[test]
