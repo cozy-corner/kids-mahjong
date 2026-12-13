@@ -124,7 +124,7 @@ mod tests {
     }
 
     fn han(n: u8) -> Han {
-        Han::new(n).unwrap()
+        Han::new(n.into()).unwrap()
     }
 
     fn fu(n: u8) -> Fu {

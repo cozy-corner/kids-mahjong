@@ -1,3 +1,5 @@
+use std::num::NonZeroU32;
+
 use crate::seat::Wind;
 use crate::tile::Honor;
 
@@ -103,26 +105,23 @@ pub enum Yaku {
     Fubaopai,
 }
 
-const MAX_HAN: u8 = 100;
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Han(u8);
+pub struct Han(NonZeroU32);
 
 impl Han {
-    pub const fn new(n: u8) -> Option<Han> {
-        if n >= 1 && n <= MAX_HAN {
-            Some(Han(n))
-        } else {
-            None
+    pub const fn new(n: u32) -> Option<Han> {
+        match NonZeroU32::new(n) {
+            Some(n) => Some(Han(n)),
+            None => None,
         }
     }
 
-    pub fn get(self) -> u8 {
-        self.0
+    pub fn get(self) -> u32 {
+        self.0.get()
     }
 
     pub(crate) fn checked_add(self, other: Han) -> Option<Han> {
-        Han::new(self.0.checked_add(other.0)?)
+        self.0.checked_add(other.get()).map(Han)
     }
 }
 
@@ -132,7 +131,8 @@ pub enum YakumanMultiple {
     Double,
 }
 
-const MAX_YAKUMAN: u8 = 20;
+const YAKUMAN_KINDS: u8 = 10;
+const MAX_YAKUMAN: u8 = YAKUMAN_KINDS * 2;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct YakumanCount(u8);
@@ -177,11 +177,11 @@ mod tests {
     #[test]
     fn han_is_range_checked() {
         assert_eq!(Han::new(0), None);
-        assert_eq!(Han::new(101), None);
-        assert_eq!(Han::new(100).map(Han::get), Some(100));
+        assert_eq!(Han::new(200).map(Han::get), Some(200));
         let fifty = Han::new(50).unwrap();
         assert_eq!(fifty.checked_add(fifty), Han::new(100));
-        assert_eq!(fifty.checked_add(Han::new(51).unwrap()), None);
+        let max = Han::new(u32::MAX).unwrap();
+        assert_eq!(max.checked_add(fifty), None);
     }
 
     #[test]
