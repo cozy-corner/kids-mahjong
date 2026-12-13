@@ -13,7 +13,7 @@ use crate::hand::Hand;
 use crate::meld::Meld;
 use crate::seat::{Seats, Wind};
 use crate::tile::{KIND_COUNT, Tile};
-use crate::yaku::{Heavenly, Value, Yaku};
+use crate::yaku::{Han, Heavenly, Value, Yaku};
 pub use hudi::Fu;
 use hupai::HanList;
 use mianzi::Reading;
@@ -51,7 +51,7 @@ impl std::error::Error for HuleError {}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum HuleValue {
-    Han { han: NonZeroU8, fu: Fu },
+    Han { han: Han, fu: Fu },
     Yakuman(NonZeroU8),
 }
 
@@ -81,10 +81,17 @@ impl HuleResult {
 }
 
 const YAKUMAN_BOUND: &str = "yakuman count fits in u8: at most 10 yakuman, each at most double";
-const HAN_BOUND: &str = "han fits in u8: at most 14 tiles and 5 dora and 5 ura dora indicators";
+const HAN_BOUND: &str = "han is at most 48 from yaku and 52 from dora, red and ura dora";
 
-fn sum_han(han: impl Iterator<Item = u8>) -> u8 {
-    han.fold(0, |total, n| total.checked_add(n).expect(HAN_BOUND))
+fn add_han(total: Han, more: impl IntoIterator<Item = Han>) -> Han {
+    more.into_iter()
+        .fold(total, |total, n| total.checked_add(n).expect(HAN_BOUND))
+}
+
+fn sum_han(han: impl IntoIterator<Item = Han>) -> Option<Han> {
+    let mut han = han.into_iter();
+    let first = han.next()?;
+    Some(add_han(first, han))
 }
 
 fn is_kan(meld: &Meld) -> bool {
@@ -195,13 +202,14 @@ fn regular_result(
     };
     let mut yaku = situational.clone();
     yaku.extend(hand_yaku);
-    let total = NonZeroU8::new(sum_han(yaku.iter().map(|(_, n)| n.get())))?
-        .checked_add(sum_han(dora.iter().map(|(_, n)| n.get())))
-        .expect(HAN_BOUND);
+    let total = add_han(
+        sum_han(yaku.iter().map(|&(_, n)| n))?,
+        dora.iter().map(|&(_, n)| n),
+    );
     yaku.extend(dora.iter().copied());
-    let base = defen::base_points(total.get(), fu, &param.rule);
     let defen = defen::get_defen(
-        defen::Base::Han(base),
+        defen::Base::Han { han: total, fu },
+        &param.rule,
         ron.map(|r| r.from),
         param.seat_wind,
         param.deposits,
@@ -249,6 +257,7 @@ fn yakuman_result(yakuman: Yakuman, melds: &[Meld], win: Win, param: &HuleParam)
         });
     let defen = defen::get_defen(
         defen::Base::Yakuman { total, pao },
+        rule,
         win.ron().map(|r| r.from),
         param.seat_wind,
         param.deposits,
@@ -275,12 +284,12 @@ mod tests {
     pub(super) type HanTable = &'static [(Yaku, u8)];
 
     fn han(n: u8) -> Value {
-        Value::Han(NonZeroU8::new(n).unwrap())
+        Value::Han(Han::new(n).unwrap())
     }
 
     fn total(han: u8, fu: u8) -> HuleValue {
         HuleValue::Han {
-            han: NonZeroU8::new(han).unwrap(),
+            han: Han::new(han).unwrap(),
             fu: Fu::new(fu).unwrap(),
         }
     }
