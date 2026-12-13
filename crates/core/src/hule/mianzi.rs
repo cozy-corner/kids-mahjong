@@ -163,14 +163,17 @@ fn meld_group(meld: &Meld) -> Group {
     }
 }
 
-fn add_win(groups: &[Group], win: TileKind) -> Vec<Vec<Group>> {
+pub(super) type Groups = [Group; 5];
+
+fn add_win(groups: &Groups, win: TileKind) -> Vec<Groups> {
+    let previous = std::iter::once(None).chain(groups.iter().map(Some));
     let mut out = Vec::new();
-    for (i, g) in groups.iter().enumerate() {
-        if g.exposure == Exposure::Open || (i > 0 && groups[i - 1] == *g) {
+    for ((i, g), previous) in groups.iter().enumerate().zip(previous) {
+        if g.exposure == Exposure::Open || previous == Some(g) {
             continue;
         }
         if let Some(wait) = g.shape.wait(win) {
-            let mut won = groups.to_vec();
+            let mut won = *groups;
             won[i].wait = Some(wait);
             out.push(won);
         }
@@ -178,7 +181,7 @@ fn add_win(groups: &[Group], win: TileKind) -> Vec<Vec<Group>> {
     out
 }
 
-pub(super) fn hule_mianzi(counts: &TileCounts, melds: &[Meld], win: TileKind) -> Vec<Vec<Group>> {
+pub(super) fn hule_mianzi(counts: &TileCounts, melds: &[Meld], win: TileKind) -> Vec<Groups> {
     let melds: Vec<Group> = melds.iter().map(meld_group).collect();
     let mut out = Vec::new();
     for kind in TileKind::all() {
@@ -190,14 +193,16 @@ pub(super) fn hule_mianzi(counts: &TileCounts, melds: &[Meld], win: TileKind) ->
                 .chain(sets.into_iter().map(Group::concealed))
                 .chain(melds.iter().copied())
                 .collect();
-            out.extend(add_win(&groups, win));
+            if let Ok(groups) = Groups::try_from(groups) {
+                out.extend(add_win(&groups, win));
+            }
         }
     }
     out
 }
 
 pub(super) enum Reading {
-    Regular(Vec<Group>),
+    Regular(Groups),
     SevenPairs,
 }
 
@@ -226,7 +231,7 @@ mod tests {
     use crate::hand::Hand;
     use crate::tile::Tile;
 
-    fn decompose(hand: &str, win: &str) -> Vec<Vec<Group>> {
+    fn decompose(hand: &str, win: &str) -> Vec<Groups> {
         let hand = Hand::from_notation(hand).unwrap();
         let win = Tile::parse(win).unwrap().kind();
         hule_mianzi(hand.counts(), hand.melds(), win)
