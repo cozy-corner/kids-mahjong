@@ -1,5 +1,6 @@
 pub mod hand;
 pub mod meld;
+pub mod rule;
 pub mod tile;
 
 pub use hand::Hand;
