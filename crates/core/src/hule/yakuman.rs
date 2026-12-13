@@ -485,6 +485,35 @@ mod tests {
     }
 
     #[test]
+    fn pao_follows_meld_order() {
+        let dasanyuan = [
+            ("m2234,z5555,z666-,z777+", Some(Relative::Next)),
+            ("m2234,z555-,z6666,z777+", Some(Relative::Next)),
+            ("m2234,z555-,z666+,z7777", None),
+            ("m2234,z555+5,z666-,z777=", Some(Relative::Across)),
+            ("m2234,z666-,z777=,z5555+", Some(Relative::Next)),
+            ("m2234,z777=,z555-,z666+6", Some(Relative::Next)),
+            ("m22z555,z666-,z777+", None),
+        ];
+        for (hand, expected) in dasanyuan {
+            let melds = Hand::from_notation(hand).unwrap().melds().to_vec();
+            assert_eq!(pao(&melds, Yaku::Dasanyuan), expected, "{hand}");
+        }
+        let big = Yaku::Sixihu(FourWinds::Big);
+        let sixihu = [
+            ("m2,z222+,z4444,z333+,z111-", Some(Relative::Prev)),
+            ("m2,z222+,z333+,z111-,z4444", None),
+            ("m22z111,z222+,z333+,z444-", None),
+        ];
+        for (hand, expected) in sixihu {
+            let melds = Hand::from_notation(hand).unwrap().melds().to_vec();
+            assert_eq!(pao(&melds, big), expected, "{hand}");
+        }
+        let little = Hand::from_notation("m22z11,z222+,z333+,z444-").unwrap();
+        assert_eq!(pao(little.melds(), Yaku::Sixihu(FourWinds::Little)), None);
+    }
+
+    #[test]
     fn ankan_makes_no_pao() {
         let r = pao_hule(
             "m2234,z555+,z666+,z7777",
