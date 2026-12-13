@@ -28,9 +28,9 @@ impl Relative {
     }
 }
 
-fn same_kind(tiles: &[Tile]) -> Result<TileKind, ParseError> {
-    let first = tiles.first().ok_or(ParseError::InvalidMeld)?.kind();
-    if tiles.iter().all(|t| t.kind() == first) {
+fn same_kind(first: Tile, rest: &[Tile]) -> Result<TileKind, ParseError> {
+    let first = first.kind();
+    if rest.iter().all(|t| t.kind() == first) {
         Ok(first)
     } else {
         Err(ParseError::InvalidMeld)
@@ -112,7 +112,8 @@ pub struct Pon {
 
 impl Pon {
     pub fn new(mut tiles: [Tile; 3], from: Relative) -> Result<Pon, ParseError> {
-        same_kind(&tiles)?;
+        let [first, rest @ ..] = tiles;
+        same_kind(first, &rest)?;
         tiles.sort_unstable();
         Ok(Pon { tiles, from })
     }
@@ -143,8 +144,7 @@ pub struct Daiminkan {
 
 impl Daiminkan {
     pub fn new(mut own: [Tile; 3], called: Tile, from: Relative) -> Result<Daiminkan, ParseError> {
-        let all = [own[0], own[1], own[2], called];
-        same_kind(&all)?;
+        same_kind(called, &own)?;
         own.sort_unstable();
         Ok(Daiminkan { own, called, from })
     }
@@ -206,7 +206,8 @@ pub struct Ankan {
 
 impl Ankan {
     pub fn new(mut tiles: [Tile; 4]) -> Result<Ankan, ParseError> {
-        same_kind(&tiles)?;
+        let [first, rest @ ..] = tiles;
+        same_kind(first, &rest)?;
         tiles.sort_unstable();
         Ok(Ankan { tiles })
     }
@@ -259,18 +260,16 @@ impl Meld {
             (Some(from), &[a, b, c, d], []) => {
                 Ok(Meld::Daiminkan(Daiminkan::new([a, b, c], d, from)?))
             }
-            (Some(from), &[a, b, c], rest @ ([] | [_])) if same_kind(&[a, b, c]).is_ok() => {
+            (Some(from), &[a, b, c], rest @ ([] | [_])) if same_kind(a, &[b, c]).is_ok() => {
                 let pon = Pon::new([a, b, c], from)?;
                 match rest {
                     [added] => Ok(Meld::Kakan(Kakan::new(pon, *added)?)),
                     _ => Ok(Meld::Pon(pon)),
                 }
             }
-            (Some(Relative::Prev), before, after) if !before.is_empty() => {
-                let (called, mut own) = (
-                    before[before.len() - 1],
-                    before[..before.len() - 1].to_vec(),
-                );
+            (Some(Relative::Prev), [before @ .., called], after) => {
+                let called = *called;
+                let mut own = before.to_vec();
                 own.extend_from_slice(after);
                 match own.as_slice() {
                     &[x, y] => {
@@ -288,13 +287,46 @@ impl Meld {
         }
     }
 
-    pub fn tiles(&self) -> Vec<Tile> {
+    pub fn tiles(&self) -> MeldTiles {
         match self {
-            Meld::Chi(m) => [m.called, m.own[0], m.own[1]].map(Tile::from).to_vec(),
-            Meld::Pon(m) => m.tiles.to_vec(),
-            Meld::Daiminkan(m) => [m.own.as_slice(), &[m.called]].concat(),
-            Meld::Kakan(m) => [m.pon.tiles.as_slice(), &[m.added]].concat(),
-            Meld::Ankan(m) => m.tiles.to_vec(),
+            Meld::Chi(m) => MeldTiles::Three([m.called, m.own[0], m.own[1]].map(Tile::from)),
+            Meld::Pon(m) => MeldTiles::Three(m.tiles),
+            Meld::Daiminkan(m) => {
+                let [a, b, c] = m.own;
+                MeldTiles::Four([a, b, c, m.called])
+            }
+            Meld::Kakan(m) => {
+                let [a, b, c] = m.pon.tiles;
+                MeldTiles::Four([a, b, c, m.added])
+            }
+            Meld::Ankan(m) => MeldTiles::Four(m.tiles),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum MeldTiles {
+    Three([Tile; 3]),
+    Four([Tile; 4]),
+}
+
+impl MeldTiles {
+    pub fn as_slice(&self) -> &[Tile] {
+        match self {
+            MeldTiles::Three(tiles) => tiles,
+            MeldTiles::Four(tiles) => tiles,
+        }
+    }
+}
+
+impl IntoIterator for MeldTiles {
+    type Item = Tile;
+    type IntoIter = std::iter::Chain<std::array::IntoIter<Tile, 3>, std::option::IntoIter<Tile>>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        match self {
+            MeldTiles::Three(tiles) => tiles.into_iter().chain(None),
+            MeldTiles::Four([a, b, c, d]) => [a, b, c].into_iter().chain(Some(d)),
         }
     }
 }
@@ -351,6 +383,16 @@ mod tests {
         assert_ne!(Meld::parse("m5550+"), Meld::parse("m5505+"));
         assert_ne!(Meld::parse("m555=0"), Meld::parse("m555=5"));
         assert_eq!(Meld::parse("m5505+").unwrap().to_string(), "m5505+");
+    }
+
+    #[test]
+    fn meld_tiles_keep_their_size() {
+        let tiles = |s| Meld::parse(s).unwrap().tiles();
+        assert!(matches!(tiles("m1-23"), MeldTiles::Three(_)));
+        assert!(matches!(tiles("m555=0"), MeldTiles::Four(_)));
+        let quad: Vec<String> = tiles("m5550+").into_iter().map(|t| t.to_string()).collect();
+        assert_eq!(quad, ["m5", "m5", "m5", "m0"]);
+        assert_eq!(tiles("z111=").as_slice().len(), 3);
     }
 
     #[test]
