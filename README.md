@@ -6,14 +6,7 @@
 
 ## 状態
 
-開発中。ルール判定のコア（Rust）を作っている段階で、遊べるゲームはまだない。
-
-| 部分 | 状態 |
-|---|---|
-| 牌・手牌の表記、ルール設定 | できた |
-| シャンテン数、和了判定（役・符・点数） | これから |
-| 局の進行、CPU | これから |
-| WASM の公開口、Web UI、牌画像の差し替え、日本語・英語 | これから |
+開発中。遊べるゲームはまだない。
 
 設計は [`docs/superpowers/specs/2026-12-13-mahjong-design.md`](docs/superpowers/specs/2026-12-13-mahjong-design.md)、実装の計画は [`docs/superpowers/plans/`](docs/superpowers/plans/) にある。
 
