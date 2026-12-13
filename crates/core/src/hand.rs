@@ -121,6 +121,18 @@ impl Hand {
         &self.melds
     }
 
+    pub(crate) fn kind_counts(&self) -> &[u8; KIND_COUNT] {
+        &self.counts
+    }
+
+    pub(crate) fn has_drawn(&self) -> bool {
+        self.drawn.is_some()
+    }
+
+    pub(crate) fn drawn_from_meld(&self) -> bool {
+        self.drawn == Some(Drawn::Meld)
+    }
+
     fn concealed_tiles(&self) -> Vec<Tile> {
         let mut tiles = Vec::new();
         let mut reds = self.reds;
