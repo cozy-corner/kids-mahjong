@@ -21,7 +21,6 @@ const FULL_HAND: usize = 14;
 pub enum HuleError {
     TileCount,
     FifthTile,
-    OpenRiichi,
     RiichiMismatch,
     RinshanWithoutKan,
     IppatsuOnRinshan,
@@ -32,8 +31,7 @@ impl fmt::Display for HuleError {
         f.write_str(match self {
             HuleError::TileCount => "tile count does not fit the win",
             HuleError::FifthTile => "fifth copy of a tile",
-            HuleError::OpenRiichi => "riichi with an open hand",
-            HuleError::RiichiMismatch => "hand is riichi but the parameters are not",
+            HuleError::RiichiMismatch => "riichi differs between hand and parameters",
             HuleError::RinshanWithoutKan => "rinshan win without a kan",
             HuleError::IppatsuOnRinshan => "ippatsu on a rinshan win",
         })
@@ -175,15 +173,11 @@ fn is_kan(meld: &Meld) -> bool {
 }
 
 fn check_situation(hand: &Hand, win: Win, param: &HuleParam) -> Result<(), HuleError> {
-    match &param.riichi {
-        Some(_) if hand.melds().iter().any(|m| !matches!(m, Meld::Ankan(_))) => {
-            return Err(HuleError::OpenRiichi);
-        }
-        None if hand.is_riichi() => return Err(HuleError::RiichiMismatch),
-        Some(riichi) if riichi.ippatsu && win == Win::Rinshan => {
-            return Err(HuleError::IppatsuOnRinshan);
-        }
-        _ => {}
+    if param.riichi.is_some() != hand.is_riichi() {
+        return Err(HuleError::RiichiMismatch);
+    }
+    if param.riichi.as_ref().is_some_and(|r| r.ippatsu) && win == Win::Rinshan {
+        return Err(HuleError::IppatsuOnRinshan);
     }
     if win == Win::Rinshan && !hand.melds().iter().any(is_kan) {
         return Err(HuleError::RinshanWithoutKan);
@@ -313,11 +307,12 @@ mod tests {
 
     #[test]
     fn winning_without_yaku_is_no_win() {
-        let h = hand("m123p456s789m11z33");
         let win = Win::Ron(ron("z3", Relative::Next));
-        assert_eq!(hule(&h, win, &param()), Ok(None));
+        assert_eq!(hule(&hand("m123p456s789m11z33"), win, &param()), Ok(None));
         let p = param_with(&["z1"], riichi(RiichiKind::Single, false, &["p9"]));
-        let r = hule(&h, win, &p).unwrap().unwrap();
+        let r = hule(&hand("m123p456s789m11z33*"), win, &p)
+            .unwrap()
+            .unwrap();
         assert_eq!(r.yaku, [(Yaku::Lizhi, han(1))]);
         assert_eq!((r.fu, r.score), (40, 1300));
     }
@@ -394,7 +389,7 @@ mod tests {
         let ippatsu = param_with(&["z1"], riichi(RiichiKind::Single, true, &ura));
         let m4 = Win::Ron(ron("m4", Relative::Next));
         let cases = [
-            ("m2366p456789,s7-89", m4, &single, HuleError::OpenRiichi),
+            ("m23p456s789m11z333", m4, &single, HuleError::RiichiMismatch),
             (
                 "m23p456s789m11z333*",
                 m4,
@@ -408,7 +403,7 @@ mod tests {
                 HuleError::RinshanWithoutKan,
             ),
             (
-                "m234p456s78z11s9,z3333",
+                "m234p456s78z11s9*,z3333",
                 Win::Rinshan,
                 &ippatsu,
                 HuleError::IppatsuOnRinshan,
@@ -458,7 +453,7 @@ mod tests {
             &["z4", "m4"],
             riichi(RiichiKind::Double, true, &["z7", "p1"]),
         );
-        let r = hule(&hand("m055p456s789z111z5z5"), Win::Haitei, &p)
+        let r = hule(&hand("m055p456s789z111z5z5*"), Win::Haitei, &p)
             .unwrap()
             .unwrap();
         assert_eq!(

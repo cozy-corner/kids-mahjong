@@ -251,12 +251,20 @@ fn expected(raw: RawHuleOutput) -> HuleExpected {
     }
 }
 
+fn hand(shoupai: &str, riichi: bool) -> Hand {
+    if !riichi {
+        return Hand::from_notation(shoupai).unwrap();
+    }
+    let (concealed, melds) = shoupai.split_at(shoupai.find(',').unwrap_or(shoupai.len()));
+    Hand::from_notation(&format!("{concealed}*{melds}")).unwrap()
+}
+
 #[allow(dead_code)]
 pub fn load_hule_cases(json: &str) -> Vec<HuleCase> {
     let raw: Vec<RawHuleCase> = serde_json::from_str(json).unwrap();
     raw.into_iter()
         .map(|c| HuleCase {
-            hand: Hand::from_notation(&c.input.shoupai).unwrap(),
+            hand: hand(&c.input.shoupai, c.input.param.hupai.lizhi > 0),
             win: win(c.input.rongpai.as_deref(), &c.input.param.hupai),
             param: param(&c.input.param),
             expected: c.out.map(expected),
