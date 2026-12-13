@@ -82,11 +82,20 @@ pub(super) fn dora_yaku(tiles: &[Tile], param: &HuleParam) -> HanList {
         .collect()
 }
 
+fn is_green(kind: TileKind) -> bool {
+    match kind {
+        TileKind::Number(Suit::Sou, rank) => matches!(rank.get(), 2 | 3 | 4 | 6 | 8),
+        TileKind::Number(..) => false,
+        TileKind::Honor(honor) => honor == Honor::Green,
+    }
+}
+
 pub(super) struct TileSet {
     suits: [bool; 3],
     honors: bool,
     all_yaojiu: bool,
     all_simple: bool,
+    all_green: bool,
 }
 
 impl TileSet {
@@ -96,6 +105,7 @@ impl TileSet {
             honors: false,
             all_yaojiu: true,
             all_simple: true,
+            all_green: true,
         };
         for kind in tiles.iter().map(|t| t.kind()) {
             match kind {
@@ -105,6 +115,7 @@ impl TileSet {
             let yaojiu = kind.is_yaojiu();
             set.all_yaojiu &= yaojiu;
             set.all_simple &= !yaojiu;
+            set.all_green &= is_green(kind);
         }
         set
     }
@@ -124,6 +135,18 @@ impl TileSet {
     fn hunlaotou(&self) -> bool {
         self.honors && self.all_yaojiu
     }
+
+    pub(super) fn ziyise(&self) -> bool {
+        self.suit_count() == 0
+    }
+
+    pub(super) fn lvyise(&self) -> bool {
+        self.all_green
+    }
+
+    pub(super) fn qinglaotou(&self) -> bool {
+        !self.honors && self.all_yaojiu
+    }
 }
 
 fn shunzi(groups: &[Group]) -> impl Iterator<Item = (Suit, Rank)> + '_ {
@@ -133,7 +156,7 @@ fn shunzi(groups: &[Group]) -> impl Iterator<Item = (Suit, Rank)> + '_ {
     })
 }
 
-fn kezi(groups: &[Group]) -> impl Iterator<Item = TileKind> + '_ {
+pub(super) fn kezi(groups: &[Group]) -> impl Iterator<Item = TileKind> + '_ {
     groups.iter().filter_map(|g| g.shape.kezi())
 }
 
@@ -149,7 +172,7 @@ fn has_number_kezi(groups: &[Group], suit: Suit, rank: u8) -> bool {
     kezi(groups).any(|k| matches!(k, TileKind::Number(s, r) if s == suit && r.get() == rank))
 }
 
-fn n_gangzi(groups: &[Group]) -> usize {
+pub(super) fn n_gangzi(groups: &[Group]) -> usize {
     groups
         .iter()
         .filter(|g| matches!(g.shape, Shape::Gangzi(_)))

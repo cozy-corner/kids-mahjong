@@ -1,3 +1,5 @@
+use std::num::NonZeroU8;
+
 use super::param::Deposits;
 use crate::meld::Relative;
 use crate::rule::Rule;
@@ -20,6 +22,10 @@ pub(super) fn base_points(han: u8, fu: u8, rule: &Rule) -> i32 {
             }
         }
     }
+}
+
+pub(super) fn yakuman_base(count: NonZeroU8) -> i32 {
+    MANGAN * 4 * i32::from(count.get())
 }
 
 fn round_up(points: i32) -> i32 {
