@@ -10,8 +10,8 @@ struct RawCase {
 pub struct Case {
     pub hand: Hand,
     pub regular: Shanten,
-    pub kokushi: Shanten,
-    pub chiitoi: Shanten,
+    pub kokushi: Option<Shanten>,
+    pub chiitoi: Option<Shanten>,
 }
 
 pub fn load_cases(json: &str) -> Vec<Case> {
@@ -22,8 +22,8 @@ pub fn load_cases(json: &str) -> Vec<Case> {
             Case {
                 hand: Hand::from_notation(&c.q.concat()).unwrap(),
                 regular,
-                kokushi,
-                chiitoi,
+                kokushi: Some(kokushi),
+                chiitoi: Some(chiitoi),
             }
         })
         .collect()
