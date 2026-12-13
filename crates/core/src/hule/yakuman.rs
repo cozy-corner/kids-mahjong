@@ -198,7 +198,8 @@ pub(super) fn shape_yakuman(
 #[cfg(test)]
 mod tests {
     use super::super::{
-        Deposits, HuleError, HuleParam, HuleResult, HuleValue, Riichi, RiichiKind, Ron, Win, hule,
+        Deposits, Honba, HuleError, HuleParam, HuleResult, HuleValue, Riichi, RiichiKind,
+        RiichiSticks, Ron, Win, hule,
     };
     use super::*;
     use crate::hand::Hand;
@@ -455,8 +456,8 @@ mod tests {
             vec![Tile::parse("m1").unwrap()],
             None,
             Deposits {
-                honba: 1,
-                riichi_sticks: 1,
+                honba: Honba::new(1),
+                riichi_sticks: RiichiSticks::new(1),
             },
         )
         .unwrap();

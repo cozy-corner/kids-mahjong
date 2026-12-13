@@ -1,8 +1,8 @@
 use mahjong_core::rule::Rule;
 use mahjong_core::{
-    Deposits, Dragon, FanpaiKind, FourWinds, Fu, GuoshiWait, Han, Hand, Heavenly, HuleParam,
-    HuleValue, JiulianWait, LastTile, Relative, Riichi, RiichiKind, Ron, Seats, Shanten,
-    SiankeWait, Tile, Value, Win, Wind, Yaku, YakumanCount, YakumanMultiple,
+    Deposits, Dragon, FanpaiKind, FourWinds, Fu, GuoshiWait, Han, Hand, Heavenly, Honba, HuleParam,
+    HuleValue, JiulianWait, LastTile, Relative, Riichi, RiichiKind, RiichiSticks, Ron, Seats,
+    Shanten, SiankeWait, Tile, Value, Win, Wind, Yaku, YakumanCount, YakumanMultiple,
 };
 use serde::Deserialize;
 
@@ -265,8 +265,8 @@ fn param(raw: &RawHuleParam) -> HuleParam {
         tiles(&raw.baopai),
         riichi,
         Deposits {
-            honba: raw.jicun.changbang,
-            riichi_sticks: raw.jicun.lizhibang,
+            honba: Honba::new(raw.jicun.changbang),
+            riichi_sticks: RiichiSticks::new(raw.jicun.lizhibang),
         },
     )
     .unwrap()

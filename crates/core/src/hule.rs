@@ -17,7 +17,9 @@ use crate::yaku::{Han, Heavenly, Value, Yaku, YakumanCount, YakumanMultiple};
 pub use hudi::Fu;
 use hupai::HanList;
 use mianzi::Reading;
-pub use param::{Deposits, HuleParam, HuleParamError, Riichi, RiichiKind, Ron, Win};
+pub use param::{
+    Deposits, Honba, HuleParam, HuleParamError, Riichi, RiichiKind, RiichiSticks, Ron, Win,
+};
 use yakuman::Yakuman;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

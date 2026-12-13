@@ -10,8 +10,8 @@ pub mod yaku;
 
 pub use hand::Hand;
 pub use hule::{
-    Deposits, Fu, HuleError, HuleParam, HuleParamError, HuleResult, HuleValue, Riichi, RiichiKind,
-    Ron, Win, hule,
+    Deposits, Fu, Honba, HuleError, HuleParam, HuleParamError, HuleResult, HuleValue, Riichi,
+    RiichiKind, RiichiSticks, Ron, Win, hule,
 };
 pub use meld::{Ankan, Chi, Daiminkan, Kakan, Meld, MeldTiles, Pon, Relative};
 pub use seat::{Seats, Wind};

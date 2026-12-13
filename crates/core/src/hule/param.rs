@@ -62,8 +62,34 @@ pub struct Riichi {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Deposits {
-    pub honba: u16,
-    pub riichi_sticks: u16,
+    pub honba: Honba,
+    pub riichi_sticks: RiichiSticks,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+pub struct Honba(u16);
+
+impl Honba {
+    pub const fn new(n: u16) -> Honba {
+        Honba(n)
+    }
+
+    pub fn get(self) -> u16 {
+        self.0
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+pub struct RiichiSticks(u16);
+
+impl RiichiSticks {
+    pub const fn new(n: u16) -> RiichiSticks {
+        RiichiSticks(n)
+    }
+
+    pub fn get(self) -> u16 {
+        self.0
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
