@@ -98,7 +98,7 @@ crates/core/
 
 **Interfaces:**
 - Consumes: `Hand`、`Tile`（Task 1）。
-- Produces: `pub struct Shanten`（`i8` を包む。和了形は -1。`Ord`）。`pub fn xiangting_regular(&Hand) -> Shanten`、`xiangting_kokushi(&Hand) -> Shanten`、`xiangting_chiitoi(&Hand) -> Shanten`、`xiangting(&Hand) -> Shanten`（3つの最小値）、`pub fn tingpai(&Hand) -> Option<Vec<Tile>>`（14枚なら `None`）。`lib/xiangting.js` に倣う。
+- Produces: `pub struct Shanten`（`i8` を包む。和了形は -1。`Ord`）。`pub fn xiangting_regular(&Hand) -> Shanten`、`xiangting_kokushi(&Hand) -> Option<Shanten>`、`xiangting_chiitoi(&Hand) -> Option<Shanten>`（副露のある手は `None`）、`xiangting(&Hand) -> Shanten`（作れる形の最小値）、`pub fn tingpai(&Hand) -> Option<Vec<Tile>>`（14枚なら `None`）。`lib/xiangting.js` に倣う。
 - データ: `xiangting_N.json` は `[{ "q": ["m3","m5",...14枚], "x": [一般手, 国士, 七対子] }]`、各10000件。`https://raw.githubusercontent.com/kobalab/majiang-core/v1.4.1/test/data/xiangting_N.json` から取得する。
 
 - [ ] **Step 1:** 4ファイルを取得して置く。各ファイルの配列の長さが10000であること。
