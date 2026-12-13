@@ -3,6 +3,8 @@ use crate::rule::Rule;
 use crate::seat::Wind;
 use crate::tile::{Honor, TileKind};
 
+pub(super) const SEVEN_PAIRS_FU: u8 = 25;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Hudi {
     pub(super) fu: u8,

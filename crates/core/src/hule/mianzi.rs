@@ -196,6 +196,28 @@ pub(super) fn hule_mianzi(
     out
 }
 
+pub(super) enum Reading {
+    Regular(Vec<Group>),
+    SevenPairs,
+}
+
+fn is_seven_pairs(counts: &[u8; KIND_COUNT], melds: &[Meld]) -> bool {
+    melds.is_empty()
+        && counts.iter().all(|&n| n == 0 || n == 2)
+        && counts.iter().filter(|&&n| n == 2).count() == 7
+}
+
+pub(super) fn readings(counts: &[u8; KIND_COUNT], melds: &[Meld], win: TileKind) -> Vec<Reading> {
+    let mut out: Vec<Reading> = hule_mianzi(counts, melds, win)
+        .into_iter()
+        .map(Reading::Regular)
+        .collect();
+    if is_seven_pairs(counts, melds) {
+        out.push(Reading::SevenPairs);
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -220,6 +242,26 @@ mod tests {
         let readings = decompose("m123p456s78z11s9,z2222", "s9");
         assert_eq!(readings.len(), 1);
         assert!(readings[0].iter().any(|g| g.wait.is_some()));
+    }
+
+    #[test]
+    fn seven_pairs_need_seven_distinct_pairs() {
+        let count = |hand: &str| {
+            let hand = Hand::from_notation(hand).unwrap();
+            let r = readings(
+                hand.kind_counts(),
+                hand.melds(),
+                hand.drawn_tile().unwrap().kind(),
+            );
+            let pairs = r
+                .iter()
+                .filter(|r| matches!(r, Reading::SevenPairs))
+                .count();
+            (r.len() - pairs, pairs)
+        };
+        assert_eq!(count("m223344p556677s88"), (1, 1));
+        assert_eq!(count("m2255p88s1166z1155"), (0, 1));
+        assert_eq!(count("m2222p88s1166z1155"), (0, 0));
     }
 
     #[test]

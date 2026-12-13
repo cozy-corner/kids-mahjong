@@ -269,6 +269,20 @@ pub(super) fn regular_yaku(
     yaku
 }
 
+pub(super) fn seven_pairs_yaku(tiles: &TileSet, ron: bool) -> HanList {
+    [
+        when(!ron, Yaku::Menqianqing, ONE),
+        when(tiles.all_simple, Yaku::Duanyaojiu, ONE),
+        Some((Yaku::Qiduizi, TWO)),
+        when(tiles.hunlaotou(), Yaku::Hunlaotou, TWO),
+        when(tiles.hunyise(), Yaku::Hunyise, THREE),
+        when(tiles.qingyise(), Yaku::Qingyise, SIX),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::{Deposits, Ron, hule};
@@ -388,6 +402,41 @@ mod tests {
             ("m222233334444s9", Some("s9="), &[(Yaku::Erbeikou, 3)]),
             ("m1113456677778", Some("m9="), &[(Yaku::Qingyise, 6)]),
             ("p2344555,p12-3,p7-89", Some("p1="), &[(Yaku::Qingyise, 5)]),
+        ];
+        for &(hand, ron, expected) in cases {
+            assert_eq!(yaku_of(hand, ron), han(expected), "{hand}");
+        }
+    }
+
+    #[test]
+    fn seven_pairs_yaku() {
+        let cases: &[(&str, Option<&str>, HanTable)] = &[
+            ("m115599p2233s8z22", Some("s8="), &[(Yaku::Qiduizi, 2)]),
+            (
+                "m2255p4488s33667",
+                Some("s7="),
+                &[(Yaku::Duanyaojiu, 1), (Yaku::Qiduizi, 2)],
+            ),
+            (
+                "m1199p11s99z11335",
+                Some("z5="),
+                &[(Yaku::Qiduizi, 2), (Yaku::Hunlaotou, 2)],
+            ),
+            (
+                "s11224488z22557",
+                Some("z7="),
+                &[(Yaku::Qiduizi, 2), (Yaku::Hunyise, 3)],
+            ),
+            (
+                "s1122445577889",
+                Some("s9="),
+                &[(Yaku::Qiduizi, 2), (Yaku::Qingyise, 6)],
+            ),
+            (
+                "m2255p88s1166z1155",
+                None,
+                &[(Yaku::Menqianqing, 1), (Yaku::Qiduizi, 2)],
+            ),
         ];
         for &(hand, ron, expected) in cases {
             assert_eq!(yaku_of(hand, ron), han(expected), "{hand}");
