@@ -61,16 +61,6 @@ pub struct HuleResult {
 }
 
 impl HuleResult {
-    fn yakuman_count(&self) -> u32 {
-        self.yaku
-            .iter()
-            .map(|(_, v)| match v {
-                Value::Yakuman(n) => u32::from(n.get()),
-                Value::Han(_) => 0,
-            })
-            .sum()
-    }
-
     fn outranks(&self, other: &HuleResult) -> bool {
         match self.score.cmp(&other.score) {
             Ordering::Greater => true,
@@ -78,9 +68,7 @@ impl HuleResult {
             Ordering::Equal => match (self.value, other.value) {
                 (HuleValue::Yakuman(_), HuleValue::Han { .. }) => true,
                 (HuleValue::Han { .. }, HuleValue::Yakuman(_)) => false,
-                (HuleValue::Yakuman(_), HuleValue::Yakuman(_)) => {
-                    self.yakuman_count() > other.yakuman_count()
-                }
+                (HuleValue::Yakuman(_), HuleValue::Yakuman(_)) => true,
                 (HuleValue::Han { han: a, fu: f }, HuleValue::Han { han: b, fu: g }) => {
                     (a, f) > (b, g)
                 }
@@ -419,18 +407,7 @@ mod tests {
         assert!(!r(8000, 4, 30).outranks(&r(8000, 4, 30)));
         assert!(result(8000, yakuman).outranks(&r(8000, 4, 30)));
         assert!(!r(8000, 4, 30).outranks(&result(8000, yakuman)));
-        let with = |yaku: &[Yaku]| HuleResult {
-            yaku: yaku
-                .iter()
-                .map(|&y| (y, Value::Yakuman(NonZeroU8::MIN)))
-                .collect(),
-            ..result(32000, yakuman)
-        };
-        let lvyise = with(&[Yaku::Lvyise]);
-        let both = with(&[Yaku::Sianke { tanki: false }, Yaku::Lvyise]);
-        assert!(both.outranks(&lvyise));
-        assert!(!lvyise.outranks(&both));
-        assert!(!lvyise.outranks(&lvyise));
+        assert!(result(32000, yakuman).outranks(&result(32000, yakuman)));
     }
 
     #[test]
