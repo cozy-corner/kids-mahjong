@@ -123,13 +123,15 @@ fn tiles(v: &[String]) -> Vec<Tile> {
 
 fn ron(s: &str) -> Ron {
     let (tile, from) = s.split_at(2);
-    let mut from = from.chars();
-    let (Some(from), None) = (from.next(), from.next()) else {
-        panic!("{s}");
+    let from = match from {
+        "+" => Relative::Next,
+        "=" => Relative::Across,
+        "-" => Relative::Prev,
+        _ => panic!("{s}"),
     };
     Ron {
         tile: Tile::parse(tile).unwrap(),
-        from: Relative::from_symbol(from).unwrap(),
+        from,
     }
 }
 
