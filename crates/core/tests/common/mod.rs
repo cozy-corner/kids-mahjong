@@ -207,7 +207,7 @@ fn yaku(name: &str) -> Option<Yaku> {
 }
 
 fn han(n: u64) -> Han {
-    Han::new(u8::try_from(n).unwrap()).unwrap()
+    Han::new(u32::try_from(n).unwrap()).unwrap()
 }
 
 fn value(fanshu: &serde_json::Value) -> Value {

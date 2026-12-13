@@ -3,6 +3,7 @@ use std::collections::BTreeSet;
 use super::hudi::Hudi;
 use super::mianzi::{Group, Shape};
 use super::param::{Completion, HuleParam, RiichiKind, Win};
+use super::sum_han;
 use crate::tile::{Honor, Rank, Suit, Tile, TileKind};
 use crate::yaku::{Dragon, FanpaiKind, Han, LastTile, Yaku};
 
@@ -11,7 +12,6 @@ const TWO: Han = Han::new(2).unwrap();
 const THREE: Han = Han::new(3).unwrap();
 const FIVE: Han = Han::new(5).unwrap();
 const SIX: Han = Han::new(6).unwrap();
-const DORA_BOUND: &str = "a dora count is at most 20: 5 indicators of 4 tiles, or 14 red tiles";
 
 pub(super) type HanList = Vec<(Yaku, Han)>;
 
@@ -51,8 +51,8 @@ fn dora_of(indicator: Tile) -> TileKind {
     }
 }
 
-fn count(n: usize) -> Option<Han> {
-    Han::new(u8::try_from(n).expect(DORA_BOUND))
+fn count<'a>(tiles: impl Iterator<Item = &'a Tile>) -> Option<Han> {
+    sum_han(tiles.map(|_| ONE))
 }
 
 fn count_dora(tiles: &[Tile], indicators: &[Tile]) -> Option<Han> {
@@ -60,18 +60,14 @@ fn count_dora(tiles: &[Tile], indicators: &[Tile]) -> Option<Han> {
         indicators
             .iter()
             .map(|i| dora_of(*i))
-            .map(|dora| tiles.iter().filter(|t| t.kind() == dora).count())
-            .sum(),
+            .flat_map(|dora| tiles.iter().filter(move |t| t.kind() == dora)),
     )
 }
 
 pub(super) fn dora_yaku(tiles: &[Tile], param: &HuleParam) -> HanList {
     let counts = [
         (Yaku::Baopai, count_dora(tiles, &param.dora)),
-        (
-            Yaku::Hongpai,
-            count(tiles.iter().filter(|t| t.is_red()).count()),
-        ),
+        (Yaku::Hongpai, count(tiles.iter().filter(|t| t.is_red()))),
         (
             Yaku::Fubaopai,
             param
@@ -364,7 +360,7 @@ mod tests {
     fn han(list: &[(Yaku, u8)]) -> Option<Vec<(Yaku, Value)>> {
         Some(
             list.iter()
-                .map(|&(y, n)| (y, Value::Han(Han::new(n).unwrap())))
+                .map(|&(y, n)| (y, Value::Han(Han::new(n.into()).unwrap())))
                 .collect(),
         )
     }

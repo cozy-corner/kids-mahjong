@@ -79,8 +79,8 @@ impl HuleResult {
     }
 }
 
-const YAKUMAN_BOUND: &str = "yakuman count is at most 20: at most 10 yakuman, each at most double";
-const HAN_BOUND: &str = "han is at most 48 from yaku and 52 from dora, red and ura dora";
+const YAKUMAN_BOUND: &str = "yakuman count is at most 20: 10 yakuman kinds, each at most double";
+const HAN_BOUND: &str = "han total fits in u32";
 
 fn add_han(total: Han, more: impl IntoIterator<Item = Han>) -> Han {
     more.into_iter()
@@ -284,12 +284,12 @@ mod tests {
     pub(super) type HanTable = &'static [(Yaku, u8)];
 
     fn han(n: u8) -> Value {
-        Value::Han(Han::new(n).unwrap())
+        Value::Han(Han::new(n.into()).unwrap())
     }
 
     fn total(han: u8, fu: u8) -> HuleValue {
         HuleValue::Han {
-            han: Han::new(han).unwrap(),
+            han: Han::new(han.into()).unwrap(),
             fu: Fu::new(fu).unwrap(),
         }
     }
