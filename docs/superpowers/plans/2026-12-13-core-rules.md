@@ -40,6 +40,8 @@
 | PR 3 | Task 3: シャンテンと待ち牌 | シャンテン数の全件一致 |
 | PR 4 | Task 4: 和了の基盤と基本の役 | 基本の役の和了判定の全件一致 |
 | PR 5 | Task 5: 残りの役（通常役と役満） | 和了判定の全件一致 |
+| PR 6 | Task 6: 型の見直し（Task 1〜3 のコード） | 意味のある型への置き換え。既存のテストが全部通る |
+| PR 7 | Task 7: ドキュメントコメント | 公開項目の責務と、電脳麻将の名前の対応 |
 
 ## ファイル構成
 
@@ -116,7 +118,7 @@ crates/core/
 - Consumes: `Hand`、`Relative`（Task 1）、`Rule`（Task 2）。
 - Produces:
   - `pub enum Wind { East, South, West, North }`、`pub struct Seats<T>`（4席の値。`Index<Wind>`）。
-  - `pub enum Yaku`。バリアント名は、電脳麻将の `lib/hule.js` の役の関数名（ピンイン）を CamelCase にしたもの。電脳麻将が日本語名の違いを倍数で表す役（国士無双／十三面、四暗刻／単騎、大四喜／小四喜、九蓮宝燈／純正）は、同じバリアントで、`Value::Yakuman` の倍数で区別する。このタスクの分: `Lizhi`・`DoubleLizhi`・`Yifa`・`Haidi(LastTile)`・`Lingshang`・`Qianggang`・`Menqianqing`・`Fanpai(FanpaiKind)`・`Pinghu`・`Duanyaojiu`・`Baopai`・`Hongpai`・`Fubaopai`。`FanpaiKind { RoundWind(Wind), SeatWind(Wind), Dragon(Dragon) }`、`Dragon { White, Green, Red }`。以降のタスクがバリアントを足す。既存の `src/yaku.rs` を読んで、名前を合わせる。
+  - `pub enum Yaku`。バリアント名は、電脳麻将の `lib/hule.js` の役の関数名（ピンイン）を CamelCase にしたもの。電脳麻将が日本語名で分ける役（国士無双／十三面、四暗刻／単騎、大四喜／小四喜、九蓮宝燈／純正、天和／地和）は、同じバリアントに種類を持たせて区別する（ダブル役満なしのルールでは倍数が同じになるため）。このタスクの分: `Lizhi`・`DoubleLizhi`・`Yifa`・`Haidi(LastTile)`・`Lingshang`・`Qianggang`・`Menqianqing`・`Fanpai(FanpaiKind)`・`Pinghu`・`Duanyaojiu`・`Baopai`・`Hongpai`・`Fubaopai`。`FanpaiKind { RoundWind(Wind), SeatWind(Wind), Dragon(Dragon) }`、`Dragon { White, Green, Red }`。以降のタスクがバリアントを足す。既存の `src/yaku.rs` を読んで、名前を合わせる。
   - `pub enum Win { Tsumo, Rinshan, Haitei, Ron(Ron), Chankan(Ron), Houtei(Ron) }`、`pub struct Ron { pub tile: Tile, pub from: Relative }`。海底・河底・嶺上・搶槓は、和了の種類で決まる（不正な組み合わせは作れない）。
   - `pub struct Riichi { pub kind: RiichiKind, pub ippatsu: bool, pub ura_dora: Vec<Tile> }`、`RiichiKind { Single, Double }`、`LastTile { Haitei, Houtei }`、`pub struct Deposits { pub honba: u16, pub riichi_sticks: u16 }`。
   - `pub struct HuleParam`（フィールドは非公開）。`HuleParam::new(rule, round_wind, seat_wind, dora, Option<Riichi>, Deposits) -> Result<HuleParam, HuleParamError>`。`HuleParamError { DoraCount, UraDoraCount, IppatsuDisabled }`（ドラ表示牌は、カンドラありのとき1〜5枚、なしのとき1枚。裏ドラの枚数はそれに合う）。
@@ -133,18 +135,52 @@ crates/core/
 ### Task 5: 残りの役（通常役と役満）（PR 5）
 
 **Files:**
-- Modify: `crates/core/src/hule.rs`、`yaku.rs`、`crates/core/tests/oracle_hule.rs`
+- Create: `crates/core/src/hule/hupai.rs`（通常役）、`hule/yakuman.rs`（役満）
+- Modify: `crates/core/src/hule.rs`、`hule/*.rs`、`yaku.rs`、`crates/core/tests/common/mod.rs`、`crates/core/tests/oracle_hule.rs`
 
 **Interfaces:**
-- Produces: `Yaku` に、通常役 `Yibeikou`・`Sansetongshun`・`Yiqitongguan`・`Hunquandaiyaojiu`・`Qiduizi`・`Duiduihu`・`Sananke`・`Sangangzi`・`Sansetongke`・`Hunlaotou`・`Xiaosanyuan`・`Hunyise`・`Chunquandaiyaojiu`・`Erbeikou`・`Qingyise`、役満 `Tianhu`・`Guoshiwushuang`・`Sianke`・`Dasanyuan`・`Sixihu`・`Ziyise`・`Lvyise`・`Qinglaotou`・`Sigangzi`・`Jiulianbaodeng` を足す。`Heavenly { Tenhou, Chiihou }` を、不正な組み合わせを作れない形で `Win` と `HuleParam` に足す。符のない役満を表せる型にする（`HuleResult.fu`）。`hule` が、七対子の分解（`hule_mianzi_qidui`）、国士（`hule_mianzi_guoshi`）、九蓮（`hule_mianzi_jiulian`）、複合・ダブル役満（`Rule` の設定に従う）を扱う。役満の `fanshu`（`'*'`、`'**'`）は、文字列の長さを `Value::Yakuman` の倍数にする。
+- Produces: `Yaku` に、通常役 `Yibeikou`・`Sansetongshun`・`Yiqitongguan`・`Hunquandaiyaojiu`・`Qiduizi`・`Duiduihu`・`Sananke`・`Sangangzi`・`Sansetongke`・`Hunlaotou`・`Xiaosanyuan`・`Hunyise`・`Chunquandaiyaojiu`・`Erbeikou`・`Qingyise`、役満 `Tianhu`・`Guoshiwushuang`・`Sianke`・`Dasanyuan`・`Sixihu`・`Ziyise`・`Lvyise`・`Qinglaotou`・`Sigangzi`・`Jiulianbaodeng` を足す。役満のバリアントの形は `Tianhu(Heavenly)`・`Guoshiwushuang(GuoshiWait)`（`GuoshiWait { Single, Thirteen }`）・`Sianke(SiankeWait)`（`SiankeWait { Shanpon, Tanki }`）・`Sixihu(FourWinds)`（`FourWinds { Little, Big }`）・`Jiulianbaodeng(JiulianWait)`（`JiulianWait { Single, Nine }`）。翻は `Han`（0でない `u32`。上限は設けない。役の翻、ドラの枚数、合計に使う）、役満の倍数は `YakumanMultiple { Single, Double }`、合計の倍数は `YakumanCount`（1〜20。役満の種類10 × 最大2倍）で、`Value { Han(Han), Yakuman(YakumanMultiple) }`。`Heavenly { Tenhou, Chiihou }` は、ツモだけの和了 `Win::Heavenly(Heavenly)` にして、ロン・嶺上・海底とは組み合わせられない形にする。親でない天和・親の地和は `HuleError::HeavenlySeat`、立直・自分の副露（暗槓を含む）・2枚以上のドラ表示牌があれば `HuleError::HeavenlyInterrupted`。最初のツモが他家の副露やカンで中断されていないことは、局の進行が確かめてから `Win::Heavenly` を渡す。符のない役満を表せる型にする: `HuleResult { yaku, value: HuleValue, score, payments }`、`HuleValue { Han { han: Han, fu: Fu }, Yakuman(YakumanCount) }`（`Fu` は 20〜170 の10の倍数と七対子の25だけを作れる）。役満の責任払い（`Rule::yakuman_pao`）は `payments` に入る。`hule` が、七対子の分解（`hule_mianzi_qidui`）、国士（`hule_mianzi_guoshi`）、九蓮（`hule_mianzi_jiulian`）、複合・ダブル役満（`Rule` の設定に従う）を扱う。役満の `fanshu`（`'*'`、`'**'`）は、`YakumanMultiple` の `Single`・`Double` にする。
 
 - [ ] **Step 1: テストを書く:** 対象を `hule.json` の全件に広げ、全件が一致すること。加えて、`test/hule.js` の手書きケース（二盃口と七対子の両方で和了できる手）を移して、高い点の解釈になること。
 - [ ] **Step 2:** 失敗を確認 → **Step 3:** 実装 → **Step 4:** 全件一致、`cargo test` が全部通る。
 - [ ] **Step 5: Commit:** `feat(core): add remaining yaku`。
 
+### Task 6: 型の見直し（Task 1〜3 のコード）（PR 6）
+
+**Files:**
+- Modify: `crates/core/src/hand.rs`、`tile.rs`、`meld.rs`、`rule.rs`、`xiangting.rs`、`hule/mianzi.rs`、`hule/hupai.rs`（上の型を使う箇所）、各ファイルの `mod tests`、`crates/core/tests/common/mod.rs`
+
+**Interfaces:**
+- Produces: 添字や位置で意味が決まる配列・生の数値を、意味ごとの型にする。対象:
+  - `hand.rs`: `counts: [u8; 34]`・`reds: [u8; 3]` と、`kind_counts()` が返す生の配列。牌種・色を添字にする型（配列の添字を型で包む）にする。
+  - `tile.rs`: `TileKind::index`／`from_index` の `usize` の往復、`Suit::index`、`Honor::number() -> u8`、`from_chars` の `as u8`、`Rank::ALL`（数字のループを生の `1..=9` にしない）。
+  - `rule.rs`: `RankPoints` の4つの `f64`、`starting_points: u32`、`RedTiles` の取得が返す生の `u8`（0〜4を検査する型）。
+  - `xiangting.rs`: 計算の生の `i32` と2つの `expect`、`[u8; 34]` の枚数、`melds: usize`、`TileKind::is_yaojiu` と重複する `is_terminal_or_honor(usize)`。
+  - `meld.rs`: `Meld::tiles() -> Vec<Tile>` が失う、3枚か4枚という固定のサイズ。
+- 公開 API の形が変わるものは、変更後の形に、この計画の該当箇所を直す。
+
+- [ ] **Step 1:** 既存のテスト（電脳麻将との全件一致を含む）が、すべて通ることを、変更の前に確かめる。
+- [ ] **Step 2:** 上の対象を、ファイルごとに1コミットで置き換える。型で消せる `expect`・`unreachable!` を残さない。
+- [ ] **Step 3:** 全件一致の件数が変わらず、`cargo fmt --check`・`cargo test --locked`・`cargo clippy --locked --all-targets -- -D warnings` が通る。
+- [ ] **Step 4: Commit:** ファイルごとに `refactor(core): ...`。
+
+### Task 7: ドキュメントコメント（PR 7）
+
+**Files:**
+- Modify: `crates/core/src/` の全ファイル、`crates/core/src/lib.rs`
+
+**Interfaces:**
+- Produces: 公開する項目（`pub` の関数・型・モジュール）の責務を書く `///`。各モジュールの先頭に、電脳麻将の名前（`hupai`・`mianzi`・`hudi`・`defen`・`xiangting` など）と、日本語の対応を書く `//!`。`#![warn(missing_docs)]`（CI の `-D warnings` で、書き忘れを検出する）。
+- 実装の中のコメントは、読み手が意図的な書き方を直してしまう恐れがあるときだけ。このタスクで増やさない。
+
+- [ ] **Step 1:** `#![warn(missing_docs)]` を `lib.rs` に足し、`cargo clippy` が、書き忘れを検出することを確かめる。
+- [ ] **Step 2:** 公開する項目に、責務を1〜2文で書く。モジュールの先頭に、名前の対応を書く。
+- [ ] **Step 3:** `cargo doc` に警告が出ず、`cargo fmt --check`・`cargo test --locked`・`cargo clippy --locked --all-targets -- -D warnings` が通る。
+- [ ] **Step 4: Commit:** `docs(core): document public items`。
+
 ## Self-Review
 
-- **設計書との対応:** 「構成」`crates/core` の牌・手牌・ルール・シャンテン・役・点数 = Task 1〜5、「テスト」の電脳麻将の期待値 = Task 3〜5、「制約」のライセンス・牌画像の除外 = Task 1。局進行・`Player`・CPU・WASM・牌画像・翻訳は計画2・3に回した。
+- **設計書との対応:** 「構成」`crates/core` の牌・手牌・ルール・シャンテン・役・点数 = Task 1〜7、「テスト」の電脳麻将の期待値 = Task 3〜5、「制約」のライセンス・牌画像の除外 = Task 1。局進行・`Player`・CPU・WASM・牌画像・翻訳は計画2・3に回した。
 - **PR の切れ目:** 1タスク = 1PR。確認の中心を1つにして切った（上の表）。データは使うタスクに含めた（Task 3、4）。Task 4・5 は、テストの対象を、実装した役の集合に絞り、機能を積み上げる。各PRが単独でマージできる。
 - **型の整合:** `Hand`・`Tile`・`Relative`（Task 1）を Task 3〜5 が使う。`Rule`（Task 2）を Task 4 の `HuleParam` が持つ。`Wind`・`Seats` は、使う Task 4 で定義する。
 - **規模:** 設計書107行に対して、この計画は約150行。コードの本体は書いていない。
