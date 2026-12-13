@@ -3,7 +3,7 @@ use super::mianzi::{Group, Reading, Shape};
 use super::param::Win;
 use crate::meld::{Meld, Relative};
 use crate::tile::{Honor, KIND_COUNT, TileKind};
-use crate::yaku::{FourWinds, Yaku, YakumanMultiple};
+use crate::yaku::{FourWinds, GuoshiWait, JiulianWait, SiankeWait, Yaku, YakumanMultiple};
 
 const SINGLE: YakumanMultiple = YakumanMultiple::Single;
 const DOUBLE: YakumanMultiple = YakumanMultiple::Double;
@@ -59,7 +59,11 @@ fn regular_yakuman(groups: &[Group], ron: bool) -> YakumanList {
         let tanki = groups
             .iter()
             .any(|g| matches!(g.shape, Shape::Pair(_)) && g.wait.is_some());
-        yaku.push((Yaku::Sianke { tanki }, if tanki { DOUBLE } else { SINGLE }));
+        yaku.push(if tanki {
+            (Yaku::Sianke(SiankeWait::Tanki), DOUBLE)
+        } else {
+            (Yaku::Sianke(SiankeWait::Shanpon), SINGLE)
+        });
     }
     if honor_kezi(groups, Honor::is_dragon) == 3 {
         yaku.push((Yaku::Dasanyuan, SINGLE));
@@ -108,11 +112,12 @@ fn guoshiwushuang(counts: &[u8; KIND_COUNT], win: TileKind) -> Option<(Yaku, Yak
     let yaojiu = || TileKind::all().filter(|k| k.is_yaojiu());
     let pairs = yaojiu().filter(|k| counts[k.index()] == 2).count();
     let shape = pairs == 1 && yaojiu().all(|k| matches!(counts[k.index()], 1 | 2));
-    let thirteen_wait = counts[win.index()] == 2;
-    shape.then_some((
-        Yaku::Guoshiwushuang { thirteen_wait },
-        if thirteen_wait { DOUBLE } else { SINGLE },
-    ))
+    let entry = if counts[win.index()] == 2 {
+        (Yaku::Guoshiwushuang(GuoshiWait::Thirteen), DOUBLE)
+    } else {
+        (Yaku::Guoshiwushuang(GuoshiWait::Single), SINGLE)
+    };
+    shape.then_some(entry)
 }
 
 fn jiulianbaodeng(counts: &[u8; KIND_COUNT], win: TileKind) -> Option<(Yaku, YakumanMultiple)> {
@@ -125,11 +130,12 @@ fn jiulianbaodeng(counts: &[u8; KIND_COUNT], win: TileKind) -> Option<(Yaku, Yak
     let total: u8 = suit_counts.iter().sum();
     let shape = total == 14 && suit_counts.iter().zip(PURE).all(|(&n, min)| n >= min);
     suit_counts[usize::from(rank.get() - 1)] -= 1;
-    let pure = suit_counts == PURE;
-    shape.then_some((
-        Yaku::Jiulianbaodeng { pure },
-        if pure { DOUBLE } else { SINGLE },
-    ))
+    let entry = if suit_counts == PURE {
+        (Yaku::Jiulianbaodeng(JiulianWait::Nine), DOUBLE)
+    } else {
+        (Yaku::Jiulianbaodeng(JiulianWait::Single), SINGLE)
+    };
+    shape.then_some(entry)
 }
 
 fn called_honor(meld: &Meld) -> Option<(Honor, Option<Relative>)> {
@@ -234,13 +240,13 @@ mod tests {
             (
                 "m33m111p333s777z111",
                 None,
-                Yaku::Sianke { tanki: false },
+                Yaku::Sianke(SiankeWait::Shanpon),
                 1,
             ),
             (
                 "m111p333s777z111m3",
                 Some("m3"),
-                Yaku::Sianke { tanki: true },
+                Yaku::Sianke(SiankeWait::Tanki),
                 2,
             ),
             ("z555m456p22z66,z777+", Some("z6"), Yaku::Dasanyuan, 1),
@@ -298,7 +304,7 @@ mod tests {
         let r = hule_with("s22233344466s88s8", None, single, "z1");
         assert_eq!(
             r.yaku,
-            yakuman(&[(Yaku::Sianke { tanki: false }, 1), (Yaku::Lvyise, 1)])
+            yakuman(&[(Yaku::Sianke(SiankeWait::Shanpon), 1), (Yaku::Lvyise, 1)])
         );
     }
 
@@ -309,7 +315,7 @@ mod tests {
             ..Rule::default()
         };
         let cases = [
-            ("m111p333s777z111m3", "m3", Yaku::Sianke { tanki: true }),
+            ("m111p333s777z111m3", "m3", Yaku::Sianke(SiankeWait::Tanki)),
             ("m22z22244,z333+,z111-", "z4", Yaku::Sixihu(FourWinds::Big)),
         ];
         for (hand, ron, yaku) in cases {
@@ -326,41 +332,37 @@ mod tests {
             (
                 "m119p19s19z1234567",
                 None,
-                Yaku::Guoshiwushuang {
-                    thirteen_wait: false,
-                },
+                Yaku::Guoshiwushuang(GuoshiWait::Single),
                 1,
             ),
             (
                 "m19p19s19z1234567m1",
                 None,
-                Yaku::Guoshiwushuang {
-                    thirteen_wait: true,
-                },
+                Yaku::Guoshiwushuang(GuoshiWait::Thirteen),
                 2,
             ),
             (
                 "m1112235678999",
                 Some("m4"),
-                Yaku::Jiulianbaodeng { pure: false },
+                Yaku::Jiulianbaodeng(JiulianWait::Single),
                 1,
             ),
             (
                 "m1112345678999",
                 Some("m2"),
-                Yaku::Jiulianbaodeng { pure: true },
+                Yaku::Jiulianbaodeng(JiulianWait::Nine),
                 2,
             ),
             (
                 "m11123456789995",
                 None,
-                Yaku::Jiulianbaodeng { pure: true },
+                Yaku::Jiulianbaodeng(JiulianWait::Nine),
                 2,
             ),
             (
                 "s1113445678999s2",
                 None,
-                Yaku::Jiulianbaodeng { pure: false },
+                Yaku::Jiulianbaodeng(JiulianWait::Single),
                 1,
             ),
         ];
@@ -378,13 +380,14 @@ mod tests {
             ..Rule::default()
         };
         let r = hule_with("m19p19s19z1234567", Some("m1"), rule.clone(), "z1");
-        let thirteen = Yaku::Guoshiwushuang {
-            thirteen_wait: true,
-        };
+        let thirteen = Yaku::Guoshiwushuang(GuoshiWait::Thirteen);
         assert_eq!(r.yaku, yakuman(&[(thirteen, 1)]));
         assert_eq!((r.value, r.score), (count(1), 32000));
         let r = hule_with("m1112345678999", Some("m2"), rule, "z1");
-        assert_eq!(r.yaku, yakuman(&[(Yaku::Jiulianbaodeng { pure: true }, 1)]));
+        assert_eq!(
+            r.yaku,
+            yakuman(&[(Yaku::Jiulianbaodeng(JiulianWait::Nine), 1)])
+        );
     }
 
     #[test]
@@ -425,7 +428,7 @@ mod tests {
         let r = hule(&hand, Win::Tsumo, &param).unwrap().unwrap();
         assert_eq!(
             r.yaku,
-            yakuman(&[(Yaku::Jiulianbaodeng { pure: false }, 1)])
+            yakuman(&[(Yaku::Jiulianbaodeng(JiulianWait::Single), 1)])
         );
         assert_eq!((r.value, r.score), (count(1), 32000));
         assert_eq!(r.payments, Seats::from([-16000, 32000, -8000, -8000]));
@@ -585,9 +588,7 @@ mod tests {
         let r = hule(&hand("m19p19s19z1234567m1"), tenhou, &dealer)
             .unwrap()
             .unwrap();
-        let thirteen = Yaku::Guoshiwushuang {
-            thirteen_wait: true,
-        };
+        let thirteen = Yaku::Guoshiwushuang(GuoshiWait::Thirteen);
         assert_eq!(
             r.yaku,
             yakuman(&[(Yaku::Tianhu(Heavenly::Tenhou), 1), (thirteen, 2)])
@@ -601,7 +602,7 @@ mod tests {
             r.yaku,
             yakuman(&[
                 (Yaku::Tianhu(Heavenly::Chiihou), 1),
-                (Yaku::Sianke { tanki: false }, 1)
+                (Yaku::Sianke(SiankeWait::Shanpon), 1)
             ])
         );
 

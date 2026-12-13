@@ -1,8 +1,8 @@
 use mahjong_core::rule::Rule;
 use mahjong_core::{
-    Deposits, Dragon, FanpaiKind, FourWinds, Fu, Han, Hand, Heavenly, HuleParam, HuleValue,
-    LastTile, Relative, Riichi, RiichiKind, Ron, Seats, Shanten, Tile, Value, Win, Wind, Yaku,
-    YakumanCount, YakumanMultiple,
+    Deposits, Dragon, FanpaiKind, FourWinds, Fu, GuoshiWait, Han, Hand, Heavenly, HuleParam,
+    HuleValue, JiulianWait, LastTile, Relative, Riichi, RiichiKind, Ron, Seats, Shanten,
+    SiankeWait, Tile, Value, Win, Wind, Yaku, YakumanCount, YakumanMultiple,
 };
 use serde::Deserialize;
 
@@ -186,14 +186,10 @@ fn yaku(name: &str) -> Option<Yaku> {
         "清一色" => Yaku::Qingyise,
         "天和" => Yaku::Tianhu(Heavenly::Tenhou),
         "地和" => Yaku::Tianhu(Heavenly::Chiihou),
-        "国士無双" => Yaku::Guoshiwushuang {
-            thirteen_wait: false,
-        },
-        "国士無双十三面" => Yaku::Guoshiwushuang {
-            thirteen_wait: true,
-        },
-        "四暗刻" => Yaku::Sianke { tanki: false },
-        "四暗刻単騎" => Yaku::Sianke { tanki: true },
+        "国士無双" => Yaku::Guoshiwushuang(GuoshiWait::Single),
+        "国士無双十三面" => Yaku::Guoshiwushuang(GuoshiWait::Thirteen),
+        "四暗刻" => Yaku::Sianke(SiankeWait::Shanpon),
+        "四暗刻単騎" => Yaku::Sianke(SiankeWait::Tanki),
         "大三元" => Yaku::Dasanyuan,
         "小四喜" => Yaku::Sixihu(FourWinds::Little),
         "大四喜" => Yaku::Sixihu(FourWinds::Big),
@@ -201,8 +197,8 @@ fn yaku(name: &str) -> Option<Yaku> {
         "緑一色" => Yaku::Lvyise,
         "清老頭" => Yaku::Qinglaotou,
         "四槓子" => Yaku::Sigangzi,
-        "九蓮宝燈" => Yaku::Jiulianbaodeng { pure: false },
-        "純正九蓮宝燈" => Yaku::Jiulianbaodeng { pure: true },
+        "九蓮宝燈" => Yaku::Jiulianbaodeng(JiulianWait::Single),
+        "純正九蓮宝燈" => Yaku::Jiulianbaodeng(JiulianWait::Nine),
         "ドラ" => Yaku::Baopai,
         "赤ドラ" => Yaku::Hongpai,
         "裏ドラ" => Yaku::Fubaopai,

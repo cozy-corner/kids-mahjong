@@ -38,6 +38,24 @@ pub enum Heavenly {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum GuoshiWait {
+    Single,
+    Thirteen,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SiankeWait {
+    Shanpon,
+    Tanki,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum JiulianWait {
+    Single,
+    Nine,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum FourWinds {
     Little,
     Big,
@@ -71,15 +89,15 @@ pub enum Yaku {
     Erbeikou,
     Qingyise,
     Tianhu(Heavenly),
-    Guoshiwushuang { thirteen_wait: bool },
-    Sianke { tanki: bool },
+    Guoshiwushuang(GuoshiWait),
+    Sianke(SiankeWait),
     Dasanyuan,
     Sixihu(FourWinds),
     Ziyise,
     Lvyise,
     Qinglaotou,
     Sigangzi,
-    Jiulianbaodeng { pure: bool },
+    Jiulianbaodeng(JiulianWait),
     Baopai,
     Hongpai,
     Fubaopai,

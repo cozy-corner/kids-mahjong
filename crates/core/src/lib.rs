@@ -19,6 +19,6 @@ pub use xiangting::{
     Shanten, tingpai, xiangting, xiangting_chiitoi, xiangting_kokushi, xiangting_regular,
 };
 pub use yaku::{
-    Dragon, FanpaiKind, FourWinds, Han, Heavenly, LastTile, Value, Yaku, YakumanCount,
-    YakumanMultiple,
+    Dragon, FanpaiKind, FourWinds, GuoshiWait, Han, Heavenly, JiulianWait, LastTile, SiankeWait,
+    Value, Yaku, YakumanCount, YakumanMultiple,
 };
