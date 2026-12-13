@@ -146,8 +146,49 @@ fn chiitoi_shanten(slots: [PairSlot; 7]) -> Shanten {
     Shanten::from_useful(slots.map(PairSlot::useful).iter().sum())
 }
 
-fn kokushi_shanten(kinds: [bool; 13], pair: bool) -> Shanten {
-    Shanten::from_useful(kinds.map(i8::from).iter().sum::<i8>() + i8::from(pair))
+#[derive(Clone, Copy)]
+struct Orphans(i8);
+
+impl Orphans {
+    fn held(counts: &TileCounts) -> Orphans {
+        TileKind::YAOJIU.iter().fold(Orphans(0), |held, &kind| {
+            if counts[kind] >= TileCount::ONE {
+                Orphans(held.0 + 1)
+            } else {
+                held
+            }
+        })
+    }
+}
+
+#[derive(Clone, Copy)]
+enum OrphanPair {
+    Absent,
+    Present,
+}
+
+impl OrphanPair {
+    fn of(counts: &TileCounts) -> OrphanPair {
+        if TileKind::YAOJIU
+            .iter()
+            .any(|&kind| counts[kind] >= TileCount::TWO)
+        {
+            OrphanPair::Present
+        } else {
+            OrphanPair::Absent
+        }
+    }
+
+    fn useful(self) -> i8 {
+        match self {
+            OrphanPair::Absent => 0,
+            OrphanPair::Present => 1,
+        }
+    }
+}
+
+fn kokushi_shanten(held: Orphans, pair: OrphanPair) -> Shanten {
+    Shanten::from_useful(held.0 + pair.useful())
 }
 
 #[derive(Clone, Copy)]
@@ -277,9 +318,7 @@ fn regular(counts: &TileCounts, melds: &[Meld], drawn_from_meld: bool) -> Shante
 }
 
 fn kokushi(counts: &TileCounts) -> Shanten {
-    let kinds = TileKind::YAOJIU.map(|kind| counts[kind]);
-    let pair = kinds.iter().any(|&n| n >= TileCount::TWO);
-    kokushi_shanten(kinds.map(|n| n >= TileCount::ONE), pair)
+    kokushi_shanten(Orphans::held(counts), OrphanPair::of(counts))
 }
 
 fn chiitoi(counts: &TileCounts) -> Shanten {
