@@ -129,3 +129,12 @@ fn riichi_requires_closed_hand() {
             .is_riichi()
     );
 }
+
+#[test]
+fn chi_own_tiles_are_normalized() {
+    assert_eq!(Meld::parse("m1-32"), Meld::parse("m1-23"));
+    let a = Hand::from_notation("m123,m1-32").unwrap();
+    let b = Hand::from_notation(&a.to_notation()).unwrap();
+    assert_eq!(a, b);
+    assert_eq!(a.to_notation(), "m123,m1-23");
+}
