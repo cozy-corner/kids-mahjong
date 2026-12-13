@@ -125,7 +125,7 @@ impl TileSet {
     }
 
     fn hunyise(&self) -> bool {
-        self.honors && self.suit_count() <= 1
+        self.honors && self.suit_count() == 1
     }
 
     fn qingyise(&self) -> bool {
@@ -463,6 +463,18 @@ mod tests {
         for &(hand, ron, expected) in cases {
             assert_eq!(yaku_of(hand, ron), han(expected), "{hand}");
         }
+    }
+
+    #[test]
+    fn half_flush_needs_one_suit_and_honors() {
+        let set = |s: &str| {
+            let tiles: Vec<Tile> = Hand::from_notation(s).unwrap().concealed_tiles();
+            TileSet::new(&tiles)
+        };
+        assert!(set("s11224488z22557z7").hunyise());
+        assert!(!set("z11223344556677").hunyise());
+        assert!(!set("s11224488p22557").hunyise());
+        assert!(!set("s1122448855779").hunyise());
     }
 
     #[test]
