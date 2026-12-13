@@ -62,7 +62,12 @@ impl HuleResult {
 }
 
 const ONE: NonZeroU8 = NonZeroU8::MIN;
-const TWO: NonZeroU8 = NonZeroU8::MIN.saturating_add(1);
+const TWO: NonZeroU8 = NonZeroU8::new(2).unwrap();
+const HAN_BOUND: &str = "han fits in u8: at most 14 tiles and 5 dora and 5 ura dora indicators";
+
+fn sum_han(han: impl Iterator<Item = u8>) -> u8 {
+    han.fold(0, |total, n| total.checked_add(n).expect(HAN_BOUND))
+}
 
 type HanList = Vec<(Yaku, NonZeroU8)>;
 
@@ -103,15 +108,16 @@ fn dora_of(indicator: Tile) -> TileKind {
 }
 
 fn count<T>(items: impl Iterator<Item = T>) -> u8 {
-    items.fold(0, |n, _| n + 1)
+    sum_han(items.map(|_| 1))
 }
 
 fn count_dora(tiles: &[Tile], indicators: &[Tile]) -> u8 {
-    indicators
-        .iter()
-        .map(|i| dora_of(*i))
-        .map(|dora| count(tiles.iter().filter(|t| t.kind() == dora)))
-        .sum()
+    sum_han(
+        indicators
+            .iter()
+            .map(|i| dora_of(*i))
+            .map(|dora| count(tiles.iter().filter(|t| t.kind() == dora))),
+    )
 }
 
 fn dora_yaku(tiles: &[Tile], param: &HuleParam) -> HanList {
@@ -230,10 +236,12 @@ pub fn hule(hand: &Hand, win: Win, param: &HuleParam) -> Result<Option<HuleResul
         );
         let mut yaku = situational.clone();
         yaku.extend(hand_yaku(&groups, hudi, ron.is_none(), param));
-        let Some(total) = NonZeroU8::new(yaku.iter().map(|(_, n)| n.get()).sum()) else {
+        let Some(total) = NonZeroU8::new(sum_han(yaku.iter().map(|(_, n)| n.get()))) else {
             continue;
         };
-        let total = total.saturating_add(dora.iter().map(|(_, n)| n.get()).sum());
+        let total = total
+            .checked_add(sum_han(dora.iter().map(|(_, n)| n.get())))
+            .expect(HAN_BOUND);
         yaku.extend(dora.iter().copied());
         let base = defen::base_points(total.get(), hudi.fu, &param.rule);
         let defen = defen::get_defen(base, ron.map(|r| r.from), param.seat_wind, param.deposits);
