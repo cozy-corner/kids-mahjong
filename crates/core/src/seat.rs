@@ -14,17 +14,21 @@ pub enum Wind {
 impl Wind {
     pub const ALL: [Wind; 4] = [Wind::East, Wind::South, Wind::West, Wind::North];
 
-    fn index(self) -> usize {
-        self as usize
+    fn next(self) -> Wind {
+        match self {
+            Wind::East => Wind::South,
+            Wind::South => Wind::West,
+            Wind::West => Wind::North,
+            Wind::North => Wind::East,
+        }
     }
 
     pub fn shift(self, relative: Relative) -> Wind {
-        let steps = match relative {
-            Relative::Next => 1,
-            Relative::Across => 2,
-            Relative::Prev => 3,
-        };
-        Wind::ALL[(self.index() + steps) % 4]
+        match relative {
+            Relative::Next => self.next(),
+            Relative::Across => self.next().next(),
+            Relative::Prev => self.next().next().next(),
+        }
     }
 
     pub fn honor(self) -> Honor {
@@ -50,13 +54,13 @@ impl<T> Index<Wind> for Seats<T> {
     type Output = T;
 
     fn index(&self, wind: Wind) -> &T {
-        &self.0[wind.index()]
+        &self.0[wind as usize]
     }
 }
 
 impl<T> IndexMut<Wind> for Seats<T> {
     fn index_mut(&mut self, wind: Wind) -> &mut T {
-        &mut self.0[wind.index()]
+        &mut self.0[wind as usize]
     }
 }
 
