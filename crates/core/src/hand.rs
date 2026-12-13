@@ -175,3 +175,92 @@ impl Hand {
         out
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn roundtrip(s: &str) {
+        assert_eq!(Hand::from_notation(s).unwrap().to_notation(), s, "{s}");
+    }
+
+    #[test]
+    fn riichi_flag() {
+        let h = Hand::from_notation("m123p456s789z1122*").unwrap();
+        assert!(h.is_riichi());
+        assert_eq!(h.to_notation(), "m123p456s789z1122*");
+        assert!(
+            !Hand::from_notation("m123p456s789z1122")
+                .unwrap()
+                .is_riichi()
+        );
+    }
+
+    #[test]
+    fn red_tiles_are_preserved() {
+        roundtrip("m055");
+        roundtrip("m123p0s789z1122");
+        roundtrip("m1234p1234s1234z1m0");
+    }
+
+    #[test]
+    fn drawn_tile_is_kept_apart() {
+        roundtrip("m1234p1234s123z11m5");
+    }
+
+    #[test]
+    fn invalid_hands() {
+        assert_eq!(Hand::from_notation("z8"), Err(ParseError::InvalidTile));
+        assert_eq!(Hand::from_notation("z0"), Err(ParseError::InvalidTile));
+        assert_eq!(Hand::from_notation("m1a"), Err(ParseError::InvalidTile));
+        assert_eq!(Hand::from_notation("123"), Err(ParseError::InvalidTile));
+        assert_eq!(Hand::from_notation("m11111"), Err(ParseError::TooMany));
+        assert_eq!(Hand::from_notation("m1111,m111+"), Err(ParseError::TooMany));
+        assert_eq!(
+            Hand::from_notation("m123p456s789z1122m12"),
+            Err(ParseError::TooMany)
+        );
+    }
+
+    #[test]
+    fn invalid_melds() {
+        for s in ["m123,m135-", "m123,z888=", "m123,,m555=", "m123,"] {
+            assert_eq!(Hand::from_notation(s), Err(ParseError::InvalidMeld), "{s}");
+        }
+    }
+
+    #[test]
+    fn riichi_requires_closed_hand() {
+        for s in [
+            "m123p456s78z11*,m555=",
+            "m123p456s78z11*,m1-23",
+            "m123p456s78z11*,m5555+",
+            "m123p456s78z11*,m555=5",
+        ] {
+            assert_eq!(Hand::from_notation(s), Err(ParseError::InvalidMeld), "{s}");
+        }
+        assert!(
+            Hand::from_notation("m123p456s78z11*,m5555")
+                .unwrap()
+                .is_riichi()
+        );
+    }
+
+    #[test]
+    fn chi_normalization_survives_roundtrip() {
+        let a = Hand::from_notation("m123,m1-32").unwrap();
+        let b = Hand::from_notation(&a.to_notation()).unwrap();
+        assert_eq!(a, b);
+        assert_eq!(a.to_notation(), "m123,m1-23");
+    }
+
+    #[test]
+    fn leftover_characters_are_rejected() {
+        for s in ["m123x", "m123*x", "m123 ", "m123p"] {
+            assert_eq!(Hand::from_notation(s), Err(ParseError::InvalidTile), "{s}");
+        }
+        for s in ["m123,m555=x", "m123,m1-23x", "m123,m5555+x", "m123,m555=5x"] {
+            assert_eq!(Hand::from_notation(s), Err(ParseError::InvalidMeld), "{s}");
+        }
+    }
+}

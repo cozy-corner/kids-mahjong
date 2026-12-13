@@ -303,3 +303,55 @@ impl fmt::Display for Meld {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_display() {
+        let m = Meld::parse("m31-2").unwrap();
+        assert_eq!(m.to_string(), "m1-23");
+        assert!(Meld::parse("m555").is_err());
+    }
+
+    #[test]
+    fn invalid_melds() {
+        for s in [
+            "m135-", "m1-2", "z1-23", "m123+", "m555", "m5=", "z888=", "", "m555=x", "m1-23x",
+            "m5555+x", "m555=5x",
+        ] {
+            assert_eq!(Meld::parse(s), Err(ParseError::InvalidMeld), "{s}");
+        }
+    }
+
+    #[test]
+    fn chi_own_tiles_are_normalized() {
+        assert_eq!(Meld::parse("m1-32"), Meld::parse("m1-23"));
+    }
+
+    #[test]
+    fn pon_notation_does_not_mark_the_called_tile() {
+        let a = Meld::parse("m055=").unwrap();
+        assert_eq!(a, Meld::parse("m505=").unwrap());
+        assert_eq!(a, Meld::parse("m550=").unwrap());
+        assert_eq!(a.to_string(), "m550=");
+    }
+
+    #[test]
+    fn daiminkan_and_kakan_keep_the_red_tile_position() {
+        assert_ne!(Meld::parse("m5550+"), Meld::parse("m5505+"));
+        assert_ne!(Meld::parse("m555=0"), Meld::parse("m555=5"));
+        assert_eq!(Meld::parse("m5505+").unwrap().to_string(), "m5505+");
+    }
+
+    #[test]
+    fn constructors_validate() {
+        let t = |s| Tile::parse(s).unwrap();
+        assert!(Chi::new(t("m1"), [t("m2"), t("p3")]).is_err());
+        assert!(Pon::new([t("m1"), t("m1"), t("m2")], Relative::Next).is_err());
+        assert!(Ankan::new([t("z1"), t("z1"), t("z1"), t("z2")]).is_err());
+        let pon = Pon::new([t("m1"), t("m1"), t("m1")], Relative::Next).unwrap();
+        assert!(Kakan::new(pon, t("m2")).is_err());
+    }
+}
