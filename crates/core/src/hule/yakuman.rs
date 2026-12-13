@@ -545,6 +545,18 @@ mod tests {
     }
 
     #[test]
+    fn the_later_of_equal_yakuman_readings_wins() {
+        let mut param = heavenly_param(Wind::South, &["z1"], false);
+        param.rule.yakuman_compound = false;
+        let hand = Hand::from_notation("m11222333444z555").unwrap();
+        let r = hule(&hand, Win::Heavenly(Heavenly::Chiihou), &param)
+            .unwrap()
+            .unwrap();
+        assert_eq!(r.yaku, yakuman(&[(Yaku::Tianhu(Heavenly::Chiihou), 1)]));
+        assert_eq!((r.value, r.score), (count(1), 32000));
+    }
+
+    #[test]
     fn heavenly_wins_need_the_first_uninterrupted_draw() {
         let tenhou = Win::Heavenly(Heavenly::Tenhou);
         let chiihou = Win::Heavenly(Heavenly::Chiihou);
