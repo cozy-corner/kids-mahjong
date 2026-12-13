@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use super::hudi::Hudi;
 use super::mianzi::{Group, Shape};
 use super::param::{HuleParam, RiichiKind, Win};
@@ -93,7 +95,7 @@ fn is_green(kind: TileKind) -> bool {
 }
 
 pub(super) struct TileSet {
-    suits: [bool; 3],
+    suits: BTreeSet<Suit>,
     honors: bool,
     all_yaojiu: bool,
     all_simple: bool,
@@ -103,7 +105,7 @@ pub(super) struct TileSet {
 impl TileSet {
     pub(super) fn new(tiles: &[Tile]) -> TileSet {
         let mut set = TileSet {
-            suits: [false; 3],
+            suits: BTreeSet::new(),
             honors: false,
             all_yaojiu: true,
             all_simple: true,
@@ -111,7 +113,9 @@ impl TileSet {
         };
         for kind in tiles.iter().map(|t| t.kind()) {
             match kind {
-                TileKind::Number(suit, _) => set.suits[suit.index()] = true,
+                TileKind::Number(suit, _) => {
+                    set.suits.insert(suit);
+                }
                 TileKind::Honor(_) => set.honors = true,
             }
             let yaojiu = kind.is_yaojiu();
@@ -123,7 +127,7 @@ impl TileSet {
     }
 
     fn suit_count(&self) -> usize {
-        self.suits.iter().filter(|&&s| s).count()
+        self.suits.len()
     }
 
     fn hunyise(&self) -> bool {
@@ -186,11 +190,11 @@ fn when(holds: bool, yaku: Yaku, han: Han) -> Option<(Yaku, Han)> {
 }
 
 fn beikou(groups: &[Group]) -> usize {
-    let mut counts = [[0usize; 7]; 3];
-    for (suit, low) in shunzi(groups) {
-        counts[suit.index()][usize::from(low.get() - 1)] += 1;
-    }
-    counts.iter().flatten().map(|n| n / 2).sum()
+    let mut runs: Vec<(Suit, Rank)> = shunzi(groups).collect();
+    runs.sort();
+    runs.chunk_by(|a, b| a == b)
+        .map(|same| same.len() / 2)
+        .sum()
 }
 
 fn fanpai(groups: &[Group], param: &HuleParam) -> HanList {
