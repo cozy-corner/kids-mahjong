@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use super::hudi::Hudi;
 use super::mianzi::{Group, Shape};
-use super::param::{HuleParam, RiichiKind, Win};
+use super::param::{Completion, HuleParam, RiichiKind, Win};
 use crate::tile::{Honor, Rank, Suit, Tile, TileKind};
 use crate::yaku::{Dragon, FanpaiKind, Han, LastTile, Yaku};
 
@@ -223,7 +223,7 @@ pub(super) fn regular_yaku(
     groups: &[Group],
     hudi: Hudi,
     tiles: &TileSet,
-    ron: bool,
+    completion: Completion,
     param: &HuleParam,
 ) -> HanList {
     let menqian = hudi.menqian;
@@ -239,7 +239,8 @@ pub(super) fn regular_yaku(
         .iter()
         .any(|g| matches!(g.shape, Shape::Pair(TileKind::Honor(h)) if h.is_dragon()));
 
-    let mut yaku: HanList = when(menqian && !ron, Yaku::Menqianqing, ONE)
+    let tsumo = completion == Completion::Tsumo;
+    let mut yaku: HanList = when(menqian && tsumo, Yaku::Menqianqing, ONE)
         .into_iter()
         .collect();
     yaku.extend(fanpai(groups, param));
@@ -271,7 +272,11 @@ pub(super) fn regular_yaku(
             ),
             when(kezi(groups).count() == 4, Yaku::Duiduihu, TWO),
             when(
-                groups.iter().filter(|g| g.is_concealed_kezi(ron)).count() == 3,
+                groups
+                    .iter()
+                    .filter(|g| g.is_concealed_kezi(completion))
+                    .count()
+                    == 3,
                 Yaku::Sananke,
                 TWO,
             ),
@@ -298,9 +303,9 @@ pub(super) fn regular_yaku(
     yaku
 }
 
-pub(super) fn seven_pairs_yaku(tiles: &TileSet, ron: bool) -> HanList {
+pub(super) fn seven_pairs_yaku(tiles: &TileSet, completion: Completion) -> HanList {
     [
-        when(!ron, Yaku::Menqianqing, ONE),
+        when(completion == Completion::Tsumo, Yaku::Menqianqing, ONE),
         when(tiles.all_simple, Yaku::Duanyaojiu, ONE),
         Some((Yaku::Qiduizi, TWO)),
         when(tiles.hunlaotou(), Yaku::Hunlaotou, TWO),
