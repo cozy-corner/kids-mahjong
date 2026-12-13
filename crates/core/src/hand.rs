@@ -19,6 +19,10 @@ pub struct Hand {
     riichi: bool,
 }
 
+fn capacity(melds: usize) -> Option<usize> {
+    FULL_HAND.checked_sub(melds * 3)
+}
+
 fn parse_tiles(s: &str) -> Result<Vec<Tile>, ParseError> {
     let mut tiles = Vec::new();
     let mut suit: Option<char> = None;
@@ -68,9 +72,7 @@ impl Hand {
             return Err(ParseError::InvalidMeld);
         }
 
-        let capacity = FULL_HAND
-            .checked_sub(melds.len() * 3)
-            .ok_or(ParseError::TooMany)?;
+        let capacity = capacity(melds.len()).ok_or(ParseError::TooMany)?;
         if tiles.len() > capacity {
             return Err(ParseError::TooMany);
         }
@@ -127,6 +129,11 @@ impl Hand {
 
     pub(crate) fn has_drawn(&self) -> bool {
         self.drawn.is_some()
+    }
+
+    pub(crate) fn awaits_tile(&self) -> bool {
+        let concealed: usize = self.counts.iter().map(|&n| usize::from(n)).sum();
+        self.drawn.is_none() && capacity(self.melds.len()) == Some(concealed + 1)
     }
 
     pub(crate) fn drawn_from_meld(&self) -> bool {
@@ -225,6 +232,31 @@ mod tests {
     #[test]
     fn drawn_tile_is_kept_apart() {
         roundtrip("m1234p1234s123z11m5");
+    }
+
+    #[test]
+    fn awaits_tile_needs_one_tile_short_of_a_full_hand() {
+        assert!(
+            Hand::from_notation("m123p456s789z1122")
+                .unwrap()
+                .awaits_tile()
+        );
+        assert!(
+            Hand::from_notation("m123p456z1122,s7-89")
+                .unwrap()
+                .awaits_tile()
+        );
+        assert!(
+            !Hand::from_notation("m123p456s789z1122z2")
+                .unwrap()
+                .awaits_tile()
+        );
+        assert!(!Hand::from_notation("m123p456s789z1").unwrap().awaits_tile());
+        assert!(
+            !Hand::from_notation("m123p456z11222,s7-89,")
+                .unwrap()
+                .awaits_tile()
+        );
     }
 
     #[test]

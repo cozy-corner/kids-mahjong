@@ -15,8 +15,6 @@ use hudi::Hudi;
 use mianzi::{Group, Shape};
 pub use param::{Deposits, HuleParam, HuleParamError, Riichi, RiichiKind, Ron, Win};
 
-const FULL_HAND: usize = 14;
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HuleError {
     TileCount,
@@ -197,8 +195,7 @@ fn winning_counts(hand: &Hand, win: Win) -> Result<([u8; KIND_COUNT], Tile), Hul
         let drawn = hand.drawn_tile().ok_or(HuleError::TileCount)?;
         return Ok((counts, drawn));
     };
-    let concealed: usize = counts.iter().map(|&n| usize::from(n)).sum();
-    if hand.has_drawn() || concealed + 1 + hand.melds().len() * 3 != FULL_HAND {
+    if !hand.awaits_tile() {
         return Err(HuleError::TileCount);
     }
     let kind = tile.kind();
