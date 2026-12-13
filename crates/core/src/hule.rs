@@ -567,6 +567,18 @@ mod tests {
     }
 
     #[test]
+    fn seven_pairs_have_25_fu() {
+        let p = param_with(&["p9"], None);
+        let win = Win::Ron(ron("s8", Relative::Across));
+        let r = hule(&hand("m115599p2233s8z22"), win, &p).unwrap().unwrap();
+        assert_eq!((r.value, r.score), (total(2, 25), 1600));
+        let r = hule(&hand("m2255p88s1166z3355"), Win::Tsumo, &p)
+            .unwrap()
+            .unwrap();
+        assert_eq!((r.value, r.score), (total(3, 25), 3200));
+    }
+
+    #[test]
     fn situational_and_dora_yaku() {
         let p = param_with(
             &["z4", "m4"],
