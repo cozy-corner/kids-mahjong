@@ -19,12 +19,6 @@ pub enum RiichiKind {
     Double,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Heavenly {
-    Tenhou,
-    Chiihou,
-}
-
 #[derive(Debug, Clone, PartialEq)]
 pub struct HuleParam {
     pub round_wind: Wind,
@@ -34,7 +28,6 @@ pub struct HuleParam {
     pub chankan: bool,
     pub rinshan: bool,
     pub last_tile: Option<LastTile>,
-    pub heavenly: Option<Heavenly>,
     pub dora: Vec<Tile>,
     pub ura_dora: Option<Vec<Tile>>,
     pub honba: u32,
@@ -263,7 +256,6 @@ mod tests {
             chankan: false,
             rinshan: false,
             last_tile: None,
-            heavenly: None,
             dora: vec![Tile::parse("z1").unwrap()],
             ura_dora: None,
             honba: 0,
