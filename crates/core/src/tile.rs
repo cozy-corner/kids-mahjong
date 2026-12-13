@@ -1,0 +1,196 @@
+use std::fmt;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParseError {
+    InvalidTile,
+    InvalidMeld,
+    TooMany,
+}
+
+impl fmt::Display for ParseError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            ParseError::InvalidTile => "invalid tile",
+            ParseError::InvalidMeld => "invalid meld",
+            ParseError::TooMany => "too many tiles",
+        })
+    }
+}
+
+impl std::error::Error for ParseError {}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Suit {
+    Man,
+    Pin,
+    Sou,
+}
+
+impl Suit {
+    pub(crate) const ALL: [Suit; 3] = [Suit::Man, Suit::Pin, Suit::Sou];
+
+    pub(crate) fn letter(self) -> char {
+        match self {
+            Suit::Man => 'm',
+            Suit::Pin => 'p',
+            Suit::Sou => 's',
+        }
+    }
+
+    pub(crate) fn index(self) -> usize {
+        self as usize
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Honor {
+    East,
+    South,
+    West,
+    North,
+    White,
+    Green,
+    Red,
+}
+
+impl Honor {
+    pub(crate) const ALL: [Honor; 7] = [
+        Honor::East,
+        Honor::South,
+        Honor::West,
+        Honor::North,
+        Honor::White,
+        Honor::Green,
+        Honor::Red,
+    ];
+
+    pub(crate) fn number(self) -> u8 {
+        self as u8 + 1
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Rank(u8);
+
+impl Rank {
+    pub fn new(n: u8) -> Option<Rank> {
+        (1..=9).contains(&n).then_some(Rank(n))
+    }
+
+    pub fn get(self) -> u8 {
+        self.0
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum TileKind {
+    Number(Suit, Rank),
+    Honor(Honor),
+}
+
+pub(crate) const KIND_COUNT: usize = 34;
+
+impl TileKind {
+    pub(crate) fn index(self) -> usize {
+        match self {
+            TileKind::Number(suit, rank) => suit.index() * 9 + usize::from(rank.get()) - 1,
+            TileKind::Honor(honor) => 27 + usize::from(honor.number()) - 1,
+        }
+    }
+
+    pub(crate) fn from_index(i: usize) -> Option<TileKind> {
+        match i {
+            0..27 => {
+                let rank = Rank::new((i % 9) as u8 + 1)?;
+                Some(TileKind::Number(Suit::ALL[i / 9], rank))
+            }
+            27..KIND_COUNT => Some(TileKind::Honor(Honor::ALL[i - 27])),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn suit_letter(self) -> char {
+        match self {
+            TileKind::Number(suit, _) => suit.letter(),
+            TileKind::Honor(_) => 'z',
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Tile {
+    kind: TileKind,
+    red: bool,
+}
+
+impl Tile {
+    pub fn new(kind: TileKind, red: bool) -> Result<Tile, ParseError> {
+        match kind {
+            TileKind::Number(_, rank) if rank.get() == 5 => Ok(Tile { kind, red }),
+            _ if !red => Ok(Tile { kind, red }),
+            _ => Err(ParseError::InvalidTile),
+        }
+    }
+
+    pub(crate) fn plain(kind: TileKind) -> Tile {
+        Tile { kind, red: false }
+    }
+
+    pub(crate) fn red_five(suit: Suit) -> Tile {
+        let kind = TileKind::Number(suit, Rank(5));
+        Tile { kind, red: true }
+    }
+
+    pub fn kind(self) -> TileKind {
+        self.kind
+    }
+
+    pub fn is_red(self) -> bool {
+        self.red
+    }
+
+    pub fn parse(s: &str) -> Result<Tile, ParseError> {
+        let mut chars = s.chars();
+        match (chars.next(), chars.next(), chars.next()) {
+            (Some(suit), Some(digit), None) => Tile::from_chars(suit, digit),
+            _ => Err(ParseError::InvalidTile),
+        }
+    }
+
+    pub(crate) fn from_chars(suit: char, digit: char) -> Result<Tile, ParseError> {
+        let n = digit.to_digit(10).ok_or(ParseError::InvalidTile)? as u8;
+        let suit = match suit {
+            'm' => Suit::Man,
+            'p' => Suit::Pin,
+            's' => Suit::Sou,
+            'z' => {
+                let honor = n
+                    .checked_sub(1)
+                    .and_then(|i| Honor::ALL.get(usize::from(i)))
+                    .ok_or(ParseError::InvalidTile)?;
+                return Ok(Tile::plain(TileKind::Honor(*honor)));
+            }
+            _ => return Err(ParseError::InvalidTile),
+        };
+        if n == 0 {
+            return Ok(Tile::red_five(suit));
+        }
+        let rank = Rank::new(n).ok_or(ParseError::InvalidTile)?;
+        Ok(Tile::plain(TileKind::Number(suit, rank)))
+    }
+
+    pub(crate) fn digit(self) -> char {
+        let n = match self.kind {
+            TileKind::Number(_, _) if self.red => 0,
+            TileKind::Number(_, rank) => rank.get(),
+            TileKind::Honor(honor) => honor.number(),
+        };
+        char::from(b'0' + n)
+    }
+}
+
+impl fmt::Display for Tile {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}{}", self.kind.suit_letter(), self.digit())
+    }
+}
