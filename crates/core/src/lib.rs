@@ -8,7 +8,7 @@ pub mod xiangting;
 pub mod yaku;
 
 pub use hand::Hand;
-pub use hule::{Heavenly, HuleParam, HuleResult, RiichiKind, Ron, hule};
+pub use hule::{HuleParam, HuleResult, RiichiKind, Ron, hule};
 pub use meld::{Ankan, Chi, Daiminkan, Kakan, Meld, Pon, Relative};
 pub use seat::{Seats, Wind};
 pub use tile::{Honor, ParseError, Rank, Suit, Tile, TileKind};

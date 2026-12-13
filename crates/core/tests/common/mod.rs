@@ -2,8 +2,8 @@
 
 use mahjong_core::rule::Rule;
 use mahjong_core::{
-    Dragon, FanpaiKind, Hand, Heavenly, HuleParam, LastTile, Relative, RiichiKind, Ron, Seats,
-    Shanten, Tile, Value, Wind, Yaku,
+    Dragon, FanpaiKind, Hand, HuleParam, LastTile, Relative, RiichiKind, Ron, Seats, Shanten, Tile,
+    Value, Wind, Yaku,
 };
 use serde::Deserialize;
 use std::num::NonZeroU8;
@@ -72,8 +72,6 @@ struct RawHupaiFlags {
     lingshang: bool,
     #[serde(default)]
     haidi: u8,
-    #[serde(default)]
-    tianhu: u8,
 }
 
 #[derive(Deserialize)]
@@ -209,12 +207,6 @@ fn param(raw: RawHuleParam) -> HuleParam {
             1 => Some(LastTile::Haitei),
             2 => Some(LastTile::Houtei),
             n => panic!("haidi {n}"),
-        },
-        heavenly: match h.tianhu {
-            0 => None,
-            1 => Some(Heavenly::Tenhou),
-            2 => Some(Heavenly::Chiihou),
-            n => panic!("tianhu {n}"),
         },
         dora: tiles(&raw.baopai),
         ura_dora: (!raw.fubaopai.is_empty()).then(|| tiles(&raw.fubaopai)),
