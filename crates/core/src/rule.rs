@@ -1,28 +1,20 @@
+use crate::counts::SuitMap;
+use crate::tile::{Suit, TileCount};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct RedTiles {
-    man: u8,
-    pin: u8,
-    sou: u8,
-}
+pub struct RedTiles(SuitMap<TileCount>);
 
 impl RedTiles {
-    pub fn new(man: u8, pin: u8, sou: u8) -> Option<RedTiles> {
-        [man, pin, sou]
-            .iter()
-            .all(|&n| n <= 4)
-            .then_some(RedTiles { man, pin, sou })
+    pub fn new(man: TileCount, pin: TileCount, sou: TileCount) -> RedTiles {
+        RedTiles(SuitMap::from_fn(|suit| match suit {
+            Suit::Man => man,
+            Suit::Pin => pin,
+            Suit::Sou => sou,
+        }))
     }
 
-    pub fn man(self) -> u8 {
-        self.man
-    }
-
-    pub fn pin(self) -> u8 {
-        self.pin
-    }
-
-    pub fn sou(self) -> u8 {
-        self.sou
+    pub fn count(self, suit: Suit) -> TileCount {
+        self.0[suit]
     }
 }
 
@@ -122,11 +114,7 @@ impl Default for Rule {
                 fourth: -20.0,
             },
             double_wind_pair_two_fu: false,
-            red_tiles: RedTiles {
-                man: 1,
-                pin: 1,
-                sou: 1,
-            },
+            red_tiles: RedTiles::new(TileCount::ONE, TileCount::ONE, TileCount::ONE),
             open_tanyao: true,
             kuikae: Kuikae::Forbidden,
             game_length: GameLength::EastSouth,
@@ -173,7 +161,9 @@ mod tests {
             }
         );
         assert!(!r.double_wind_pair_two_fu);
-        assert_eq!(r.red_tiles, RedTiles::new(1, 1, 1).unwrap());
+        for suit in Suit::ALL {
+            assert_eq!(r.red_tiles.count(suit), TileCount::ONE);
+        }
         assert!(r.open_tanyao);
         assert_eq!(r.kuikae, Kuikae::Forbidden);
         assert_eq!(r.game_length, GameLength::EastSouth);
@@ -201,14 +191,11 @@ mod tests {
     }
 
     #[test]
-    fn red_tiles_are_range_checked() {
-        assert!(RedTiles::new(0, 0, 5).is_none());
-        assert!(RedTiles::new(255, 0, 0).is_none());
-        let d = Rule::default().red_tiles;
-        assert_eq!((d.man(), d.pin(), d.sou()), (1, 1, 1));
-        assert!(RedTiles::new(4, 0, 2).is_some());
-        assert!(RedTiles::new(0, 5, 0).is_none());
-        let r = RedTiles::new(2, 1, 0).unwrap();
-        assert_eq!((r.man(), r.pin(), r.sou()), (2, 1, 0));
+    fn red_tiles_are_counted_per_suit() {
+        let r = RedTiles::new(TileCount::TWO, TileCount::ONE, TileCount::ZERO);
+        assert_eq!(
+            Suit::ALL.map(|s| r.count(s)),
+            [TileCount::TWO, TileCount::ONE, TileCount::ZERO]
+        );
     }
 }

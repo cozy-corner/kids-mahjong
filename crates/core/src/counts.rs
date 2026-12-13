@@ -5,6 +5,12 @@ use crate::tile::{Honor, Rank, Run, Suit, TileCount, TileKind};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub(crate) struct SuitMap<T>([T; 3]);
 
+impl<T> SuitMap<T> {
+    pub(crate) fn from_fn(f: impl FnMut(Suit) -> T) -> SuitMap<T> {
+        SuitMap(Suit::ALL.map(f))
+    }
+}
+
 impl<T> Index<Suit> for SuitMap<T> {
     type Output = T;
 
