@@ -56,11 +56,13 @@
 ## 構成
 
 ```
-mahjong/
+kids-mahjong/
   crates/core/   Rust: 牌・手牌・シャンテン・役・点数・局進行・CPU
   crates/wasm/   wasm-bindgen の公開口（TypeScript の型定義つき）
   web/           TypeScript の UI
   docs/
+  .github/workflows/ci.yml   整形・lint・テスト
+  AGENTS.md  CLAUDE.md       エージェント向けの決まり
 ```
 
 - `core` は文字を持たない。役などは ID だけ持ち、日本語と英語の翻訳は `web/` が持つ。
@@ -102,6 +104,6 @@ mahjong/
 
 ## テスト
 
-- 電脳麻将を Node で動かし、手牌と局面から、シャンテン数・役・点数の期待値を JSON に書き出す。この JSON をリポジトリに入れ、Rust のテストが読んで一致を確かめる。
+- 電脳麻将は動かさない。`majiang-core` の `test/data/` が公開しているテストデータ（シャンテン数・役・点数の期待値の JSON）をコピーしてリポジトリに入れ、MIT の著作権表示を併記する。Rust のテストが読んで、全件一致を確かめる。
 - CPU は、同じ局面で電脳麻将の同じ版と同じ打牌を返すことを確かめる。
 - 牌画像がなくても、全テストが通る。
