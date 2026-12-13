@@ -2,7 +2,8 @@ use std::num::NonZeroU8;
 
 use super::hupai::{TileSet, kezi, n_gangzi};
 use super::mianzi::{Group, Reading, Shape};
-use crate::tile::{Honor, TileKind};
+use crate::meld::Meld;
+use crate::tile::{Honor, KIND_COUNT, TileKind};
 use crate::yaku::{FourWinds, Yaku};
 
 const SINGLE: NonZeroU8 = NonZeroU8::MIN;
@@ -68,9 +69,50 @@ pub(super) fn yakuman(reading: &Reading, tiles: &TileSet, ron: bool) -> YakumanL
     yaku
 }
 
+fn guoshiwushuang(counts: &[u8; KIND_COUNT], win: TileKind) -> Option<(Yaku, NonZeroU8)> {
+    let yaojiu = || TileKind::all().filter(|k| k.is_yaojiu());
+    let pairs = yaojiu().filter(|k| counts[k.index()] == 2).count();
+    let shape = pairs == 1 && yaojiu().all(|k| matches!(counts[k.index()], 1 | 2));
+    let thirteen_wait = counts[win.index()] == 2;
+    shape.then_some((
+        Yaku::Guoshiwushuang { thirteen_wait },
+        if thirteen_wait { DOUBLE } else { SINGLE },
+    ))
+}
+
+fn jiulianbaodeng(counts: &[u8; KIND_COUNT], win: TileKind) -> Option<(Yaku, NonZeroU8)> {
+    const PURE: [u8; 9] = [3, 1, 1, 1, 1, 1, 1, 1, 3];
+    let TileKind::Number(suit, rank) = win else {
+        return None;
+    };
+    let mut suit_counts = [0u8; 9];
+    suit_counts.copy_from_slice(&counts[suit.index() * 9..][..9]);
+    let total: u8 = suit_counts.iter().sum();
+    let shape = total == 14 && suit_counts.iter().zip(PURE).all(|(&n, min)| n >= min);
+    suit_counts[usize::from(rank.get() - 1)] -= 1;
+    let pure = suit_counts == PURE;
+    shape.then_some((
+        Yaku::Jiulianbaodeng { pure },
+        if pure { DOUBLE } else { SINGLE },
+    ))
+}
+
+pub(super) fn shape_yakuman(
+    counts: &[u8; KIND_COUNT],
+    melds: &[Meld],
+    win: TileKind,
+) -> Option<(Yaku, NonZeroU8)> {
+    if !melds.is_empty() {
+        return None;
+    }
+    guoshiwushuang(counts, win).or_else(|| jiulianbaodeng(counts, win))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::super::{Deposits, HuleParam, HuleResult, HuleValue, Ron, Win, hule};
+    use super::super::{
+        Deposits, HuleParam, HuleResult, HuleValue, Riichi, RiichiKind, Ron, Win, hule,
+    };
     use super::*;
     use crate::hand::Hand;
     use crate::meld::Relative;
@@ -201,5 +243,116 @@ mod tests {
             assert_eq!((r.value, r.score), (count(1), 32000), "{hand}");
             assert_eq!(r.payments, Seats::from([0, 32000, 0, -32000]), "{hand}");
         }
+    }
+
+    #[test]
+    fn shape_yakuman_have_no_fu_and_no_dora() {
+        let cases = [
+            (
+                "m119p19s19z1234567",
+                None,
+                Yaku::Guoshiwushuang {
+                    thirteen_wait: false,
+                },
+                1,
+            ),
+            (
+                "m19p19s19z1234567m1",
+                None,
+                Yaku::Guoshiwushuang {
+                    thirteen_wait: true,
+                },
+                2,
+            ),
+            (
+                "m1112235678999",
+                Some("m4"),
+                Yaku::Jiulianbaodeng { pure: false },
+                1,
+            ),
+            (
+                "m1112345678999",
+                Some("m2"),
+                Yaku::Jiulianbaodeng { pure: true },
+                2,
+            ),
+            (
+                "m11123456789995",
+                None,
+                Yaku::Jiulianbaodeng { pure: true },
+                2,
+            ),
+            (
+                "s1113445678999s2",
+                None,
+                Yaku::Jiulianbaodeng { pure: false },
+                1,
+            ),
+        ];
+        for (hand, ron, yaku, n) in cases {
+            let r = hule_with(hand, ron, Rule::default(), "m9");
+            assert_eq!(r.yaku, yakuman(&[(yaku, n)]), "{hand}");
+            assert_eq!(r.value, count(n), "{hand}");
+        }
+    }
+
+    #[test]
+    fn single_yakuman_shapes_without_double_yakuman() {
+        let rule = Rule {
+            double_yakuman: false,
+            ..Rule::default()
+        };
+        let r = hule_with("m19p19s19z1234567", Some("m1"), rule.clone(), "z1");
+        let thirteen = Yaku::Guoshiwushuang {
+            thirteen_wait: true,
+        };
+        assert_eq!(r.yaku, yakuman(&[(thirteen, 1)]));
+        assert_eq!((r.value, r.score), (count(1), 32000));
+        let r = hule_with("m1112345678999", Some("m2"), rule, "z1");
+        assert_eq!(r.yaku, yakuman(&[(Yaku::Jiulianbaodeng { pure: true }, 1)]));
+    }
+
+    #[test]
+    fn incomplete_thirteen_orphans_is_no_win() {
+        let param = HuleParam::new(
+            Rule::default(),
+            Wind::East,
+            Wind::South,
+            vec![Tile::parse("z1").unwrap()],
+            None,
+            Deposits::default(),
+        )
+        .unwrap();
+        let win = Win::Ron(Ron {
+            tile: Tile::parse("m1").unwrap(),
+            from: Relative::Across,
+        });
+        let hand = Hand::from_notation("m19p19s19z1234566").unwrap();
+        assert_eq!(hule(&hand, win, &param), Ok(None));
+    }
+
+    #[test]
+    fn yakuman_beats_counted_yakuman() {
+        let param = HuleParam::new(
+            Rule::default(),
+            Wind::East,
+            Wind::South,
+            vec![Tile::parse("m2").unwrap()],
+            Some(Riichi {
+                kind: RiichiKind::Single,
+                ippatsu: true,
+                ura_dora: vec![Tile::parse("m5").unwrap()],
+            }),
+            Deposits::default(),
+        )
+        .unwrap();
+        let hand = Hand::from_notation("m11123457899996*").unwrap();
+        let r = hule(&hand, Win::Tsumo, &param).unwrap().unwrap();
+        assert_eq!(
+            r.yaku,
+            yakuman(&[(Yaku::Jiulianbaodeng { pure: false }, 1)])
+        );
+        assert_eq!((r.value, r.score), (count(1), 32000));
+        assert_eq!(r.payments, Seats::from([-16000, 32000, -8000, -8000]));
     }
 }

@@ -25,5 +25,5 @@ fn simple_yaku_hands() {
         assert_eq!(a.payments, e.payments, "payments #{i} {n}");
         checked += 1;
     }
-    assert_eq!(checked, 9998);
+    assert_eq!(checked, 10000);
 }

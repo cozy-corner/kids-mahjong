@@ -143,18 +143,21 @@ pub fn hule(hand: &Hand, win: Win, param: &HuleParam) -> Result<Option<HuleResul
     let dora = hupai::dora_yaku(&tiles, param);
     let tile_set = hupai::TileSet::new(&tiles);
 
+    let readings = mianzi::readings(&counts, hand.melds(), win_tile.kind());
+    let shape = yakuman::shape_yakuman(&counts, hand.melds(), win_tile.kind());
+    let results = readings
+        .iter()
+        .filter_map(|reading| {
+            let yakuman = yakuman::yakuman(reading, &tile_set, ron.is_some());
+            if yakuman.is_empty() {
+                regular_result(reading, &situational, &dora, &tile_set, win, param)
+            } else {
+                Some(yakuman_result(yakuman, win, param))
+            }
+        })
+        .chain(shape.map(|yaku| yakuman_result(vec![yaku], win, param)));
     let mut best: Option<HuleResult> = None;
-    for reading in mianzi::readings(&counts, hand.melds(), win_tile.kind()) {
-        let yakuman = yakuman::yakuman(&reading, &tile_set, ron.is_some());
-        let result = if yakuman.is_empty() {
-            let Some(result) = regular_result(&reading, &situational, &dora, &tile_set, win, param)
-            else {
-                continue;
-            };
-            result
-        } else {
-            yakuman_result(yakuman, win, param)
-        };
+    for result in results {
         if best.as_ref().is_none_or(|b| result.outranks(b)) {
             best = Some(result);
         }

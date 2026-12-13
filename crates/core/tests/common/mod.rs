@@ -182,6 +182,12 @@ fn yaku(name: &str) -> Option<Yaku> {
         "純全帯幺九" => Yaku::Chunquandaiyaojiu,
         "二盃口" => Yaku::Erbeikou,
         "清一色" => Yaku::Qingyise,
+        "国士無双" => Yaku::Guoshiwushuang {
+            thirteen_wait: false,
+        },
+        "国士無双十三面" => Yaku::Guoshiwushuang {
+            thirteen_wait: true,
+        },
         "四暗刻" => Yaku::Sianke { tanki: false },
         "四暗刻単騎" => Yaku::Sianke { tanki: true },
         "大三元" => Yaku::Dasanyuan,
@@ -191,6 +197,8 @@ fn yaku(name: &str) -> Option<Yaku> {
         "緑一色" => Yaku::Lvyise,
         "清老頭" => Yaku::Qinglaotou,
         "四槓子" => Yaku::Sigangzi,
+        "九蓮宝燈" => Yaku::Jiulianbaodeng { pure: false },
+        "純正九蓮宝燈" => Yaku::Jiulianbaodeng { pure: true },
         "ドラ" => Yaku::Baopai,
         "赤ドラ" => Yaku::Hongpai,
         "裏ドラ" => Yaku::Fubaopai,
