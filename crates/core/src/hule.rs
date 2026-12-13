@@ -199,8 +199,7 @@ fn regular_result(
     yaku.extend(dora.iter().copied());
     let base = defen::base_points(total.get(), fu, &param.rule);
     let defen = defen::get_defen(
-        base,
-        None,
+        defen::Base::Han(base),
         ron.map(|r| r.from),
         param.seat_wind,
         param.deposits,
@@ -243,12 +242,11 @@ fn yakuman_result(yakuman: Yakuman, melds: &[Meld], win: Win, param: &HuleParam)
             let from = yakuman::pao(melds, y)?;
             Some(defen::Pao {
                 seat: param.seat_wind.shift(from),
-                base: defen::yakuman_base(n.min(total)),
+                count: n,
             })
         });
     let defen = defen::get_defen(
-        defen::yakuman_base(total),
-        pao,
+        defen::Base::Yakuman { total, pao },
         win.ron().map(|r| r.from),
         param.seat_wind,
         param.deposits,
