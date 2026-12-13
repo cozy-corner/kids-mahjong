@@ -9,14 +9,29 @@ pub(super) enum Shape {
     Gangzi(TileKind),
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Wait {
+    Tanki,
+    Shanpon,
+    Ryanmen,
+    Kanchan,
+    Penchan,
+}
+
 impl Shape {
-    fn contains(self, kind: TileKind) -> bool {
-        match (self, kind) {
-            (Shape::Shunzi(suit, low), TileKind::Number(s, r)) => {
-                s == suit && (low.get()..=low.get() + 2).contains(&r.get())
+    fn wait(self, win: TileKind) -> Option<Wait> {
+        match (self, win) {
+            (Shape::Pair(k), _) if k == win => Some(Wait::Tanki),
+            (Shape::Kezi(k), _) if k == win => Some(Wait::Shanpon),
+            (Shape::Shunzi(suit, low), TileKind::Number(s, r)) if s == suit => {
+                match (low.get(), r.get().checked_sub(low.get())) {
+                    (7, Some(0)) | (1, Some(2)) => Some(Wait::Penchan),
+                    (_, Some(0 | 2)) => Some(Wait::Ryanmen),
+                    (_, Some(1)) => Some(Wait::Kanchan),
+                    _ => None,
+                }
             }
-            (Shape::Shunzi(..), TileKind::Honor(_)) => false,
-            (Shape::Pair(k) | Shape::Kezi(k) | Shape::Gangzi(k), _) => k == kind,
+            _ => None,
         }
     }
 
@@ -35,7 +50,7 @@ impl Shape {
 pub(super) struct Group {
     pub(super) shape: Shape,
     pub(super) open: bool,
-    pub(super) won: bool,
+    pub(super) wait: Option<Wait>,
 }
 
 impl Group {
@@ -43,7 +58,7 @@ impl Group {
         Group {
             shape,
             open: false,
-            won: false,
+            wait: None,
         }
     }
 
@@ -51,34 +66,35 @@ impl Group {
         Group {
             shape,
             open: true,
-            won: false,
+            wait: None,
         }
     }
 }
 
-fn suit_sets(suit: Suit, counts: &mut [u8; 9], n: usize) -> Vec<Vec<Shape>> {
-    let Some(rank) = u8::try_from(n + 1).ok().and_then(Rank::new) else {
+fn suit_sets(suit: Suit, counts: &mut [u8; 9], n: u8) -> Vec<Vec<Shape>> {
+    let Some(rank) = Rank::new(n) else {
         return vec![vec![]];
     };
-    if counts[n] == 0 {
+    let i = usize::from(n - 1);
+    if counts[i] == 0 {
         return suit_sets(suit, counts, n + 1);
     }
     let mut out = Vec::new();
-    if n + 2 < counts.len() && counts[n + 1] > 0 && counts[n + 2] > 0 {
-        counts[n..n + 3].iter_mut().for_each(|c| *c -= 1);
+    if i + 2 < counts.len() && counts[i + 1] > 0 && counts[i + 2] > 0 {
+        counts[i..i + 3].iter_mut().for_each(|c| *c -= 1);
         for mut rest in suit_sets(suit, counts, n) {
             rest.insert(0, Shape::Shunzi(suit, rank));
             out.push(rest);
         }
-        counts[n..n + 3].iter_mut().for_each(|c| *c += 1);
+        counts[i..i + 3].iter_mut().for_each(|c| *c += 1);
     }
-    if counts[n] == 3 {
-        counts[n] = 0;
+    if counts[i] == 3 {
+        counts[i] = 0;
         for mut rest in suit_sets(suit, counts, n + 1) {
             rest.insert(0, Shape::Kezi(TileKind::Number(suit, rank)));
             out.push(rest);
         }
-        counts[n] = 3;
+        counts[i] = 3;
     }
     out
 }
@@ -88,7 +104,7 @@ fn concealed_sets(counts: &[u8; KIND_COUNT]) -> Vec<Vec<Shape>> {
     for suit in Suit::ALL {
         let mut suit_counts = [0u8; 9];
         suit_counts.copy_from_slice(&counts[suit.index() * 9..][..9]);
-        let options = suit_sets(suit, &mut suit_counts, 0);
+        let options = suit_sets(suit, &mut suit_counts, 1);
         all = all
             .iter()
             .flat_map(|prefix| {
@@ -109,41 +125,27 @@ fn concealed_sets(counts: &[u8; KIND_COUNT]) -> Vec<Vec<Shape>> {
     all
 }
 
-fn meld_group(meld: &Meld) -> Option<Group> {
-    let kind = meld.tiles().first()?.kind();
-    Some(match meld {
-        Meld::Chi(_) => {
-            let low = meld
-                .tiles()
-                .iter()
-                .filter_map(|t| match t.kind() {
-                    TileKind::Number(_, r) => Some(r),
-                    TileKind::Honor(_) => None,
-                })
-                .min()?;
-            let TileKind::Number(suit, _) = kind else {
-                return None;
-            };
-            Group::open(Shape::Shunzi(suit, low))
-        }
-        Meld::Pon(_) => Group::open(Shape::Kezi(kind)),
-        Meld::Daiminkan(_) | Meld::Kakan(_) => Group::open(Shape::Gangzi(kind)),
-        Meld::Ankan(_) => Group::concealed(Shape::Gangzi(kind)),
-    })
+fn meld_group(meld: &Meld) -> Group {
+    match meld {
+        Meld::Chi(m) => Group::open(Shape::Shunzi(m.suit(), m.low())),
+        Meld::Pon(m) => Group::open(Shape::Kezi(m.tiles()[0].kind())),
+        Meld::Daiminkan(m) => Group::open(Shape::Gangzi(m.called().kind())),
+        Meld::Kakan(m) => Group::open(Shape::Gangzi(m.added().kind())),
+        Meld::Ankan(m) => Group::concealed(Shape::Gangzi(m.tiles()[0].kind())),
+    }
 }
 
 fn add_win(groups: &[Group], win: TileKind) -> Vec<Vec<Group>> {
     let mut out = Vec::new();
     for (i, g) in groups.iter().enumerate() {
-        if g.open || matches!(g.shape, Shape::Gangzi(_)) || !g.shape.contains(win) {
+        if g.open || (i > 0 && groups[i - 1] == *g) {
             continue;
         }
-        if i > 0 && groups[i - 1] == *g {
-            continue;
+        if let Some(wait) = g.shape.wait(win) {
+            let mut won = groups.to_vec();
+            won[i].wait = Some(wait);
+            out.push(won);
         }
-        let mut won = groups.to_vec();
-        won[i].won = true;
-        out.push(won);
     }
     out
 }
@@ -153,15 +155,11 @@ pub(super) fn hule_mianzi(
     melds: &[Meld],
     win: TileKind,
 ) -> Vec<Vec<Group>> {
-    let Some(melds) = melds.iter().map(meld_group).collect::<Option<Vec<_>>>() else {
-        return Vec::new();
-    };
+    let melds: Vec<Group> = melds.iter().map(meld_group).collect();
     let mut counts = *counts;
     let mut out = Vec::new();
-    for i in 0..KIND_COUNT {
-        let Some(kind) = TileKind::from_index(i) else {
-            continue;
-        };
+    for kind in TileKind::all() {
+        let i = kind.index();
         if counts[i] < 2 {
             continue;
         }
@@ -171,9 +169,7 @@ pub(super) fn hule_mianzi(
                 .chain(sets.into_iter().map(Group::concealed))
                 .chain(melds.iter().copied())
                 .collect();
-            if groups.len() == 5 {
-                out.extend(add_win(&groups, win));
-            }
+            out.extend(add_win(&groups, win));
         }
         counts[i] += 2;
     }
@@ -203,7 +199,7 @@ mod tests {
         assert!(decompose("m123p456s789z11,z2222", "z2").is_empty());
         let readings = decompose("m123p456s78z11s9,z2222", "s9");
         assert_eq!(readings.len(), 1);
-        assert!(readings[0].iter().any(|g| g.won));
+        assert!(readings[0].iter().any(|g| g.wait.is_some()));
     }
 
     #[test]

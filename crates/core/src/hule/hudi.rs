@@ -1,4 +1,4 @@
-use super::mianzi::{Group, Shape};
+use super::mianzi::{Group, Shape, Wait};
 use crate::rule::Rule;
 use crate::seat::Wind;
 use crate::tile::{Honor, TileKind};
@@ -31,19 +31,8 @@ fn pair_fu(kind: TileKind, round_wind: Wind, seat_wind: Wind, rule: &Rule) -> u8
     }
 }
 
-fn wait_fu(low: u8, win: TileKind) -> u8 {
-    let TileKind::Number(_, rank) = win else {
-        return 0;
-    };
-    match (low, rank.get() - low) {
-        (_, 1) | (1, 2) | (7, 0) => 2,
-        _ => 0,
-    }
-}
-
 pub(super) fn get_hudi(
     groups: &[Group],
-    win: TileKind,
     ron: bool,
     round_wind: Wind,
     seat_wind: Wind,
@@ -54,14 +43,14 @@ pub(super) fn get_hudi(
     for g in groups {
         fu += match g.shape {
             Shape::Pair(kind) => {
-                pair_fu(kind, round_wind, seat_wind, rule) + if g.won { 2 } else { 0 }
+                pair_fu(kind, round_wind, seat_wind, rule) + if g.wait.is_some() { 2 } else { 0 }
             }
             Shape::Kezi(_) | Shape::Gangzi(_) => {
                 let mut f = 2;
                 if g.shape.has_yaojiu() {
                     f *= 2;
                 }
-                if !g.open && !(g.won && ron) {
+                if !g.open && !(g.wait.is_some() && ron) {
                     f *= 2;
                 }
                 if matches!(g.shape, Shape::Gangzi(_)) {
@@ -69,8 +58,10 @@ pub(super) fn get_hudi(
                 }
                 f
             }
-            Shape::Shunzi(_, low) if g.won => wait_fu(low.get(), win),
-            Shape::Shunzi(..) => 0,
+            Shape::Shunzi(..) => match g.wait {
+                Some(Wait::Kanchan | Wait::Penchan) => 2,
+                _ => 0,
+            },
         };
     }
     let pinghu = menqian && fu == 20;
@@ -102,7 +93,7 @@ mod tests {
         let win = Tile::parse(win).unwrap().kind();
         hule_mianzi(hand.kind_counts(), hand.melds(), win)
             .iter()
-            .map(|g| get_hudi(g, win, ron, Wind::East, Wind::East, rule).fu)
+            .map(|g| get_hudi(g, ron, Wind::East, Wind::East, rule).fu)
             .collect()
     }
 
@@ -113,7 +104,7 @@ mod tests {
         let hand = Hand::from_notation("m2366p234456s789m4").unwrap();
         let win = Tile::parse("m4").unwrap().kind();
         let g = &hule_mianzi(hand.kind_counts(), hand.melds(), win)[0];
-        let ron = get_hudi(g, win, true, Wind::East, Wind::South, &rule);
+        let ron = get_hudi(g, true, Wind::East, Wind::South, &rule);
         assert_eq!((ron.fu, ron.pinghu), (30, true));
     }
 

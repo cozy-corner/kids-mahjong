@@ -9,7 +9,7 @@ use std::num::NonZeroU8;
 use crate::hand::Hand;
 use crate::meld::Meld;
 use crate::seat::Seats;
-use crate::tile::{Honor, KIND_COUNT, Rank, Tile, TileKind};
+use crate::tile::{Honor, KIND_COUNT, Tile, TileKind};
 use crate::yaku::{Dragon, FanpaiKind, LastTile, Value, Yaku};
 use hudi::Hudi;
 use mianzi::{Group, Shape};
@@ -89,9 +89,9 @@ fn situational_yaku(param: &HuleParam, win: Win) -> HanList {
     yaku
 }
 
-fn dora_of(indicator: Tile) -> Option<TileKind> {
-    Some(match indicator.kind() {
-        TileKind::Number(suit, rank) => TileKind::Number(suit, Rank::new(rank.get() % 9 + 1)?),
+fn dora_of(indicator: Tile) -> TileKind {
+    match indicator.kind() {
+        TileKind::Number(suit, rank) => TileKind::Number(suit, rank.next_wrapping()),
         TileKind::Honor(honor) => TileKind::Honor(match honor {
             Honor::East => Honor::South,
             Honor::South => Honor::West,
@@ -101,7 +101,7 @@ fn dora_of(indicator: Tile) -> Option<TileKind> {
             Honor::Green => Honor::Red,
             Honor::Red => Honor::White,
         }),
-    })
+    }
 }
 
 fn count<T>(items: impl Iterator<Item = T>) -> u8 {
@@ -111,7 +111,7 @@ fn count<T>(items: impl Iterator<Item = T>) -> u8 {
 fn count_dora(tiles: &[Tile], indicators: &[Tile]) -> u8 {
     indicators
         .iter()
-        .filter_map(|i| dora_of(*i))
+        .map(|i| dora_of(*i))
         .map(|dora| count(tiles.iter().filter(|t| t.kind() == dora)))
         .sum()
 }
@@ -229,7 +229,6 @@ pub fn hule(hand: &Hand, win: Win, param: &HuleParam) -> Result<Option<HuleResul
     for groups in mianzi::hule_mianzi(&counts, hand.melds(), win_tile.kind()) {
         let hudi = hudi::get_hudi(
             &groups,
-            win_tile.kind(),
             ron.is_some(),
             param.round_wind,
             param.seat_wind,
@@ -340,6 +339,52 @@ mod tests {
             hule(&hand("m234s789z11p55556"), ron_p5, &p),
             Err(HuleError::FifthTile)
         );
+    }
+
+    #[test]
+    fn meld_tiles_count_toward_the_fifth_tile() {
+        let h = hand("m234s789z11p45,p555=");
+        let p = param();
+        assert_eq!(
+            hule(&h, Win::Ron(ron("p5", Relative::Next)), &p),
+            Err(HuleError::FifthTile)
+        );
+        assert!(hule(&h, Win::Ron(ron("p3", Relative::Next)), &p).is_ok());
+    }
+
+    #[test]
+    fn open_tanyao_follows_the_rule() {
+        let h = hand("m2366p345678,s2-34");
+        let win = Win::Ron(ron("m4", Relative::Next));
+        let r = hule(&h, win, &param()).unwrap().unwrap();
+        assert_eq!(r.yaku, [(Yaku::Duanyaojiu, han(1))]);
+        let closed_only = HuleParam {
+            rule: Rule {
+                open_tanyao: false,
+                ..Rule::default()
+            },
+            ..param()
+        };
+        assert_eq!(hule(&h, win, &closed_only), Ok(None));
+    }
+
+    #[test]
+    fn outranks_compares_score_then_value_then_fu() {
+        let result = |score, value, fu| HuleResult {
+            yaku: Vec::new(),
+            fu,
+            value,
+            score,
+            payments: Seats::default(),
+        };
+        let yakuman = Value::Yakuman(NonZeroU8::MIN);
+        assert!(result(8000, han(2), 30).outranks(&result(7700, han(4), 30)));
+        assert!(!result(7700, han(4), 30).outranks(&result(8000, han(2), 30)));
+        assert!(result(8000, han(4), 30).outranks(&result(8000, han(3), 70)));
+        assert!(result(8000, han(4), 40).outranks(&result(8000, han(4), 30)));
+        assert!(!result(8000, han(4), 30).outranks(&result(8000, han(4), 30)));
+        assert!(result(8000, yakuman, 30).outranks(&result(8000, han(4), 30)));
+        assert!(!result(8000, han(4), 30).outranks(&result(8000, yakuman, 30)));
     }
 
     #[test]

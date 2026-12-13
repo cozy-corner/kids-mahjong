@@ -1,6 +1,6 @@
 use std::fmt;
 
-use crate::tile::{ParseError, Tile, TileKind};
+use crate::tile::{ParseError, Rank, Suit, Tile, TileKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Relative {
@@ -48,27 +48,32 @@ fn write_tiles(f: &mut fmt::Formatter<'_>, tiles: &[Tile]) -> fmt::Result {
 pub struct Chi {
     called: Tile,
     own: [Tile; 2],
+    suit: Suit,
+    low: Rank,
 }
 
 impl Chi {
     pub fn new(called: Tile, mut own: [Tile; 2]) -> Result<Chi, ParseError> {
-        let mut ranks = [0u8; 3];
-        let mut suit = None;
-        for (slot, tile) in ranks.iter_mut().zip([called, own[0], own[1]]) {
-            match tile.kind() {
-                TileKind::Number(s, rank) if suit.is_none_or(|x| x == s) => {
-                    suit = Some(s);
-                    *slot = rank.get();
-                }
-                _ => return Err(ParseError::InvalidMeld),
-            }
-        }
+        let TileKind::Number(suit, _) = called.kind() else {
+            return Err(ParseError::InvalidMeld);
+        };
+        let rank = |tile: Tile| match tile.kind() {
+            TileKind::Number(s, r) if s == suit => Ok(r),
+            _ => Err(ParseError::InvalidMeld),
+        };
+        let mut ranks = [rank(called)?, rank(own[0])?, rank(own[1])?];
         ranks.sort_unstable();
-        if ranks[0] + 1 != ranks[1] || ranks[1] + 1 != ranks[2] {
+        let [low, mid, high] = ranks.map(Rank::get);
+        if low + 1 != mid || mid + 1 != high {
             return Err(ParseError::InvalidMeld);
         }
         own.sort_unstable();
-        Ok(Chi { called, own })
+        Ok(Chi {
+            called,
+            own,
+            suit,
+            low: ranks[0],
+        })
     }
 
     fn sorted(&self) -> [(Tile, bool); 3] {
@@ -87,6 +92,14 @@ impl Chi {
 
     pub fn own(&self) -> [Tile; 2] {
         self.own
+    }
+
+    pub(crate) fn suit(&self) -> Suit {
+        self.suit
+    }
+
+    pub(crate) fn low(&self) -> Rank {
+        self.low
     }
 }
 
