@@ -1,9 +1,8 @@
-use std::collections::BTreeSet;
-
 use super::hudi::Hudi;
-use super::mianzi::{Group, Shape};
+use super::mianzi::{Groups, Shape};
 use super::param::{Completion, HuleParam, RiichiKind, Win};
 use super::sum_han;
+use crate::counts::SetCount;
 use crate::tile::{Honor, Rank, Run, Suit, Tile, TileKind};
 use crate::yaku::{Dragon, FanpaiKind, Han, LastTile, Yaku};
 
@@ -93,8 +92,25 @@ fn is_green(kind: TileKind) -> bool {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Suits {
+    None,
+    Single(Suit),
+    Mixed,
+}
+
+impl Suits {
+    fn with(self, suit: Suit) -> Suits {
+        match self {
+            Suits::None => Suits::Single(suit),
+            Suits::Single(s) if s == suit => self,
+            Suits::Single(_) | Suits::Mixed => Suits::Mixed,
+        }
+    }
+}
+
 pub(super) struct TileSet {
-    suits: BTreeSet<Suit>,
+    suits: Suits,
     honors: bool,
     all_yaojiu: bool,
     all_simple: bool,
@@ -104,7 +120,7 @@ pub(super) struct TileSet {
 impl TileSet {
     pub(super) fn new(tiles: &[Tile]) -> TileSet {
         let mut set = TileSet {
-            suits: BTreeSet::new(),
+            suits: Suits::None,
             honors: false,
             all_yaojiu: true,
             all_simple: true,
@@ -112,9 +128,7 @@ impl TileSet {
         };
         for kind in tiles.iter().map(|t| t.kind()) {
             match kind {
-                TileKind::Number(suit, _) => {
-                    set.suits.insert(suit);
-                }
+                TileKind::Number(suit, _) => set.suits = set.suits.with(suit),
                 TileKind::Honor(_) => set.honors = true,
             }
             let yaojiu = kind.is_yaojiu();
@@ -125,16 +139,12 @@ impl TileSet {
         set
     }
 
-    fn suit_count(&self) -> usize {
-        self.suits.len()
-    }
-
     fn hunyise(&self) -> bool {
-        self.honors && self.suit_count() == 1
+        self.honors && matches!(self.suits, Suits::Single(_))
     }
 
     fn qingyise(&self) -> bool {
-        !self.honors && self.suit_count() == 1
+        !self.honors && matches!(self.suits, Suits::Single(_))
     }
 
     fn hunlaotou(&self) -> bool {
@@ -142,7 +152,7 @@ impl TileSet {
     }
 
     pub(super) fn ziyise(&self) -> bool {
-        self.suit_count() == 0
+        self.suits == Suits::None
     }
 
     pub(super) fn lvyise(&self) -> bool {
@@ -154,49 +164,52 @@ impl TileSet {
     }
 }
 
-fn shunzi(groups: &[Group]) -> impl Iterator<Item = (Suit, Run)> + '_ {
-    groups.iter().filter_map(|g| match g.shape {
-        Shape::Shunzi(suit, run) => Some((suit, run)),
-        _ => None,
-    })
+fn shunzi(groups: &Groups) -> impl Iterator<Item = (Suit, Run)> + '_ {
+    groups.iter().filter_map(|g| g.shape.shunzi())
 }
 
-pub(super) fn kezi(groups: &[Group]) -> impl Iterator<Item = TileKind> + '_ {
+pub(super) fn kezi(groups: &Groups) -> impl Iterator<Item = TileKind> + '_ {
     groups.iter().filter_map(|g| g.shape.kezi())
 }
 
-fn has_kezi(groups: &[Group], honor: Honor) -> bool {
+fn has_kezi(groups: &Groups, honor: Honor) -> bool {
     kezi(groups).any(|k| k == TileKind::Honor(honor))
 }
 
-fn has_shunzi(groups: &[Group], suit: Suit, run: Run) -> bool {
+fn has_shunzi(groups: &Groups, suit: Suit, run: Run) -> bool {
     shunzi(groups).any(|shunzi| shunzi == (suit, run))
 }
 
-fn has_number_kezi(groups: &[Group], suit: Suit, rank: Rank) -> bool {
+fn has_number_kezi(groups: &Groups, suit: Suit, rank: Rank) -> bool {
     kezi(groups).any(|k| k == TileKind::Number(suit, rank))
 }
 
-pub(super) fn n_gangzi(groups: &[Group]) -> usize {
-    groups
-        .iter()
-        .filter(|g| matches!(g.shape, Shape::Gangzi(_)))
-        .count()
+pub(super) fn gangzi(groups: &Groups) -> SetCount {
+    groups.count_sets(|g| matches!(g.shape, Shape::Gangzi(_)))
+}
+
+pub(super) fn concealed_kezi(groups: &Groups, completion: Completion) -> SetCount {
+    groups.count_sets(|g| g.is_concealed_kezi(completion))
 }
 
 fn when(holds: bool, yaku: Yaku, han: Han) -> Option<(Yaku, Han)> {
     holds.then_some((yaku, han))
 }
 
-fn beikou(groups: &[Group]) -> usize {
-    let mut runs: Vec<(Suit, Run)> = shunzi(groups).collect();
-    runs.sort();
-    runs.chunk_by(|a, b| a == b)
-        .map(|same| same.len() / 2)
-        .sum()
+fn beikou(groups: &Groups) -> SetCount {
+    let sets = groups.sets();
+    groups.count_sets(|set| {
+        let Some(run) = set.shape.shunzi() else {
+            return false;
+        };
+        sets.iter()
+            .take_while(|s| !std::ptr::eq(*s, set))
+            .filter(|s| s.shape.shunzi() == Some(run))
+            .fold(false, |unmatched, _| !unmatched)
+    })
 }
 
-fn fanpai(groups: &[Group], param: &HuleParam) -> HanList {
+fn fanpai(groups: &Groups, param: &HuleParam) -> HanList {
     [
         FanpaiKind::RoundWind(param.round_wind),
         FanpaiKind::SeatWind(param.seat_wind),
@@ -219,7 +232,7 @@ fn fanpai(groups: &[Group], param: &HuleParam) -> HanList {
 }
 
 pub(super) fn regular_yaku(
-    groups: &[Group],
+    groups: &Groups,
     hudi: Hudi,
     tiles: &TileSet,
     completion: Completion,
@@ -227,13 +240,16 @@ pub(super) fn regular_yaku(
 ) -> HanList {
     let menqian = hudi.menqian;
     let by_menqian = |closed, open| if menqian { closed } else { open };
-    let n_shunzi = shunzi(groups).count();
-    let n_zipai = groups.iter().filter(|g| g.shape.honor().is_some()).count();
+    let any_shunzi = shunzi(groups).next().is_some();
+    let has_zipai = groups.iter().any(|g| g.shape.honor().is_some());
     let all_yaojiu = groups.iter().all(|g| g.shape.has_yaojiu());
-    let beikou = if menqian { beikou(groups) } else { 0 };
-    let dragon_kezi = kezi(groups)
-        .filter(|k| matches!(k, TileKind::Honor(h) if h.is_dragon()))
-        .count();
+    let beikou = if menqian {
+        beikou(groups)
+    } else {
+        SetCount::ZERO
+    };
+    let dragon_kezi =
+        groups.count_sets(|g| matches!(g.shape.kezi(), Some(TileKind::Honor(h)) if h.is_dragon()));
     let dragon_pair = groups
         .iter()
         .any(|g| matches!(g.shape, Shape::Pair(TileKind::Honor(h)) if h.is_dragon()));
@@ -251,7 +267,7 @@ pub(super) fn regular_yaku(
                 Yaku::Duanyaojiu,
                 ONE,
             ),
-            when(beikou == 1, Yaku::Yibeikou, ONE),
+            when(beikou == SetCount::ONE, Yaku::Yibeikou, ONE),
             when(
                 Run::ALL
                     .iter()
@@ -267,21 +283,21 @@ pub(super) fn regular_yaku(
                 by_menqian(TWO, ONE),
             ),
             when(
-                all_yaojiu && n_shunzi > 0 && n_zipai > 0,
+                all_yaojiu && any_shunzi && has_zipai,
                 Yaku::Hunquandaiyaojiu,
                 by_menqian(TWO, ONE),
             ),
-            when(kezi(groups).count() == 4, Yaku::Duiduihu, TWO),
             when(
-                groups
-                    .iter()
-                    .filter(|g| g.is_concealed_kezi(completion))
-                    .count()
-                    == 3,
+                groups.count_sets(|g| g.shape.kezi().is_some()) == SetCount::FOUR,
+                Yaku::Duiduihu,
+                TWO,
+            ),
+            when(
+                concealed_kezi(groups, completion) == SetCount::THREE,
                 Yaku::Sananke,
                 TWO,
             ),
-            when(n_gangzi(groups) == 3, Yaku::Sangangzi, TWO),
+            when(gangzi(groups) == SetCount::THREE, Yaku::Sangangzi, TWO),
             when(
                 Rank::ALL
                     .iter()
@@ -290,14 +306,18 @@ pub(super) fn regular_yaku(
                 TWO,
             ),
             when(tiles.hunlaotou(), Yaku::Hunlaotou, TWO),
-            when(dragon_kezi == 2 && dragon_pair, Yaku::Xiaosanyuan, TWO),
+            when(
+                dragon_kezi == SetCount::TWO && dragon_pair,
+                Yaku::Xiaosanyuan,
+                TWO,
+            ),
             when(tiles.hunyise(), Yaku::Hunyise, by_menqian(THREE, TWO)),
             when(
-                all_yaojiu && n_shunzi > 0 && n_zipai == 0,
+                all_yaojiu && any_shunzi && !has_zipai,
                 Yaku::Chunquandaiyaojiu,
                 by_menqian(THREE, TWO),
             ),
-            when(beikou == 2, Yaku::Erbeikou, THREE),
+            when(beikou == SetCount::TWO, Yaku::Erbeikou, THREE),
             when(tiles.qingyise(), Yaku::Qingyise, by_menqian(SIX, FIVE)),
         ]
         .into_iter()

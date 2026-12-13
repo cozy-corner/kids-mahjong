@@ -16,16 +16,40 @@ impl TileTotal {
             .map(TileTotal)
     }
 
-    pub(crate) fn concealed_capacity(melds: usize) -> Option<TileTotal> {
-        TileTotal::new(usize::from(TileTotal::FULL_HAND.0).checked_sub(melds * 3)?)
-    }
-
     pub(crate) fn next(self) -> Option<TileTotal> {
         TileTotal::new(usize::from(self.0) + 1)
     }
 
     fn sum(counts: impl Iterator<Item = TileCount>) -> TileTotal {
         TileTotal(counts.map(TileCount::get).sum())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(crate) struct SetCount(u8);
+
+impl SetCount {
+    pub(crate) const ZERO: SetCount = SetCount(0);
+    pub(crate) const ONE: SetCount = SetCount(1);
+    pub(crate) const TWO: SetCount = SetCount(2);
+    pub(crate) const THREE: SetCount = SetCount(3);
+    pub(crate) const FOUR: SetCount = SetCount(4);
+
+    pub(crate) fn new(n: usize) -> Option<SetCount> {
+        u8::try_from(n)
+            .ok()
+            .filter(|&n| n <= SetCount::FOUR.0)
+            .map(SetCount)
+    }
+
+    pub(crate) fn of<T>(sets: &[T; 4], mut holds: impl FnMut(&T) -> bool) -> SetCount {
+        sets.iter().fold(SetCount::ZERO, |n, set| {
+            if holds(set) { SetCount(n.0 + 1) } else { n }
+        })
+    }
+
+    pub(crate) fn concealed_capacity(self) -> TileTotal {
+        TileTotal(TileTotal::FULL_HAND.0 - 3 * self.0)
     }
 }
 
@@ -168,6 +192,16 @@ mod tests {
         assert_eq!(TileTotal::new(14), Some(TileTotal::FULL_HAND));
         assert_eq!(TileTotal::new(137), None);
         assert_eq!(TileTotal::MAX.next(), None);
+    }
+
+    #[test]
+    fn set_counts_stay_within_four() {
+        assert_eq!(SetCount::new(5), None);
+        assert_eq!(SetCount::new(4), Some(SetCount::FOUR));
+        assert_eq!(SetCount::of(&[1, 2, 3, 4], |&n| n > 1), SetCount::THREE);
+        let capacity = |n| SetCount::new(n).unwrap().concealed_capacity();
+        assert_eq!(capacity(0), TileTotal::FULL_HAND);
+        assert_eq!(capacity(4), TileTotal::new(2).unwrap());
     }
 
     #[test]

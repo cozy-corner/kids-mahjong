@@ -1,5 +1,5 @@
 use super::param::Completion;
-use crate::counts::{RankCounts, TileCounts};
+use crate::counts::{RankCounts, SetCount, TileCounts};
 use crate::meld::Meld;
 use crate::tile::{Honor, Rank, Run, Suit, TileCount, TileKind};
 
@@ -51,6 +51,13 @@ impl Shape {
             Shape::Pair(TileKind::Honor(h))
             | Shape::Kezi(TileKind::Honor(h))
             | Shape::Gangzi(TileKind::Honor(h)) => Some(h),
+            _ => None,
+        }
+    }
+
+    pub(super) fn shunzi(self) -> Option<(Suit, Run)> {
+        match self {
+            Shape::Shunzi(suit, run) => Some((suit, run)),
             _ => None,
         }
     }
@@ -163,7 +170,29 @@ fn meld_group(meld: &Meld) -> Group {
     }
 }
 
-pub(super) type Groups = [Group; 5];
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Groups {
+    pair: Group,
+    sets: [Group; 4],
+}
+
+impl Groups {
+    pub(super) fn iter(&self) -> impl Iterator<Item = &Group> {
+        std::iter::once(&self.pair).chain(&self.sets)
+    }
+
+    fn iter_mut(&mut self) -> impl Iterator<Item = &mut Group> {
+        std::iter::once(&mut self.pair).chain(&mut self.sets)
+    }
+
+    pub(super) fn count_sets(&self, holds: impl FnMut(&Group) -> bool) -> SetCount {
+        SetCount::of(&self.sets, holds)
+    }
+
+    pub(super) fn sets(&self) -> &[Group; 4] {
+        &self.sets
+    }
+}
 
 fn add_win(groups: &Groups, win: TileKind) -> Vec<Groups> {
     let previous = std::iter::once(None).chain(groups.iter().map(Some));
@@ -174,7 +203,9 @@ fn add_win(groups: &Groups, win: TileKind) -> Vec<Groups> {
         }
         if let Some(wait) = g.shape.wait(win) {
             let mut won = *groups;
-            won[i].wait = Some(wait);
+            if let Some(won_group) = won.iter_mut().nth(i) {
+                won_group.wait = Some(wait);
+            }
             out.push(won);
         }
     }
@@ -189,12 +220,14 @@ pub(super) fn hule_mianzi(counts: &TileCounts, melds: &[Meld], win: TileKind) ->
             continue;
         };
         for sets in concealed_sets(&rest) {
-            let groups: Vec<Group> = std::iter::once(Group::concealed(Shape::Pair(kind)))
-                .chain(sets.into_iter().map(Group::concealed))
+            let sets: Vec<Group> = sets
+                .into_iter()
+                .map(Group::concealed)
                 .chain(melds.iter().copied())
                 .collect();
-            if let Ok(groups) = Groups::try_from(groups) {
-                out.extend(add_win(&groups, win));
+            if let Ok(sets) = <[Group; 4]>::try_from(sets) {
+                let pair = Group::concealed(Shape::Pair(kind));
+                out.extend(add_win(&Groups { pair, sets }, win));
             }
         }
     }

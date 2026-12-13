@@ -1,4 +1,4 @@
-use super::mianzi::{Exposure, Group, Shape, Wait};
+use super::mianzi::{Exposure, Groups, Shape, Wait};
 use super::param::Completion;
 use crate::rule::{DoubleWindPairFu, Rule};
 use crate::seat::Wind;
@@ -52,7 +52,7 @@ fn pair_fu(kind: TileKind, round_wind: Wind, seat_wind: Wind, rule: &Rule) -> u8
 }
 
 pub(super) fn get_hudi(
-    groups: &[Group],
+    groups: &Groups,
     completion: Completion,
     round_wind: Wind,
     seat_wind: Wind,
@@ -60,7 +60,7 @@ pub(super) fn get_hudi(
 ) -> Hudi {
     let menqian = groups.iter().all(|g| g.exposure == Exposure::Concealed);
     let mut fu: u8 = 20;
-    for g in groups {
+    for g in groups.iter() {
         fu += match g.shape {
             Shape::Pair(kind) => {
                 pair_fu(kind, round_wind, seat_wind, rule) + if g.wait.is_some() { 2 } else { 0 }

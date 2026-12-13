@@ -1,7 +1,7 @@
-use super::hupai::{TileSet, kezi, n_gangzi};
-use super::mianzi::{Group, Reading, Shape};
+use super::hupai::{TileSet, concealed_kezi, gangzi};
+use super::mianzi::{Groups, Reading, Shape};
 use super::param::{Completion, Win};
-use crate::counts::{RankCounts, TileCounts, TileTotal};
+use crate::counts::{RankCounts, SetCount, TileCounts, TileTotal};
 use crate::meld::{Meld, Relative};
 use crate::tile::{Honor, Rank, TileCount, TileKind};
 use crate::yaku::{FourWinds, GuoshiWait, JiulianWait, SiankeWait, Yaku, YakumanMultiple};
@@ -42,26 +42,19 @@ impl Yakuman {
     }
 }
 
-fn honor_kezi(groups: &[Group], pick: fn(Honor) -> bool) -> usize {
-    kezi(groups)
-        .filter(|k| matches!(k, TileKind::Honor(h) if pick(*h)))
-        .count()
+fn honor_kezi(groups: &Groups, pick: fn(Honor) -> bool) -> SetCount {
+    groups.count_sets(|g| matches!(g.shape.kezi(), Some(TileKind::Honor(h)) if pick(h)))
 }
 
-fn pair_is(groups: &[Group], pick: fn(Honor) -> bool) -> bool {
+fn pair_is(groups: &Groups, pick: fn(Honor) -> bool) -> bool {
     groups
         .iter()
         .any(|g| matches!(g.shape, Shape::Pair(TileKind::Honor(h)) if pick(h)))
 }
 
-fn regular_yakuman(groups: &[Group], completion: Completion) -> YakumanList {
+fn regular_yakuman(groups: &Groups, completion: Completion) -> YakumanList {
     let mut yaku = Vec::new();
-    if groups
-        .iter()
-        .filter(|g| g.is_concealed_kezi(completion))
-        .count()
-        == 4
-    {
+    if concealed_kezi(groups, completion) == SetCount::FOUR {
         let tanki = groups
             .iter()
             .any(|g| matches!(g.shape, Shape::Pair(_)) && g.wait.is_some());
@@ -71,12 +64,12 @@ fn regular_yakuman(groups: &[Group], completion: Completion) -> YakumanList {
             (Yaku::Sianke(SiankeWait::Shanpon), SINGLE)
         });
     }
-    if honor_kezi(groups, Honor::is_dragon) == 3 {
+    if honor_kezi(groups, Honor::is_dragon) == SetCount::THREE {
         yaku.push((Yaku::Dasanyuan, SINGLE));
     }
     match honor_kezi(groups, Honor::is_wind) {
-        4 => yaku.push((Yaku::Sixihu(FourWinds::Big), DOUBLE)),
-        3 if pair_is(groups, Honor::is_wind) => {
+        SetCount::FOUR => yaku.push((Yaku::Sixihu(FourWinds::Big), DOUBLE)),
+        SetCount::THREE if pair_is(groups, Honor::is_wind) => {
             yaku.push((Yaku::Sixihu(FourWinds::Little), SINGLE))
         }
         _ => {}
@@ -107,7 +100,7 @@ pub(super) fn yakuman(reading: &Reading, tiles: &TileSet, win: Win) -> Option<Ya
         .map(|(y, _)| (y, SINGLE)),
     );
     if let Reading::Regular(groups) = reading
-        && n_gangzi(groups) == 4
+        && gangzi(groups) == SetCount::FOUR
     {
         yaku.push((Yaku::Sigangzi, SINGLE));
     }
