@@ -171,6 +171,29 @@ fn meld_group(meld: &Meld) -> Group {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SetPosition {
+    First,
+    Second,
+    Third,
+    Fourth,
+}
+
+impl SetPosition {
+    const ALL: [SetPosition; 4] = [
+        SetPosition::First,
+        SetPosition::Second,
+        SetPosition::Third,
+        SetPosition::Fourth,
+    ];
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Slot {
+    Pair,
+    Set(SetPosition),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Groups {
     pair: Group,
     sets: [Group; 4],
@@ -181,8 +204,21 @@ impl Groups {
         std::iter::once(&self.pair).chain(&self.sets)
     }
 
-    fn iter_mut(&mut self) -> impl Iterator<Item = &mut Group> {
-        std::iter::once(&mut self.pair).chain(&mut self.sets)
+    fn slots(&self) -> impl Iterator<Item = (Slot, &Group)> {
+        let sets = SetPosition::ALL
+            .into_iter()
+            .zip(&self.sets)
+            .map(|(position, set)| (Slot::Set(position), set));
+        std::iter::once((Slot::Pair, &self.pair)).chain(sets)
+    }
+
+    fn with_wait(mut self, slot: Slot, wait: Wait) -> Groups {
+        let group = match slot {
+            Slot::Pair => &mut self.pair,
+            Slot::Set(position) => &mut self.sets[position as usize],
+        };
+        group.wait = Some(wait);
+        self
     }
 
     pub(super) fn count_sets(&self, holds: impl FnMut(&Group) -> bool) -> SetCount {
@@ -197,16 +233,12 @@ impl Groups {
 fn add_win(groups: &Groups, win: TileKind) -> Vec<Groups> {
     let previous = std::iter::once(None).chain(groups.iter().map(Some));
     let mut out = Vec::new();
-    for ((i, g), previous) in groups.iter().enumerate().zip(previous) {
+    for ((slot, g), previous) in groups.slots().zip(previous) {
         if g.exposure == Exposure::Open || previous == Some(g) {
             continue;
         }
         if let Some(wait) = g.shape.wait(win) {
-            let mut won = *groups;
-            if let Some(won_group) = won.iter_mut().nth(i) {
-                won_group.wait = Some(wait);
-            }
-            out.push(won);
+            out.push(groups.with_wait(slot, wait));
         }
     }
     out
