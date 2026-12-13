@@ -1,5 +1,3 @@
-use std::num::NonZeroU8;
-
 use crate::seat::Wind;
 use crate::tile::Honor;
 
@@ -111,9 +109,47 @@ impl Han {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum YakumanMultiple {
+    Single,
+    Double,
+}
+
+const MAX_YAKUMAN: u8 = 20;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct YakumanCount(u8);
+
+impl YakumanCount {
+    pub const fn new(n: u8) -> Option<YakumanCount> {
+        if n >= 1 && n <= MAX_YAKUMAN {
+            Some(YakumanCount(n))
+        } else {
+            None
+        }
+    }
+
+    pub fn get(self) -> u8 {
+        self.0
+    }
+
+    pub(crate) fn checked_add(self, multiple: YakumanMultiple) -> Option<YakumanCount> {
+        YakumanCount::new(self.0.checked_add(YakumanCount::from(multiple).0)?)
+    }
+}
+
+impl From<YakumanMultiple> for YakumanCount {
+    fn from(multiple: YakumanMultiple) -> YakumanCount {
+        match multiple {
+            YakumanMultiple::Single => YakumanCount(1),
+            YakumanMultiple::Double => YakumanCount(2),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Value {
     Han(Han),
-    Yakuman(NonZeroU8),
+    Yakuman(YakumanMultiple),
 }
 
 #[cfg(test)]
@@ -128,5 +164,17 @@ mod tests {
         let fifty = Han::new(50).unwrap();
         assert_eq!(fifty.checked_add(fifty), Han::new(100));
         assert_eq!(fifty.checked_add(Han::new(51).unwrap()), None);
+    }
+
+    #[test]
+    fn yakuman_count_is_range_checked() {
+        assert_eq!(YakumanCount::new(0), None);
+        assert_eq!(YakumanCount::new(21), None);
+        let single = YakumanCount::from(YakumanMultiple::Single);
+        assert_eq!(single.get(), 1);
+        let double = single.checked_add(YakumanMultiple::Single).unwrap();
+        assert_eq!(YakumanCount::from(YakumanMultiple::Double), double);
+        let twenty = YakumanCount::new(20).unwrap();
+        assert_eq!(twenty.checked_add(YakumanMultiple::Single), None);
     }
 }

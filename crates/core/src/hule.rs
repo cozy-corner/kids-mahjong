@@ -7,13 +7,12 @@ mod yakuman;
 
 use std::cmp::Ordering;
 use std::fmt;
-use std::num::NonZeroU8;
 
 use crate::hand::Hand;
 use crate::meld::Meld;
 use crate::seat::{Seats, Wind};
 use crate::tile::{KIND_COUNT, Tile};
-use crate::yaku::{Han, Heavenly, Value, Yaku};
+use crate::yaku::{Han, Heavenly, Value, Yaku, YakumanCount, YakumanMultiple};
 pub use hudi::Fu;
 use hupai::HanList;
 use mianzi::Reading;
@@ -52,7 +51,7 @@ impl std::error::Error for HuleError {}
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum HuleValue {
     Han { han: Han, fu: Fu },
-    Yakuman(NonZeroU8),
+    Yakuman(YakumanCount),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -80,7 +79,7 @@ impl HuleResult {
     }
 }
 
-const YAKUMAN_BOUND: &str = "yakuman count fits in u8: at most 10 yakuman, each at most double";
+const YAKUMAN_BOUND: &str = "yakuman count is at most 20: at most 10 yakuman, each at most double";
 const HAN_BOUND: &str = "han is at most 48 from yaku and 52 from dora, red and ura dora";
 
 fn add_han(total: Han, more: impl IntoIterator<Item = Han>) -> Han {
@@ -224,11 +223,11 @@ fn regular_result(
 
 fn yakuman_result(yakuman: Yakuman, melds: &[Meld], win: Win, param: &HuleParam) -> HuleResult {
     let rule = &param.rule;
-    let count = |n: NonZeroU8| {
+    let count = |n| {
         if rule.double_yakuman {
             n
         } else {
-            NonZeroU8::MIN
+            YakumanMultiple::Single
         }
     };
     let first = (yakuman.first.0, count(yakuman.first.1));
@@ -238,11 +237,12 @@ fn yakuman_result(yakuman: Yakuman, melds: &[Meld], win: Win, param: &HuleParam)
         .map(|(y, n)| (y, count(n)))
         .collect();
     let total = if rule.yakuman_compound {
-        rest.iter().fold(first.1, |total, (_, n)| {
-            total.checked_add(n.get()).expect(YAKUMAN_BOUND)
-        })
+        rest.iter()
+            .fold(YakumanCount::from(first.1), |total, &(_, n)| {
+                total.checked_add(n).expect(YAKUMAN_BOUND)
+            })
     } else {
-        NonZeroU8::MIN
+        YakumanCount::from(YakumanMultiple::Single)
     };
     let yaku: Vec<_> = std::iter::once(first).chain(rest).collect();
     let pao = yaku
@@ -403,7 +403,7 @@ mod tests {
             score,
             payments: Seats::default(),
         };
-        let yakuman = HuleValue::Yakuman(NonZeroU8::MIN);
+        let yakuman = HuleValue::Yakuman(YakumanCount::from(YakumanMultiple::Single));
         let r = |score, han, fu| result(score, total(han, fu));
         assert!(r(8000, 2, 30).outranks(&r(7700, 4, 30)));
         assert!(!r(7700, 4, 30).outranks(&r(8000, 2, 30)));

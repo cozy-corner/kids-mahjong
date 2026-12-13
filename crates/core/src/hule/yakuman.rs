@@ -1,16 +1,14 @@
-use std::num::NonZeroU8;
-
 use super::hupai::{TileSet, kezi, n_gangzi};
 use super::mianzi::{Group, Reading, Shape};
 use super::param::Win;
 use crate::meld::{Meld, Relative};
 use crate::tile::{Honor, KIND_COUNT, TileKind};
-use crate::yaku::{FourWinds, Yaku};
+use crate::yaku::{FourWinds, Yaku, YakumanMultiple};
 
-const SINGLE: NonZeroU8 = NonZeroU8::MIN;
-const DOUBLE: NonZeroU8 = NonZeroU8::new(2).unwrap();
+const SINGLE: YakumanMultiple = YakumanMultiple::Single;
+const DOUBLE: YakumanMultiple = YakumanMultiple::Double;
 
-pub(super) type Entry = (Yaku, NonZeroU8);
+pub(super) type Entry = (Yaku, YakumanMultiple);
 
 type YakumanList = Vec<Entry>;
 
@@ -106,7 +104,7 @@ pub(super) fn yakuman(reading: &Reading, tiles: &TileSet, win: Win) -> Option<Ya
     Yakuman::from_list(yaku)
 }
 
-fn guoshiwushuang(counts: &[u8; KIND_COUNT], win: TileKind) -> Option<(Yaku, NonZeroU8)> {
+fn guoshiwushuang(counts: &[u8; KIND_COUNT], win: TileKind) -> Option<(Yaku, YakumanMultiple)> {
     let yaojiu = || TileKind::all().filter(|k| k.is_yaojiu());
     let pairs = yaojiu().filter(|k| counts[k.index()] == 2).count();
     let shape = pairs == 1 && yaojiu().all(|k| matches!(counts[k.index()], 1 | 2));
@@ -117,7 +115,7 @@ fn guoshiwushuang(counts: &[u8; KIND_COUNT], win: TileKind) -> Option<(Yaku, Non
     ))
 }
 
-fn jiulianbaodeng(counts: &[u8; KIND_COUNT], win: TileKind) -> Option<(Yaku, NonZeroU8)> {
+fn jiulianbaodeng(counts: &[u8; KIND_COUNT], win: TileKind) -> Option<(Yaku, YakumanMultiple)> {
     const PURE: [u8; 9] = [3, 1, 1, 1, 1, 1, 1, 1, 3];
     let TileKind::Number(suit, rank) = win else {
         return None;
@@ -171,7 +169,7 @@ pub(super) fn shape_yakuman(
     counts: &[u8; KIND_COUNT],
     melds: &[Meld],
     win: TileKind,
-) -> Option<(Yaku, NonZeroU8)> {
+) -> Option<(Yaku, YakumanMultiple)> {
     if !melds.is_empty() {
         return None;
     }
@@ -188,7 +186,7 @@ mod tests {
     use crate::rule::Rule;
     use crate::seat::{Seats, Wind};
     use crate::tile::Tile;
-    use crate::yaku::{Heavenly, Value};
+    use crate::yaku::{Heavenly, Value, YakumanCount};
 
     fn hule_with(hand: &str, ron: Option<&str>, rule: Rule, dora: &str) -> HuleResult {
         let param = HuleParam::new(
@@ -214,12 +212,20 @@ mod tests {
 
     fn yakuman(list: &[(Yaku, u8)]) -> Vec<(Yaku, Value)> {
         list.iter()
-            .map(|&(y, n)| (y, Value::Yakuman(NonZeroU8::new(n).unwrap())))
+            .map(|&(y, n)| (y, Value::Yakuman(multiple(n))))
             .collect()
     }
 
+    fn multiple(n: u8) -> YakumanMultiple {
+        match n {
+            1 => YakumanMultiple::Single,
+            2 => YakumanMultiple::Double,
+            _ => panic!("multiple {n}"),
+        }
+    }
+
     fn count(n: u8) -> HuleValue {
-        HuleValue::Yakuman(NonZeroU8::new(n).unwrap())
+        HuleValue::Yakuman(YakumanCount::new(n).unwrap())
     }
 
     #[test]
