@@ -165,11 +165,12 @@ fn called_honor(meld: &Meld) -> Option<(Honor, Option<Relative>)> {
 }
 
 pub(super) fn pao(melds: &[Meld], yaku: Yaku) -> Option<Relative> {
-    let (pick, needed): (fn(Honor) -> bool, usize) = match yaku {
-        Yaku::Dasanyuan => (Honor::is_dragon, 3),
-        Yaku::Sixihu(FourWinds::Big) => (Honor::is_wind, 4),
+    let pick: fn(Honor) -> bool = match yaku {
+        Yaku::Dasanyuan => Honor::is_dragon,
+        Yaku::Sixihu(FourWinds::Big) => Honor::is_wind,
         _ => return None,
     };
+    let needed = Honor::ALL.into_iter().filter(|&h| pick(h)).count();
     let called: Vec<Option<Relative>> = melds
         .iter()
         .filter_map(called_honor)
