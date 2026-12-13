@@ -49,6 +49,7 @@ pub enum Yaku {
     Sansetongshun,
     Yiqitongguan,
     Hunquandaiyaojiu,
+    Qiduizi,
     Duiduihu,
     Sananke,
     Sangangzi,

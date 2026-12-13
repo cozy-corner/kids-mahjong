@@ -12,6 +12,7 @@ use crate::meld::Meld;
 use crate::seat::Seats;
 use crate::tile::{KIND_COUNT, Tile};
 use crate::yaku::{Value, Yaku};
+use mianzi::Reading;
 pub use param::{Deposits, HuleParam, HuleParamError, Riichi, RiichiKind, Ron, Win};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -116,22 +117,26 @@ pub fn hule(hand: &Hand, win: Win, param: &HuleParam) -> Result<Option<HuleResul
     let tile_set = hupai::TileSet::new(&tiles);
 
     let mut best: Option<HuleResult> = None;
-    for groups in mianzi::hule_mianzi(&counts, hand.melds(), win_tile.kind()) {
-        let hudi = hudi::get_hudi(
-            &groups,
-            ron.is_some(),
-            param.round_wind,
-            param.seat_wind,
-            &param.rule,
-        );
+    for reading in mianzi::readings(&counts, hand.melds(), win_tile.kind()) {
+        let (fu, hand_yaku) = match &reading {
+            Reading::Regular(groups) => {
+                let hudi = hudi::get_hudi(
+                    groups,
+                    ron.is_some(),
+                    param.round_wind,
+                    param.seat_wind,
+                    &param.rule,
+                );
+                let yaku = hupai::regular_yaku(groups, hudi, &tile_set, ron.is_some(), param);
+                (hudi.fu, yaku)
+            }
+            Reading::SevenPairs => (
+                hudi::SEVEN_PAIRS_FU,
+                hupai::seven_pairs_yaku(&tile_set, ron.is_some()),
+            ),
+        };
         let mut yaku = situational.clone();
-        yaku.extend(hupai::regular_yaku(
-            &groups,
-            hudi,
-            &tile_set,
-            ron.is_some(),
-            param,
-        ));
+        yaku.extend(hand_yaku);
         let Some(total) = NonZeroU8::new(sum_han(yaku.iter().map(|(_, n)| n.get()))) else {
             continue;
         };
@@ -139,11 +144,11 @@ pub fn hule(hand: &Hand, win: Win, param: &HuleParam) -> Result<Option<HuleResul
             .checked_add(sum_han(dora.iter().map(|(_, n)| n.get())))
             .expect(HAN_BOUND);
         yaku.extend(dora.iter().copied());
-        let base = defen::base_points(total.get(), hudi.fu, &param.rule);
+        let base = defen::base_points(total.get(), fu, &param.rule);
         let defen = defen::get_defen(base, ron.map(|r| r.from), param.seat_wind, param.deposits);
         let result = HuleResult {
             yaku: yaku.into_iter().map(|(y, n)| (y, Value::Han(n))).collect(),
-            fu: hudi.fu,
+            fu,
             value: Value::Han(total),
             score: defen.score,
             payments: defen.payments,
@@ -364,7 +369,14 @@ mod tests {
     #[test]
     fn higher_reading_wins_among_yaku() {
         const RED: Yaku = Yaku::Fanpai(FanpaiKind::Dragon(crate::yaku::Dragon::Red));
-        let cases: [(&str, &str, HanTable, u8, i32); 5] = [
+        let cases: [(&str, &str, HanTable, u8, i32); 6] = [
+            (
+                "m223344p556677s8",
+                "s8",
+                &[(Yaku::Duanyaojiu, 1), (Yaku::Erbeikou, 3)],
+                40,
+                8000,
+            ),
             (
                 "m2234455p234s234",
                 "m3",

@@ -172,6 +172,7 @@ fn yaku(name: &str) -> Option<Yaku> {
         "三色同順" => Yaku::Sansetongshun,
         "一気通貫" => Yaku::Yiqitongguan,
         "混全帯幺九" => Yaku::Hunquandaiyaojiu,
+        "七対子" => Yaku::Qiduizi,
         "対々和" => Yaku::Duiduihu,
         "三暗刻" => Yaku::Sananke,
         "三槓子" => Yaku::Sangangzi,
