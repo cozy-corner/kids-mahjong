@@ -14,6 +14,7 @@ use crate::meld::Meld;
 use crate::seat::{Seats, Wind};
 use crate::tile::{KIND_COUNT, Tile};
 use crate::yaku::{Heavenly, Value, Yaku};
+pub use hudi::Fu;
 use hupai::HanList;
 use mianzi::Reading;
 pub use param::{Deposits, HuleParam, HuleParamError, Riichi, RiichiKind, Ron, Win};
@@ -48,7 +49,7 @@ impl std::error::Error for HuleError {}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum HuleValue {
-    Han { han: NonZeroU8, fu: u8 },
+    Han { han: NonZeroU8, fu: Fu },
     Yakuman(NonZeroU8),
 }
 
@@ -186,7 +187,7 @@ fn regular_result(
             (hudi.fu, yaku)
         }
         Reading::SevenPairs => (
-            hudi::SEVEN_PAIRS_FU,
+            Fu::SEVEN_PAIRS,
             hupai::seven_pairs_yaku(tile_set, ron.is_some()),
         ),
     };
@@ -280,7 +281,7 @@ mod tests {
     fn total(han: u8, fu: u8) -> HuleValue {
         HuleValue::Han {
             han: NonZeroU8::new(han).unwrap(),
-            fu,
+            fu: Fu::new(fu).unwrap(),
         }
     }
 
