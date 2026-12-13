@@ -37,38 +37,66 @@ pub(super) struct Defen {
     pub(super) payments: Seats<i32>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Pao {
+    pub(super) seat: Wind,
+    pub(super) base: i32,
+}
+
 pub(super) fn get_defen(
     base: i32,
+    pao: Option<Pao>,
     ron: Option<Relative>,
     seat_wind: Wind,
     deposits: Deposits,
 ) -> Defen {
     let honba = i32::from(deposits.honba);
+    let sticks = i32::from(deposits.riichi_sticks);
     let dealer = seat_wind == Wind::East;
+    let rate = if dealer { 6 } else { 4 };
     let mut payments = Seats::default();
-    let score = match ron {
-        Some(from) => {
-            let score = round_up(base * if dealer { 6 } else { 4 });
-            payments[seat_wind.shift(from)] = -(score + honba * 300);
-            score
+    let mut rest = base;
+    let mut score = 0;
+    if let Some(pao) = pao {
+        let share = if ron.is_some() {
+            pao.base / 2
+        } else {
+            pao.base
+        };
+        rest -= share;
+        score += share * rate;
+        payments[seat_wind] += share * rate;
+        payments[pao.seat] -= share * rate;
+    }
+    let payer = match (ron, pao) {
+        (Some(from), _) => Some(seat_wind.shift(from)),
+        (None, Some(pao)) if rest == 0 => Some(pao.seat),
+        (None, _) => None,
+    };
+    match payer {
+        Some(payer) => {
+            let points = round_up(rest * rate);
+            score += points;
+            payments[seat_wind] += points + honba * 300 + sticks * 1000;
+            payments[payer] -= points + honba * 300;
         }
         None => {
-            let from_dealer = round_up(base * 2);
-            let from_other = round_up(base);
-            let mut score = 0;
+            let from_dealer = round_up(rest * 2);
+            let from_other = round_up(rest);
+            let mut points = 0;
             for wind in Wind::ALL.into_iter().filter(|w| *w != seat_wind) {
                 let share = if wind == Wind::East || dealer {
                     from_dealer
                 } else {
                     from_other
                 };
-                score += share;
-                payments[wind] = -(share + honba * 100);
+                points += share;
+                payments[wind] -= share + honba * 100;
             }
-            score
+            score += points;
+            payments[seat_wind] += points + honba * 300 + sticks * 1000;
         }
-    };
-    payments[seat_wind] = score + honba * 300 + i32::from(deposits.riichi_sticks) * 1000;
+    }
     Defen { score, payments }
 }
 
@@ -104,17 +132,67 @@ mod tests {
 
     #[test]
     fn ron_payment() {
-        let d = get_defen(240, Some(Relative::Across), Wind::South, deposits(1, 2));
+        let d = get_defen(
+            240,
+            None,
+            Some(Relative::Across),
+            Wind::South,
+            deposits(1, 2),
+        );
         assert_eq!(d.score, 1000);
         assert_eq!(d.payments, Seats::from([0, 3300, 0, -1300]));
     }
 
     #[test]
+    fn pao_pays_for_its_yakuman() {
+        let pao = Some(Pao {
+            seat: Wind::North,
+            base: 8000,
+        });
+        let d = get_defen(8000, pao, None, Wind::East, deposits(1, 1));
+        assert_eq!(d.score, 48000);
+        assert_eq!(d.payments, Seats::from([49300, 0, 0, -48300]));
+        let across = Some(Relative::Across);
+        let d = get_defen(8000, pao, across, Wind::East, deposits(1, 1));
+        assert_eq!(d.score, 48000);
+        assert_eq!(d.payments, Seats::from([49300, 0, -24300, -24000]));
+        let d = get_defen(8000, pao, Some(Relative::Prev), Wind::East, deposits(1, 1));
+        assert_eq!(d.payments, Seats::from([49300, 0, 0, -48300]));
+    }
+
+    #[test]
+    fn pao_pays_only_for_its_own_yakuman() {
+        let pao = Some(Pao {
+            seat: Wind::West,
+            base: 16000,
+        });
+        let d = get_defen(24000, pao, None, Wind::South, deposits(1, 1));
+        assert_eq!(d.score, 96000);
+        assert_eq!(d.payments, Seats::from([-16100, 97300, -72100, -8100]));
+        let d = get_defen(
+            24000,
+            pao,
+            Some(Relative::Prev),
+            Wind::South,
+            deposits(1, 1),
+        );
+        assert_eq!(d.payments, Seats::from([-64300, 97300, -32000, 0]));
+        let d = get_defen(
+            24000,
+            pao,
+            Some(Relative::Next),
+            Wind::South,
+            deposits(1, 1),
+        );
+        assert_eq!(d.payments, Seats::from([0, 97300, -96300, 0]));
+    }
+
+    #[test]
     fn tsumo_payments() {
-        let d = get_defen(320, None, Wind::West, deposits(1, 0));
+        let d = get_defen(320, None, None, Wind::West, deposits(1, 0));
         assert_eq!(d.score, 1500);
         assert_eq!(d.payments, Seats::from([-800, -500, 1800, -500]));
-        let d = get_defen(320, None, Wind::East, deposits(0, 1));
+        let d = get_defen(320, None, None, Wind::East, deposits(0, 1));
         assert_eq!(d.score, 2100);
         assert_eq!(d.payments, Seats::from([3100, -700, -700, -700]));
     }
