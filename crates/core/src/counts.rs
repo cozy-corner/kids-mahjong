@@ -2,6 +2,33 @@ use std::ops::{Index, IndexMut};
 
 use crate::tile::{Honor, Rank, Run, Suit, TileCount, TileKind};
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(crate) struct TileTotal(u8);
+
+impl TileTotal {
+    pub(crate) const FULL_HAND: TileTotal = TileTotal(14);
+    const MAX: TileTotal = TileTotal(136);
+
+    pub(crate) fn new(n: usize) -> Option<TileTotal> {
+        u8::try_from(n)
+            .ok()
+            .filter(|&n| n <= TileTotal::MAX.0)
+            .map(TileTotal)
+    }
+
+    pub(crate) fn concealed_capacity(melds: usize) -> Option<TileTotal> {
+        TileTotal::new(usize::from(TileTotal::FULL_HAND.0).checked_sub(melds * 3)?)
+    }
+
+    pub(crate) fn next(self) -> Option<TileTotal> {
+        TileTotal::new(usize::from(self.0) + 1)
+    }
+
+    fn sum(counts: impl Iterator<Item = TileCount>) -> TileTotal {
+        TileTotal(counts.map(TileCount::get).sum())
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub(crate) struct SuitMap<T>([T; 3]);
 
@@ -33,8 +60,8 @@ impl RankCounts {
         RankCounts(Rank::ALL.map(f))
     }
 
-    pub(crate) fn total(&self) -> u8 {
-        self.0.iter().map(|n| n.get()).sum()
+    pub(crate) fn total(&self) -> TileTotal {
+        TileTotal::sum(self.0.into_iter())
     }
 
     pub(crate) fn without(mut self, rank: Rank, n: TileCount) -> Option<RankCounts> {
@@ -78,8 +105,8 @@ impl TileCounts {
         TileKind::all().map(|kind| (kind, self[kind]))
     }
 
-    pub(crate) fn total(&self) -> usize {
-        self.iter().map(|(_, n)| usize::from(n.get())).sum()
+    pub(crate) fn total(&self) -> TileTotal {
+        TileTotal::sum(self.iter().map(|(_, n)| n))
     }
 
     pub(crate) fn with_one(mut self, kind: TileKind) -> Option<TileCounts> {
@@ -128,12 +155,19 @@ mod tests {
         let full = full.unwrap();
         assert_eq!(full[m1], TileCount::FOUR);
         assert_eq!(full.with_one(m1), None);
-        assert_eq!(full.total(), 4);
+        assert_eq!(full.total(), TileTotal::new(4).unwrap());
         assert_eq!(full.suit(Suit::Man)[Rank::ONE], TileCount::FOUR);
-        assert_eq!(full.suit(Suit::Pin).total(), 0);
+        assert_eq!(full.suit(Suit::Pin).total(), TileTotal::new(0).unwrap());
         let two = full.without(m1, TileCount::TWO).unwrap();
         assert_eq!(two[m1], TileCount::TWO);
         assert_eq!(two.without(m1, TileCount::THREE), None);
+    }
+
+    #[test]
+    fn tile_totals_are_range_checked() {
+        assert_eq!(TileTotal::new(14), Some(TileTotal::FULL_HAND));
+        assert_eq!(TileTotal::new(137), None);
+        assert_eq!(TileTotal::MAX.next(), None);
     }
 
     #[test]
@@ -148,7 +182,7 @@ mod tests {
         let run = |r| Run::starting_at(r).unwrap();
         assert_eq!(counts.without_run(run(Rank::TWO)), None);
         let rest = counts.without_run(run(Rank::FOUR)).unwrap();
-        assert_eq!(rest.total(), 5);
+        assert_eq!(rest.total(), TileTotal::new(5).unwrap());
         assert_eq!(rest[Rank::FIVE], TileCount::ZERO);
     }
 

@@ -1,8 +1,6 @@
-use crate::counts::{SuitMap, TileCounts};
+use crate::counts::{SuitMap, TileCounts, TileTotal};
 use crate::meld::Meld;
 use crate::tile::{HONOR_LETTER, ParseError, Rank, Suit, Tile, TileCount, TileKind};
-
-const FULL_HAND: usize = 14;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Drawn {
@@ -19,8 +17,8 @@ pub struct Hand {
     riichi: bool,
 }
 
-fn capacity(melds: usize) -> Option<usize> {
-    FULL_HAND.checked_sub(melds * 3)
+fn capacity(melds: usize) -> Option<TileTotal> {
+    TileTotal::concealed_capacity(melds)
 }
 
 fn parse_tiles(s: &str) -> Result<Vec<Tile>, ParseError> {
@@ -74,15 +72,16 @@ impl Hand {
         }
 
         let capacity = capacity(melds.len()).ok_or(ParseError::TooMany)?;
-        if tiles.len() > capacity {
+        let concealed = TileTotal::new(tiles.len()).ok_or(ParseError::TooMany)?;
+        if concealed > capacity {
             return Err(ParseError::TooMany);
         }
         let drawn = if drawn_meld {
-            if tiles.len() != capacity {
+            if concealed != capacity {
                 return Err(ParseError::InvalidMeld);
             }
             Some(Drawn::Meld)
-        } else if tiles.len() == capacity {
+        } else if concealed == capacity {
             tiles.last().copied().map(Drawn::Tile)
         } else {
             None
@@ -129,7 +128,7 @@ impl Hand {
     }
 
     pub(crate) fn awaits_tile(&self) -> bool {
-        self.drawn.is_none() && capacity(self.melds.len()) == Some(self.counts.total() + 1)
+        self.drawn.is_none() && capacity(self.melds.len()) == self.counts.total().next()
     }
 
     pub(crate) fn drawn_from_meld(&self) -> bool {

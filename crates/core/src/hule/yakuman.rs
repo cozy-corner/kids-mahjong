@@ -1,7 +1,7 @@
 use super::hupai::{TileSet, kezi, n_gangzi};
 use super::mianzi::{Group, Reading, Shape};
 use super::param::{Completion, Win};
-use crate::counts::{RankCounts, TileCounts};
+use crate::counts::{RankCounts, TileCounts, TileTotal};
 use crate::meld::{Meld, Relative};
 use crate::tile::{Honor, Rank, TileCount, TileKind};
 use crate::yaku::{FourWinds, GuoshiWait, JiulianWait, SiankeWait, Yaku, YakumanMultiple};
@@ -141,7 +141,8 @@ fn jiulianbaodeng(counts: &TileCounts, win: TileKind) -> Option<(Yaku, YakumanMu
         }
     });
     let suit_counts = counts.suit(suit);
-    let shape = suit_counts.total() == 14 && Rank::ALL.iter().all(|&r| suit_counts[r] >= pure[r]);
+    let shape = suit_counts.total() == TileTotal::FULL_HAND
+        && Rank::ALL.iter().all(|&r| suit_counts[r] >= pure[r]);
     let entry = if suit_counts.without(rank, TileCount::ONE) == Some(pure) {
         (Yaku::Jiulianbaodeng(JiulianWait::Nine), DOUBLE)
     } else {
