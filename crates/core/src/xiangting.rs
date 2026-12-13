@@ -1,72 +1,217 @@
+use std::ops::Add;
+
 use crate::counts::{RankCounts, TileCounts};
 use crate::hand::Hand;
+use crate::meld::Meld;
 use crate::tile::{Honor, Rank, Run, Suit, Tile, TileCount, TileKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Shanten(i8);
 
 impl Shanten {
+    pub const COMPLETE: Shanten = Shanten(-1);
+    pub const TENPAI: Shanten = Shanten(0);
+
+    const FARTHEST: i8 = 13;
+
     pub fn new(n: i8) -> Option<Shanten> {
-        (-1..=13).contains(&n).then_some(Shanten(n))
+        (Shanten::COMPLETE.0..=Shanten::FARTHEST)
+            .contains(&n)
+            .then_some(Shanten(n))
     }
 
     pub fn get(self) -> i8 {
         self.0
     }
+
+    fn from_useful(useful: i8) -> Shanten {
+        Shanten(Shanten::FARTHEST - useful)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+struct Blocks {
+    complete: u8,
+    partial: u8,
+    isolated: u8,
+}
+
+impl Blocks {
+    const COMPLETE: Blocks = Blocks {
+        complete: 1,
+        partial: 0,
+        isolated: 0,
+    };
+    const PARTIAL: Blocks = Blocks {
+        complete: 0,
+        partial: 1,
+        isolated: 0,
+    };
+    const ISOLATED: Blocks = Blocks {
+        complete: 0,
+        partial: 0,
+        isolated: 1,
+    };
+
+    fn take(&mut self) -> SetSlot {
+        if let Some(n) = self.complete.checked_sub(1) {
+            self.complete = n;
+            SetSlot::Complete
+        } else if let Some(n) = self.partial.checked_sub(1) {
+            self.partial = n;
+            SetSlot::Partial
+        } else if let Some(n) = self.isolated.checked_sub(1) {
+            self.isolated = n;
+            SetSlot::Isolated
+        } else {
+            SetSlot::Empty
+        }
+    }
+
+    fn is_empty(self) -> bool {
+        self == Blocks::default()
+    }
+}
+
+impl Add for Blocks {
+    type Output = Blocks;
+
+    fn add(self, other: Blocks) -> Blocks {
+        Blocks {
+            complete: self.complete + other.complete,
+            partial: self.partial + other.partial,
+            isolated: self.isolated + other.isolated,
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum SetSlot {
+    Empty,
+    Isolated,
+    Partial,
+    Complete,
+}
+
+impl SetSlot {
+    fn useful(self) -> i8 {
+        match self {
+            SetSlot::Empty => 0,
+            SetSlot::Isolated => 1,
+            SetSlot::Partial => 2,
+            SetSlot::Complete => 3,
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum HeadSlot {
+    Empty,
+    Isolated,
+    Pair,
+}
+
+impl HeadSlot {
+    fn useful(self) -> i8 {
+        match self {
+            HeadSlot::Empty => 0,
+            HeadSlot::Isolated => 1,
+            HeadSlot::Pair => 2,
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum PairSlot {
+    Empty,
+    Single,
+    Pair,
+}
+
+impl PairSlot {
+    fn useful(self) -> i8 {
+        match self {
+            PairSlot::Empty => 0,
+            PairSlot::Single => 1,
+            PairSlot::Pair => 2,
+        }
+    }
+}
+
+fn regular_shanten(sets: [SetSlot; 4], head: HeadSlot) -> Shanten {
+    Shanten::from_useful(sets.map(SetSlot::useful).iter().sum::<i8>() + head.useful())
+}
+
+fn chiitoi_shanten(slots: [PairSlot; 7]) -> Shanten {
+    Shanten::from_useful(slots.map(PairSlot::useful).iter().sum())
+}
+
+fn kokushi_shanten(kinds: [bool; 13], pair: bool) -> Shanten {
+    Shanten::from_useful(kinds.map(i8::from).iter().sum::<i8>() + i8::from(pair))
 }
 
 #[derive(Clone, Copy)]
 struct Split {
-    a: [i32; 3],
-    b: [i32; 3],
+    fewer_isolated: Blocks,
+    more_complete: Blocks,
 }
 
-fn formula(mut m: i32, mut d: i32, mut g: i32, has_pair: bool) -> i32 {
-    let n = if has_pair { 4 } else { 5 };
-    if m > 4 {
-        d += m - 4;
-        m = 4;
+impl Split {
+    fn plus_complete(self) -> Split {
+        Split {
+            fewer_isolated: self.fewer_isolated + Blocks::COMPLETE,
+            more_complete: self.more_complete + Blocks::COMPLETE,
+        }
     }
-    if m + d > 4 {
-        g += m + d - 4;
-        d = 4 - m;
+
+    fn both(self) -> [Blocks; 2] {
+        [self.fewer_isolated, self.more_complete]
     }
-    if m + d + g > n {
-        g = n - m - d;
-    }
-    if has_pair {
-        d += 1;
-    }
-    13 - m * 3 - d * 2 - g
+}
+
+fn formula(blocks: Blocks, has_pair: bool) -> Shanten {
+    let mut left = blocks;
+    let sets = [(); 4].map(|()| left.take());
+    let head = match (has_pair, left.is_empty()) {
+        (true, _) => HeadSlot::Pair,
+        (false, false) => HeadSlot::Isolated,
+        (false, true) => HeadSlot::Empty,
+    };
+    regular_shanten(sets, head)
 }
 
 fn partial_groups(suit: RankCounts) -> Split {
+    let mut blocks = Blocks::default();
     let mut tiles = 0;
-    let mut pairs = 0;
-    let mut singles = 0;
+    let mut flush = |tiles: u8| {
+        blocks.partial += tiles / 2;
+        blocks.isolated += tiles % 2;
+    };
     for rank in Rank::ALL {
-        tiles += i32::from(suit[rank].get());
+        tiles += suit[rank].get();
         if let Some([_, a, b]) = Run::starting_at(rank).map(Run::ranks)
             && suit[a] == TileCount::ZERO
             && suit[b] == TileCount::ZERO
         {
-            pairs += tiles >> 1;
-            singles += tiles % 2;
+            flush(tiles);
             tiles = 0;
         }
     }
-    pairs += tiles >> 1;
-    singles += tiles % 2;
-    let x = [0, pairs, singles];
-    Split { a: x, b: x }
+    flush(tiles);
+    Split {
+        fewer_isolated: blocks,
+        more_complete: blocks,
+    }
 }
 
 fn merge(max: &mut Split, r: Split) {
-    if r.a[2] < max.a[2] || r.a[2] == max.a[2] && r.a[1] < max.a[1] {
-        max.a = r.a;
+    let (a, best) = (r.fewer_isolated, max.fewer_isolated);
+    if a.isolated < best.isolated || a.isolated == best.isolated && a.partial < best.partial {
+        max.fewer_isolated = a;
     }
-    if r.b[0] > max.b[0] || r.b[0] == max.b[0] && r.b[1] > max.b[1] {
-        max.b = r.b;
+    let (b, best) = (r.more_complete, max.more_complete);
+    if b.complete > best.complete || b.complete == best.complete && b.partial > best.partial {
+        max.more_complete = b;
     }
 }
 
@@ -75,159 +220,127 @@ fn split_suit(suit: RankCounts, from: Option<Rank>) -> Split {
         return partial_groups(suit);
     };
     let mut max = split_suit(suit, rank.next());
-
     if let Some(rest) = Run::starting_at(rank).and_then(|run| suit.without_run(run)) {
-        let mut r = split_suit(rest, Some(rank));
-        r.a[0] += 1;
-        r.b[0] += 1;
-        merge(&mut max, r);
+        merge(&mut max, split_suit(rest, Some(rank)).plus_complete());
     }
-
     if let Some(rest) = suit.without(rank, TileCount::THREE) {
-        let mut r = split_suit(rest, rank.next());
-        r.a[0] += 1;
-        r.b[0] += 1;
-        merge(&mut max, r);
+        merge(&mut max, split_suit(rest, rank.next()).plus_complete());
     }
-
     max
 }
 
-fn all_groups(counts: &TileCounts, melds: usize, has_pair: bool) -> i32 {
-    let splits = Suit::ALL.map(|suit| split_suit(counts.suit(suit), Some(Rank::ONE)));
+fn honor_blocks(counts: &TileCounts) -> Blocks {
+    Honor::ALL
+        .into_iter()
+        .map(|honor| match counts[TileKind::Honor(honor)] {
+            TileCount::ZERO => Blocks::default(),
+            TileCount::ONE => Blocks::ISOLATED,
+            TileCount::TWO => Blocks::PARTIAL,
+            _ => Blocks::COMPLETE,
+        })
+        .fold(Blocks::default(), Add::add)
+}
 
-    let mut z = [0i32; 3];
-    for honor in Honor::ALL {
-        match counts[TileKind::Honor(honor)] {
-            TileCount::ZERO => {}
-            TileCount::ONE => z[2] += 1,
-            TileCount::TWO => z[1] += 1,
-            _ => z[0] += 1,
-        }
-    }
+fn meld_blocks(melds: &[Meld]) -> Blocks {
+    melds
+        .iter()
+        .map(|_| Blocks::COMPLETE)
+        .fold(Blocks::default(), Add::add)
+}
 
-    let mut min = 13;
-    for m in [splits[0].a, splits[0].b] {
-        for p in [splits[1].a, splits[1].b] {
-            for s in [splits[2].a, splits[2].b] {
-                let mut x = [melds as i32, 0, 0];
-                for i in 0..3 {
-                    x[i] += m[i] + p[i] + s[i] + z[i];
-                }
-                min = min.min(formula(x[0], x[1], x[2], has_pair));
+fn all_groups(counts: &TileCounts, melds: Blocks, has_pair: bool) -> Shanten {
+    let [man, pin, sou] = Suit::ALL.map(|suit| split_suit(counts.suit(suit), Some(Rank::ONE)));
+    let fixed = melds + honor_blocks(counts);
+    let mut min = Shanten::from_useful(0);
+    for m in man.both() {
+        for p in pin.both() {
+            for s in sou.both() {
+                min = min.min(formula(fixed + m + p + s, has_pair));
             }
         }
     }
     min
 }
 
-fn regular(counts: &TileCounts, melds: usize, drawn_from_meld: bool) -> i32 {
+fn regular(counts: &TileCounts, melds: &[Meld], drawn_from_meld: bool) -> Shanten {
+    let melds = meld_blocks(melds);
     let mut min = all_groups(counts, melds, false);
     for kind in TileKind::all() {
         if let Some(rest) = counts.without(kind, TileCount::TWO) {
             min = min.min(all_groups(&rest, melds, true));
         }
     }
-    if min == -1 && drawn_from_meld {
-        return 0;
+    if min == Shanten::COMPLETE && drawn_from_meld {
+        return Shanten::TENPAI;
     }
     min
 }
 
-fn kokushi(counts: &TileCounts) -> i32 {
-    let mut kinds = 0;
-    let mut has_pair = false;
-    for kind in TileKind::YAOJIU {
-        let c = counts[kind];
-        if c >= TileCount::ONE {
-            kinds += 1;
-        }
-        if c >= TileCount::TWO {
-            has_pair = true;
-        }
-    }
-    if has_pair { 12 - kinds } else { 13 - kinds }
+fn kokushi(counts: &TileCounts) -> Shanten {
+    let kinds = TileKind::YAOJIU.map(|kind| counts[kind]);
+    let pair = kinds.iter().any(|&n| n >= TileCount::TWO);
+    kokushi_shanten(kinds.map(|n| n >= TileCount::ONE), pair)
 }
 
-fn chiitoi(counts: &TileCounts) -> i32 {
-    let mut pairs = 0;
-    let mut singles = 0;
-    for (_, c) in counts.iter() {
-        if c >= TileCount::TWO {
-            pairs += 1;
-        } else if c == TileCount::ONE {
-            singles += 1;
+fn chiitoi(counts: &TileCounts) -> Shanten {
+    let mut pairs = counts.iter().filter(|&(_, n)| n >= TileCount::TWO).count();
+    let mut singles = counts.iter().filter(|&(_, n)| n == TileCount::ONE).count();
+    chiitoi_shanten([(); 7].map(|()| {
+        if let Some(n) = pairs.checked_sub(1) {
+            pairs = n;
+            PairSlot::Pair
+        } else if let Some(n) = singles.checked_sub(1) {
+            singles = n;
+            PairSlot::Single
+        } else {
+            PairSlot::Empty
         }
-    }
-    pairs = pairs.min(7);
-    if pairs + singles > 7 {
-        singles = 7 - pairs;
-    }
-    13 - pairs * 2 - singles
-}
-
-fn wrap(n: i32) -> Shanten {
-    i8::try_from(n)
-        .ok()
-        .and_then(Shanten::new)
-        .expect("shanten formulas stay within -1..=13")
-}
-
-fn regular_of(hand: &Hand) -> i32 {
-    regular(hand.counts(), hand.melds().len(), hand.drawn_from_meld())
+    }))
 }
 
 pub fn xiangting_regular(hand: &Hand) -> Shanten {
-    wrap(regular_of(hand))
+    regular(hand.counts(), hand.melds(), hand.drawn_from_meld())
 }
 
 pub fn xiangting_kokushi(hand: &Hand) -> Option<Shanten> {
-    hand.melds()
-        .is_empty()
-        .then(|| wrap(kokushi(hand.counts())))
+    hand.melds().is_empty().then(|| kokushi(hand.counts()))
 }
 
 pub fn xiangting_chiitoi(hand: &Hand) -> Option<Shanten> {
-    hand.melds()
-        .is_empty()
-        .then(|| wrap(chiitoi(hand.counts())))
+    hand.melds().is_empty().then(|| chiitoi(hand.counts()))
 }
 
 pub fn xiangting(hand: &Hand) -> Shanten {
-    [
-        Some(xiangting_regular(hand)),
-        xiangting_kokushi(hand),
-        xiangting_chiitoi(hand),
-    ]
-    .into_iter()
-    .flatten()
-    .min()
-    .expect("regular form always exists")
+    [xiangting_kokushi(hand), xiangting_chiitoi(hand)]
+        .into_iter()
+        .flatten()
+        .fold(xiangting_regular(hand), Shanten::min)
 }
 
-fn best(counts: &TileCounts, melds: usize) -> i32 {
-    let mut min = regular(counts, melds, false);
-    if melds == 0 {
-        min = min.min(kokushi(counts)).min(chiitoi(counts));
+fn best(counts: &TileCounts, melds: &[Meld]) -> Shanten {
+    let min = regular(counts, melds, false);
+    if melds.is_empty() {
+        min.min(kokushi(counts)).min(chiitoi(counts))
+    } else {
+        min
     }
-    min
 }
 
 pub fn tingpai(hand: &Hand) -> Option<Vec<Tile>> {
     if hand.has_drawn() {
         return None;
     }
-    let melds = hand.melds().len();
+    let melds = hand.melds();
     let counts = hand.counts();
     let current = best(counts, melds);
-    let mut waits = Vec::new();
-    for kind in TileKind::all() {
-        if let Some(more) = counts.with_one(kind)
-            && best(&more, melds) < current
-        {
-            waits.push(Tile::plain(kind));
-        }
-    }
+    let waits = TileKind::all()
+        .filter(|&kind| {
+            counts
+                .with_one(kind)
+                .is_some_and(|more| best(&more, melds) < current)
+        })
+        .map(Tile::plain)
+        .collect();
     Some(waits)
 }
 
@@ -255,7 +368,9 @@ mod tests {
     fn shanten_range_is_checked() {
         assert!(Shanten::new(-2).is_none());
         assert!(Shanten::new(14).is_none());
-        assert_eq!(Shanten::new(-1).unwrap().get(), -1);
+        assert_eq!(Shanten::new(-1), Some(Shanten::COMPLETE));
+        assert_eq!(Shanten::new(0), Some(Shanten::TENPAI));
+        assert_eq!(Shanten::new(13).map(Shanten::get), Some(13));
     }
 
     #[test]
