@@ -1,7 +1,7 @@
 use mahjong_core::rule::Rule;
 use mahjong_core::{
-    Deposits, Dragon, FanpaiKind, Hand, HuleParam, LastTile, Relative, Riichi, RiichiKind, Ron,
-    Seats, Shanten, Tile, Value, Win, Wind, Yaku,
+    Deposits, Dragon, FanpaiKind, FourWinds, Hand, HuleParam, HuleValue, LastTile, Relative,
+    Riichi, RiichiKind, Ron, Seats, Shanten, Tile, Value, Win, Wind, Yaku,
 };
 use serde::Deserialize;
 use std::num::NonZeroU8;
@@ -99,8 +99,7 @@ struct RawHuleOutput {
 #[allow(dead_code)]
 pub struct HuleExpected {
     pub yaku: Option<Vec<(Yaku, Value)>>,
-    pub fu: Option<u8>,
-    pub value: Value,
+    pub value: HuleValue,
     pub score: i32,
     pub payments: Seats<i32>,
 }
@@ -183,6 +182,15 @@ fn yaku(name: &str) -> Option<Yaku> {
         "純全帯幺九" => Yaku::Chunquandaiyaojiu,
         "二盃口" => Yaku::Erbeikou,
         "清一色" => Yaku::Qingyise,
+        "四暗刻" => Yaku::Sianke { tanki: false },
+        "四暗刻単騎" => Yaku::Sianke { tanki: true },
+        "大三元" => Yaku::Dasanyuan,
+        "小四喜" => Yaku::Sixihu(FourWinds::Little),
+        "大四喜" => Yaku::Sixihu(FourWinds::Big),
+        "字一色" => Yaku::Ziyise,
+        "緑一色" => Yaku::Lvyise,
+        "清老頭" => Yaku::Qinglaotou,
+        "四槓子" => Yaku::Sigangzi,
         "ドラ" => Yaku::Baopai,
         "赤ドラ" => Yaku::Hongpai,
         "裏ドラ" => Yaku::Fubaopai,
@@ -257,11 +265,13 @@ fn expected(raw: RawHuleOutput) -> HuleExpected {
             .iter()
             .map(|h| Some((yaku(&h.name)?, value(&h.fanshu))))
             .collect(),
-        fu: raw.fu,
-        value: match (raw.fanshu, raw.damanguan) {
-            (_, Some(n)) => Value::Yakuman(count(n.into())),
-            (Some(n), None) => Value::Han(count(n.into())),
-            (None, None) => panic!("no value"),
+        value: match (raw.fanshu, raw.fu, raw.damanguan) {
+            (None, None, Some(n)) => HuleValue::Yakuman(count(n.into())),
+            (Some(n), Some(fu), None) => HuleValue::Han {
+                han: count(n.into()),
+                fu,
+            },
+            other => panic!("value {other:?}"),
         },
         score: raw.defen,
         payments: Seats::from(raw.fenpei),

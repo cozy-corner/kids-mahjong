@@ -34,6 +34,12 @@ impl Dragon {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum FourWinds {
+    Little,
+    Big,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Yaku {
     Lizhi,
     DoubleLizhi,
@@ -60,6 +66,13 @@ pub enum Yaku {
     Chunquandaiyaojiu,
     Erbeikou,
     Qingyise,
+    Sianke { tanki: bool },
+    Dasanyuan,
+    Sixihu(FourWinds),
+    Ziyise,
+    Lvyise,
+    Qinglaotou,
+    Sigangzi,
     Baopai,
     Hongpai,
     Fubaopai,
