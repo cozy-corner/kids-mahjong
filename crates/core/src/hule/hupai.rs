@@ -1,19 +1,17 @@
-use std::num::NonZeroU8;
-
 use super::hudi::Hudi;
 use super::mianzi::{Group, Shape};
 use super::param::{HuleParam, RiichiKind, Win};
-use super::sum_han;
 use crate::tile::{Honor, Rank, Suit, Tile, TileKind};
-use crate::yaku::{Dragon, FanpaiKind, LastTile, Yaku};
+use crate::yaku::{Dragon, FanpaiKind, Han, LastTile, Yaku};
 
-const ONE: NonZeroU8 = NonZeroU8::MIN;
-const TWO: NonZeroU8 = NonZeroU8::new(2).unwrap();
-const THREE: NonZeroU8 = NonZeroU8::new(3).unwrap();
-const FIVE: NonZeroU8 = NonZeroU8::new(5).unwrap();
-const SIX: NonZeroU8 = NonZeroU8::new(6).unwrap();
+const ONE: Han = Han::new(1).unwrap();
+const TWO: Han = Han::new(2).unwrap();
+const THREE: Han = Han::new(3).unwrap();
+const FIVE: Han = Han::new(5).unwrap();
+const SIX: Han = Han::new(6).unwrap();
+const DORA_BOUND: &str = "a dora count is at most 20: 5 indicators of 4 tiles, or 14 red tiles";
 
-pub(super) type HanList = Vec<(Yaku, NonZeroU8)>;
+pub(super) type HanList = Vec<(Yaku, Han)>;
 
 pub(super) fn situational_yaku(param: &HuleParam, win: Win) -> HanList {
     let mut yaku = Vec::new();
@@ -51,34 +49,38 @@ fn dora_of(indicator: Tile) -> TileKind {
     }
 }
 
-fn count<T>(items: impl Iterator<Item = T>) -> u8 {
-    sum_han(items.map(|_| 1))
+fn count(n: usize) -> Option<Han> {
+    Han::new(u8::try_from(n).expect(DORA_BOUND))
 }
 
-fn count_dora(tiles: &[Tile], indicators: &[Tile]) -> u8 {
-    sum_han(
+fn count_dora(tiles: &[Tile], indicators: &[Tile]) -> Option<Han> {
+    count(
         indicators
             .iter()
             .map(|i| dora_of(*i))
-            .map(|dora| count(tiles.iter().filter(|t| t.kind() == dora))),
+            .map(|dora| tiles.iter().filter(|t| t.kind() == dora).count())
+            .sum(),
     )
 }
 
 pub(super) fn dora_yaku(tiles: &[Tile], param: &HuleParam) -> HanList {
     let counts = [
         (Yaku::Baopai, count_dora(tiles, &param.dora)),
-        (Yaku::Hongpai, count(tiles.iter().filter(|t| t.is_red()))),
+        (
+            Yaku::Hongpai,
+            count(tiles.iter().filter(|t| t.is_red()).count()),
+        ),
         (
             Yaku::Fubaopai,
             param
                 .riichi
                 .as_ref()
-                .map_or(0, |r| count_dora(tiles, &r.ura_dora)),
+                .and_then(|r| count_dora(tiles, &r.ura_dora)),
         ),
     ];
     counts
         .into_iter()
-        .filter_map(|(yaku, n)| Some((yaku, NonZeroU8::new(n)?)))
+        .filter_map(|(yaku, n)| Some((yaku, n?)))
         .collect()
 }
 
@@ -179,7 +181,7 @@ pub(super) fn n_gangzi(groups: &[Group]) -> usize {
         .count()
 }
 
-fn when(holds: bool, yaku: Yaku, han: NonZeroU8) -> Option<(Yaku, NonZeroU8)> {
+fn when(holds: bool, yaku: Yaku, han: Han) -> Option<(Yaku, Han)> {
     holds.then_some((yaku, han))
 }
 
@@ -353,7 +355,7 @@ mod tests {
     fn han(list: &[(Yaku, u8)]) -> Option<Vec<(Yaku, Value)>> {
         Some(
             list.iter()
-                .map(|&(y, n)| (y, Value::Han(NonZeroU8::new(n).unwrap())))
+                .map(|&(y, n)| (y, Value::Han(Han::new(n).unwrap())))
                 .collect(),
         )
     }

@@ -1,7 +1,7 @@
 use mahjong_core::rule::Rule;
 use mahjong_core::{
-    Deposits, Dragon, FanpaiKind, FourWinds, Fu, Hand, Heavenly, HuleParam, HuleValue, LastTile,
-    Relative, Riichi, RiichiKind, Ron, Seats, Shanten, Tile, Value, Win, Wind, Yaku,
+    Deposits, Dragon, FanpaiKind, FourWinds, Fu, Han, Hand, Heavenly, HuleParam, HuleValue,
+    LastTile, Relative, Riichi, RiichiKind, Ron, Seats, Shanten, Tile, Value, Win, Wind, Yaku,
 };
 use serde::Deserialize;
 use std::num::NonZeroU8;
@@ -210,13 +210,17 @@ fn yaku(name: &str) -> Option<Yaku> {
     })
 }
 
+fn han(n: u64) -> Han {
+    Han::new(u8::try_from(n).unwrap()).unwrap()
+}
+
 fn count(n: u64) -> NonZeroU8 {
     NonZeroU8::new(u8::try_from(n).unwrap()).unwrap()
 }
 
 fn value(fanshu: &serde_json::Value) -> Value {
     match fanshu {
-        serde_json::Value::Number(n) => Value::Han(count(n.as_u64().unwrap())),
+        serde_json::Value::Number(n) => Value::Han(han(n.as_u64().unwrap())),
         serde_json::Value::String(s) => {
             assert!(s.chars().all(|c| c == '*'), "{s}");
             Value::Yakuman(count(s.len() as u64))
@@ -288,7 +292,7 @@ fn expected(raw: RawHuleOutput) -> HuleExpected {
         value: match (raw.fanshu, raw.fu, raw.damanguan) {
             (None, None, Some(n)) => HuleValue::Yakuman(count(n.into())),
             (Some(n), Some(fu), None) => HuleValue::Han {
-                han: count(n.into()),
+                han: han(n.into()),
                 fu: Fu::new(fu).unwrap(),
             },
             other => panic!("value {other:?}"),
