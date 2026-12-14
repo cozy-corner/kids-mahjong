@@ -304,14 +304,13 @@ impl Meld {
 pub struct MeldCount(u8);
 
 impl MeldCount {
-    const MAX: usize = 4;
+    const MAX: u8 = 4;
 
     pub fn new(n: usize) -> Option<MeldCount> {
-        if n <= MeldCount::MAX {
-            u8::try_from(n).ok().map(MeldCount)
-        } else {
-            None
-        }
+        u8::try_from(n)
+            .ok()
+            .filter(|&n| n <= MeldCount::MAX)
+            .map(MeldCount)
     }
 
     pub fn get(self) -> u8 {
