@@ -160,8 +160,9 @@ fn parse_tiles(s: &str) -> Result<Vec<Tile>, ParseError> {
 }
 
 impl Hand {
-    /// 表記から手牌を読む。副露は `,` 区切りで、末尾に `*` でリーチ。
-    /// 牌が不正なら `ParseError::InvalidTile`、副露が不正なら `ParseError::InvalidMeld`、枚数が多すぎるなら `ParseError::TooMany` を返す。
+    /// 表記から手牌を読む。副露は `,` 区切りで、手牌の末尾の `*` がリーチ。
+    /// 牌が不正なら `ParseError::InvalidTile`。副露が不正なとき、またはリーチなのに暗槓以外の副露があるときは `ParseError::InvalidMeld`。
+    /// 手の内の枚数が副露の数に対して多すぎるとき、または同じ牌が5枚以上のときは `ParseError::TooMany`。
     pub fn from_notation(s: &str) -> Result<Hand, ParseError> {
         let mut parts = s.split(',');
         let concealed = parts.next().unwrap_or_default();
