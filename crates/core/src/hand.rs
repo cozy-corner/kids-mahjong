@@ -1,3 +1,5 @@
+//! 手牌の型と、その表記の読み書き。
+
 use crate::meld::{Meld, MeldCount};
 use crate::tile::{
     HONOR_LETTER, Honor, KIND_COUNT, ParseError, Rank, Suit, Tile, TileCount, TileKind,
@@ -118,6 +120,7 @@ enum Drawn {
     Meld,
 }
 
+/// 手牌。手の内の牌・副露・ツモ牌・リーチの有無を持つ。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hand {
     counts: TileCounts,
@@ -157,6 +160,8 @@ fn parse_tiles(s: &str) -> Result<Vec<Tile>, ParseError> {
 }
 
 impl Hand {
+    /// 表記から手牌を読む。副露は `,` 区切りで、末尾に `*` でリーチ。
+    /// 牌が不正なら `ParseError::InvalidTile`、副露が不正なら `ParseError::InvalidMeld`、枚数が多すぎるなら `ParseError::TooMany` を返す。
     pub fn from_notation(s: &str) -> Result<Hand, ParseError> {
         let mut parts = s.split(',');
         let concealed = parts.next().unwrap_or_default();
@@ -224,10 +229,12 @@ impl Hand {
         Ok(hand)
     }
 
+    /// リーチをかけているか。
     pub fn is_riichi(&self) -> bool {
         self.riichi
     }
 
+    /// 副露の列を、表記の順に返す。
     pub fn melds(&self) -> &[Meld] {
         &self.melds
     }
@@ -274,6 +281,7 @@ impl Hand {
         tiles
     }
 
+    /// 手牌を表記に書き出す。`from_notation` で読み直すと同じ手牌になる。
     pub fn to_notation(&self) -> String {
         let mut tiles = self.concealed_tiles();
         let mut separate = None;

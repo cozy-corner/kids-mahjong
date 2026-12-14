@@ -1,11 +1,17 @@
+//! 副露（チー・ポン・カン）の型。
+
 use std::fmt;
 
 use crate::tile::{NumberTile, ParseError, Rank, Suit, Tile, TileKind};
 
+/// 副露した牌を打った相手の、副露した人から見た位置。表記の `+`・`=`・`-` に対応する。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Relative {
+    /// 下家（次の席）。表記は `+`。
     Next,
+    /// 対面（2つ先の席）。表記は `=`。
     Across,
+    /// 上家（前の席）。表記は `-`。
     Prev,
 }
 
@@ -44,6 +50,7 @@ fn write_tiles(f: &mut fmt::Formatter<'_>, tiles: &[Tile]) -> fmt::Result {
     Ok(())
 }
 
+/// チー。上家の打牌と、手の内の2枚で作る数牌の順子。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Chi {
     called: NumberTile,
@@ -51,6 +58,8 @@ pub struct Chi {
 }
 
 impl Chi {
+    /// チーを作る。`called` は上家から取った牌、`own` は手の内から出した2枚。
+    /// 3枚が同じ色の連続した数字でなければ `ParseError::InvalidMeld`。
     pub fn new(called: NumberTile, mut own: [NumberTile; 2]) -> Result<Chi, ParseError> {
         let suit = called.suit();
         if own.iter().any(|t| t.suit() != suit) {
@@ -75,10 +84,12 @@ impl Chi {
         v
     }
 
+    /// 上家から取った牌。
     pub fn called(&self) -> NumberTile {
         self.called
     }
 
+    /// 手の内から出した2枚。
     pub fn own(&self) -> [NumberTile; 2] {
         self.own
     }
@@ -103,6 +114,7 @@ impl fmt::Display for Chi {
     }
 }
 
+/// ポン。他家の打牌と、手の内の2枚で作る同じ牌3枚の刻子。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Pon {
     tiles: [Tile; 3],
@@ -110,16 +122,19 @@ pub struct Pon {
 }
 
 impl Pon {
+    /// ポンを作る。`from` は牌を取った相手。3枚が同じ牌種でなければ `ParseError::InvalidMeld`。
     pub fn new(mut tiles: [Tile; 3], from: Relative) -> Result<Pon, ParseError> {
         same_kind(&tiles)?;
         tiles.sort_unstable();
         Ok(Pon { tiles, from })
     }
 
+    /// 副露した3枚を返す。
     pub fn tiles(&self) -> [Tile; 3] {
         self.tiles
     }
 
+    /// 牌を取った相手を返す。
     pub fn from(&self) -> Relative {
         self.from
     }
@@ -133,6 +148,7 @@ impl fmt::Display for Pon {
     }
 }
 
+/// 大明槓。他家の打牌と、手の内の3枚で作る同じ牌4枚のカン。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Daiminkan {
     own: [Tile; 3],
@@ -141,6 +157,7 @@ pub struct Daiminkan {
 }
 
 impl Daiminkan {
+    /// 大明槓を作る。`own` は手の内から出した3枚、`called` は取った牌、`from` はその相手。4枚が同じ牌種でなければ `ParseError::InvalidMeld`。
     pub fn new(mut own: [Tile; 3], called: Tile, from: Relative) -> Result<Daiminkan, ParseError> {
         let all = [own[0], own[1], own[2], called];
         same_kind(&all)?;
@@ -148,14 +165,17 @@ impl Daiminkan {
         Ok(Daiminkan { own, called, from })
     }
 
+    /// 手の内から出した3枚。
     pub fn own(&self) -> [Tile; 3] {
         self.own
     }
 
+    /// 他家から取った牌。
     pub fn called(&self) -> Tile {
         self.called
     }
 
+    /// 牌を取った相手を返す。
     pub fn from(&self) -> Relative {
         self.from
     }
@@ -169,6 +189,7 @@ impl fmt::Display for Daiminkan {
     }
 }
 
+/// 加槓。ポンした3枚に、手の内の1枚を加えたカン。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Kakan {
     pon: Pon,
@@ -176,6 +197,7 @@ pub struct Kakan {
 }
 
 impl Kakan {
+    /// 加槓を作る。`added` がポンの牌と同じ牌種でなければ `ParseError::InvalidMeld`。
     pub fn new(pon: Pon, added: Tile) -> Result<Kakan, ParseError> {
         if added.kind() != pon.tiles[0].kind() {
             return Err(ParseError::InvalidMeld);
@@ -183,10 +205,12 @@ impl Kakan {
         Ok(Kakan { pon, added })
     }
 
+    /// 加槓のもとになったポン。
     pub fn pon(&self) -> Pon {
         self.pon
     }
 
+    /// ポンに加えた牌。
     pub fn added(&self) -> Tile {
         self.added
     }
@@ -198,18 +222,21 @@ impl fmt::Display for Kakan {
     }
 }
 
+/// 暗槓。手の内の同じ牌4枚で作る、他家の牌を使わないカン。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Ankan {
     tiles: [Tile; 4],
 }
 
 impl Ankan {
+    /// 暗槓を作る。4枚が同じ牌種でなければ `ParseError::InvalidMeld`。
     pub fn new(mut tiles: [Tile; 4]) -> Result<Ankan, ParseError> {
         same_kind(&tiles)?;
         tiles.sort_unstable();
         Ok(Ankan { tiles })
     }
 
+    /// カンした4枚を返す。
     pub fn tiles(&self) -> [Tile; 4] {
         self.tiles
     }
@@ -222,16 +249,23 @@ impl fmt::Display for Ankan {
     }
 }
 
+/// 副露。チー・ポン・大明槓・加槓・暗槓のいずれか。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Meld {
+    /// チー。
     Chi(Chi),
+    /// ポン。
     Pon(Pon),
+    /// 大明槓。
     Daiminkan(Daiminkan),
+    /// 加槓。
     Kakan(Kakan),
+    /// 暗槓。
     Ankan(Ankan),
 }
 
 impl Meld {
+    /// 表記から副露を読む。形が副露として正しくなければ `ParseError::InvalidMeld`。
     pub fn parse(s: &str) -> Result<Meld, ParseError> {
         let mut chars = s.chars();
         let suit = chars.next().ok_or(ParseError::InvalidMeld)?;
@@ -287,6 +321,7 @@ impl Meld {
         }
     }
 
+    /// 副露を構成する牌を返す。チー・ポンは3枚、カンは4枚。
     pub fn tiles(&self) -> MeldTiles {
         match self {
             Meld::Chi(m) => MeldTiles::Three([m.called, m.own[0], m.own[1]].map(Tile::from)),
@@ -300,12 +335,14 @@ impl Meld {
     }
 }
 
+/// 副露の数。0〜4。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct MeldCount(u8);
 
 impl MeldCount {
     const MAX: u8 = 4;
 
+    /// `n` から副露の数を作る。4を超えれば `None`。
     pub fn new(n: usize) -> Option<MeldCount> {
         u8::try_from(n)
             .ok()
@@ -313,18 +350,23 @@ impl MeldCount {
             .map(MeldCount)
     }
 
+    /// 副露の数を数値で返す。
     pub fn get(self) -> u8 {
         self.0
     }
 }
 
+/// 副露を構成する牌。枚数（3枚か4枚）を型で区別する。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MeldTiles {
+    /// チー・ポンの3枚。
     Three([Tile; 3]),
+    /// カンの4枚。
     Four([Tile; 4]),
 }
 
 impl MeldTiles {
+    /// 牌を、枚数によらない列として返す。
     pub fn as_slice(&self) -> &[Tile] {
         match self {
             MeldTiles::Three(tiles) => tiles,

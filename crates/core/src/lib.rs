@@ -1,3 +1,7 @@
+//! 日本式リーチ麻雀のルール判定。牌・手牌・副露の型、向聴数と待ち牌、和了の役・符・点数を求める。
+
+#![warn(missing_docs)]
+
 pub mod hand;
 pub mod hule;
 pub mod meld;

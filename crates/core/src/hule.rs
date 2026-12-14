@@ -1,3 +1,5 @@
+//! 和了の判定と、役・符・点数の計算。
+
 mod defen;
 mod hudi;
 mod hupai;
@@ -20,14 +22,22 @@ use mianzi::Reading;
 pub use param::{Deposits, HuleParam, HuleParamError, Riichi, RiichiKind, Ron, Win};
 use yakuman::Yakuman;
 
+/// 和了の判定に渡した手牌・和了の種類・場の条件が、矛盾しているときの誤り。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HuleError {
+    /// 手牌の枚数が、和了の種類に合わない。
     TileCount,
+    /// 和了牌を足すと、同じ牌が5枚になる。
     FifthTile,
+    /// 手牌のリーチと、場の条件のリーチが一致しない。
     RiichiMismatch,
+    /// 嶺上開花なのに、手牌にカンがない。
     RinshanWithoutKan,
+    /// 嶺上開花なのに、一発がある。
     IppatsuOnRinshan,
+    /// 天和・地和の和了が、席に合わない（天和は親だけ、地和は子だけ）。
     HeavenlySeat,
+    /// 天和・地和なのに、リーチ・副露・2枚以上のドラ表示牌のいずれかがあり、最初のツモが中断されている。
     HeavenlyInterrupted,
 }
 
@@ -49,17 +59,30 @@ impl fmt::Display for HuleError {
 
 impl std::error::Error for HuleError {}
 
+/// 和了の価値。翻と符で決まる通常の和了か、符を持たない役満か。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum HuleValue {
-    Han { han: Han, fu: Fu },
+    /// 翻と符で決まる和了。
+    Han {
+        /// 合計の翻。
+        han: Han,
+        /// 符。
+        fu: Fu,
+    },
+    /// 役満。値は役満の倍数の合計。
     Yakuman(YakumanCount),
 }
 
+/// 和了の結果。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HuleResult {
+    /// 成立した役と、それぞれの翻・役満の倍数。ドラ・赤ドラ・裏ドラも含む。
     pub yaku: Vec<(Yaku, Value)>,
+    /// 和了の価値（翻と符、または役満の倍数）。
     pub value: HuleValue,
+    /// 和了者が受け取る基本の点数。積み棒・供託を含まない。
     pub score: i32,
+    /// 席ごとの点数の増減。和了者は受け取り（積み棒・供託を含む）、支払う席は負の値になる。
     pub payments: Seats<i32>,
 }
 
@@ -144,6 +167,8 @@ fn winning_counts(hand: &Hand, win: Win) -> Result<(TileCounts, Tile), HuleError
     Ok((counts, tile))
 }
 
+/// 手牌が和了しているかを判定し、複数の解釈のうち最も点の高いものを返す。
+/// 手牌・和了の種類・場の条件が矛盾していれば `Err`。正しい手牌だが和了でない（役がない場合を含む）ときは `Ok(None)`。
 pub fn hule(hand: &Hand, win: Win, param: &HuleParam) -> Result<Option<HuleResult>, HuleError> {
     check_situation(hand, win, param)?;
     let (counts, win_tile) = winning_counts(hand, win)?;

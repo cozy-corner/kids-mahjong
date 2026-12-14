@@ -1,7 +1,10 @@
+//! 向聴数と待ち牌の計算。
+
 use crate::hand::{Hand, TileCounts};
 use crate::meld::MeldCount;
 use crate::tile::{Honor, Suit, Tile, TileCount, TileKind};
 
+/// 向聴数。和了形まであと何枚足りないかを表し、和了形は -1、聴牌は 0。範囲は -1〜13。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Shanten(i8);
 
@@ -10,10 +13,12 @@ impl Shanten {
     const COMPLETE: Shanten = Shanten(-1);
     const TENPAI: Shanten = Shanten(0);
 
+    /// `n` から向聴数を作る。-1〜13 の範囲外なら `None`。
     pub fn new(n: i8) -> Option<Shanten> {
         (-1..=13).contains(&n).then_some(Shanten(n))
     }
 
+    /// 向聴数を数値で返す。
     pub fn get(self) -> i8 {
         self.0
     }
@@ -228,6 +233,7 @@ fn chiitoi(counts: &TileCounts) -> Shanten {
     Shanten::THIRTEEN.lowered_by(pairs * 2 + singles)
 }
 
+/// 面子と雀頭で作る一般形の向聴数を返す。
 pub fn xiangting_regular(hand: &Hand) -> Shanten {
     regular(
         hand.kind_counts(),
@@ -236,14 +242,17 @@ pub fn xiangting_regular(hand: &Hand) -> Shanten {
     )
 }
 
+/// 国士無双の向聴数を返す。副露があれば `None`。
 pub fn xiangting_kokushi(hand: &Hand) -> Option<Shanten> {
     hand.melds().is_empty().then(|| kokushi(hand.kind_counts()))
 }
 
+/// 七対子の向聴数を返す。副露があれば `None`。
 pub fn xiangting_chiitoi(hand: &Hand) -> Option<Shanten> {
     hand.melds().is_empty().then(|| chiitoi(hand.kind_counts()))
 }
 
+/// 一般形・国士無双・七対子のうち、最も小さい向聴数を返す。
 pub fn xiangting(hand: &Hand) -> Shanten {
     [xiangting_kokushi(hand), xiangting_chiitoi(hand)]
         .into_iter()
@@ -259,6 +268,8 @@ fn best(counts: &TileCounts, melds: MeldCount) -> Shanten {
     min
 }
 
+/// 手牌の待ち牌を返す。引くと向聴数が下がる牌の種類を並べる。
+/// ツモ牌のある手牌（打牌する状態）では `None`。
 pub fn tingpai(hand: &Hand) -> Option<Vec<Tile>> {
     if hand.has_drawn() {
         return None;

@@ -1,25 +1,38 @@
+//! 役の識別子と、翻・役満の型。
+
 use std::num::NonZeroU32;
 
 use crate::seat::Wind;
 use crate::tile::Honor;
 
+/// 最後の牌での和了の種類。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum LastTile {
+    /// 海底摸月。最後の牌のツモでの和了。
     Haitei,
+    /// 河底撈魚。最後の打牌でのロン。
     Houtei,
 }
 
+/// 役牌の種類。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum FanpaiKind {
+    /// 場風牌。
     RoundWind(Wind),
+    /// 自風牌。
     SeatWind(Wind),
+    /// 三元牌。
     Dragon(Dragon),
 }
 
+/// 三元牌。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Dragon {
+    /// 白。
     White,
+    /// 發。
     Green,
+    /// 中。
     Red,
 }
 
@@ -33,82 +46,138 @@ impl Dragon {
     }
 }
 
+/// 親の最初のツモと、子の最初のツモでの和了の区別。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Heavenly {
+    /// 天和。親の最初のツモでの和了。
     Tenhou,
+    /// 地和。子の最初のツモでの和了。
     Chiihou,
 }
 
+/// 国士無双の待ちの種類。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum GuoshiWait {
+    /// 国士無双。13種のうち1つが対子になる待ち。
     Single,
+    /// 国士無双十三面。13種すべてを1枚ずつ持つ待ち。
     Thirteen,
 }
 
+/// 四暗刻の待ちの種類。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SiankeWait {
+    /// 四暗刻。双碰（2組の対子）待ちでのツモ和了。
     Shanpon,
+    /// 四暗刻単騎。雀頭の単騎待ち。
     Tanki,
 }
 
+/// 九蓮宝燈の待ちの種類。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum JiulianWait {
+    /// 九蓮宝燈。
     Single,
+    /// 純正九蓮宝燈。九面待ち。
     Nine,
 }
 
+/// 四喜和の種類。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum FourWinds {
+    /// 小四喜。風牌の3つが刻子で、残る1つが雀頭。
     Little,
+    /// 大四喜。風牌の4つがすべて刻子。
     Big,
 }
 
+/// 役。役満の種類や、役の細かい成立の違いは、バリアントの値で区別する。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Yaku {
+    /// 立直。
     Lizhi,
+    /// ダブル立直。
     DoubleLizhi,
+    /// 一発。
     Yifa,
+    /// 海底摸月・河底撈魚。
     Haidi(LastTile),
+    /// 嶺上開花。
     Lingshang,
+    /// 搶槓。
     Qianggang,
+    /// 門前清自摸和。
     Menqianqing,
+    /// 役牌。
     Fanpai(FanpaiKind),
+    /// 平和。
     Pinghu,
+    /// 断幺九。
     Duanyaojiu,
+    /// 一盃口。
     Yibeikou,
+    /// 三色同順。
     Sansetongshun,
+    /// 一気通貫。
     Yiqitongguan,
+    /// 混全帯幺九。
     Hunquandaiyaojiu,
+    /// 七対子。
     Qiduizi,
+    /// 対々和。
     Duiduihu,
+    /// 三暗刻。
     Sananke,
+    /// 三槓子。
     Sangangzi,
+    /// 三色同刻。
     Sansetongke,
+    /// 混老頭。
     Hunlaotou,
+    /// 小三元。
     Xiaosanyuan,
+    /// 混一色。
     Hunyise,
+    /// 純全帯幺九。
     Chunquandaiyaojiu,
+    /// 二盃口。
     Erbeikou,
+    /// 清一色。
     Qingyise,
+    /// 天和・地和。役満。
     Tianhu(Heavenly),
+    /// 国士無双・国士無双十三面。役満。
     Guoshiwushuang(GuoshiWait),
+    /// 四暗刻・四暗刻単騎。役満。
     Sianke(SiankeWait),
+    /// 大三元。役満。
     Dasanyuan,
+    /// 小四喜・大四喜。役満。
     Sixihu(FourWinds),
+    /// 字一色。役満。
     Ziyise,
+    /// 緑一色。役満。
     Lvyise,
+    /// 清老頭。役満。
     Qinglaotou,
+    /// 四槓子。役満。
     Sigangzi,
+    /// 九蓮宝燈・純正九蓮宝燈。役満。
     Jiulianbaodeng(JiulianWait),
+    /// ドラ。
     Baopai,
+    /// 赤ドラ。
     Hongpai,
+    /// 裏ドラ。
     Fubaopai,
 }
 
+/// 翻。1以上の整数。上限は設けない。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Han(NonZeroU32);
 
 impl Han {
+    /// `n` から翻を作る。0なら `None`。
     pub const fn new(n: u32) -> Option<Han> {
         match NonZeroU32::new(n) {
             Some(n) => Some(Han(n)),
@@ -116,6 +185,7 @@ impl Han {
         }
     }
 
+    /// 翻を数値で返す。
     pub fn get(self) -> u32 {
         self.0.get()
     }
@@ -125,19 +195,24 @@ impl Han {
     }
 }
 
+/// 1つの役満の倍数。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum YakumanMultiple {
+    /// 役満（1倍）。
     Single,
+    /// ダブル役満（2倍）。
     Double,
 }
 
 const YAKUMAN_KINDS: u8 = 10;
 const MAX_YAKUMAN: u8 = YAKUMAN_KINDS * 2;
 
+/// 役満の倍数の合計。1〜20。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct YakumanCount(u8);
 
 impl YakumanCount {
+    /// `n` から役満の倍数の合計を作る。1〜20の範囲外なら `None`。
     pub const fn new(n: u8) -> Option<YakumanCount> {
         if n >= 1 && n <= MAX_YAKUMAN {
             Some(YakumanCount(n))
@@ -146,6 +221,7 @@ impl YakumanCount {
         }
     }
 
+    /// 役満の倍数の合計を数値で返す。
     pub fn get(self) -> u8 {
         self.0
     }
@@ -164,9 +240,12 @@ impl From<YakumanMultiple> for YakumanCount {
     }
 }
 
+/// 役1つの価値。翻か、役満の倍数。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Value {
+    /// 翻で数える役。
     Han(Han),
+    /// 役満。
     Yakuman(YakumanMultiple),
 }
 

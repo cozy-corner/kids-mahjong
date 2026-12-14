@@ -1,9 +1,15 @@
+//! 牌の型と、その表記の読み書き。
+
 use std::fmt;
 
+/// 牌・副露・手牌の表記を読むときの誤り。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ParseError {
+    /// 牌の表記が不正（存在しない牌、余分な文字など）、または赤にできない牌を赤にした。
     InvalidTile,
+    /// 副露の表記が不正、または副露と手牌の組み合わせが成り立たない。
     InvalidMeld,
+    /// 同じ牌が5枚以上、または手牌・副露の枚数が上限を超える。
     TooMany,
 }
 
@@ -19,10 +25,14 @@ impl fmt::Display for ParseError {
 
 impl std::error::Error for ParseError {}
 
+/// 数牌の種類。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Suit {
+    /// 萬子。表記は `m`。
     Man,
+    /// 筒子。表記は `p`。
     Pin,
+    /// 索子。表記は `s`。
     Sou,
 }
 
@@ -42,14 +52,22 @@ impl Suit {
     }
 }
 
+/// 字牌。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Honor {
+    /// 東。表記は `z1`。
     East,
+    /// 南。表記は `z2`。
     South,
+    /// 西。表記は `z3`。
     West,
+    /// 北。表記は `z4`。
     North,
+    /// 白。表記は `z5`。
     White,
+    /// 發。表記は `z6`。
     Green,
+    /// 中。表記は `z7`。
     Red,
 }
 
@@ -95,6 +113,7 @@ impl Honor {
     }
 }
 
+/// 数牌の数字。1〜9だけを表す。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Rank(u8);
 
@@ -111,6 +130,7 @@ impl Rank {
         Rank(9),
     ];
 
+    /// `n` から数字を作る。1〜9の範囲外なら `None`。
     pub fn new(n: u8) -> Option<Rank> {
         Rank::ALL.into_iter().find(|r| r.0 == n)
     }
@@ -123,6 +143,7 @@ impl Rank {
         Rank::ALL.into_iter().find(|r| r.digit() == c)
     }
 
+    /// 数字を数値で返す。
     pub fn get(self) -> u8 {
         self.0
     }
@@ -132,9 +153,12 @@ impl Rank {
     }
 }
 
+/// 牌の種類。赤かどうかを区別しない。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum TileKind {
+    /// 数牌。色と数字で決まる。
     Number(Suit, Rank),
+    /// 字牌。
     Honor(Honor),
 }
 
@@ -169,32 +193,41 @@ impl TileKind {
     }
 }
 
+/// 同じ牌種の枚数。0〜4を表す。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
 pub struct TileCount(u8);
 
 impl TileCount {
+    /// 0枚。
     pub const ZERO: TileCount = TileCount(0);
+    /// 1枚。
     pub const ONE: TileCount = TileCount(1);
+    /// 2枚。
     pub const TWO: TileCount = TileCount(2);
     const MAX: u8 = 4;
 
+    /// `n` から枚数を作る。4を超えれば `None`。
     pub fn new(n: u8) -> Option<TileCount> {
         (n <= TileCount::MAX).then_some(TileCount(n))
     }
 
+    /// 枚数を数値で返す。
     pub fn get(self) -> u8 {
         self.0
     }
 
+    /// 枚数を足す。合計が4を超えれば `None`。
     pub fn checked_add(self, other: TileCount) -> Option<TileCount> {
         self.0.checked_add(other.0).and_then(TileCount::new)
     }
 
+    /// 枚数を引く。0未満になれば `None`。
     pub fn checked_sub(self, other: TileCount) -> Option<TileCount> {
         self.0.checked_sub(other.0).map(TileCount)
     }
 }
 
+/// 牌1枚。牌の種類と、赤かどうかを持つ。赤にできるのは5の数牌だけ。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Tile {
     kind: TileKind,
@@ -202,6 +235,7 @@ pub struct Tile {
 }
 
 impl Tile {
+    /// 牌を作る。5の数牌以外を赤にしようとすると `ParseError::InvalidTile`。
     pub fn new(kind: TileKind, red: bool) -> Result<Tile, ParseError> {
         match kind {
             TileKind::Number(_, rank) if rank.get() == 5 => Ok(Tile { kind, red }),
@@ -219,14 +253,18 @@ impl Tile {
         Tile { kind, red: true }
     }
 
+    /// 牌の種類を返す。
     pub fn kind(self) -> TileKind {
         self.kind
     }
 
+    /// 赤牌かを返す。
     pub fn is_red(self) -> bool {
         self.red
     }
 
+    /// `m1`・`z7` のような2文字の表記から牌を読む。赤5は `m0`・`p0`・`s0`。
+    /// 表記が不正なら `ParseError::InvalidTile`。
     pub fn parse(s: &str) -> Result<Tile, ParseError> {
         let mut chars = s.chars();
         match (chars.next(), chars.next(), chars.next()) {
@@ -257,6 +295,7 @@ impl Tile {
     }
 }
 
+/// 数牌1枚。色・数字と、赤かどうかを持つ。字牌は表せない。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct NumberTile {
     suit: Suit,
@@ -265,10 +304,12 @@ pub struct NumberTile {
 }
 
 impl NumberTile {
+    /// 色を返す。
     pub fn suit(self) -> Suit {
         self.suit
     }
 
+    /// 数字を返す。
     pub fn rank(self) -> Rank {
         self.rank
     }

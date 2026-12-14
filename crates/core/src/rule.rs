@@ -1,5 +1,8 @@
+//! ルール設定。
+
 use crate::tile::TileCount;
 
+/// 色ごとの赤5の枚数。各色0〜4枚。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RedTiles {
     man: TileCount,
@@ -8,126 +11,198 @@ pub struct RedTiles {
 }
 
 impl RedTiles {
+    /// 色ごとの赤5の枚数から作る。
     pub fn new(man: TileCount, pin: TileCount, sou: TileCount) -> RedTiles {
         RedTiles { man, pin, sou }
     }
 
+    /// 萬子の赤5の枚数。
     pub fn man(self) -> TileCount {
         self.man
     }
 
+    /// 筒子の赤5の枚数。
     pub fn pin(self) -> TileCount {
         self.pin
     }
 
+    /// 索子の赤5の枚数。
     pub fn sou(self) -> TileCount {
         self.sou
     }
 }
 
+/// 開始時の持ち点（点）。`i32` に収まる範囲だけを表す。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct StartingPoints(u32);
 
 impl StartingPoints {
+    /// 持ち点の上限。
     pub const MAX: u32 = i32::MAX.unsigned_abs();
 
+    /// `points` から持ち点を作る。`MAX` を超えれば `None`。
     pub fn new(points: u32) -> Option<StartingPoints> {
         (points <= StartingPoints::MAX).then_some(StartingPoints(points))
     }
 
+    /// 持ち点を点数で返す。
     pub fn get(self) -> u32 {
         self.0
     }
 }
 
+/// 順位点の1つの値。千点を単位とし、小数点の表記を区別する。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RankPoint {
+    /// 整数で書いた値。`Whole(20)` は20。
     Whole(i32),
+    /// 小数点以下1桁で書いた値を10倍した整数。`Tenths(15)` は1.5。
     Tenths(i32),
 }
 
+/// 喰い替え（副露で取った牌と同じ牌・筋の牌をすぐに切ること）の許可の範囲。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kuikae {
+    /// 喰い替えを禁止する。
     Forbidden,
+    /// 筋の喰い替えだけ許可する。
     Suji,
+    /// 筋と現物の喰い替えを許可する。
     SujiAndGenbutsu,
 }
 
+/// 対局の長さ。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GameLength {
+    /// 一局戦。
     OneRound,
+    /// 東風戦。東場のみ。
     East,
+    /// 東南戦（半荘）。東場と南場。
     EastSouth,
+    /// 一荘戦。東南西北の4場。
     Full,
 }
 
+/// 1つの打牌に複数の和了があるときに、通す和了の数。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SimultaneousWins {
+    /// 頭ハネ。打牌した席に最も近い1人だけが和了する。
     HeadBump,
+    /// ダブロン。2人まで和了できる。
     Double,
+    /// トリプルロン。3人まで和了できる。
     Triple,
 }
 
+/// 親が連荘する条件。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DealerContinuation {
+    /// 連荘しない。
     None,
+    /// 親が和了したとき連荘する。
     Win,
+    /// 親が和了または聴牌のとき連荘する。
     Tenpai,
+    /// 親が流局でノーテンでも連荘する。
     Noten,
 }
 
+/// 規定の局数を終えて決着がつかないときの延長戦の方式。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Extension {
+    /// 延長戦を行わない。
     None,
+    /// サドンデス。決着がつくまで続ける。
     SuddenDeath,
+    /// 親の連荘を優先するサドンデス。
     DealerPrioritySuddenDeath,
+    /// 延長戦を4局に固定する。
     FixedFourRounds,
 }
 
+/// リーチ後の暗槓の許可の範囲。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RiichiAnkan {
+    /// リーチ後の暗槓を禁止する。
     Forbidden,
+    /// 牌姿（面子の分解）が変わらない暗槓だけ許可する。
     KeepShape,
+    /// 待ちが変わらない暗槓だけ許可する。
     KeepWaits,
 }
 
+/// 順位ごとの順位点。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RankPoints {
+    /// 1位の順位点。
     pub first: RankPoint,
+    /// 2位の順位点。
     pub second: RankPoint,
+    /// 3位の順位点。
     pub third: RankPoint,
+    /// 4位の順位点。
     pub fourth: RankPoint,
 }
 
+/// ルール設定。各項目は、対局と和了の判定の選択肢を決める。`Default` は標準の設定。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Rule {
+    /// 開始時の持ち点。
     pub starting_points: StartingPoints,
+    /// 対局終了時の順位点。
     pub rank_points: RankPoints,
+    /// 場風と自風が同じ風の雀頭を2符にするか。しないと4符。
     pub double_wind_pair_two_fu: bool,
+    /// 牌山に入れる赤5の枚数（色ごと）。
     pub red_tiles: RedTiles,
+    /// 副露した手でも断幺九を認めるか（喰いタン）。
     pub open_tanyao: bool,
+    /// 喰い替えの許可の範囲。
     pub kuikae: Kuikae,
+    /// 対局の長さ。
     pub game_length: GameLength,
+    /// 途中流局（九種九牌・四風連打・四家立直・四開槓・三家和）を認めるか。
     pub abortive_draws: bool,
+    /// 流し満貫を認めるか。
     pub nagashi_mangan: bool,
+    /// 流局時のノーテン宣言を認めるか。
     pub noten_declaration: bool,
+    /// 流局時にノーテン罰符を支払うか。
     pub noten_penalty: bool,
+    /// 同時に和了できる人数。
     pub simultaneous_wins: SimultaneousWins,
+    /// 親の連荘の条件。
     pub dealer_continuation: DealerContinuation,
+    /// 持ち点が0未満になった人が出たら対局を終えるか（飛び終了）。
     pub end_on_bust: bool,
+    /// 最終局で、親が連荘してトップなら対局を終えるか（オーラス止め）。
     pub stop_at_last_round: bool,
+    /// 延長戦の方式。
     pub extension: Extension,
+    /// 一発を認めるか。
     pub ippatsu: bool,
+    /// 裏ドラを認めるか。
     pub ura_dora: bool,
+    /// カンドラを認めるか。
     pub kan_dora: bool,
+    /// カン裏ドラを認めるか。
     pub kan_ura_dora: bool,
+    /// カンドラを後めくりにするか（明槓・加槓のとき、打牌の後にめくる）。
     pub kan_dora_delayed: bool,
+    /// 自分にツモ番が残っていなくても、リーチを認めるか。
     pub riichi_without_draw: bool,
+    /// リーチ後の暗槓の許可の範囲。
     pub riichi_ankan: RiichiAnkan,
+    /// 複数の役満の複合を認めるか。
     pub yakuman_compound: bool,
+    /// ダブル役満（役満の倍数を2倍にする役）を認めるか。
     pub double_yakuman: bool,
+    /// 13翻以上を役満として数える（数え役満）か。
     pub counted_yakuman: bool,
+    /// 役満の責任払い（パオ）を認めるか。
     pub yakuman_pao: bool,
+    /// 切り上げ満貫（30符4翻・60符3翻を満貫にする）を認めるか。
     pub round_up_mangan: bool,
 }
 
