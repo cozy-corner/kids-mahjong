@@ -4,7 +4,7 @@ use crate::hand::{Hand, TileCounts};
 use crate::meld::MeldCount;
 use crate::tile::{Honor, Suit, Tile, TileCount, TileKind};
 
-/// 向聴数。和了形まであと何枚足りないかを表し、和了形は -1、聴牌は 0。範囲は -1〜13。
+/// 向聴数。聴牌になるまでに必要な、牌の入れ替えの最少回数。和了形は -1、聴牌は 0。範囲は -1〜13。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Shanten(i8);
 
