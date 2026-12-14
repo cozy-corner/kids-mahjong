@@ -1,29 +1,49 @@
+use crate::tile::TileCount;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RedTiles {
-    man: u8,
-    pin: u8,
-    sou: u8,
+    man: TileCount,
+    pin: TileCount,
+    sou: TileCount,
 }
 
 impl RedTiles {
-    pub fn new(man: u8, pin: u8, sou: u8) -> Option<RedTiles> {
-        [man, pin, sou]
-            .iter()
-            .all(|&n| n <= 4)
-            .then_some(RedTiles { man, pin, sou })
+    pub fn new(man: TileCount, pin: TileCount, sou: TileCount) -> RedTiles {
+        RedTiles { man, pin, sou }
     }
 
-    pub fn man(self) -> u8 {
+    pub fn man(self) -> TileCount {
         self.man
     }
 
-    pub fn pin(self) -> u8 {
+    pub fn pin(self) -> TileCount {
         self.pin
     }
 
-    pub fn sou(self) -> u8 {
+    pub fn sou(self) -> TileCount {
         self.sou
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StartingPoints(u32);
+
+impl StartingPoints {
+    pub const MAX: u32 = i32::MAX.unsigned_abs();
+
+    pub fn new(points: u32) -> Option<StartingPoints> {
+        (points <= StartingPoints::MAX).then_some(StartingPoints(points))
+    }
+
+    pub fn get(self) -> u32 {
+        self.0
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RankPoint {
+    Whole(i32),
+    Tenths(i32),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,17 +91,17 @@ pub enum RiichiAnkan {
     KeepWaits,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RankPoints {
-    pub first: f64,
-    pub second: f64,
-    pub third: f64,
-    pub fourth: f64,
+    pub first: RankPoint,
+    pub second: RankPoint,
+    pub third: RankPoint,
+    pub fourth: RankPoint,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Rule {
-    pub starting_points: u32,
+    pub starting_points: StartingPoints,
     pub rank_points: RankPoints,
     pub double_wind_pair_two_fu: bool,
     pub red_tiles: RedTiles,
@@ -114,19 +134,15 @@ pub struct Rule {
 impl Default for Rule {
     fn default() -> Rule {
         Rule {
-            starting_points: 25000,
+            starting_points: StartingPoints(25000),
             rank_points: RankPoints {
-                first: 20.0,
-                second: 10.0,
-                third: -10.0,
-                fourth: -20.0,
+                first: RankPoint::Whole(20),
+                second: RankPoint::Whole(10),
+                third: RankPoint::Whole(-10),
+                fourth: RankPoint::Whole(-20),
             },
             double_wind_pair_two_fu: false,
-            red_tiles: RedTiles {
-                man: 1,
-                pin: 1,
-                sou: 1,
-            },
+            red_tiles: RedTiles::new(TileCount::ONE, TileCount::ONE, TileCount::ONE),
             open_tanyao: true,
             kuikae: Kuikae::Forbidden,
             game_length: GameLength::EastSouth,
@@ -162,18 +178,21 @@ mod tests {
     #[test]
     fn defaults_match_majiang_rule_js() {
         let r = Rule::default();
-        assert_eq!(r.starting_points, 25000);
+        assert_eq!(r.starting_points, StartingPoints::new(25000).unwrap());
         assert_eq!(
             r.rank_points,
             RankPoints {
-                first: 20.0,
-                second: 10.0,
-                third: -10.0,
-                fourth: -20.0,
+                first: RankPoint::Whole(20),
+                second: RankPoint::Whole(10),
+                third: RankPoint::Whole(-10),
+                fourth: RankPoint::Whole(-20),
             }
         );
         assert!(!r.double_wind_pair_two_fu);
-        assert_eq!(r.red_tiles, RedTiles::new(1, 1, 1).unwrap());
+        assert_eq!(
+            r.red_tiles,
+            RedTiles::new(TileCount::ONE, TileCount::ONE, TileCount::ONE)
+        );
         assert!(r.open_tanyao);
         assert_eq!(r.kuikae, Kuikae::Forbidden);
         assert_eq!(r.game_length, GameLength::EastSouth);
@@ -201,14 +220,30 @@ mod tests {
     }
 
     #[test]
-    fn red_tiles_are_range_checked() {
-        assert!(RedTiles::new(0, 0, 5).is_none());
-        assert!(RedTiles::new(255, 0, 0).is_none());
+    fn red_tiles_hold_checked_counts_per_suit() {
         let d = Rule::default().red_tiles;
-        assert_eq!((d.man(), d.pin(), d.sou()), (1, 1, 1));
-        assert!(RedTiles::new(4, 0, 2).is_some());
-        assert!(RedTiles::new(0, 5, 0).is_none());
-        let r = RedTiles::new(2, 1, 0).unwrap();
-        assert_eq!((r.man(), r.pin(), r.sou()), (2, 1, 0));
+        assert_eq!((d.man().get(), d.pin().get(), d.sou().get()), (1, 1, 1));
+        let count = |n| TileCount::new(n).unwrap();
+        let r = RedTiles::new(count(2), count(1), count(0));
+        assert_eq!((r.man().get(), r.pin().get(), r.sou().get()), (2, 1, 0));
+        assert!(TileCount::new(5).is_none());
+    }
+
+    #[test]
+    fn starting_points_are_range_checked() {
+        assert!(StartingPoints::new(u32::MAX).is_none());
+        assert!(StartingPoints::new(StartingPoints::MAX + 1).is_none());
+        assert_eq!(
+            StartingPoints::new(StartingPoints::MAX).unwrap().get(),
+            i32::MAX.unsigned_abs()
+        );
+        assert_eq!(StartingPoints::new(0).unwrap().get(), 0);
+        assert!(i32::try_from(StartingPoints::MAX).is_ok());
+    }
+
+    #[test]
+    fn rank_points_keep_the_decimal_point() {
+        assert_ne!(RankPoint::Whole(10), RankPoint::Tenths(100));
+        assert_eq!(RankPoint::Tenths(15), RankPoint::Tenths(15));
     }
 }
