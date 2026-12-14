@@ -76,7 +76,7 @@ pub enum HuleValue {
 /// 和了の結果。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HuleResult {
-    /// 成立した役と、それぞれの翻・役満の倍数。ドラ・赤ドラ・裏ドラも含む。
+    /// 成立した役と、それぞれの翻・役満の倍数。通常の和了ではドラ・赤ドラ・裏ドラも含み、役満の和了では役満の役だけを含む。
     pub yaku: Vec<(Yaku, Value)>,
     /// 和了の価値（翻と符、または役満の倍数）。
     pub value: HuleValue,
