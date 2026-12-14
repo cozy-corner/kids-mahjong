@@ -8,20 +8,31 @@ use crate::yaku::Heavenly;
 
 const MAX_DORA: usize = 5;
 
+/// ロンの和了。和了牌と、その牌を打った相手。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Ron {
+    /// 和了牌。
     pub tile: Tile,
+    /// 和了牌を打った相手の、和了者から見た位置。
     pub from: Relative,
 }
 
+/// 和了の種類。ツモ・ロンの区別に加え、嶺上・海底・河底・搶槓は、この種類で決まる。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Win {
+    /// ツモ和了。嶺上・海底・天和・地和に当たらないもの。
     Tsumo,
+    /// 天和・地和。最初のツモでの和了。
     Heavenly(Heavenly),
+    /// 嶺上開花。カンの後の補充牌でのツモ和了。
     Rinshan,
+    /// 海底摸月。最後の牌でのツモ和了。
     Haitei,
+    /// ロン。搶槓・河底に当たらないもの。
     Ron(Ron),
+    /// 搶槓。他家の加槓した牌でのロン。
     Chankan(Ron),
+    /// 河底撈魚。最後の打牌でのロン。
     Houtei(Ron),
 }
 
@@ -47,29 +58,43 @@ impl Win {
     }
 }
 
+/// リーチの種類。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum RiichiKind {
+    /// リーチ。
     Single,
+    /// ダブルリーチ。最初のツモ番での、副露のないリーチ。
     Double,
 }
 
+/// リーチの状況。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Riichi {
+    /// リーチの種類。
     pub kind: RiichiKind,
+    /// 一発（リーチ後、一巡以内で副露・カンがない）か。
     pub ippatsu: bool,
+    /// 裏ドラ表示牌。
     pub ura_dora: Vec<Tile>,
 }
 
+/// 場に積まれた点棒。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Deposits {
+    /// 積み棒（本場）の数。
     pub honba: u16,
+    /// 供託のリーチ棒の数。
     pub riichi_sticks: u16,
 }
 
+/// 和了の条件を作るときの誤り。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HuleParamError {
+    /// ドラ表示牌の枚数が、ルールに合わない（カンドラありは1〜5枚、なしは1枚）。
     DoraCount,
+    /// 裏ドラ表示牌の枚数が、ルールとドラ表示牌の枚数に合わない。
     UraDoraCount,
+    /// ルールで一発がなしなのに、一発がある。
     IppatsuDisabled,
 }
 
@@ -85,6 +110,7 @@ impl fmt::Display for HuleParamError {
 
 impl std::error::Error for HuleParamError {}
 
+/// 和了の判定に使う、場の条件。ルール・場風・自風・ドラ表示牌・リーチ・積み棒を持つ。`HuleParam::new` で、ルールに合う値だけを作れる。
 #[derive(Debug, Clone, PartialEq)]
 pub struct HuleParam {
     pub(super) rule: Rule,
@@ -96,6 +122,8 @@ pub struct HuleParam {
 }
 
 impl HuleParam {
+    /// 場の条件を作る。`dora` はドラ表示牌、`riichi` はリーチしていないときは `None`。
+    /// ドラ表示牌・裏ドラ表示牌の枚数がルールに合わなければ `DoraCount`・`UraDoraCount`、ルールで一発がなしなのに一発があれば `IppatsuDisabled` を返す。
     pub fn new(
         rule: Rule,
         round_wind: Wind,

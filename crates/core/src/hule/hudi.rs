@@ -7,17 +7,20 @@ use crate::tile::TileKind;
 const MAX_FU: u8 = 170;
 const FU_BOUND: &str = "fu is at most 20 + 6 pair + 4 * 32 quads + 10 closed ron = 164";
 
+/// 符。20〜170 の10の倍数か、七対子の25だけを表す。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Fu(u8);
 
 impl Fu {
     pub(super) const SEVEN_PAIRS: Fu = Fu(25);
 
+    /// `n` から符を作る。20〜170 の10の倍数でも25でもなければ `None`。
     pub fn new(n: u8) -> Option<Fu> {
         let rounded = n.is_multiple_of(10) && (20..=MAX_FU).contains(&n);
         (rounded || n == Fu::SEVEN_PAIRS.0).then_some(Fu(n))
     }
 
+    /// 符を数値で返す。
     pub fn get(self) -> u8 {
         self.0
     }
