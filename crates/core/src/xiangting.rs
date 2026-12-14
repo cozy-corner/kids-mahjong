@@ -33,10 +33,38 @@ impl Shanten {
 
 const SUIT_LEN: usize = 9;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
+struct Groups {
+    sets: u8,
+    pairs: u8,
+    singles: u8,
+}
+
+impl Groups {
+    fn with_set(self) -> Groups {
+        Groups {
+            sets: self.sets + 1,
+            ..self
+        }
+    }
+}
+
+impl std::ops::Add for Groups {
+    type Output = Groups;
+
+    fn add(self, other: Groups) -> Groups {
+        Groups {
+            sets: self.sets + other.sets,
+            pairs: self.pairs + other.pairs,
+            singles: self.singles + other.singles,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Default)]
 struct Split {
-    a: [u8; 3],
-    b: [u8; 3],
+    a: Groups,
+    b: Groups,
 }
 
 fn formula(mut m: u8, mut d: u8, mut g: u8, has_pair: bool) -> Shanten {
@@ -72,15 +100,19 @@ fn partial_groups(suit: &[u8; SUIT_LEN]) -> Split {
     }
     pairs += tiles >> 1;
     singles += tiles % 2;
-    let x = [0, pairs, singles];
+    let x = Groups {
+        sets: 0,
+        pairs,
+        singles,
+    };
     Split { a: x, b: x }
 }
 
 fn merge(max: &mut Split, r: Split) {
-    if r.a[2] < max.a[2] || r.a[2] == max.a[2] && r.a[1] < max.a[1] {
+    if r.a.singles < max.a.singles || r.a.singles == max.a.singles && r.a.pairs < max.a.pairs {
         max.a = r.a;
     }
-    if r.b[0] > max.b[0] || r.b[0] == max.b[0] && r.b[1] > max.b[1] {
+    if r.b.sets > max.b.sets || r.b.sets == max.b.sets && r.b.pairs > max.b.pairs {
         max.b = r.b;
     }
 }
@@ -99,8 +131,8 @@ fn split_suit(suit: &mut [u8; SUIT_LEN], n: usize) -> Split {
         suit[n] += 1;
         suit[n + 1] += 1;
         suit[n + 2] += 1;
-        r.a[0] += 1;
-        r.b[0] += 1;
+        r.a = r.a.with_set();
+        r.b = r.b.with_set();
         merge(&mut max, r);
     }
 
@@ -108,8 +140,8 @@ fn split_suit(suit: &mut [u8; SUIT_LEN], n: usize) -> Split {
         suit[n] -= 3;
         let mut r = split_suit(suit, n + 1);
         suit[n] += 3;
-        r.a[0] += 1;
-        r.b[0] += 1;
+        r.a = r.a.with_set();
+        r.b = r.b.with_set();
         merge(&mut max, r);
     }
 
@@ -117,20 +149,17 @@ fn split_suit(suit: &mut [u8; SUIT_LEN], n: usize) -> Split {
 }
 
 fn all_groups(counts: &TileCounts, melds: MeldCount, has_pair: bool) -> Shanten {
-    let mut splits = [Split {
-        a: [0; 3],
-        b: [0; 3],
-    }; 3];
+    let mut splits = [Split::default(); 3];
     for (split, suit) in splits.iter_mut().zip(Suit::ALL) {
         *split = split_suit(&mut counts.suit_counts(suit), 0);
     }
 
-    let mut z = [0u8; 3];
+    let mut z = Groups::default();
     for honor in Honor::ALL {
         match counts[TileKind::Honor(honor)].get() {
-            3.. => z[0] += 1,
-            2 => z[1] += 1,
-            1 => z[2] += 1,
+            3.. => z.sets += 1,
+            2 => z.pairs += 1,
+            1 => z.singles += 1,
             0 => {}
         }
     }
@@ -139,11 +168,12 @@ fn all_groups(counts: &TileCounts, melds: MeldCount, has_pair: bool) -> Shanten 
     for m in [splits[0].a, splits[0].b] {
         for p in [splits[1].a, splits[1].b] {
             for s in [splits[2].a, splits[2].b] {
-                let mut x = [melds.get(), 0, 0];
-                for i in 0..3 {
-                    x[i] += m[i] + p[i] + s[i] + z[i];
-                }
-                min = min.min(formula(x[0], x[1], x[2], has_pair));
+                let melded = Groups {
+                    sets: melds.get(),
+                    ..Groups::default()
+                };
+                let x = melded + m + p + s + z;
+                min = min.min(formula(x.sets, x.pairs, x.singles, has_pair));
             }
         }
     }
