@@ -1,4 +1,4 @@
-use crate::meld::Meld;
+use crate::meld::{Meld, MeldCount};
 use crate::tile::{HONOR_LETTER, KIND_COUNT, ParseError, Rank, Suit, Tile, TileCount, TileKind};
 use std::ops::{Index, IndexMut};
 
@@ -107,12 +107,13 @@ pub struct Hand {
     counts: TileCounts,
     reds: RedCounts,
     melds: Vec<Meld>,
+    meld_count: MeldCount,
     drawn: Option<Drawn>,
     riichi: bool,
 }
 
-fn capacity(melds: usize) -> Option<usize> {
-    FULL_HAND.checked_sub(melds * 3)
+fn capacity(melds: MeldCount) -> usize {
+    FULL_HAND - usize::from(melds.get()) * 3
 }
 
 fn parse_tiles(s: &str) -> Result<Vec<Tile>, ParseError> {
@@ -164,7 +165,8 @@ impl Hand {
             return Err(ParseError::InvalidMeld);
         }
 
-        let capacity = capacity(melds.len()).ok_or(ParseError::TooMany)?;
+        let meld_count = MeldCount::new(melds.len()).ok_or(ParseError::TooMany)?;
+        let capacity = capacity(meld_count);
         if tiles.len() > capacity {
             return Err(ParseError::TooMany);
         }
@@ -183,6 +185,7 @@ impl Hand {
             counts: TileCounts::new(),
             reds: RedCounts::default(),
             melds,
+            meld_count,
             drawn,
             riichi,
         };
@@ -213,6 +216,10 @@ impl Hand {
         &self.melds
     }
 
+    pub(crate) fn meld_count(&self) -> MeldCount {
+        self.meld_count
+    }
+
     pub(crate) fn kind_counts(&self) -> &TileCounts {
         &self.counts
     }
@@ -223,7 +230,7 @@ impl Hand {
 
     pub(crate) fn awaits_tile(&self) -> bool {
         let concealed = self.counts.total();
-        self.drawn.is_none() && capacity(self.melds.len()) == Some(concealed + 1)
+        self.drawn.is_none() && capacity(self.meld_count) == concealed + 1
     }
 
     pub(crate) fn drawn_from_meld(&self) -> bool {

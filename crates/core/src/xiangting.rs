@@ -1,10 +1,15 @@
 use crate::hand::{Hand, TileCounts};
+use crate::meld::MeldCount;
 use crate::tile::{Honor, Suit, Tile, TileCount, TileKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Shanten(i8);
 
 impl Shanten {
+    const THIRTEEN: Shanten = Shanten(13);
+    const COMPLETE: Shanten = Shanten(-1);
+    const TENPAI: Shanten = Shanten(0);
+
     pub fn new(n: i8) -> Option<Shanten> {
         (-1..=13).contains(&n).then_some(Shanten(n))
     }
@@ -12,17 +17,29 @@ impl Shanten {
     pub fn get(self) -> i8 {
         self.0
     }
+
+    fn lowered(self) -> Shanten {
+        if self == Shanten::COMPLETE {
+            self
+        } else {
+            Shanten(self.0 - 1)
+        }
+    }
+
+    fn lowered_by(self, steps: u8) -> Shanten {
+        (0..steps).fold(self, |shanten, _| shanten.lowered())
+    }
 }
 
 const SUIT_LEN: usize = 9;
 
 #[derive(Clone, Copy)]
 struct Split {
-    a: [i32; 3],
-    b: [i32; 3],
+    a: [u8; 3],
+    b: [u8; 3],
 }
 
-fn formula(mut m: i32, mut d: i32, mut g: i32, has_pair: bool) -> i32 {
+fn formula(mut m: u8, mut d: u8, mut g: u8, has_pair: bool) -> Shanten {
     let n = if has_pair { 4 } else { 5 };
     if m > 4 {
         d += m - 4;
@@ -38,7 +55,7 @@ fn formula(mut m: i32, mut d: i32, mut g: i32, has_pair: bool) -> i32 {
     if has_pair {
         d += 1;
     }
-    13 - m * 3 - d * 2 - g
+    Shanten::THIRTEEN.lowered_by(m * 3 + d * 2 + g)
 }
 
 fn partial_groups(suit: &[u8; SUIT_LEN]) -> Split {
@@ -46,7 +63,7 @@ fn partial_groups(suit: &[u8; SUIT_LEN]) -> Split {
     let mut pairs = 0;
     let mut singles = 0;
     for n in 0..SUIT_LEN {
-        tiles += i32::from(suit[n]);
+        tiles += suit[n];
         if n + 2 < SUIT_LEN && suit[n + 1] == 0 && suit[n + 2] == 0 {
             pairs += tiles >> 1;
             singles += tiles % 2;
@@ -99,7 +116,7 @@ fn split_suit(suit: &mut [u8; SUIT_LEN], n: usize) -> Split {
     max
 }
 
-fn all_groups(counts: &TileCounts, melds: usize, has_pair: bool) -> i32 {
+fn all_groups(counts: &TileCounts, melds: MeldCount, has_pair: bool) -> Shanten {
     let mut splits = [Split {
         a: [0; 3],
         b: [0; 3],
@@ -108,7 +125,7 @@ fn all_groups(counts: &TileCounts, melds: usize, has_pair: bool) -> i32 {
         *split = split_suit(&mut counts.suit_counts(suit), 0);
     }
 
-    let mut z = [0i32; 3];
+    let mut z = [0u8; 3];
     for honor in Honor::ALL {
         match counts[TileKind::Honor(honor)].get() {
             3.. => z[0] += 1,
@@ -118,11 +135,11 @@ fn all_groups(counts: &TileCounts, melds: usize, has_pair: bool) -> i32 {
         }
     }
 
-    let mut min = 13;
+    let mut min = Shanten::THIRTEEN;
     for m in [splits[0].a, splits[0].b] {
         for p in [splits[1].a, splits[1].b] {
             for s in [splits[2].a, splits[2].b] {
-                let mut x = [melds as i32, 0, 0];
+                let mut x = [melds.get(), 0, 0];
                 for i in 0..3 {
                     x[i] += m[i] + p[i] + s[i] + z[i];
                 }
@@ -133,7 +150,7 @@ fn all_groups(counts: &TileCounts, melds: usize, has_pair: bool) -> i32 {
     min
 }
 
-fn regular(counts: &TileCounts, melds: usize, drawn_from_meld: bool) -> i32 {
+fn regular(counts: &TileCounts, melds: MeldCount, drawn_from_meld: bool) -> Shanten {
     let mut min = all_groups(counts, melds, false);
     for kind in TileKind::all() {
         let mut work = *counts;
@@ -142,13 +159,13 @@ fn regular(counts: &TileCounts, melds: usize, drawn_from_meld: bool) -> i32 {
             min = min.min(all_groups(&work, melds, true));
         }
     }
-    if min == -1 && drawn_from_meld {
-        return 0;
+    if min == Shanten::COMPLETE && drawn_from_meld {
+        return Shanten::TENPAI;
     }
     min
 }
 
-fn kokushi(counts: &TileCounts) -> i32 {
+fn kokushi(counts: &TileCounts) -> Shanten {
     let mut kinds = 0;
     let mut has_pair = false;
     for (kind, c) in counts.iter() {
@@ -161,10 +178,10 @@ fn kokushi(counts: &TileCounts) -> i32 {
             }
         }
     }
-    if has_pair { 12 - kinds } else { 13 - kinds }
+    Shanten::THIRTEEN.lowered_by(kinds + u8::from(has_pair))
 }
 
-fn chiitoi(counts: &TileCounts) -> i32 {
+fn chiitoi(counts: &TileCounts) -> Shanten {
     let mut pairs = 0;
     let mut singles = 0;
     for (_, c) in counts.iter() {
@@ -178,55 +195,35 @@ fn chiitoi(counts: &TileCounts) -> i32 {
     if pairs + singles > 7 {
         singles = 7 - pairs;
     }
-    13 - pairs * 2 - singles
+    Shanten::THIRTEEN.lowered_by(pairs * 2 + singles)
 }
 
-fn wrap(n: i32) -> Shanten {
-    i8::try_from(n)
-        .ok()
-        .and_then(Shanten::new)
-        .expect("shanten formulas stay within -1..=13")
-}
-
-fn regular_of(hand: &Hand) -> i32 {
+pub fn xiangting_regular(hand: &Hand) -> Shanten {
     regular(
         hand.kind_counts(),
-        hand.melds().len(),
+        hand.meld_count(),
         hand.drawn_from_meld(),
     )
 }
 
-pub fn xiangting_regular(hand: &Hand) -> Shanten {
-    wrap(regular_of(hand))
-}
-
 pub fn xiangting_kokushi(hand: &Hand) -> Option<Shanten> {
-    hand.melds()
-        .is_empty()
-        .then(|| wrap(kokushi(hand.kind_counts())))
+    hand.melds().is_empty().then(|| kokushi(hand.kind_counts()))
 }
 
 pub fn xiangting_chiitoi(hand: &Hand) -> Option<Shanten> {
-    hand.melds()
-        .is_empty()
-        .then(|| wrap(chiitoi(hand.kind_counts())))
+    hand.melds().is_empty().then(|| chiitoi(hand.kind_counts()))
 }
 
 pub fn xiangting(hand: &Hand) -> Shanten {
-    [
-        Some(xiangting_regular(hand)),
-        xiangting_kokushi(hand),
-        xiangting_chiitoi(hand),
-    ]
-    .into_iter()
-    .flatten()
-    .min()
-    .expect("regular form always exists")
+    [xiangting_kokushi(hand), xiangting_chiitoi(hand)]
+        .into_iter()
+        .flatten()
+        .fold(xiangting_regular(hand), Shanten::min)
 }
 
-fn best(counts: &TileCounts, melds: usize) -> i32 {
+fn best(counts: &TileCounts, melds: MeldCount) -> Shanten {
     let mut min = regular(counts, melds, false);
-    if melds == 0 {
+    if melds.get() == 0 {
         min = min.min(kokushi(counts)).min(chiitoi(counts));
     }
     min
@@ -236,7 +233,7 @@ pub fn tingpai(hand: &Hand) -> Option<Vec<Tile>> {
     if hand.has_drawn() {
         return None;
     }
-    let melds = hand.melds().len();
+    let melds = hand.meld_count();
     let counts = *hand.kind_counts();
     let current = best(&counts, melds);
     let mut waits = Vec::new();
@@ -278,6 +275,15 @@ mod tests {
         assert!(Shanten::new(-2).is_none());
         assert!(Shanten::new(14).is_none());
         assert_eq!(Shanten::new(-1).unwrap().get(), -1);
+        assert_eq!(Shanten::new(13).unwrap().get(), 13);
+    }
+
+    #[test]
+    fn lowering_stops_at_a_complete_hand() {
+        assert_eq!(Shanten::THIRTEEN.lowered_by(0), Shanten::THIRTEEN);
+        assert_eq!(Shanten::THIRTEEN.lowered_by(13), Shanten::TENPAI);
+        assert_eq!(Shanten::THIRTEEN.lowered_by(14), Shanten::COMPLETE);
+        assert_eq!(Shanten::COMPLETE.lowered(), Shanten::COMPLETE);
     }
 
     #[test]
