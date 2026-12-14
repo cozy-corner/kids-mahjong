@@ -287,14 +287,40 @@ impl Meld {
         }
     }
 
-    pub fn tiles(&self) -> Vec<Tile> {
+    pub fn tiles(&self) -> MeldTiles {
         match self {
-            Meld::Chi(m) => [m.called, m.own[0], m.own[1]].map(Tile::from).to_vec(),
-            Meld::Pon(m) => m.tiles.to_vec(),
-            Meld::Daiminkan(m) => [m.own.as_slice(), &[m.called]].concat(),
-            Meld::Kakan(m) => [m.pon.tiles.as_slice(), &[m.added]].concat(),
-            Meld::Ankan(m) => m.tiles.to_vec(),
+            Meld::Chi(m) => MeldTiles::Three([m.called, m.own[0], m.own[1]].map(Tile::from)),
+            Meld::Pon(m) => MeldTiles::Three(m.tiles),
+            Meld::Daiminkan(m) => MeldTiles::Four([m.own[0], m.own[1], m.own[2], m.called]),
+            Meld::Kakan(m) => {
+                MeldTiles::Four([m.pon.tiles[0], m.pon.tiles[1], m.pon.tiles[2], m.added])
+            }
+            Meld::Ankan(m) => MeldTiles::Four(m.tiles),
         }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MeldTiles {
+    Three([Tile; 3]),
+    Four([Tile; 4]),
+}
+
+impl MeldTiles {
+    pub fn as_slice(&self) -> &[Tile] {
+        match self {
+            MeldTiles::Three(tiles) => tiles,
+            MeldTiles::Four(tiles) => tiles,
+        }
+    }
+}
+
+impl IntoIterator for MeldTiles {
+    type Item = Tile;
+    type IntoIter = std::vec::IntoIter<Tile>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.as_slice().to_vec().into_iter()
     }
 }
 
@@ -357,6 +383,28 @@ mod tests {
             panic!("not a chi");
         };
         assert_eq!(chi.lowest(), (Suit::Pin, Rank::new(3).unwrap()));
+    }
+
+    #[test]
+    fn tiles_keep_the_meld_size() {
+        let size = |s: &str| match Meld::parse(s).unwrap().tiles() {
+            MeldTiles::Three(t) => t.len(),
+            MeldTiles::Four(t) => t.len(),
+        };
+        assert_eq!(size("m1-23"), 3);
+        assert_eq!(size("m555="), 3);
+        assert_eq!(size("m5550+"), 4);
+        assert_eq!(size("m555=5"), 4);
+        assert_eq!(size("m5555"), 4);
+        let tiles = Meld::parse("m5505+").unwrap().tiles();
+        assert_eq!(
+            tiles
+                .as_slice()
+                .iter()
+                .map(Tile::to_string)
+                .collect::<Vec<_>>(),
+            ["m5", "m5", "m0", "m5"]
+        );
     }
 
     #[test]
