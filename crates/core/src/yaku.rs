@@ -172,7 +172,7 @@ pub enum Yaku {
     Fubaopai,
 }
 
-/// 翻。1以上の整数。上限は設けない。
+/// 翻。1以上の整数で、`u32` の範囲に収まる。満貫などの段階で打ち止めにはしない。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Han(NonZeroU32);
 
