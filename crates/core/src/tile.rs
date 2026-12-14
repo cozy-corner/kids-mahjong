@@ -326,7 +326,7 @@ mod tests {
     }
 
     #[test]
-    fn number_tiles_convert_to_and_from_tiles() {
+    fn numeric_tiles_convert_to_and_from_tiles() {
         let red = Tile::parse("s0").unwrap();
         let n = NumberTile::try_from(red).unwrap();
         assert_eq!((n.suit(), n.rank().get()), (Suit::Sou, 5));
