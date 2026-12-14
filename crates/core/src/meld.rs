@@ -300,6 +300,25 @@ impl Meld {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct MeldCount(u8);
+
+impl MeldCount {
+    const MAX: usize = 4;
+
+    pub fn new(n: usize) -> Option<MeldCount> {
+        if n <= MeldCount::MAX {
+            u8::try_from(n).ok().map(MeldCount)
+        } else {
+            None
+        }
+    }
+
+    pub fn get(self) -> u8 {
+        self.0
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MeldTiles {
     Three([Tile; 3]),
@@ -383,6 +402,14 @@ mod tests {
             panic!("not a chi");
         };
         assert_eq!(chi.lowest(), (Suit::Pin, Rank::new(3).unwrap()));
+    }
+
+    #[test]
+    fn meld_count_is_range_checked() {
+        assert!(MeldCount::new(5).is_none());
+        assert!(MeldCount::new(usize::MAX).is_none());
+        assert_eq!(MeldCount::new(0).unwrap().get(), 0);
+        assert_eq!(MeldCount::new(4).unwrap().get(), 4);
     }
 
     #[test]
