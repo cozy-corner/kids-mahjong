@@ -1,5 +1,7 @@
 use crate::meld::{Meld, MeldCount};
-use crate::tile::{HONOR_LETTER, KIND_COUNT, ParseError, Rank, Suit, Tile, TileCount, TileKind};
+use crate::tile::{
+    HONOR_LETTER, Honor, KIND_COUNT, ParseError, Rank, Suit, Tile, TileCount, TileKind,
+};
 use std::ops::{Index, IndexMut};
 
 const FULL_HAND: usize = 14;
@@ -13,11 +15,25 @@ impl TileCounts {
     }
 
     fn slot(kind: TileKind) -> usize {
+        let suit_start = |suit: Suit| match suit {
+            Suit::Man => 0,
+            Suit::Pin => Rank::ALL.len(),
+            Suit::Sou => Rank::ALL.len() * 2,
+        };
         match kind {
-            TileKind::Number(suit, rank) => {
-                suit as usize * Rank::ALL.len() + usize::from(rank.get()) - 1
+            TileKind::Number(suit, rank) => suit_start(suit) + usize::from(rank.get()) - 1,
+            TileKind::Honor(honor) => {
+                Rank::ALL.len() * Suit::ALL.len()
+                    + match honor {
+                        Honor::East => 0,
+                        Honor::South => 1,
+                        Honor::West => 2,
+                        Honor::North => 3,
+                        Honor::White => 4,
+                        Honor::Green => 5,
+                        Honor::Red => 6,
+                    }
             }
-            TileKind::Honor(honor) => Suit::ALL.len() * Rank::ALL.len() + honor as usize,
         }
     }
 
