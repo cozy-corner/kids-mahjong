@@ -1,6 +1,7 @@
 use super::param::Completion;
+use crate::hand::TileCounts;
 use crate::meld::Meld;
-use crate::tile::{Honor, KIND_COUNT, Rank, Suit, TileKind};
+use crate::tile::{Honor, Rank, Suit, TileCount, TileKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Shape {
@@ -124,12 +125,10 @@ fn suit_sets(suit: Suit, counts: &mut [u8; 9], n: u8) -> Vec<Vec<Shape>> {
     out
 }
 
-fn concealed_sets(counts: &[u8; KIND_COUNT]) -> Vec<Vec<Shape>> {
+fn concealed_sets(counts: &TileCounts) -> Vec<Vec<Shape>> {
     let mut all = vec![vec![]];
     for suit in Suit::ALL {
-        let mut suit_counts = [0u8; 9];
-        suit_counts.copy_from_slice(&counts[suit.index() * 9..][..9]);
-        let options = suit_sets(suit, &mut suit_counts, 1);
+        let options = suit_sets(suit, &mut counts.suit_counts(suit), 1);
         all = all
             .iter()
             .flat_map(|prefix| {
@@ -141,7 +140,7 @@ fn concealed_sets(counts: &[u8; KIND_COUNT]) -> Vec<Vec<Shape>> {
     }
     for honor in Honor::ALL {
         let kind = TileKind::Honor(honor);
-        match counts[kind.index()] {
+        match counts[kind].get() {
             0 => {}
             3 => all.iter_mut().for_each(|sets| sets.push(Shape::Kezi(kind))),
             _ => return Vec::new(),
@@ -178,28 +177,23 @@ fn add_win(groups: &[Group], win: TileKind) -> Vec<Vec<Group>> {
     out
 }
 
-pub(super) fn hule_mianzi(
-    counts: &[u8; KIND_COUNT],
-    melds: &[Meld],
-    win: TileKind,
-) -> Vec<Vec<Group>> {
+pub(super) fn hule_mianzi(counts: &TileCounts, melds: &[Meld], win: TileKind) -> Vec<Vec<Group>> {
     let melds: Vec<Group> = melds.iter().map(meld_group).collect();
-    let mut counts = *counts;
+    let counts = *counts;
     let mut out = Vec::new();
     for kind in TileKind::all() {
-        let i = kind.index();
-        if counts[i] < 2 {
+        let Some(rest) = counts[kind].checked_sub(TileCount::TWO) else {
             continue;
-        }
-        counts[i] -= 2;
-        for sets in concealed_sets(&counts) {
+        };
+        let mut without_pair = counts;
+        without_pair[kind] = rest;
+        for sets in concealed_sets(&without_pair) {
             let groups: Vec<Group> = std::iter::once(Group::concealed(Shape::Pair(kind)))
                 .chain(sets.into_iter().map(Group::concealed))
                 .chain(melds.iter().copied())
                 .collect();
             out.extend(add_win(&groups, win));
         }
-        counts[i] += 2;
     }
     out
 }
@@ -209,13 +203,15 @@ pub(super) enum Reading {
     SevenPairs,
 }
 
-fn is_seven_pairs(counts: &[u8; KIND_COUNT], melds: &[Meld]) -> bool {
+fn is_seven_pairs(counts: &TileCounts, melds: &[Meld]) -> bool {
     melds.is_empty()
-        && counts.iter().all(|&n| n == 0 || n == 2)
-        && counts.iter().filter(|&&n| n == 2).count() == 7
+        && counts
+            .iter()
+            .all(|(_, n)| n == TileCount::ZERO || n == TileCount::TWO)
+        && counts.iter().filter(|&(_, n)| n == TileCount::TWO).count() == 7
 }
 
-pub(super) fn readings(counts: &[u8; KIND_COUNT], melds: &[Meld], win: TileKind) -> Vec<Reading> {
+pub(super) fn readings(counts: &TileCounts, melds: &[Meld], win: TileKind) -> Vec<Reading> {
     let mut out: Vec<Reading> = hule_mianzi(counts, melds, win)
         .into_iter()
         .map(Reading::Regular)

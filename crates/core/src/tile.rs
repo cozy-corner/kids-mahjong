@@ -40,10 +40,6 @@ impl Suit {
     pub(crate) fn from_letter(c: char) -> Option<Suit> {
         Suit::ALL.into_iter().find(|s| s.letter() == c)
     }
-
-    pub(crate) fn index(self) -> usize {
-        self as usize
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -158,24 +154,6 @@ impl TileKind {
         numbers.chain(Honor::ALL.into_iter().map(TileKind::Honor))
     }
 
-    pub(crate) fn index(self) -> usize {
-        match self {
-            TileKind::Number(suit, rank) => suit.index() * 9 + usize::from(rank.get()) - 1,
-            TileKind::Honor(honor) => 27 + honor as usize,
-        }
-    }
-
-    pub(crate) fn from_index(i: usize) -> Option<TileKind> {
-        match i {
-            0..27 => {
-                let rank = Rank::new((i % 9) as u8 + 1)?;
-                Some(TileKind::Number(Suit::ALL[i / 9], rank))
-            }
-            27..KIND_COUNT => Some(TileKind::Honor(Honor::ALL[i - 27])),
-            _ => None,
-        }
-    }
-
     pub(crate) fn is_yaojiu(self) -> bool {
         match self {
             TileKind::Number(_, rank) => matches!(rank.get(), 1 | 9),
@@ -188,6 +166,32 @@ impl TileKind {
             TileKind::Number(suit, _) => suit.letter(),
             TileKind::Honor(_) => HONOR_LETTER,
         }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+pub struct TileCount(u8);
+
+impl TileCount {
+    pub const ZERO: TileCount = TileCount(0);
+    pub const ONE: TileCount = TileCount(1);
+    pub const TWO: TileCount = TileCount(2);
+    const MAX: u8 = 4;
+
+    pub fn new(n: u8) -> Option<TileCount> {
+        (n <= TileCount::MAX).then_some(TileCount(n))
+    }
+
+    pub fn get(self) -> u8 {
+        self.0
+    }
+
+    pub fn checked_add(self, other: TileCount) -> Option<TileCount> {
+        self.0.checked_add(other.0).and_then(TileCount::new)
+    }
+
+    pub fn checked_sub(self, other: TileCount) -> Option<TileCount> {
+        self.0.checked_sub(other.0).map(TileCount)
     }
 }
 
@@ -348,14 +352,22 @@ mod tests {
     }
 
     #[test]
-    fn kind_index_roundtrips() {
-        for i in 0..KIND_COUNT {
-            assert_eq!(TileKind::from_index(i).unwrap().index(), i);
-        }
-        let all: Vec<usize> = TileKind::all().map(TileKind::index).collect();
-        assert_eq!(all, (0..KIND_COUNT).collect::<Vec<_>>());
+    fn rank_wraps_to_the_next() {
         assert_eq!(Rank::new(9).unwrap().next_wrapping(), Rank::new(1).unwrap());
         assert_eq!(Rank::new(4).unwrap().next_wrapping(), Rank::new(5).unwrap());
-        assert!(TileKind::from_index(KIND_COUNT).is_none());
+        assert_eq!(TileKind::all().count(), KIND_COUNT);
+    }
+
+    #[test]
+    fn tile_count_is_range_checked() {
+        assert!(TileCount::new(5).is_none());
+        assert!(TileCount::new(255).is_none());
+        assert_eq!(TileCount::new(4).unwrap().get(), 4);
+        assert_eq!(TileCount::new(0), Some(TileCount::ZERO));
+        let four = TileCount::new(4).unwrap();
+        assert_eq!(four.checked_add(TileCount::ONE), None);
+        assert_eq!(TileCount::ONE.checked_add(TileCount::TWO).unwrap().get(), 3);
+        assert_eq!(TileCount::ONE.checked_sub(TileCount::TWO), None);
+        assert_eq!(four.checked_sub(TileCount::TWO), Some(TileCount::TWO));
     }
 }

@@ -9,9 +9,10 @@ use std::cmp::Ordering;
 use std::fmt;
 
 use crate::hand::Hand;
+use crate::hand::TileCounts;
 use crate::meld::Meld;
 use crate::seat::{Seats, Wind};
-use crate::tile::{KIND_COUNT, Tile};
+use crate::tile::{Tile, TileCount};
 use crate::yaku::{Han, Heavenly, Value, Yaku, YakumanCount, YakumanMultiple};
 pub use hudi::Fu;
 use hupai::HanList;
@@ -118,7 +119,7 @@ fn check_situation(hand: &Hand, win: Win, param: &HuleParam) -> Result<(), HuleE
     Ok(())
 }
 
-fn winning_counts(hand: &Hand, win: Win) -> Result<([u8; KIND_COUNT], Tile), HuleError> {
+fn winning_counts(hand: &Hand, win: Win) -> Result<(TileCounts, Tile), HuleError> {
     let mut counts = *hand.kind_counts();
     let Some(Ron { tile, .. }) = win.ron() else {
         let drawn = hand.drawn_tile().ok_or(HuleError::TileCount)?;
@@ -134,10 +135,12 @@ fn winning_counts(hand: &Hand, win: Win) -> Result<([u8; KIND_COUNT], Tile), Hul
         .flat_map(|m| m.tiles())
         .filter(|t| t.kind() == kind)
         .count();
-    if usize::from(counts[kind.index()]) + in_melds >= 4 {
+    if usize::from(counts[kind].get()) + in_melds >= 4 {
         return Err(HuleError::FifthTile);
     }
-    counts[kind.index()] += 1;
+    counts[kind] = counts[kind]
+        .checked_add(TileCount::ONE)
+        .ok_or(HuleError::FifthTile)?;
     Ok((counts, tile))
 }
 

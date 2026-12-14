@@ -1,5 +1,5 @@
-use crate::hand::Hand;
-use crate::tile::{KIND_COUNT, Tile, TileKind};
+use crate::hand::{Hand, TileCounts};
+use crate::tile::{Honor, Suit, Tile, TileCount, TileKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Shanten(i8);
@@ -15,9 +15,6 @@ impl Shanten {
 }
 
 const SUIT_LEN: usize = 9;
-const HONOR_START: usize = 27;
-
-type Counts = [u8; KIND_COUNT];
 
 #[derive(Clone, Copy)]
 struct Split {
@@ -102,20 +99,18 @@ fn split_suit(suit: &mut [u8; SUIT_LEN], n: usize) -> Split {
     max
 }
 
-fn all_groups(counts: &Counts, melds: usize, has_pair: bool) -> i32 {
+fn all_groups(counts: &TileCounts, melds: usize, has_pair: bool) -> i32 {
     let mut splits = [Split {
         a: [0; 3],
         b: [0; 3],
     }; 3];
-    for (i, split) in splits.iter_mut().enumerate() {
-        let mut suit = [0u8; SUIT_LEN];
-        suit.copy_from_slice(&counts[i * SUIT_LEN..(i + 1) * SUIT_LEN]);
-        *split = split_suit(&mut suit, 0);
+    for (split, suit) in splits.iter_mut().zip(Suit::ALL) {
+        *split = split_suit(&mut counts.suit_counts(suit), 0);
     }
 
     let mut z = [0i32; 3];
-    for &c in &counts[HONOR_START..] {
-        match c {
+    for honor in Honor::ALL {
+        match counts[TileKind::Honor(honor)].get() {
             3.. => z[0] += 1,
             2 => z[1] += 1,
             1 => z[2] += 1,
@@ -138,14 +133,13 @@ fn all_groups(counts: &Counts, melds: usize, has_pair: bool) -> i32 {
     min
 }
 
-fn regular(counts: &Counts, melds: usize, drawn_from_meld: bool) -> i32 {
+fn regular(counts: &TileCounts, melds: usize, drawn_from_meld: bool) -> i32 {
     let mut min = all_groups(counts, melds, false);
-    let mut work = *counts;
-    for i in 0..KIND_COUNT {
-        if work[i] >= 2 {
-            work[i] -= 2;
+    for kind in TileKind::all() {
+        let mut work = *counts;
+        if let Some(rest) = work[kind].checked_sub(TileCount::TWO) {
+            work[kind] = rest;
             min = min.min(all_groups(&work, melds, true));
-            work[i] += 2;
         }
     }
     if min == -1 && drawn_from_meld {
@@ -154,19 +148,15 @@ fn regular(counts: &Counts, melds: usize, drawn_from_meld: bool) -> i32 {
     min
 }
 
-fn is_terminal_or_honor(i: usize) -> bool {
-    i >= HONOR_START || i.is_multiple_of(SUIT_LEN) || i % SUIT_LEN == SUIT_LEN - 1
-}
-
-fn kokushi(counts: &Counts) -> i32 {
+fn kokushi(counts: &TileCounts) -> i32 {
     let mut kinds = 0;
     let mut has_pair = false;
-    for (i, &c) in counts.iter().enumerate() {
-        if is_terminal_or_honor(i) {
-            if c >= 1 {
+    for (kind, c) in counts.iter() {
+        if kind.is_yaojiu() {
+            if c >= TileCount::ONE {
                 kinds += 1;
             }
-            if c >= 2 {
+            if c >= TileCount::TWO {
                 has_pair = true;
             }
         }
@@ -174,13 +164,13 @@ fn kokushi(counts: &Counts) -> i32 {
     if has_pair { 12 - kinds } else { 13 - kinds }
 }
 
-fn chiitoi(counts: &Counts) -> i32 {
+fn chiitoi(counts: &TileCounts) -> i32 {
     let mut pairs = 0;
     let mut singles = 0;
-    for &c in counts {
-        if c >= 2 {
+    for (_, c) in counts.iter() {
+        if c >= TileCount::TWO {
             pairs += 1;
-        } else if c == 1 {
+        } else if c == TileCount::ONE {
             singles += 1;
         }
     }
@@ -234,7 +224,7 @@ pub fn xiangting(hand: &Hand) -> Shanten {
     .expect("regular form always exists")
 }
 
-fn best(counts: &Counts, melds: usize) -> i32 {
+fn best(counts: &TileCounts, melds: usize) -> i32 {
     let mut min = regular(counts, melds, false);
     if melds == 0 {
         min = min.min(kokushi(counts)).min(chiitoi(counts));
@@ -247,20 +237,18 @@ pub fn tingpai(hand: &Hand) -> Option<Vec<Tile>> {
         return None;
     }
     let melds = hand.melds().len();
-    let mut counts = *hand.kind_counts();
+    let counts = *hand.kind_counts();
     let current = best(&counts, melds);
     let mut waits = Vec::new();
-    for i in 0..KIND_COUNT {
-        if counts[i] >= 4 {
+    for kind in TileKind::all() {
+        let mut with = counts;
+        let Some(more) = with[kind].checked_add(TileCount::ONE) else {
             continue;
-        }
-        counts[i] += 1;
-        if best(&counts, melds) < current
-            && let Some(kind) = TileKind::from_index(i)
-        {
+        };
+        with[kind] = more;
+        if best(&with, melds) < current {
             waits.push(Tile::plain(kind));
         }
-        counts[i] -= 1;
     }
     Some(waits)
 }
