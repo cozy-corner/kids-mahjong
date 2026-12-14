@@ -166,12 +166,12 @@ fn has_kezi(groups: &[Group], honor: Honor) -> bool {
     kezi(groups).any(|k| k == TileKind::Honor(honor))
 }
 
-fn has_shunzi(groups: &[Group], suit: Suit, low: u8) -> bool {
-    shunzi(groups).any(|(s, r)| s == suit && r.get() == low)
+fn has_shunzi(groups: &[Group], suit: Suit, low: Rank) -> bool {
+    shunzi(groups).any(|(s, r)| s == suit && r == low)
 }
 
-fn has_number_kezi(groups: &[Group], suit: Suit, rank: u8) -> bool {
-    kezi(groups).any(|k| matches!(k, TileKind::Number(s, r) if s == suit && r.get() == rank))
+fn has_number_kezi(groups: &[Group], suit: Suit, rank: Rank) -> bool {
+    kezi(groups).any(|k| k == TileKind::Number(suit, rank))
 }
 
 pub(super) fn n_gangzi(groups: &[Group]) -> usize {
@@ -250,14 +250,19 @@ pub(super) fn regular_yaku(
             ),
             when(beikou == 1, Yaku::Yibeikou, ONE),
             when(
-                (1..=7).any(|n| Suit::ALL.iter().all(|&s| has_shunzi(groups, s, n))),
+                Rank::ALL
+                    .iter()
+                    .any(|&n| Suit::ALL.iter().all(|&s| has_shunzi(groups, s, n))),
                 Yaku::Sansetongshun,
                 by_menqian(TWO, ONE),
             ),
             when(
-                Suit::ALL
-                    .iter()
-                    .any(|&s| [1, 4, 7].iter().all(|&n| has_shunzi(groups, s, n))),
+                Suit::ALL.iter().any(|&s| {
+                    Rank::ALL
+                        .iter()
+                        .step_by(3)
+                        .all(|&n| has_shunzi(groups, s, n))
+                }),
                 Yaku::Yiqitongguan,
                 by_menqian(TWO, ONE),
             ),
@@ -278,7 +283,9 @@ pub(super) fn regular_yaku(
             ),
             when(n_gangzi(groups) == 3, Yaku::Sangangzi, TWO),
             when(
-                (1..=9).any(|n| Suit::ALL.iter().all(|&s| has_number_kezi(groups, s, n))),
+                Rank::ALL
+                    .iter()
+                    .any(|&n| Suit::ALL.iter().all(|&s| has_number_kezi(groups, s, n))),
                 Yaku::Sansetongke,
                 TWO,
             ),
