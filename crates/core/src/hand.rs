@@ -34,6 +34,54 @@ impl TileCounts {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+struct RedCounts {
+    man: TileCount,
+    pin: TileCount,
+    sou: TileCount,
+}
+
+impl RedCounts {
+    fn add(&mut self, suit: Suit) -> Result<(), ParseError> {
+        self[suit] = self[suit]
+            .checked_add(TileCount::ONE)
+            .ok_or(ParseError::TooMany)?;
+        Ok(())
+    }
+
+    fn take(&mut self, suit: Suit) -> bool {
+        match self[suit].checked_sub(TileCount::ONE) {
+            Some(rest) => {
+                self[suit] = rest;
+                true
+            }
+            None => false,
+        }
+    }
+}
+
+impl Index<Suit> for RedCounts {
+    type Output = TileCount;
+
+    fn index(&self, suit: Suit) -> &TileCount {
+        match suit {
+            Suit::Man => &self.man,
+            Suit::Pin => &self.pin,
+            Suit::Sou => &self.sou,
+        }
+    }
+}
+
+impl IndexMut<Suit> for RedCounts {
+    fn index_mut(&mut self, suit: Suit) -> &mut TileCount {
+        match suit {
+            Suit::Man => &mut self.man,
+            Suit::Pin => &mut self.pin,
+            Suit::Sou => &mut self.sou,
+        }
+    }
+}
+
 impl Index<TileKind> for TileCounts {
     type Output = TileCount;
 
@@ -57,7 +105,7 @@ enum Drawn {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hand {
     counts: TileCounts,
-    reds: [u8; 3],
+    reds: RedCounts,
     melds: Vec<Meld>,
     drawn: Option<Drawn>,
     riichi: bool,
@@ -133,7 +181,7 @@ impl Hand {
 
         let mut hand = Hand {
             counts: TileCounts::new(),
-            reds: [0; 3],
+            reds: RedCounts::default(),
             melds,
             drawn,
             riichi,
@@ -143,7 +191,7 @@ impl Hand {
                 .checked_add(TileCount::ONE)
                 .ok_or(ParseError::TooMany)?;
             if let (true, TileKind::Number(suit, _)) = (t.is_red(), t.kind()) {
-                hand.reds[suit as usize] += 1;
+                hand.reds.add(suit)?;
             }
         }
         let mut total = hand.counts;
@@ -194,8 +242,7 @@ impl Hand {
         let mut reds = self.reds;
         for (kind, n) in self.counts.iter() {
             tiles.extend((0..n.get()).map(|_| match kind {
-                TileKind::Number(suit, rank) if rank.get() == 5 && reds[suit as usize] > 0 => {
-                    reds[suit as usize] -= 1;
+                TileKind::Number(suit, rank) if rank.get() == 5 && reds.take(suit) => {
                     Tile::red_five(suit)
                 }
                 _ => Tile::plain(kind),
@@ -261,6 +308,21 @@ mod tests {
         );
         let first_sou = TileKind::Number(Suit::Sou, Rank::ALL[0]);
         assert_eq!(counts.suit_counts(Suit::Sou)[0], counts[first_sou].get());
+    }
+
+    #[test]
+    fn red_counts_are_kept_per_suit() {
+        let mut reds = RedCounts::default();
+        assert!(!reds.take(Suit::Man));
+        assert_eq!(reds.add(Suit::Pin), Ok(()));
+        assert_eq!(reds[Suit::Pin], TileCount::ONE);
+        assert_eq!(reds[Suit::Man], TileCount::ZERO);
+        assert!(reds.take(Suit::Pin));
+        assert!(!reds.take(Suit::Pin));
+        for _ in 0..4 {
+            assert_eq!(reds.add(Suit::Sou), Ok(()));
+        }
+        assert_eq!(reds.add(Suit::Sou), Err(ParseError::TooMany));
     }
 
     fn roundtrip(s: &str) {
