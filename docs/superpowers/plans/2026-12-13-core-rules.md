@@ -43,7 +43,7 @@
 | Task 4: 和了の基盤と基本の役 | 基本の役の和了判定の全件一致 |
 | Task 5: 残りの役（通常役と役満） | 和了判定の全件一致 |
 | Task 6: 型の見直し（Task 1〜3 のコード） | 意味のある型への置き換え。既存のテストが全部通る |
-| Task 7: ドキュメントコメント | 公開項目の責務と、電脳麻将の名前の対応 |
+| Task 7: ドキュメントコメント | 公開項目の責務 |
 
 ## ファイル構成
 
@@ -172,11 +172,11 @@ crates/core/
 - Modify: `crates/core/src/` の全ファイル、`crates/core/src/lib.rs`
 
 **Interfaces:**
-- Produces: 公開する項目（`pub` の関数・型・モジュール）の責務を書く `///`。各モジュールの先頭に、電脳麻将の名前（`hupai`・`mianzi`・`hudi`・`defen`・`xiangting` など）と、日本語の対応を書く `//!`。`#![warn(missing_docs)]`（CI の `-D warnings` で、書き忘れを検出する）。
+- Produces: 公開する項目（`pub` の関数・型・`enum`・モジュール）の責務を書くドキュメントコメント（項目は `///`、モジュールはファイル先頭の `//!`）。`#![warn(missing_docs)]`（CI の `-D warnings` で、書き忘れを検出する）。
 - 実装の中のコメントは、読み手が意図的な書き方を直してしまう恐れがあるときだけ。このタスクで増やさない。
 
 - [ ] **Step 1:** `#![warn(missing_docs)]` を `lib.rs` に足し、`cargo clippy` が、書き忘れを検出することを確かめる。
-- [ ] **Step 2:** 公開する項目に、責務を1〜2文で書く。モジュールの先頭に、名前の対応を書く。
+- [ ] **Step 2:** 公開する項目に、責務を1〜2文で書く。
 - [ ] **Step 3:** `cargo doc` に警告が出ず、`cargo fmt --check`・`cargo test --locked`・`cargo clippy --locked --all-targets -- -D warnings` が通る。
 - [ ] **Step 4: Commit:** `docs(core): document public items`。
 
