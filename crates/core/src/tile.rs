@@ -68,8 +68,20 @@ impl Honor {
         Honor::Red,
     ];
 
-    pub(crate) fn number(self) -> u8 {
-        self as u8 + 1
+    pub(crate) fn digit(self) -> char {
+        match self {
+            Honor::East => '1',
+            Honor::South => '2',
+            Honor::West => '3',
+            Honor::North => '4',
+            Honor::White => '5',
+            Honor::Green => '6',
+            Honor::Red => '7',
+        }
+    }
+
+    pub(crate) fn from_digit(c: char) -> Option<Honor> {
+        Honor::ALL.into_iter().find(|h| h.digit() == c)
     }
 
     pub(crate) fn is_wind(self) -> bool {
@@ -91,8 +103,28 @@ impl Honor {
 pub struct Rank(u8);
 
 impl Rank {
+    pub(crate) const ALL: [Rank; 9] = [
+        Rank(1),
+        Rank(2),
+        Rank(3),
+        Rank(4),
+        Rank(5),
+        Rank(6),
+        Rank(7),
+        Rank(8),
+        Rank(9),
+    ];
+
     pub fn new(n: u8) -> Option<Rank> {
-        (1..=9).contains(&n).then_some(Rank(n))
+        Rank::ALL.into_iter().find(|r| r.0 == n)
+    }
+
+    pub(crate) fn digit(self) -> char {
+        char::from(b'0' + self.0)
+    }
+
+    pub(crate) fn from_digit(c: char) -> Option<Rank> {
+        Rank::ALL.into_iter().find(|r| r.digit() == c)
     }
 
     pub fn get(self) -> u8 {
@@ -112,20 +144,24 @@ pub enum TileKind {
 
 pub(crate) const HONOR_LETTER: char = 'z';
 
+const RED_DIGIT: char = '0';
+
 pub(crate) const KIND_COUNT: usize = 34;
 
 impl TileKind {
     pub(crate) fn all() -> impl Iterator<Item = TileKind> {
-        let numbers = Suit::ALL
-            .into_iter()
-            .flat_map(|suit| (1..=9).map(move |n| TileKind::Number(suit, Rank(n))));
+        let numbers = Suit::ALL.into_iter().flat_map(|suit| {
+            Rank::ALL
+                .into_iter()
+                .map(move |rank| TileKind::Number(suit, rank))
+        });
         numbers.chain(Honor::ALL.into_iter().map(TileKind::Honor))
     }
 
     pub(crate) fn index(self) -> usize {
         match self {
             TileKind::Number(suit, rank) => suit.index() * 9 + usize::from(rank.get()) - 1,
-            TileKind::Honor(honor) => 27 + usize::from(honor.number()) - 1,
+            TileKind::Honor(honor) => 27 + honor as usize,
         }
     }
 
@@ -196,29 +232,24 @@ impl Tile {
     }
 
     pub(crate) fn from_chars(suit: char, digit: char) -> Result<Tile, ParseError> {
-        let n = digit.to_digit(10).ok_or(ParseError::InvalidTile)? as u8;
         if suit == HONOR_LETTER {
-            let honor = n
-                .checked_sub(1)
-                .and_then(|i| Honor::ALL.get(usize::from(i)))
-                .ok_or(ParseError::InvalidTile)?;
-            return Ok(Tile::plain(TileKind::Honor(*honor)));
+            let honor = Honor::from_digit(digit).ok_or(ParseError::InvalidTile)?;
+            return Ok(Tile::plain(TileKind::Honor(honor)));
         }
         let suit = Suit::from_letter(suit).ok_or(ParseError::InvalidTile)?;
-        if n == 0 {
+        if digit == RED_DIGIT {
             return Ok(Tile::red_five(suit));
         }
-        let rank = Rank::new(n).ok_or(ParseError::InvalidTile)?;
+        let rank = Rank::from_digit(digit).ok_or(ParseError::InvalidTile)?;
         Ok(Tile::plain(TileKind::Number(suit, rank)))
     }
 
     pub(crate) fn digit(self) -> char {
-        let n = match self.kind {
-            TileKind::Number(_, _) if self.red => 0,
-            TileKind::Number(_, rank) => rank.get(),
-            TileKind::Honor(honor) => honor.number(),
-        };
-        char::from(b'0' + n)
+        match self.kind {
+            TileKind::Number(_, _) if self.red => RED_DIGIT,
+            TileKind::Number(_, rank) => rank.digit(),
+            TileKind::Honor(honor) => honor.digit(),
+        }
     }
 }
 
@@ -300,6 +331,20 @@ mod tests {
             NumberTile::try_from(Tile::parse("z1").unwrap()),
             Err(ParseError::InvalidTile)
         );
+    }
+
+    #[test]
+    fn digits_roundtrip_through_notation() {
+        for kind in TileKind::all() {
+            let tile = Tile::plain(kind);
+            assert_eq!(Tile::parse(&tile.to_string()), Ok(tile));
+        }
+        assert_eq!(Rank::ALL.map(Rank::get), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+        assert!(Rank::new(0).is_none());
+        assert!(Rank::new(10).is_none());
+        assert_eq!(Honor::from_digit('8'), None);
+        assert_eq!(Honor::from_digit('0'), None);
+        assert_eq!(Rank::from_digit('0'), None);
     }
 
     #[test]
