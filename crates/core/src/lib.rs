@@ -11,7 +11,7 @@ pub mod tile;
 pub mod xiangting;
 pub mod yaku;
 
-pub use hand::Hand;
+pub use hand::{Discard, DiscardFrom, DiscardKind, Hand, HandError};
 pub use hule::{
     Deposits, Fu, HuleError, HuleParam, HuleParamError, HuleResult, HuleValue, Riichi, RiichiKind,
     Ron, Win, hule,
