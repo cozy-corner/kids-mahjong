@@ -335,6 +335,45 @@ impl Meld {
     }
 }
 
+/// 他家の牌を取る副露。チー・ポン・大明槓のいずれか。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Call {
+    /// チー。
+    Chi(Chi),
+    /// ポン。
+    Pon(Pon),
+    /// 大明槓。
+    Daiminkan(Daiminkan),
+}
+
+impl From<Call> for Meld {
+    fn from(call: Call) -> Meld {
+        match call {
+            Call::Chi(m) => Meld::Chi(m),
+            Call::Pon(m) => Meld::Pon(m),
+            Call::Daiminkan(m) => Meld::Daiminkan(m),
+        }
+    }
+}
+
+/// 手の内の牌でするカン。加槓・暗槓のいずれか。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Kan {
+    /// 加槓。
+    Kakan(Kakan),
+    /// 暗槓。
+    Ankan(Ankan),
+}
+
+impl From<Kan> for Meld {
+    fn from(kan: Kan) -> Meld {
+        match kan {
+            Kan::Kakan(m) => Meld::Kakan(m),
+            Kan::Ankan(m) => Meld::Ankan(m),
+        }
+    }
+}
+
 /// 副露の数。0〜4。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct MeldCount(u8);
