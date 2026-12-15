@@ -16,7 +16,9 @@ pub use hule::{
     Deposits, Fu, HuleError, HuleParam, HuleParamError, HuleResult, HuleValue, Riichi, RiichiKind,
     Ron, Win, hule,
 };
-pub use meld::{Ankan, Chi, Daiminkan, Kakan, Meld, MeldCount, MeldTiles, Pon, Relative};
+pub use meld::{
+    Ankan, Call, Chi, Daiminkan, Kakan, Kan, Meld, MeldCount, MeldTiles, Pon, Relative,
+};
 pub use seat::{Seats, Wind};
 pub use tile::{Honor, NumberTile, ParseError, Rank, Suit, Tile, TileKind};
 pub use xiangting::{

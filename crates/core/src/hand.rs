@@ -1,6 +1,6 @@
 //! 手牌の型と、その表記の読み書き。
 
-use crate::meld::{Ankan, Chi, Daiminkan, Kakan, Meld, MeldCount, Pon, Relative};
+use crate::meld::{Ankan, Call, Chi, Daiminkan, Kakan, Kan, Meld, MeldCount, Pon, Relative};
 use crate::rule::Kuikae;
 use crate::tile::{
     HONOR_LETTER, Honor, KIND_COUNT, NumberTile, ParseError, Rank, Suit, Tile, TileCount, TileKind,
@@ -372,51 +372,47 @@ impl Hand {
     }
 
     /// チー・ポン・大明槓で副露する。
-    /// ツモ牌か副露直後の牌がある、加槓・暗槓を渡した、または手の内にない牌を使う場合は panic する。
-    pub fn fulou(&mut self, meld: Meld) {
+    /// ツモ牌か副露直後の牌がある、または手の内にない牌を使う場合は panic する。
+    pub fn fulou(&mut self, call: Call) {
         assert!(self.drawn.is_none(), "ツモ牌か副露直後の牌がある");
-        let drawn = match meld {
-            Meld::Chi(chi) => {
+        let drawn = match call {
+            Call::Chi(chi) => {
                 assert!(self.take_all(&chi.own().map(Tile::from)), "手の内にない牌");
                 Some(Drawn::Meld)
             }
-            Meld::Pon(pon) => {
+            Call::Pon(pon) => {
                 assert!(self.take_pon_own(pon.tiles()), "手の内にない牌");
                 Some(Drawn::Meld)
             }
-            Meld::Daiminkan(kan) => {
+            Call::Daiminkan(kan) => {
                 assert!(self.take_all(&kan.own()), "手の内にない牌");
                 None
             }
-            Meld::Kakan(_) | Meld::Ankan(_) => panic!("加槓・暗槓は副露ではない"),
         };
-        self.push_meld(meld);
+        self.push_meld(call.into());
         self.drawn = drawn;
     }
 
     /// 加槓・暗槓でカンする。
-    /// ツモ牌がない、副露の直後、チー・ポン・大明槓を渡した、元のポンがない加槓、または手の内にない牌を使う場合は panic する。
-    pub fn gang(&mut self, meld: Meld) {
+    /// ツモ牌がない、副露の直後、元のポンがない加槓、または手の内にない牌を使う場合は panic する。
+    pub fn gang(&mut self, kan: Kan) {
         assert!(
             matches!(self.drawn, Some(Drawn::Tile(_))),
             "ツモ牌がない、または副露の直後"
         );
-        match meld {
-            Meld::Ankan(kan) => {
-                assert!(self.take_all(&kan.tiles()), "手の内にない牌");
-                self.push_meld(meld);
+        match kan {
+            Kan::Ankan(ankan) => {
+                assert!(self.take_all(&ankan.tiles()), "手の内にない牌");
+                self.push_meld(kan.into());
             }
-            Meld::Kakan(kan) => {
+            Kan::Kakan(kakan) => {
                 let index = self
                     .melds
                     .iter()
-                    .position(|m| *m == Meld::Pon(kan.pon()))
+                    .position(|m| *m == Meld::Pon(kakan.pon()))
                     .expect("元のポンがない");
-                assert!(self.take(kan.added()), "手の内にない牌");
-                self.melds[index] = meld;
-            }
-            Meld::Chi(_) | Meld::Pon(_) | Meld::Daiminkan(_) => {
-                panic!("チー・ポン・大明槓はカンではない")
+                assert!(self.take(kakan.added()), "手の内にない牌");
+                self.melds[index] = kan.into();
             }
         }
         self.drawn = None;
@@ -880,6 +876,23 @@ mod tests {
         Meld::parse(s).unwrap()
     }
 
+    fn call(s: &str) -> Call {
+        match meld(s) {
+            Meld::Chi(m) => Call::Chi(m),
+            Meld::Pon(m) => Call::Pon(m),
+            Meld::Daiminkan(m) => Call::Daiminkan(m),
+            m => panic!("副露ではない: {m}"),
+        }
+    }
+
+    fn kan(s: &str) -> Kan {
+        match meld(s) {
+            Meld::Kakan(m) => Kan::Kakan(m),
+            Meld::Ankan(m) => Kan::Ankan(m),
+            m => panic!("カンではない: {m}"),
+        }
+    }
+
     fn discard(s: &str) -> Discard {
         Discard {
             tile: tile(s),
@@ -1048,25 +1061,17 @@ mod tests {
             ("m123p456s789z1167", "z111=", "m123p456s789z67,z111=,"),
             ("m123p500s789z4567", "p5005-", "m123s789z4567,p5005-"),
         ] {
-            let h = after(start, |h| h.fulou(meld(called)));
+            let h = after(start, |h| h.fulou(call(called)));
             assert_eq!(h, hand(expected), "{called}");
             assert_eq!(h.to_notation(), expected, "{called}");
-        }
-    }
-
-    /// 暗槓は副露ではない / 加槓は副露ではない
-    #[test]
-    fn kakan_and_ankan_are_not_calls() {
-        for m in ["m1111", "m111+1"] {
-            assert!(panics("m1111p456s789z456", |h| h.fulou(meld(m))), "{m}");
         }
     }
 
     /// ツモの直後に副露できないこと / 副露の直後に副露できないこと
     #[test]
     fn fulou_needs_no_drawn_tile() {
-        assert!(panics("m123p456s789z11567", |h| h.fulou(meld("z111="))));
-        assert!(panics("m123p456s789z22,z111=,", |h| h.fulou(meld("z222="))));
+        assert!(panics("m123p456s789z11567", |h| h.fulou(call("z111="))));
+        assert!(panics("m123p456s789z22,z111=,", |h| h.fulou(call("z222="))));
     }
 
     /// 手牌にない牌を使って副露できないこと
@@ -1077,23 +1082,23 @@ mod tests {
             ("m123p40s789z22,z111=", "p456-"),
             ("m123p45s789z22,z111=", "p406-"),
         ] {
-            assert!(panics(start, |h| h.fulou(meld(called))), "{start} {called}");
+            assert!(panics(start, |h| h.fulou(call(called))), "{start} {called}");
         }
     }
 
     /// 手牌に合うほうの2枚を、ポンで手牌から取り除く
     #[test]
     fn pon_takes_the_own_tiles_that_the_hand_has() {
-        let h = after("m123p055s789z1234", |h| h.fulou(meld("p550=")));
+        let h = after("m123p055s789z1234", |h| h.fulou(call("p550=")));
         assert_eq!(h, hand("m123p0s789z1234,p550=,"));
-        let h = after("m123p05s789z12345", |h| h.fulou(meld("p550=")));
+        let h = after("m123p05s789z12345", |h| h.fulou(call("p550=")));
         assert_eq!(h, hand("m123s789z12345,p550=,"));
     }
 
     /// 萬子・筒子・索子・字牌・赤牌で暗槓・加槓できること
     #[test]
     fn gang_makes_ankan_and_kakan_of_every_kind() {
-        for (start, kan, expected) in [
+        for (start, notation, expected) in [
             ("m1111p456s789z4567", "m1111", "p456s789z4567,m1111"),
             ("m1p456s789z4567,m111+", "m111+1", "p456s789z4567,m111+1"),
             ("m123p5555s789z4567", "p5555", "m123s789z4567,p5555"),
@@ -1106,60 +1111,55 @@ mod tests {
             ("m123p5s789z4567,p505=", "p505=5", "m123s789z4567,p505=5"),
             ("m123p0s789z4567,p555=", "p555=0", "m123s789z4567,p555=0"),
         ] {
-            let h = after(start, |h| h.gang(meld(kan)));
-            assert_eq!(h, hand(expected), "{kan}");
+            let h = after(start, |h| h.gang(kan(notation)));
+            assert_eq!(h, hand(expected), "{notation}");
         }
     }
 
     /// リーチ後にも暗槓できること(チェックしない)
     #[test]
     fn ankan_is_allowed_in_riichi() {
-        let h = after("m1111p456s789z4567*", |h| h.gang(meld("m1111")));
+        let h = after("m1111p456s789z4567*", |h| h.gang(kan("m1111")));
         assert_eq!(h, hand("p456s789z4567*,m1111"));
         assert!(h.is_riichi());
-    }
-
-    /// 順子で槓できないこと / 刻子で槓できないこと
-    #[test]
-    fn gang_rejects_melds_that_are_not_kans() {
-        for m in ["m456-", "m111+"] {
-            assert!(panics("m1112456s789z4567", |h| h.gang(meld(m))), "{m}");
-        }
     }
 
     /// 打牌の直後に槓できないこと / 副露の直後に槓できないこと / 槓の直後に槓できないこと
     #[test]
     fn gang_needs_a_drawn_tile_not_from_a_meld() {
-        assert!(panics("m1111p456s789z456", |h| h.gang(meld("m1111"))));
-        assert!(panics("m1111s789z4567,p456-,", |h| h.gang(meld("m1111"))));
+        assert!(panics("m1111p456s789z456", |h| h.gang(kan("m1111"))));
+        assert!(panics("m1111s789z4567,p456-,", |h| h.gang(kan("m1111"))));
         assert!(panics("m1111p4444s789z567", |h| {
-            h.gang(meld("m1111"));
-            h.gang(meld("p4444"));
+            h.gang(kan("m1111"));
+            h.gang(kan("p4444"));
         }));
     }
 
     /// 手牌に4枚ない牌で暗槓できないこと
     #[test]
     fn ankan_needs_four_tiles() {
-        assert!(panics("m1112p456s789z4567", |h| h.gang(meld("m1111"))));
+        assert!(panics("m1112p456s789z4567", |h| h.gang(kan("m1111"))));
     }
 
     /// 手牌にない牌で加槓できないこと
     #[test]
     fn kakan_needs_the_added_tile() {
-        for (start, kan) in [
+        for (start, notation) in [
             ("m13p456s789z567,m222=", "m222=2"),
             ("m10p456s789z567,m555=", "m555=5"),
             ("m15p456s789z567,m555=", "m555=0"),
         ] {
-            assert!(panics(start, |h| h.gang(meld(kan))), "{start} {kan}");
+            assert!(
+                panics(start, |h| h.gang(kan(notation))),
+                "{start} {notation}"
+            );
         }
     }
 
     /// 明刻がない牌で加槓できないこと
     #[test]
     fn kakan_needs_a_pon() {
-        assert!(panics("m12p456s789z567,m222=", |h| h.gang(meld("m111=1"))));
+        assert!(panics("m12p456s789z567,m222=", |h| h.gang(kan("m111=1"))));
     }
 
     /// 副露がない場合、メンゼンと判定すること / 副露がある場合、メンゼンと判定しないこと / 暗カンを副露と判定しないこと
