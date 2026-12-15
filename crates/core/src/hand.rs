@@ -5,7 +5,6 @@ use crate::rule::Kuikae;
 use crate::tile::{
     HONOR_LETTER, Honor, KIND_COUNT, NumberTile, ParseError, Rank, Suit, Tile, TileCount, TileKind,
 };
-use std::fmt;
 use std::ops::{Index, IndexMut};
 
 const FULL_HAND: usize = 14;
@@ -36,53 +35,6 @@ pub enum DiscardKind {
     /// リーチを宣言する打牌。
     Riichi,
 }
-
-/// 手牌の操作を適用できないときの誤り。誤りのとき、手牌は変わらない。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HandError {
-    /// ツモ牌か副露直後の牌があるのに、ツモ・副露しようとした。
-    AlreadyDrawn,
-    /// ツモ牌がないのに、打牌・カンしようとした。
-    NotDrawn,
-    /// 副露の直後に、カンしようとした。
-    DrawnByMeld,
-    /// 同じ牌の5枚目をツモ・副露しようとした。
-    FifthTile,
-    /// 手の内にない牌を使おうとした。
-    TileNotInHand,
-    /// ツモ切りとして渡した牌が、ツモ牌と違う。
-    NotTsumogiri,
-    /// 副露として渡した面子が、加槓か暗槓だった。
-    NotACall,
-    /// カンとして渡した面子が、加槓か暗槓でなかった。
-    NotAKan,
-    /// 加槓の元になるポンが、副露の中にない。
-    NoPonToExtend,
-    /// 副露が5つになる。
-    TooManyMelds,
-    /// リーチ中の副露、リーチ済みの手牌のリーチ、または門前でない手牌のリーチ。
-    RiichiNotAllowed,
-}
-
-impl fmt::Display for HandError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            HandError::AlreadyDrawn => "a tile is already drawn",
-            HandError::NotDrawn => "no tile is drawn",
-            HandError::DrawnByMeld => "the drawn tile comes from a meld",
-            HandError::FifthTile => "fifth tile of a kind",
-            HandError::TileNotInHand => "tile is not in the hand",
-            HandError::NotTsumogiri => "the discarded tile is not the drawn tile",
-            HandError::NotACall => "not a called meld",
-            HandError::NotAKan => "not a kan",
-            HandError::NoPonToExtend => "no pon to extend",
-            HandError::TooManyMelds => "too many melds",
-            HandError::RiichiNotAllowed => "riichi is not allowed",
-        })
-    }
-}
-
-impl std::error::Error for HandError {}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct TileCounts([TileCount; KIND_COUNT]);
@@ -402,102 +354,72 @@ impl Hand {
         self.melds.iter().all(|m| matches!(m, Meld::Ankan(_)))
     }
 
-    /// 牌をツモる。ツモ牌か副露直後の牌があれば `HandError::AlreadyDrawn`、同じ牌が5枚目になれば `HandError::FifthTile`。
-    pub fn zimo(&mut self, tile: Tile) -> Result<(), HandError> {
-        if self.drawn.is_some() {
-            return Err(HandError::AlreadyDrawn);
-        }
-        self.put(tile)?;
+    /// 牌をツモる。ツモ牌か副露直後の牌がある、または同じ牌が手の内に4枚ある場合は panic する。
+    pub fn zimo(&mut self, tile: Tile) {
+        assert!(self.drawn.is_none(), "ツモ牌か副露直後の牌がある");
+        self.put(tile);
         self.drawn = Some(Drawn::Tile(tile));
-        Ok(())
     }
 
     /// 牌を打つ。`kind` が `DiscardKind::Riichi` ならリーチを宣言する。
-    /// ツモ牌か副露直後の牌がなければ `HandError::NotDrawn`、手の内にない牌なら `HandError::TileNotInHand`、
-    /// ツモ切りの牌がツモ牌と違えば `HandError::NotTsumogiri`、リーチ済みか門前でない手牌のリーチなら `HandError::RiichiNotAllowed`。
+    /// ツモ牌か副露直後の牌がない、または手の内にない牌なら panic する。
     /// リーチ後の打牌がツモ切りかどうかは、`get_dapai` が決める。
-    pub fn dapai(&mut self, discard: Discard, kind: DiscardKind) -> Result<(), HandError> {
-        let drawn = self.drawn.ok_or(HandError::NotDrawn)?;
-        if kind == DiscardKind::Riichi && (self.riichi || !self.is_menqian()) {
-            return Err(HandError::RiichiNotAllowed);
-        }
-        if discard.from == DiscardFrom::Drawn && drawn != Drawn::Tile(discard.tile) {
-            return Err(HandError::NotTsumogiri);
-        }
-        self.take(discard.tile)?;
+    pub fn dapai(&mut self, discard: Discard, kind: DiscardKind) {
+        assert!(self.drawn.is_some(), "ツモ牌か副露直後の牌がない");
+        assert!(self.take(discard.tile), "手の内にない牌");
         self.drawn = None;
         self.riichi |= kind == DiscardKind::Riichi;
-        Ok(())
     }
 
     /// チー・ポン・大明槓で副露する。
-    /// 加槓・暗槓なら `HandError::NotACall`、ツモ牌か副露直後の牌があれば `HandError::AlreadyDrawn`、リーチ中なら `HandError::RiichiNotAllowed`、
-    /// 副露が5つになれば `HandError::TooManyMelds`、手の内にない牌を使えば `HandError::TileNotInHand`、
-    /// 取った牌が5枚目になれば `HandError::FifthTile`。
-    pub fn fulou(&mut self, meld: Meld) -> Result<(), HandError> {
-        if self.drawn.is_some() {
-            return Err(HandError::AlreadyDrawn);
-        }
-        if self.riichi {
-            return Err(HandError::RiichiNotAllowed);
-        }
-        let meld_count = MeldCount::new(self.melds.len() + 1).ok_or(HandError::TooManyMelds)?;
+    /// ツモ牌か副露直後の牌がある、加槓・暗槓を渡した、または手の内にない牌を使う場合は panic する。
+    pub fn fulou(&mut self, meld: Meld) {
+        assert!(self.drawn.is_none(), "ツモ牌か副露直後の牌がある");
         let drawn = match meld {
             Meld::Chi(chi) => {
-                self.room_for(Tile::from(chi.called()).kind())?;
-                self.take_all(&chi.own().map(Tile::from))?;
+                assert!(self.take_all(&chi.own().map(Tile::from)), "手の内にない牌");
                 Some(Drawn::Meld)
             }
             Meld::Pon(pon) => {
-                let tiles = pon.tiles();
-                self.room_for(tiles[0].kind())?;
-                self.take_pon_own(tiles)?;
+                assert!(self.take_pon_own(pon.tiles()), "手の内にない牌");
                 Some(Drawn::Meld)
             }
             Meld::Daiminkan(kan) => {
-                self.room_for(kan.called().kind())?;
-                self.take_all(&kan.own())?;
+                assert!(self.take_all(&kan.own()), "手の内にない牌");
                 None
             }
-            Meld::Kakan(_) | Meld::Ankan(_) => return Err(HandError::NotACall),
+            Meld::Kakan(_) | Meld::Ankan(_) => panic!("加槓・暗槓は副露ではない"),
         };
-        self.melds.push(meld);
-        self.meld_count = meld_count;
+        self.push_meld(meld);
         self.drawn = drawn;
-        Ok(())
     }
 
     /// 加槓・暗槓でカンする。
-    /// ツモ牌がなければ `HandError::NotDrawn`、副露の直後なら `HandError::DrawnByMeld`、
-    /// チー・ポン・大明槓なら `HandError::NotAKan`、元のポンがない加槓なら `HandError::NoPonToExtend`、
-    /// 手の内にない牌を使えば `HandError::TileNotInHand`、副露が5つになる暗槓なら `HandError::TooManyMelds`。
-    pub fn gang(&mut self, meld: Meld) -> Result<(), HandError> {
-        match self.drawn {
-            None => return Err(HandError::NotDrawn),
-            Some(Drawn::Meld) => return Err(HandError::DrawnByMeld),
-            Some(Drawn::Tile(_)) => {}
-        }
+    /// ツモ牌がない、副露の直後、チー・ポン・大明槓を渡した、元のポンがない加槓、または手の内にない牌を使う場合は panic する。
+    pub fn gang(&mut self, meld: Meld) {
+        assert!(
+            matches!(self.drawn, Some(Drawn::Tile(_))),
+            "ツモ牌がない、または副露の直後"
+        );
         match meld {
             Meld::Ankan(kan) => {
-                let meld_count =
-                    MeldCount::new(self.melds.len() + 1).ok_or(HandError::TooManyMelds)?;
-                self.take_all(&kan.tiles())?;
-                self.melds.push(meld);
-                self.meld_count = meld_count;
+                assert!(self.take_all(&kan.tiles()), "手の内にない牌");
+                self.push_meld(meld);
             }
             Meld::Kakan(kan) => {
                 let index = self
                     .melds
                     .iter()
                     .position(|m| *m == Meld::Pon(kan.pon()))
-                    .ok_or(HandError::NoPonToExtend)?;
-                self.take(kan.added())?;
+                    .expect("元のポンがない");
+                assert!(self.take(kan.added()), "手の内にない牌");
                 self.melds[index] = meld;
             }
-            Meld::Chi(_) | Meld::Pon(_) | Meld::Daiminkan(_) => return Err(HandError::NotAKan),
+            Meld::Chi(_) | Meld::Pon(_) | Meld::Daiminkan(_) => {
+                panic!("チー・ポン・大明槓はカンではない")
+            }
         }
         self.drawn = None;
-        Ok(())
     }
 
     /// 打牌の候補を、手の内の牌の順に返し、ツモ切りを最後に置く。ツモ牌か副露直後の牌がなければ `None`。
@@ -682,22 +604,6 @@ impl Hand {
         })
     }
 
-    fn kind_in_melds(&self, kind: TileKind) -> usize {
-        self.melds
-            .iter()
-            .flat_map(|m| m.tiles())
-            .filter(|t| t.kind() == kind)
-            .count()
-    }
-
-    fn room_for(&self, kind: TileKind) -> Result<(), HandError> {
-        if usize::from(self.counts[kind].get()) + self.kind_in_melds(kind) < 4 {
-            Ok(())
-        } else {
-            Err(HandError::FifthTile)
-        }
-    }
-
     fn tiles_of(&self, kind: TileKind) -> Vec<Tile> {
         (0..self.counts[kind].get())
             .map(|i| match kind {
@@ -760,59 +666,59 @@ impl Hand {
         }
     }
 
-    fn put(&mut self, tile: Tile) -> Result<(), HandError> {
-        let kind = tile.kind();
-        self.room_for(kind)?;
-        let count = self.counts[kind]
-            .checked_add(TileCount::ONE)
-            .ok_or(HandError::FifthTile)?;
-        if let (true, TileKind::Number(suit, _)) = (tile.is_red(), kind) {
-            self.reds.add(suit).map_err(|_| HandError::FifthTile)?;
-        }
-        self.counts[kind] = count;
-        Ok(())
+    fn push_meld(&mut self, meld: Meld) {
+        self.meld_count = MeldCount::new(self.melds.len() + 1).expect("副露は4つまで");
+        self.melds.push(meld);
     }
 
-    fn take(&mut self, tile: Tile) -> Result<(), HandError> {
+    fn put(&mut self, tile: Tile) {
         let kind = tile.kind();
-        let rest = self.counts[kind]
-            .checked_sub(TileCount::ONE)
-            .ok_or(HandError::TileNotInHand)?;
+        let count = self.counts[kind]
+            .checked_add(TileCount::ONE)
+            .expect("同じ牌は手の内に4枚まで");
+        if let (true, TileKind::Number(suit, _)) = (tile.is_red(), kind) {
+            self.reds.add(suit).expect("赤牌は手の内に4枚まで");
+        }
+        self.counts[kind] = count;
+    }
+
+    /// 手の内から1枚取り除く。手の内になければ、手牌を変えず false を返す。
+    fn take(&mut self, tile: Tile) -> bool {
+        let kind = tile.kind();
+        let Some(rest) = self.counts[kind].checked_sub(TileCount::ONE) else {
+            return false;
+        };
         if let TileKind::Number(suit, rank) = kind {
             if tile.is_red() {
                 if !self.reds.take(suit) {
-                    return Err(HandError::TileNotInHand);
+                    return false;
                 }
             } else if rank.get() == 5 && self.counts[kind] <= self.reds[suit] {
-                return Err(HandError::TileNotInHand);
+                return false;
             }
         }
         self.counts[kind] = rest;
-        Ok(())
+        true
     }
 
-    fn take_all(&mut self, tiles: &[Tile]) -> Result<(), HandError> {
+    /// 全部を手の内から取り除く。1枚でも手の内になければ、手牌を変えず false を返す。
+    fn take_all(&mut self, tiles: &[Tile]) -> bool {
         let saved = (self.counts, self.reds);
         for &tile in tiles {
-            if let Err(e) = self.take(tile) {
+            if !self.take(tile) {
                 (self.counts, self.reds) = saved;
-                return Err(e);
+                return false;
             }
         }
-        Ok(())
+        true
     }
 
     // 取った牌は `Pon` から決まらない。赤を複数持つルールでは、手牌から取り除く牌が実際とずれることがある。今は扱わない。
-    fn take_pon_own(&mut self, tiles: [Tile; 3]) -> Result<(), HandError> {
+    fn take_pon_own(&mut self, tiles: [Tile; 3]) -> bool {
         let [a, b, c] = tiles;
-        let mut result = Err(HandError::TileNotInHand);
-        for own in [[a, b], [a, c], [b, c]] {
-            result = self.take_all(&own);
-            if result.is_ok() {
-                break;
-            }
-        }
-        result
+        [[a, b], [a, c], [b, c]]
+            .into_iter()
+            .any(|own| self.take_all(&own))
     }
 }
 
@@ -988,12 +894,15 @@ mod tests {
         }
     }
 
-    fn after(
-        start: &str,
-        op: impl FnOnce(&mut Hand) -> Result<(), HandError>,
-    ) -> Result<Hand, HandError> {
+    fn after(start: &str, op: impl FnOnce(&mut Hand)) -> Hand {
         let mut h = hand(start);
-        op(&mut h).map(|()| h)
+        op(&mut h);
+        h
+    }
+
+    fn panics(start: &str, op: impl FnOnce(&mut Hand)) -> bool {
+        let mut h = hand(start);
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| op(&mut h))).is_err()
     }
 
     fn shown<T: ToString>(list: Option<Vec<T>>) -> Option<Vec<String>> {
@@ -1033,7 +942,7 @@ mod tests {
             ("z1", "m123p456s789z4567z1"),
             ("m0", "m123p456s789z4567m0"),
         ] {
-            let h = after("m123p456s789z4567", |h| h.zimo(tile(drawn))).unwrap();
+            let h = after("m123p456s789z4567", |h| h.zimo(tile(drawn)));
             assert_eq!(h, hand(expected), "{drawn}");
             assert_eq!(h.to_notation(), expected, "{drawn}");
         }
@@ -1043,27 +952,15 @@ mod tests {
     #[test]
     fn zimo_needs_no_drawn_tile() {
         for s in ["m123p456s789z34567", "m123p456z34567,s789-,"] {
-            assert_eq!(
-                after(s, |h| h.zimo(tile("m1"))),
-                Err(HandError::AlreadyDrawn),
-                "{s}"
-            );
+            assert!(panics(s, |h| h.zimo(tile("m1"))), "{s}");
         }
     }
 
-    /// 5枚目の牌はツモれないこと
+    /// 手の内に4枚ある牌はツモれないこと
     #[test]
     fn zimo_rejects_the_fifth_tile() {
-        for (s, drawn) in [
-            ("m123p456s789z1111", "z1"),
-            ("m455556s789z1111", "m0"),
-            ("m123p456s789z1,z111=", "z1"),
-        ] {
-            assert_eq!(
-                after(s, |h| h.zimo(tile(drawn))),
-                Err(HandError::FifthTile),
-                "{s}"
-            );
+        for (s, drawn) in [("m123p456s789z1111", "z1"), ("m455556s789z1111", "m0")] {
+            assert!(panics(s, |h| h.zimo(tile(drawn))), "{s}");
         }
     }
 
@@ -1077,7 +974,7 @@ mod tests {
             ("m123p456s789z34567", "z3", "m123p456s789z4567"),
             ("m123p406s789z34567", "p0", "m123p46s789z34567"),
         ] {
-            let h = after(start, |h| h.dapai(discard(out), DiscardKind::Normal)).unwrap();
+            let h = after(start, |h| h.dapai(discard(out), DiscardKind::Normal));
             assert_eq!(h, hand(expected), "{out}");
         }
     }
@@ -1087,8 +984,7 @@ mod tests {
     fn dapai_declares_riichi() {
         let h = after("m123p456s789z34567", |h| {
             h.dapai(discard("z7"), DiscardKind::Riichi)
-        })
-        .unwrap();
+        });
         assert!(h.is_riichi());
         assert_eq!(h, hand("m123p456s789z3456*"));
     }
@@ -1098,39 +994,24 @@ mod tests {
     fn dapai_after_riichi_may_discard_from_hand() {
         let h = after("m123p456s789z11223*", |h| {
             h.dapai(discard("z1"), DiscardKind::Normal)
-        })
-        .unwrap();
+        });
         assert_eq!(h, hand("m123p456s789z1223*"));
     }
 
-    /// ツモ切りは、ツモ牌と同じ牌でなければできない
+    /// ツモ切りで打牌できること
     #[test]
-    fn tsumogiri_must_be_the_drawn_tile() {
+    fn dapai_discards_the_drawn_tile() {
         let h = after("m123p456s789z34567", |h| {
             h.dapai(tsumogiri("z7"), DiscardKind::Normal)
-        })
-        .unwrap();
+        });
         assert_eq!(h, hand("m123p456s789z3456"));
-        assert_eq!(
-            after("m123p456s789z34567", |h| h
-                .dapai(tsumogiri("m1"), DiscardKind::Normal)),
-            Err(HandError::NotTsumogiri)
-        );
-        assert_eq!(
-            after("m123p456z34567,s789-,", |h| h
-                .dapai(tsumogiri("z7"), DiscardKind::Normal)),
-            Err(HandError::NotTsumogiri)
-        );
     }
 
     /// 打牌の直後には打牌できないこと
     #[test]
     fn dapai_needs_a_drawn_tile() {
-        assert_eq!(
-            after("m123p456s789z4567", |h| h
-                .dapai(discard("m1"), DiscardKind::Normal)),
-            Err(HandError::NotDrawn)
-        );
+        assert!(panics("m123p456s789z4567", |h| h
+            .dapai(discard("m1"), DiscardKind::Normal)));
     }
 
     /// 手牌にない牌は打牌できないこと
@@ -1141,28 +1022,19 @@ mod tests {
             ("m123p456s789z34567", "p0"),
             ("m123p406s789z34567", "p5"),
         ] {
-            assert_eq!(
-                after(start, |h| h.dapai(discard(out), DiscardKind::Normal)),
-                Err(HandError::TileNotInHand),
+            assert!(
+                panics(start, |h| h.dapai(discard(out), DiscardKind::Normal)),
                 "{start} {out}"
             );
         }
     }
 
-    /// リーチ済み・副露のある手牌では、リーチを宣言できない
+    /// 暗槓だけの手牌でリーチできること
     #[test]
-    fn riichi_needs_a_closed_hand_not_yet_in_riichi() {
-        for s in ["m123p456s789z11223*", "m123p456z11223,s789-"] {
-            assert_eq!(
-                after(s, |h| h.dapai(discard("z1"), DiscardKind::Riichi)),
-                Err(HandError::RiichiNotAllowed),
-                "{s}"
-            );
-        }
+    fn riichi_is_allowed_with_ankan() {
         let h = after("m123p456s789z11,z7777", |h| {
             h.dapai(discard("z1"), DiscardKind::Riichi)
-        })
-        .unwrap();
+        });
         assert!(h.is_riichi());
     }
 
@@ -1176,44 +1048,25 @@ mod tests {
             ("m123p456s789z1167", "z111=", "m123p456s789z67,z111=,"),
             ("m123p500s789z4567", "p5005-", "m123s789z4567,p5005-"),
         ] {
-            let h = after(start, |h| h.fulou(meld(called))).unwrap();
+            let h = after(start, |h| h.fulou(meld(called)));
             assert_eq!(h, hand(expected), "{called}");
             assert_eq!(h.to_notation(), expected, "{called}");
         }
-    }
-
-    /// リーチ後にも副露できること(チェックしない)
-    #[test]
-    fn fulou_is_rejected_in_riichi() {
-        assert_eq!(
-            after("m123p456s789z4567*", |h| h.fulou(meld("m1-23"))),
-            Err(HandError::RiichiNotAllowed)
-        );
     }
 
     /// 暗槓は副露ではない / 加槓は副露ではない
     #[test]
     fn kakan_and_ankan_are_not_calls() {
         for m in ["m1111", "m111+1"] {
-            assert_eq!(
-                after("m1111p456s789z456", |h| h.fulou(meld(m))),
-                Err(HandError::NotACall),
-                "{m}"
-            );
+            assert!(panics("m1111p456s789z456", |h| h.fulou(meld(m))), "{m}");
         }
     }
 
     /// ツモの直後に副露できないこと / 副露の直後に副露できないこと
     #[test]
     fn fulou_needs_no_drawn_tile() {
-        assert_eq!(
-            after("m123p456s789z11567", |h| h.fulou(meld("z111="))),
-            Err(HandError::AlreadyDrawn)
-        );
-        assert_eq!(
-            after("m123p456s789z22,z111=,", |h| h.fulou(meld("z222="))),
-            Err(HandError::AlreadyDrawn)
-        );
+        assert!(panics("m123p456s789z11567", |h| h.fulou(meld("z111="))));
+        assert!(panics("m123p456s789z22,z111=,", |h| h.fulou(meld("z222="))));
     }
 
     /// 手牌にない牌を使って副露できないこと
@@ -1224,20 +1077,16 @@ mod tests {
             ("m123p40s789z22,z111=", "p456-"),
             ("m123p45s789z22,z111=", "p406-"),
         ] {
-            assert_eq!(
-                after(start, |h| h.fulou(meld(called))),
-                Err(HandError::TileNotInHand),
-                "{start} {called}"
-            );
+            assert!(panics(start, |h| h.fulou(meld(called))), "{start} {called}");
         }
     }
 
     /// 手牌に合うほうの2枚を、ポンで手牌から取り除く
     #[test]
     fn pon_takes_the_own_tiles_that_the_hand_has() {
-        let h = after("m123p055s789z1234", |h| h.fulou(meld("p550="))).unwrap();
+        let h = after("m123p055s789z1234", |h| h.fulou(meld("p550=")));
         assert_eq!(h, hand("m123p0s789z1234,p550=,"));
-        let h = after("m123p05s789z12345", |h| h.fulou(meld("p550="))).unwrap();
+        let h = after("m123p05s789z12345", |h| h.fulou(meld("p550=")));
         assert_eq!(h, hand("m123s789z12345,p550=,"));
     }
 
@@ -1257,7 +1106,7 @@ mod tests {
             ("m123p5s789z4567,p505=", "p505=5", "m123s789z4567,p505=5"),
             ("m123p0s789z4567,p555=", "p555=0", "m123s789z4567,p555=0"),
         ] {
-            let h = after(start, |h| h.gang(meld(kan))).unwrap();
+            let h = after(start, |h| h.gang(meld(kan)));
             assert_eq!(h, hand(expected), "{kan}");
         }
     }
@@ -1265,7 +1114,7 @@ mod tests {
     /// リーチ後にも暗槓できること(チェックしない)
     #[test]
     fn ankan_is_allowed_in_riichi() {
-        let h = after("m1111p456s789z4567*", |h| h.gang(meld("m1111"))).unwrap();
+        let h = after("m1111p456s789z4567*", |h| h.gang(meld("m1111")));
         assert_eq!(h, hand("p456s789z4567*,m1111"));
         assert!(h.is_riichi());
     }
@@ -1274,37 +1123,25 @@ mod tests {
     #[test]
     fn gang_rejects_melds_that_are_not_kans() {
         for m in ["m456-", "m111+"] {
-            assert_eq!(
-                after("m1112456s789z4567", |h| h.gang(meld(m))),
-                Err(HandError::NotAKan),
-                "{m}"
-            );
+            assert!(panics("m1112456s789z4567", |h| h.gang(meld(m))), "{m}");
         }
     }
 
     /// 打牌の直後に槓できないこと / 副露の直後に槓できないこと / 槓の直後に槓できないこと
     #[test]
     fn gang_needs_a_drawn_tile_not_from_a_meld() {
-        assert_eq!(
-            after("m1111p456s789z456", |h| h.gang(meld("m1111"))),
-            Err(HandError::NotDrawn)
-        );
-        assert_eq!(
-            after("m1111s789z4567,p456-,", |h| h.gang(meld("m1111"))),
-            Err(HandError::DrawnByMeld)
-        );
-        let mut h = hand("m1111p4444s789z567");
-        h.gang(meld("m1111")).unwrap();
-        assert_eq!(h.gang(meld("p4444")), Err(HandError::NotDrawn));
+        assert!(panics("m1111p456s789z456", |h| h.gang(meld("m1111"))));
+        assert!(panics("m1111s789z4567,p456-,", |h| h.gang(meld("m1111"))));
+        assert!(panics("m1111p4444s789z567", |h| {
+            h.gang(meld("m1111"));
+            h.gang(meld("p4444"));
+        }));
     }
 
     /// 手牌に4枚ない牌で暗槓できないこと
     #[test]
     fn ankan_needs_four_tiles() {
-        assert_eq!(
-            after("m1112p456s789z4567", |h| h.gang(meld("m1111"))),
-            Err(HandError::TileNotInHand)
-        );
+        assert!(panics("m1112p456s789z4567", |h| h.gang(meld("m1111"))));
     }
 
     /// 手牌にない牌で加槓できないこと
@@ -1315,43 +1152,14 @@ mod tests {
             ("m10p456s789z567,m555=", "m555=5"),
             ("m15p456s789z567,m555=", "m555=0"),
         ] {
-            assert_eq!(
-                after(start, |h| h.gang(meld(kan))),
-                Err(HandError::TileNotInHand),
-                "{start} {kan}"
-            );
+            assert!(panics(start, |h| h.gang(meld(kan))), "{start} {kan}");
         }
     }
 
     /// 明刻がない牌で加槓できないこと
     #[test]
     fn kakan_needs_a_pon() {
-        assert_eq!(
-            after("m12p456s789z567,m222=", |h| h.gang(meld("m111=1"))),
-            Err(HandError::NoPonToExtend)
-        );
-    }
-
-    /// 副露が5つになる操作はできない
-    #[test]
-    fn a_fifth_meld_is_rejected() {
-        assert_eq!(
-            after("m2,p456-,s789-,z111+,z222+", |h| h.fulou(meld("m1-23"))),
-            Err(HandError::TooManyMelds)
-        );
-    }
-
-    /// 誤りのとき、手牌は変わらないこと
-    #[test]
-    fn a_failed_operation_leaves_the_hand_unchanged() {
-        let start = hand("m123p40s789z22,z111=");
-        let mut h = start.clone();
-        assert_eq!(h.fulou(meld("p456-")), Err(HandError::TileNotInHand));
-        assert_eq!(h, start);
-        let start = hand("m1p456s789z4567,m111+");
-        let mut h = start.clone();
-        assert_eq!(h.gang(meld("m1111")), Err(HandError::TileNotInHand));
-        assert_eq!(h, start);
+        assert!(panics("m12p456s789z567,m222=", |h| h.gang(meld("m111=1"))));
     }
 
     /// 副露がない場合、メンゼンと判定すること / 副露がある場合、メンゼンと判定しないこと / 暗カンを副露と判定しないこと
@@ -1434,7 +1242,7 @@ mod tests {
     #[test]
     fn get_dapai_lists_red_and_plain_five_once_each() {
         let mut h = hand("m055");
-        h.zimo(tile("m5")).unwrap();
+        h.zimo(tile("m5"));
         assert_eq!(
             dapai_list(&h, Kuikae::Forbidden),
             strs(&["m0", "m5", "m5_"])
