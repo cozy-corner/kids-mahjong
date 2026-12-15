@@ -71,7 +71,7 @@ crates/core/tests/
 - Consumes: `Hand`、`Meld`・`Chi`・`Pon`・`Daiminkan`・`Kakan`・`Ankan`、`Relative`、`Tile`、`Kuikae`（`rule.rs`）。
 - Produces（`lib/shoupai.js` の `Shoupai` に対応。名前も揃える）:
   - `pub enum DiscardFrom { Hand, Drawn }`、`pub struct Discard { pub tile: Tile, pub from: DiscardFrom }`（電脳麻将の候補の `p` と `p_`）、`pub enum DiscardKind { Normal, Riichi }`（`*`）。
-  - `Hand::zimo(&mut self, Tile)`、`dapai(&mut self, Discard, DiscardKind)`、`fulou(&mut self, Meld)`（チー・ポン・大明槓）、`gang(&mut self, Meld)`（加槓・暗槓）、`is_menqian(&self) -> bool`。`shoupai.js` が `throw` する条件は、呼び出し側のコードの誤りでしか起きないので、`Result` にせず panic する。
+  - `Hand::zimo(&mut self, Tile)`、`dapai(&mut self, Discard, DiscardKind)`、`fulou(&mut self, Call)`（チー・ポン・大明槓）、`gang(&mut self, Kan)`（加槓・暗槓）、`is_menqian(&self) -> bool`。`Call` と `Kan` は `meld.rs` の enum（`Meld` に変換できる）で、面子の種類の取り違えを型で防ぐ。`shoupai.js` が `throw` する条件は、呼び出し側のコードの誤りでしか起きないので、`Result` にせず panic する。
   - `get_dapai(&self, kuikae: Kuikae) -> Option<Vec<Discard>>`（ツモ牌がなければ `None`）、`get_chi_mianzi(&self, tile: Tile, from: Relative, kuikae: Kuikae) -> Option<Vec<Chi>>`、`get_peng_mianzi(&self, tile: Tile, from: Relative) -> Option<Vec<Pon>>`、`get_gang_mianzi(&self, called: Option<(Tile, Relative)>) -> Option<Vec<Meld>>`（`called` が `None` なら加槓・暗槓、`Some` なら大明槓）。`Kuikae` による絞り込みは `Game.get_dapai`・`Game.get_chi_mianzi`（`game.js`）の分岐を、ここに移す。`get_chi_mianzi` の `check` 引数は、`Kuikae::Forbidden` かどうかで決める。
   - 手牌の内部に、牌種ごとの枚数と赤の枚数がある。`pub(crate)` で `Hand` から読めるものは、そのまま使う（Task 8 の `xiangting` の派生が使う）。
 
