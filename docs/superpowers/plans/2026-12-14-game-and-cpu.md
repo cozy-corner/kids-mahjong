@@ -91,7 +91,7 @@ crates/core/tests/
 - Produces:
   - `pub struct Seed(pub u64)`、`pub struct Rng`（SplitMix64。`Rng::new(Seed)`。`Shan::new` が公開で、引数に取るため公開する）。
   - `pub struct TilesLeft`（0〜122を検査する型。山を作った直後が122で、配牌で減る。`get()`、`is_empty()`）。
-  - `pub struct Shan`。`Shan::new(&Rule, &mut Rng)`、`zimo(&mut self) -> Tile`、`gangzimo(&mut self) -> Tile`（嶺上牌。先頭から取る）、`kaigang(&mut self)`、`close(&mut self)`、`paishu(&self) -> TilesLeft`、`baopai(&self) -> &[Tile]`（ドラ表示牌）、`fubaopai(&self) -> Option<&[Tile]>`（`close` の後だけ `Some`）。`shan.js` が `throw` する条件は、呼び出し側のコードの誤りでしか起きないので、`Result` にせず panic する（Task 1 と同じ）。
+  - `pub struct Shan`。`Shan::new(&Rule, &mut Rng)`、`zimo(&mut self) -> Tile`、`gangzimo(&mut self) -> Tile`（嶺上牌。先頭から取る）、`kaigang(&mut self)`、`close(&mut self)`、`paishu(&self) -> TilesLeft`、`baopai(&self) -> Vec<Tile>`（ドラ表示牌。槓の数は、電脳麻将と同じく内部の `baopai` の長さで数える）、`fubaopai(&self) -> Option<&[Tile]>`（`close` の後だけ `Some`）。`shan.js` が `throw` する条件は、呼び出し側のコードの誤りでしか起きないので、`Result` にせず panic する（Task 1 と同じ）。
   - `pub struct He`。`dapai(&mut self, Discard, DiscardKind)`、`fulou(&mut self, Call)`（直前の捨て牌に、取られた相手を付ける）、`find(&self, Tile) -> bool`（赤と普通の5は同じ牌として探す）、`iter()`（`Discarded { discard, kind, called_from }`）。
   - `TileKind::zhenbaopai(indicator: TileKind) -> TileKind`（`Shan.zhenbaopai`。計画1の `hupai.rs` の `dora_of` を移す）。
 
