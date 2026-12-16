@@ -178,6 +178,23 @@ impl TileKind {
         numbers.chain(Honor::ALL.into_iter().map(TileKind::Honor))
     }
 
+    /// ドラ表示牌 `indicator` が指す、ドラの牌種。数牌は次の数字（9の次は1）、風牌は東南西北の順、三元牌は白發中の順。
+    /// 電脳麻将の `Shan.zhenbaopai` に当たる。
+    pub fn dora_of(indicator: TileKind) -> TileKind {
+        match indicator {
+            TileKind::Number(suit, rank) => TileKind::Number(suit, rank.next_wrapping()),
+            TileKind::Honor(honor) => TileKind::Honor(match honor {
+                Honor::East => Honor::South,
+                Honor::South => Honor::West,
+                Honor::West => Honor::North,
+                Honor::North => Honor::East,
+                Honor::White => Honor::Green,
+                Honor::Green => Honor::Red,
+                Honor::Red => Honor::White,
+            }),
+        }
+    }
+
     pub(crate) fn is_yaojiu(self) -> bool {
         match self {
             TileKind::Number(_, rank) => matches!(rank.get(), 1 | 9),
@@ -397,6 +414,30 @@ mod tests {
         assert_eq!(Rank::new(9).unwrap().next_wrapping(), Rank::new(1).unwrap());
         assert_eq!(Rank::new(4).unwrap().next_wrapping(), Rank::new(5).unwrap());
         assert_eq!(TileKind::all().count(), KIND_COUNT);
+    }
+
+    /// 一萬 → 二萬 / 九萬 → 一萬 / 赤五萬 → 六萬 / 東 → 南 / 北 → 東 / 白 → 發 / 中 → 白（筒子・索子も同じ）
+    #[test]
+    fn dora_of_the_indicator() {
+        for (indicator, dora) in [
+            ("m1", "m2"),
+            ("m9", "m1"),
+            ("m0", "m6"),
+            ("p1", "p2"),
+            ("p9", "p1"),
+            ("p0", "p6"),
+            ("s1", "s2"),
+            ("s9", "s1"),
+            ("s0", "s6"),
+            ("z1", "z2"),
+            ("z4", "z1"),
+            ("z5", "z6"),
+            ("z7", "z5"),
+        ] {
+            let indicator = Tile::parse(indicator).unwrap().kind();
+            let dora = Tile::parse(dora).unwrap().kind();
+            assert_eq!(TileKind::dora_of(indicator), dora);
+        }
     }
 
     #[test]
