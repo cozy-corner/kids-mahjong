@@ -84,7 +84,7 @@ crates/core/tests/
 
 **Files:**
 - Create: `crates/core/src/shan.rs`、`he.rs`、`rng.rs`
-- Modify: `crates/core/src/lib.rs`、`crates/core/src/hule/hupai.rs`（`dora_of` を `pub(crate)` で出す）、`crates/core/src/tile.rs`
+- Modify: `crates/core/src/lib.rs`、`crates/core/src/hule/hupai.rs`（`TileKind::zhenbaopai` を使う）、`crates/core/src/tile.rs`
 
 **Interfaces:**
 - Consumes: `Rule`（`red_tiles`・`ura_dora`・`kan_dora`・`kan_ura_dora`）、`Tile`、`Call`・`Relative`、`Discard`・`DiscardKind`（Task 1）。
@@ -93,9 +93,9 @@ crates/core/tests/
   - `pub struct TilesLeft`（0〜122を検査する型。山を作った直後が122で、配牌で減る。`get()`、`is_empty()`）。
   - `pub struct Shan`。`Shan::new(&Rule, &mut Rng)`、`zimo(&mut self) -> Tile`、`gangzimo(&mut self) -> Tile`（嶺上牌。先頭から取る）、`kaigang(&mut self)`、`close(&mut self)`、`paishu(&self) -> TilesLeft`、`baopai(&self) -> &[Tile]`（ドラ表示牌）、`fubaopai(&self) -> Option<&[Tile]>`（`close` の後だけ `Some`）。`shan.js` が `throw` する条件は、呼び出し側のコードの誤りでしか起きないので、`Result` にせず panic する（Task 1 と同じ）。
   - `pub struct He`。`dapai(&mut self, Discard, DiscardKind)`、`fulou(&mut self, Call)`（直前の捨て牌に、取られた相手を付ける）、`find(&self, Tile) -> bool`（赤と普通の5は同じ牌として探す）、`iter()`（`Discarded { discard, kind, called_from }`）。
-  - `TileKind::dora_of(indicator: TileKind) -> TileKind`（`Shan.zhenbaopai`。計画1の `dora_of` を移す）。
+  - `TileKind::zhenbaopai(indicator: TileKind) -> TileKind`（`Shan.zhenbaopai`。計画1の `hupai.rs` の `dora_of` を移す）。
 
-- [ ] **Step 1: テストを書く:** `test/shan.js`・`test/he.js` の各 `test()` を移す。ただし乱数に依存する期待値は、「136枚で、`red_tiles` の枚数どおりの赤5がある」「同じ `Seed` は同じ山、違う `Seed` は違う山」にする。`Rng::new(Seed(0))` の最初の3つの出力が `0xE220A8397B1DCDAF`・`0x6E789E6AA1B965F4`・`0x06C45D188009454F`。`dora_of` は、`z4` → `z1`、`z7` → `z5`、`m9` → `m1`、`s0`（赤5）→ `s6`（`shan.js` の `zhenbaopai` のテスト）。
+- [ ] **Step 1: テストを書く:** `test/shan.js`・`test/he.js` の各 `test()` を移す。ただし乱数に依存する期待値は、「136枚で、`red_tiles` の枚数どおりの赤5がある」「同じ `Seed` は同じ山、違う `Seed` は違う山」にする。`Rng::new(Seed(0))` の最初の3つの出力が `0xE220A8397B1DCDAF`・`0x6E789E6AA1B965F4`・`0x06C45D188009454F`。`zhenbaopai` は、`z4` → `z1`、`z7` → `z5`、`m9` → `m1`、`s0`（赤5）→ `s6`（`shan.js` の `zhenbaopai` のテスト）。
 - [ ] **Step 2:** 失敗を確認 → **Step 3:** 実装 → **Step 4:** 通ること（`hule` の既存テストも変わらず通る）。
 - [ ] **Step 5: Commit:** `feat(core): add wall, river and seeded rng`。
 
@@ -197,7 +197,7 @@ crates/core/tests/
 - Consumes: `Board`・`Message`・`Reply`（Task 4）、`choice`（Task 3）、`Player`・`Response`（Task 5）。
 - Produces:
   - `pub struct PlayerState`（`majiang-core` の `Player` の土台。`Board` に、`diyizimo`・`n_gang`・`neng_rong` を足す）。`PlayerState::new(PlayerId)`、`on_message(&mut self, &Message)`、`hand()`、`seat()`、`get_dapai`・`get_chi_mianzi`・`get_peng_mianzi`・`get_gang_mianzi`・`allow_lizhi`・`allow_hule`・`allow_pingju`・`allow_no_daopai`（`Player` の同名の関数。`Board` と `Rule` を渡して `choice` を呼ぶ）。人間の席（計画3）も、これを使う。
-  - `pub struct SuanPai`（`suanpai-0101.js`）。`SuanPai::new(&Rule)`、`on_message(&mut self, &Message, seat: Wind)`、`paijia(Tile) -> u32`（`paijia`）、`suan_weixian(Tile, Wind) -> u32`、`paishu(TileKind) -> u8`。`paijia`・`make_paijia` は、`TileKind::dora_of`（Task 2）を使う。
+  - `pub struct SuanPai`（`suanpai-0101.js`）。`SuanPai::new(&Rule)`、`on_message(&mut self, &Message, seat: Wind)`、`paijia(Tile) -> u32`（`paijia`）、`suan_weixian(Tile, Wind) -> u32`、`paishu(TileKind) -> u8`。`paijia`・`make_paijia` は、`TileKind::zhenbaopai`（Task 2）を使う。
 
 - [ ] **Step 1: テストを書く:** `test/player.js`（`majiang-core`）の `qipai`・`zimo`・`dapai`・`fulou`・`gang` の `neng_rong`・`diyizimo`・`n_gang` に関する `test()`、`majiang-ai` commit `8c7b67d` の `test/suanpai.js` の `test()` を移す。Review Focus 1 のため、自分の捨て牌が待ち牌だったとき、`neng_rong` が `false` になり、`allow_hule`（ロン）が `false` を返すこと。
 - [ ] **Step 2:** 失敗を確認 → **Step 3:** 実装 → **Step 4:** 通ること。

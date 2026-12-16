@@ -180,7 +180,7 @@ impl TileKind {
 
     /// ドラ表示牌 `indicator` が指す、ドラの牌種。数牌は次の数字（9の次は1）、風牌は東南西北の順、三元牌は白發中の順。
     /// 電脳麻将の `Shan.zhenbaopai` に当たる。
-    pub fn dora_of(indicator: TileKind) -> TileKind {
+    pub fn zhenbaopai(indicator: TileKind) -> TileKind {
         match indicator {
             TileKind::Number(suit, rank) => TileKind::Number(suit, rank.next_wrapping()),
             TileKind::Honor(honor) => TileKind::Honor(match honor {
@@ -418,7 +418,7 @@ mod tests {
 
     /// 一萬 → 二萬 / 九萬 → 一萬 / 赤五萬 → 六萬 / 東 → 南 / 北 → 東 / 白 → 發 / 中 → 白（筒子・索子も同じ）
     #[test]
-    fn dora_of_the_indicator() {
+    fn zhenbaopai_of_the_indicator() {
         for (indicator, dora) in [
             ("m1", "m2"),
             ("m9", "m1"),
@@ -436,7 +436,7 @@ mod tests {
         ] {
             let indicator = Tile::parse(indicator).unwrap().kind();
             let dora = Tile::parse(dora).unwrap().kind();
-            assert_eq!(TileKind::dora_of(indicator), dora);
+            assert_eq!(TileKind::zhenbaopai(indicator), dora);
         }
     }
 
