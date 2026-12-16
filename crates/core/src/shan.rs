@@ -9,7 +9,7 @@ use crate::tile::{Suit, Tile, TileKind};
 const DEAD_WALL: usize = 14;
 const DORA_INDICATOR: usize = 4;
 const URA_DORA_INDICATOR: usize = 9;
-const MAX_KANS: usize = 4;
+const MAX_BAOPAI: usize = 5;
 
 /// 山の残り枚数。王牌の14枚は数えない。0〜122。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -39,13 +39,12 @@ impl TilesLeft {
 #[derive(Debug, Clone)]
 pub struct Shan {
     pai: VecDeque<Tile>,
-    baopai: Vec<Tile>,
+    baopai: Vec<Option<Tile>>,
     fubaopai: Option<Vec<Tile>>,
     weikaigang: bool,
     closed: bool,
     kan_dora: bool,
     kan_ura_dora: bool,
-    gang_count: usize,
 }
 
 impl Shan {
@@ -70,14 +69,13 @@ impl Shan {
             pai.push_back(pool.remove(rng.below(pool.len())));
         }
         Shan {
-            baopai: vec![pai[DORA_INDICATOR]],
+            baopai: vec![Some(pai[DORA_INDICATOR])],
             fubaopai: rule.ura_dora.then(|| vec![pai[URA_DORA_INDICATOR]]),
             pai,
             weikaigang: false,
             closed: false,
             kan_dora: rule.kan_dora,
             kan_ura_dora: rule.kan_ura_dora,
-            gang_count: 0,
         }
     }
 
@@ -94,9 +92,11 @@ impl Shan {
         assert!(!self.closed, "山が固定されている");
         assert!(!self.paishu().is_empty(), "山が尽きている");
         assert!(!self.weikaigang, "開槓の前");
-        assert!(self.gang_count < MAX_KANS, "5つ目の槓");
-        self.gang_count += 1;
+        assert!(self.baopai.len() < MAX_BAOPAI, "5つ目の槓");
         self.weikaigang = self.kan_dora;
+        if !self.weikaigang {
+            self.baopai.push(None);
+        }
         self.pai.pop_front().expect("山に牌がある")
     }
 
@@ -104,7 +104,7 @@ impl Shan {
     pub fn kaigang(&mut self) {
         assert!(!self.closed, "山が固定されている");
         assert!(self.weikaigang, "開槓する槓ツモがない");
-        self.baopai.push(self.pai[DORA_INDICATOR]);
+        self.baopai.push(Some(self.pai[DORA_INDICATOR]));
         if self.kan_ura_dora
             && let Some(fubaopai) = &mut self.fubaopai
         {
@@ -125,8 +125,8 @@ impl Shan {
     }
 
     /// ドラ表示牌。
-    pub fn baopai(&self) -> &[Tile] {
-        &self.baopai
+    pub fn baopai(&self) -> Vec<Tile> {
+        self.baopai.iter().flatten().copied().collect()
     }
 
     /// 裏ドラ表示牌。山が固定された後で、裏ドラがあるときだけ `Some`。
