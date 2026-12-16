@@ -36,21 +36,6 @@ pub(super) fn situational_yaku(param: &HuleParam, win: Win) -> HanList {
     yaku
 }
 
-fn dora_of(indicator: Tile) -> TileKind {
-    match indicator.kind() {
-        TileKind::Number(suit, rank) => TileKind::Number(suit, rank.next_wrapping()),
-        TileKind::Honor(honor) => TileKind::Honor(match honor {
-            Honor::East => Honor::South,
-            Honor::South => Honor::West,
-            Honor::West => Honor::North,
-            Honor::North => Honor::East,
-            Honor::White => Honor::Green,
-            Honor::Green => Honor::Red,
-            Honor::Red => Honor::White,
-        }),
-    }
-}
-
 fn count<'a>(tiles: impl Iterator<Item = &'a Tile>) -> Option<Han> {
     sum_han(tiles.map(|_| ONE))
 }
@@ -59,7 +44,7 @@ fn count_dora(tiles: &[Tile], indicators: &[Tile]) -> Option<Han> {
     count(
         indicators
             .iter()
-            .map(|i| dora_of(*i))
+            .map(|i| TileKind::dora_of(i.kind()))
             .flat_map(|dora| tiles.iter().filter(move |t| t.kind() == dora)),
     )
 }
