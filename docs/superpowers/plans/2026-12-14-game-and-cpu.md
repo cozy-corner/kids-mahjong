@@ -93,7 +93,7 @@ crates/core/tests/
   - `pub struct Seed(pub u64)`、`pub struct Rng`（SplitMix64。`Rng::new(Seed)`。`Wall::new` が公開で、引数に取るため公開する）。
   - `pub struct TilesLeft`（0〜122を検査する型。山を作った直後が122で、配牌で減る。`get()`、`is_empty()`）。
   - `pub struct Wall`（`Shan`）。`Wall::new(&Rule, &mut Rng)`、`zimo(&mut self) -> Tile`、`gangzimo(&mut self) -> Tile`（嶺上牌。先頭から取る）、`kaigang(&mut self)`、`close(&mut self)`、`paishu(&self) -> TilesLeft`、`baopai(&self) -> &[Tile]`（ドラ表示牌）、`fubaopai(&self) -> Option<&[Tile]>`（`close` の後だけ `Some`）。`shan.js` が `throw` する条件は、呼び出し側のコードの誤りでしか起きないので、`Result` にせず panic する（Task 1 と同じ）。
-  - `pub struct River`（`He`）。`dapai(&mut self, Discard, DiscardKind)`、`fulou(&mut self, Call)`（直前の捨て牌に、取られた相手を付ける）、`find(&self, Tile) -> bool`（赤と普通の5は同じ牌として探す）、`iter()`（`RiverTile { discard, kind, called_from }`）。
+  - `pub struct River`（`He`）。`dapai(&mut self, Discard, DiscardKind)`、`fulou(&mut self, Call)`（直前の捨て牌に、取られた相手を付ける）、`find(&self, Tile) -> bool`（赤と普通の5は同じ牌として探す）、`iter()`（`Discarded { discard, kind, called_from }`）。
   - `TileKind::dora_of(indicator: TileKind) -> TileKind`（`Shan.zhenbaopai`。計画1の `dora_of` を移す）。
 
 - [ ] **Step 1: テストを書く:** `test/shan.js`・`test/he.js` の各 `test()` を移す。ただし乱数に依存する期待値は、「136枚で、`red_tiles` の枚数どおりの赤5がある」「同じ `Seed` は同じ山、違う `Seed` は違う山」にする。`Rng::new(Seed(0))` の最初の3つの出力が `0xE220A8397B1DCDAF`・`0x6E789E6AA1B965F4`・`0x06C45D188009454F`。`dora_of` は、`z4` → `z1`、`z7` → `z5`、`m9` → `m1`、`s0`（赤5）→ `s6`（`shan.js` の `zhenbaopai` のテスト）。
