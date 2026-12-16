@@ -357,7 +357,7 @@ impl Hand {
     /// 牌をツモる。ツモ牌か副露直後の牌がある、または同じ牌が手の内に4枚ある場合は panic する。
     pub fn zimo(&mut self, tile: Tile) {
         assert!(self.drawn.is_none(), "ツモ牌か副露直後の牌がある");
-        self.put(tile);
+        self.increase(tile);
         self.drawn = Some(Drawn::Tile(tile));
     }
 
@@ -366,7 +366,7 @@ impl Hand {
     /// リーチ後の打牌がツモ切りかどうかは、`get_dapai` が決める。
     pub fn dapai(&mut self, discard: Discard, kind: DiscardKind) {
         assert!(self.drawn.is_some(), "ツモ牌か副露直後の牌がない");
-        assert!(self.take(discard.tile), "手の内にない牌");
+        assert!(self.decrease(discard.tile), "手の内にない牌");
         self.drawn = None;
         self.riichi |= kind == DiscardKind::Riichi;
     }
@@ -377,15 +377,18 @@ impl Hand {
         assert!(self.drawn.is_none(), "ツモ牌か副露直後の牌がある");
         let drawn = match call {
             Call::Chi(chi) => {
-                assert!(self.take_all(&chi.own().map(Tile::from)), "手の内にない牌");
+                assert!(
+                    self.decrease_all(&chi.own().map(Tile::from)),
+                    "手の内にない牌"
+                );
                 Some(Drawn::Meld)
             }
             Call::Pon(pon) => {
-                assert!(self.take_pon_own(pon.tiles()), "手の内にない牌");
+                assert!(self.decrease_pon(pon.tiles()), "手の内にない牌");
                 Some(Drawn::Meld)
             }
             Call::Daiminkan(kan) => {
-                assert!(self.take_all(&kan.own()), "手の内にない牌");
+                assert!(self.decrease_all(&kan.own()), "手の内にない牌");
                 None
             }
         };
@@ -402,7 +405,7 @@ impl Hand {
         );
         match kan {
             Kan::Ankan(ankan) => {
-                assert!(self.take_all(&ankan.tiles()), "手の内にない牌");
+                assert!(self.decrease_all(&ankan.tiles()), "手の内にない牌");
                 self.push_meld(kan.into());
             }
             Kan::Kakan(kakan) => {
@@ -411,7 +414,7 @@ impl Hand {
                     .iter()
                     .position(|m| *m == Meld::Pon(kakan.pon()))
                     .expect("元のポンがない");
-                assert!(self.take(kakan.added()), "手の内にない牌");
+                assert!(self.decrease(kakan.added()), "手の内にない牌");
                 self.melds[index] = kan.into();
             }
         }
@@ -430,7 +433,7 @@ impl Hand {
             tiles.remove(pos);
         }
         tiles.dedup();
-        let forbidden = self.kuikae_forbidden(kuikae);
+        let forbidden = self.deny(kuikae);
         let mut discards: Vec<Discard> = if self.riichi {
             Vec::new()
         } else {
@@ -536,7 +539,7 @@ impl Hand {
         )
     }
 
-    /// 他家の打牌 `tile` を大明槓する候補。ツモ牌か副露直後の牌があれば `None`。リーチ中は候補がない。
+    /// 他家の打牌 `tile` を大明槓する候補。電脳麻将の `get_gang_mianzi(p)` の、`p` がある場合に当たる。ツモ牌か副露直後の牌があれば `None`。リーチ中は候補がない。
     pub fn get_daiminkan_mianzi(&self, tile: Tile, from: Relative) -> Option<Vec<Daiminkan>> {
         if self.drawn.is_some() {
             return None;
@@ -551,7 +554,7 @@ impl Hand {
         Some(kan.into_iter().collect())
     }
 
-    /// ツモ牌のあとの加槓・暗槓の候補。ツモ牌がない、または副露の直後なら `None`。
+    /// ツモ牌のあとの加槓・暗槓の候補。電脳麻将の `get_gang_mianzi()` の、`p` がない場合に当たる。ツモ牌がない、または副露の直後なら `None`。
     /// リーチ中の暗槓は、ツモ牌と同じ牌の4枚だけ。
     pub fn get_gang_mianzi(&self) -> Option<Vec<Kan>> {
         let drawn = self.drawn_tile()?;
@@ -629,7 +632,7 @@ impl Hand {
         tiles
     }
 
-    fn kuikae_forbidden(&self, kuikae: Kuikae) -> Vec<TileKind> {
+    fn deny(&self, kuikae: Kuikae) -> Vec<TileKind> {
         if kuikae == Kuikae::SujiAndGenbutsu || self.drawn != Some(Drawn::Meld) {
             return Vec::new();
         }
@@ -664,7 +667,7 @@ impl Hand {
         self.melds.push(meld);
     }
 
-    fn put(&mut self, tile: Tile) {
+    fn increase(&mut self, tile: Tile) {
         let kind = tile.kind();
         let count = self.counts[kind]
             .checked_add(TileCount::ONE)
@@ -676,7 +679,7 @@ impl Hand {
     }
 
     /// 手の内から1枚取り除く。手の内になければ、手牌を変えず false を返す。
-    fn take(&mut self, tile: Tile) -> bool {
+    fn decrease(&mut self, tile: Tile) -> bool {
         let kind = tile.kind();
         let Some(rest) = self.counts[kind].checked_sub(TileCount::ONE) else {
             return false;
@@ -695,10 +698,10 @@ impl Hand {
     }
 
     /// 全部を手の内から取り除く。1枚でも手の内になければ、手牌を変えず false を返す。
-    fn take_all(&mut self, tiles: &[Tile]) -> bool {
+    fn decrease_all(&mut self, tiles: &[Tile]) -> bool {
         let saved = (self.counts, self.reds);
         for &tile in tiles {
-            if !self.take(tile) {
+            if !self.decrease(tile) {
                 (self.counts, self.reds) = saved;
                 return false;
             }
@@ -707,11 +710,11 @@ impl Hand {
     }
 
     // 取った牌は `Pon` から決まらない。赤を複数持つルールでは、手牌から取り除く牌が実際とずれることがある。今は扱わない。
-    fn take_pon_own(&mut self, tiles: [Tile; 3]) -> bool {
+    fn decrease_pon(&mut self, tiles: [Tile; 3]) -> bool {
         let [a, b, c] = tiles;
         [[a, b], [a, c], [b, c]]
             .into_iter()
-            .any(|own| self.take_all(&own))
+            .any(|own| self.decrease_all(&own))
     }
 }
 
