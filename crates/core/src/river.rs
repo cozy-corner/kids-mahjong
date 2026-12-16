@@ -4,9 +4,9 @@ use crate::hand::{Discard, DiscardKind};
 use crate::meld::{Call, Relative};
 use crate::tile::{Tile, TileKind};
 
-/// 河に並ぶ捨て牌1枚。電脳麻将の `He` の要素 `m1_*-` に対応する。
+/// 河に捨てられた牌1枚。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct RiverTile {
+pub struct Discarded {
     /// 捨てた牌と、手出しかツモ切りか（`_`）。
     pub discard: Discard,
     /// リーチの宣言牌か（`*`）。
@@ -18,7 +18,7 @@ pub struct RiverTile {
 /// 河。捨て牌を捨てた順に持つ。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct River {
-    tiles: Vec<RiverTile>,
+    tiles: Vec<Discarded>,
 }
 
 impl River {
@@ -29,7 +29,7 @@ impl River {
 
     /// 牌を捨てる。
     pub fn dapai(&mut self, discard: Discard, kind: DiscardKind) {
-        self.tiles.push(RiverTile {
+        self.tiles.push(Discarded {
             discard,
             kind,
             called_from: None,
@@ -56,14 +56,14 @@ impl River {
     }
 
     /// 捨て牌を、捨てた順に返す。
-    pub fn iter(&self) -> std::slice::Iter<'_, RiverTile> {
+    pub fn iter(&self) -> std::slice::Iter<'_, Discarded> {
         self.tiles.iter()
     }
 }
 
 impl<'a> IntoIterator for &'a River {
-    type Item = &'a RiverTile;
-    type IntoIter = std::slice::Iter<'a, RiverTile>;
+    type Item = &'a Discarded;
+    type IntoIter = std::slice::Iter<'a, Discarded>;
 
     fn into_iter(self) -> Self::IntoIter {
         self.iter()

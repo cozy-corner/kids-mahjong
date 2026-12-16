@@ -22,7 +22,7 @@ pub use hule::{
 pub use meld::{
     Ankan, Call, Chi, Daiminkan, Kakan, Kan, Meld, MeldCount, MeldTiles, Pon, Relative,
 };
-pub use river::{River, RiverTile};
+pub use river::{Discarded, River};
 pub use rng::{Rng, Seed};
 pub use seat::{Seats, Wind};
 pub use tile::{Honor, NumberTile, ParseError, Rank, Suit, Tile, TileKind};
