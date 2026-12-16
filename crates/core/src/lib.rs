@@ -5,9 +5,11 @@
 pub mod hand;
 pub mod hule;
 pub mod meld;
+pub mod rng;
 pub mod rule;
 pub mod seat;
 pub mod tile;
+pub mod wall;
 pub mod xiangting;
 pub mod yaku;
 
@@ -19,8 +21,10 @@ pub use hule::{
 pub use meld::{
     Ankan, Call, Chi, Daiminkan, Kakan, Kan, Meld, MeldCount, MeldTiles, Pon, Relative,
 };
+pub use rng::{Rng, Seed};
 pub use seat::{Seats, Wind};
 pub use tile::{Honor, NumberTile, ParseError, Rank, Suit, Tile, TileKind};
+pub use wall::{TilesLeft, Wall};
 pub use xiangting::{
     Shanten, tingpai, xiangting, xiangting_chiitoi, xiangting_kokushi, xiangting_regular,
 };
