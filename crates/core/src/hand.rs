@@ -536,13 +536,8 @@ impl Hand {
         )
     }
 
-    /// カンの候補。`called` が `Some` なら、他家の打牌を大明槓する候補。`None` なら、ツモ牌のあとの加槓・暗槓の候補。
-    /// ツモ牌か副露直後の牌がある（`Some`）、またはない・副露直後（`None`）なら `None`。
-    /// リーチ中の暗槓は、ツモ牌と同じ牌の4枚だけ。
-    pub fn get_gang_mianzi(&self, called: Option<(Tile, Relative)>) -> Option<Vec<Meld>> {
-        let Some((tile, from)) = called else {
-            return self.get_own_gang_mianzi();
-        };
+    /// 他家の打牌 `tile` を大明槓する候補。ツモ牌か副露直後の牌があれば `None`。リーチ中は候補がない。
+    pub fn get_daiminkan_mianzi(&self, tile: Tile, from: Relative) -> Option<Vec<Daiminkan>> {
         if self.drawn.is_some() {
             return None;
         }
@@ -553,12 +548,14 @@ impl Hand {
         let kan = <[Tile; 3]>::try_from(self.tiles_of(kind))
             .ok()
             .and_then(|own| Daiminkan::new(own, tile, from).ok());
-        Some(kan.map(Meld::Daiminkan).into_iter().collect())
+        Some(kan.into_iter().collect())
     }
 
-    fn get_own_gang_mianzi(&self) -> Option<Vec<Meld>> {
+    /// ツモ牌のあとの加槓・暗槓の候補。ツモ牌がない、または副露の直後なら `None`。
+    /// リーチ中の暗槓は、ツモ牌と同じ牌の4枚だけ。
+    pub fn get_gang_mianzi(&self) -> Option<Vec<Kan>> {
         let drawn = self.drawn_tile()?;
-        let mut melds = Vec::new();
+        let mut kans = Vec::new();
         for kind in TileKind::all() {
             match self.counts[kind].get() {
                 0 => {}
@@ -567,7 +564,7 @@ impl Hand {
                         let kan = <[Tile; 4]>::try_from(self.tiles_of(kind))
                             .ok()
                             .and_then(|tiles| Ankan::new(tiles).ok());
-                        melds.extend(kan.map(Meld::Ankan));
+                        kans.extend(kan.map(Kan::from));
                     }
                 }
                 _ if self.riichi => {}
@@ -585,13 +582,13 @@ impl Hand {
                             && pon.tiles()[0].kind() == kind
                             && let Ok(kan) = Kakan::new(*pon, added)
                         {
-                            melds.push(Meld::Kakan(kan));
+                            kans.push(Kan::from(kan));
                         }
                     }
                 }
             }
         }
-        Some(melds)
+        Some(kans)
     }
 
     fn count_of(&self, suit: Suit, rank: u8) -> usize {
@@ -1508,11 +1505,15 @@ mod tests {
     }
 
     fn daiminkan(start: &str, called: &str, from: Relative) -> Option<Vec<String>> {
-        shown(hand(start).get_gang_mianzi(Some((tile(called), from))))
+        shown(hand(start).get_daiminkan_mianzi(tile(called), from))
     }
 
     fn own_gang(start: &str) -> Option<Vec<String>> {
-        shown(hand(start).get_gang_mianzi(None))
+        shown(
+            hand(start)
+                .get_gang_mianzi()
+                .map(|kans| kans.into_iter().map(Meld::from).collect::<Vec<_>>()),
+        )
     }
 
     /// ツモ直後と副露の直後に大明槓できないこと
@@ -1654,5 +1655,19 @@ mod tests {
             own_gang("m1p456s789z1111,m111+"),
             canon(&["m111+1", "z1111"])
         );
+    }
+
+    /// 候補を、そのまま `fulou`・`gang` に渡せること
+    #[test]
+    fn candidates_can_be_applied() {
+        let mut h = hand("m23p456s789z34567");
+        let chi = h.get_chi_mianzi(tile("m1"), Relative::Prev, Kuikae::Forbidden);
+        h.fulou(chi.unwrap()[0].into());
+        assert_eq!(h, hand("p456s789z34567,m1-23,"));
+
+        let mut h = hand("m1111p456s789z4567");
+        let kan = h.get_gang_mianzi().unwrap()[0];
+        h.gang(kan);
+        assert_eq!(h, hand("p456s789z4567,m1111"));
     }
 }
