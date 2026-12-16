@@ -5,6 +5,7 @@
 pub mod hand;
 pub mod hule;
 pub mod meld;
+pub mod river;
 pub mod rng;
 pub mod rule;
 pub mod seat;
@@ -21,6 +22,7 @@ pub use hule::{
 pub use meld::{
     Ankan, Call, Chi, Daiminkan, Kakan, Kan, Meld, MeldCount, MeldTiles, Pon, Relative,
 };
+pub use river::{River, RiverTile};
 pub use rng::{Rng, Seed};
 pub use seat::{Seats, Wind};
 pub use tile::{Honor, NumberTile, ParseError, Rank, Suit, Tile, TileKind};
