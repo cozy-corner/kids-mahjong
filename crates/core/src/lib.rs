@@ -9,8 +9,8 @@ pub mod meld;
 pub mod rng;
 pub mod rule;
 pub mod seat;
+pub mod shan;
 pub mod tile;
-pub mod wall;
 pub mod xiangting;
 pub mod yaku;
 
@@ -25,8 +25,8 @@ pub use meld::{
 };
 pub use rng::{Rng, Seed};
 pub use seat::{Seats, Wind};
+pub use shan::{Shan, TilesLeft};
 pub use tile::{Honor, NumberTile, ParseError, Rank, Suit, Tile, TileKind};
-pub use wall::{TilesLeft, Wall};
 pub use xiangting::{
     Shanten, tingpai, xiangting, xiangting_chiitoi, xiangting_kokushi, xiangting_regular,
 };

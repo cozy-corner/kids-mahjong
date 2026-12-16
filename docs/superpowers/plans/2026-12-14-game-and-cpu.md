@@ -14,7 +14,6 @@
 
 ## Global Constraints
 
-- **名前の例外:** 山は `Wall`、河は `He`（電脳麻将の `Shan`・`He` にしない）。
 - **席の2つの添字:** `Wind`（`Seats<T>` の添字）は電脳麻将の `l`（その局の門風。0 = 親）。`PlayerId`（`Players<T>` の添字）は固定の席 `id`（電脳麻将の `player_id`）。対応は Task 4 の `Seating` に1か所だけ置く。
 - 依存を足さない。乱数は自前の SplitMix64（Task 2）。OS の乱数（`getrandom` など）を `core` に入れない（のちに WASM にするため）。同じ種（`Seed`）と同じ返答なら、`qijia` を含めて同じ対局になる。
 - 牌譜（`paipu.log`）は作らない（設計書のノンゴール）。`title`・`player`（表示名）・`view`・`say`・`delay`・`speed`・タイマーは移さない。`Game` は時間に依存しない。
@@ -50,7 +49,7 @@
 ```
 crates/core/src/
   hand.rs                 Task 1 で操作を足す
-  wall.rs  river.rs  rng.rs                     Task 2
+  shan.rs  he.rs  rng.rs                   Task 2
   choice.rs                                     Task 3
   seating.rs  message.rs  board.rs              Task 4
   game.rs  game/{round.rs, pingju.rs, match_end.rs}   Task 5〜7
@@ -84,15 +83,15 @@ crates/core/tests/
 ### Task 2: 山・河・乱数
 
 **Files:**
-- Create: `crates/core/src/wall.rs`、`river.rs`、`rng.rs`
+- Create: `crates/core/src/shan.rs`、`he.rs`、`rng.rs`
 - Modify: `crates/core/src/lib.rs`、`crates/core/src/hule/hupai.rs`（`dora_of` を `pub(crate)` で出す）、`crates/core/src/tile.rs`
 
 **Interfaces:**
 - Consumes: `Rule`（`red_tiles`・`ura_dora`・`kan_dora`・`kan_ura_dora`）、`Tile`、`Call`・`Relative`、`Discard`・`DiscardKind`（Task 1）。
 - Produces:
-  - `pub struct Seed(pub u64)`、`pub struct Rng`（SplitMix64。`Rng::new(Seed)`。`Wall::new` が公開で、引数に取るため公開する）。
+  - `pub struct Seed(pub u64)`、`pub struct Rng`（SplitMix64。`Rng::new(Seed)`。`Shan::new` が公開で、引数に取るため公開する）。
   - `pub struct TilesLeft`（0〜122を検査する型。山を作った直後が122で、配牌で減る。`get()`、`is_empty()`）。
-  - `pub struct Wall`（`Shan`）。`Wall::new(&Rule, &mut Rng)`、`zimo(&mut self) -> Tile`、`gangzimo(&mut self) -> Tile`（嶺上牌。先頭から取る）、`kaigang(&mut self)`、`close(&mut self)`、`paishu(&self) -> TilesLeft`、`baopai(&self) -> &[Tile]`（ドラ表示牌）、`fubaopai(&self) -> Option<&[Tile]>`（`close` の後だけ `Some`）。`shan.js` が `throw` する条件は、呼び出し側のコードの誤りでしか起きないので、`Result` にせず panic する（Task 1 と同じ）。
+  - `pub struct Shan`。`Shan::new(&Rule, &mut Rng)`、`zimo(&mut self) -> Tile`、`gangzimo(&mut self) -> Tile`（嶺上牌。先頭から取る）、`kaigang(&mut self)`、`close(&mut self)`、`paishu(&self) -> TilesLeft`、`baopai(&self) -> &[Tile]`（ドラ表示牌）、`fubaopai(&self) -> Option<&[Tile]>`（`close` の後だけ `Some`）。`shan.js` が `throw` する条件は、呼び出し側のコードの誤りでしか起きないので、`Result` にせず panic する（Task 1 と同じ）。
   - `pub struct He`。`dapai(&mut self, Discard, DiscardKind)`、`fulou(&mut self, Call)`（直前の捨て牌に、取られた相手を付ける）、`find(&self, Tile) -> bool`（赤と普通の5は同じ牌として探す）、`iter()`（`Discarded { discard, kind, called_from }`）。
   - `TileKind::dora_of(indicator: TileKind) -> TileKind`（`Shan.zhenbaopai`。計画1の `dora_of` を移す）。
 
@@ -126,7 +125,7 @@ crates/core/tests/
 - Modify: `crates/core/src/lib.rs`、`crates/core/src/seat.rs`
 
 **Interfaces:**
-- Consumes: `Wall`・`He`・`Seed`（Task 2）、`Hand`・`Discard`・`DiscardKind`（Task 1）、`Seats`・`Wind`、`Deposits`、`HuleResult`・`Yaku`・`Value`。
+- Consumes: `Shan`・`He`・`Seed`（Task 2）、`Hand`・`Discard`・`DiscardKind`（Task 1）、`Seats`・`Wind`、`Deposits`、`HuleResult`・`Yaku`・`Value`。
 - Produces:
   - `pub struct PlayerId`（0〜3。`PlayerId::new(u8) -> Option`）、`pub struct Players<T>`（`Index<PlayerId>`）、`pub struct Jushu`（0〜3。`Jushu::new`）、`pub struct Round { pub round_wind: Wind, pub jushu: Jushu, pub deposits: Deposits }`。
   - `pub struct Seating { first_dealer: PlayerId, jushu: Jushu }`。`wind_of(PlayerId) -> Wind`（電脳麻将の `menfeng(id)`）、`player_at(Wind) -> PlayerId`（`player_id[l]`）。
@@ -154,7 +153,7 @@ crates/core/tests/
   - `step` は、全席の返答が揃うまで、またはどれかが `Pending` を返すまで進める。`delivered` は、前の `step` の後に各席へ届けた通知（`view_for` で見える範囲にしたもの）を、届けた順に全席ぶん入れる。`Waiting` は、返答がまだの `Pending` の席。`Err(InvalidReply)` のとき、状態は変わらない。
   - `kaiju`・`qipai`・`zimo`・`dapai`・`fulou`・`gang`・`gangzimo`・`kaigang`・`hule`・`pingju`（荒牌平局まで）、`reply_zimo`・`reply_dapai`・`reply_fulou`・`reply_gang`・`reply_hule`・`reply_pingju` を、`game.js` のとおりに移す（返答の優先順位、同時ロンの順、`Rule::simultaneous_wins`、カンドラ、`Rule::dealer_continuation`、`neng_rong`、一発、ダブルリーチ）。`hule` は、`HuleParam`・`Win`・`Riichi` を組み立てて、計画1の `hule` を呼ぶ。
 
-- [ ] **Step 1: テストを書く（`tests/game_flow.rs`。テスト用の `Player` は、決めた通りに返す関数）:** `test/game.js` の `kaiju`・`qipai`・`zimo`・`dapai`・`fulou`・`gang`・`gangzimo`・`kaigang`・`hule`・`reply_*` の各 `describe` の流れの `test()` を、山を決めて（テスト用に `Wall` を差し込める `pub(crate)` の口を作る）移す。Review Focus 1・2・4・6 のため、次の4つを足す。
+- [ ] **Step 1: テストを書く（`tests/game_flow.rs`。テスト用の `Player` は、決めた通りに返す関数）:** `test/game.js` の `kaiju`・`qipai`・`zimo`・`dapai`・`fulou`・`gang`・`gangzimo`・`kaigang`・`hule`・`reply_*` の各 `describe` の流れの `test()` を、山を決めて（テスト用に `Shan` を差し込める `pub(crate)` の口を作る）移す。Review Focus 1・2・4・6 のため、次の4つを足す。
   - ロンを見逃した席は、同じ打牌の後にロンできない（`neng_rong`）。リーチ後は次の自分の打牌まで同様。
   - リーチ宣言牌にロンされたとき、`Deposits::riichi_sticks` が増えず、リーチ者の持ち点が引かれない。
   - 山が尽きた打牌に、他家のチー・ポン・カンの返答が `InvalidReply`、ロンは通る。
