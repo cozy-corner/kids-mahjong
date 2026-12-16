@@ -18,7 +18,7 @@ pub struct Discarded {
 /// 河。捨て牌を捨てた順に持つ。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct He {
-    tiles: Vec<Discarded>,
+    pai: Vec<Discarded>,
 }
 
 impl He {
@@ -29,7 +29,7 @@ impl He {
 
     /// 牌を捨てる。
     pub fn dapai(&mut self, discard: Discard, kind: DiscardKind) {
-        self.tiles.push(Discarded {
+        self.pai.push(Discarded {
             discard,
             kind,
             called_from: None,
@@ -44,7 +44,7 @@ impl He {
             Call::Pon(pon) => (pon.tiles()[0].kind(), pon.from()),
             Call::Daiminkan(kan) => (kan.called().kind(), kan.from()),
         };
-        let last = self.tiles.last_mut().expect("河が空");
+        let last = self.pai.last_mut().expect("河が空");
         assert_eq!(last.discard.tile.kind(), kind, "直前の捨て牌と違う牌");
         last.called_from = Some(from);
     }
@@ -52,12 +52,12 @@ impl He {
     /// 牌を捨てたことがあるか。赤5と普通の5は同じ牌として探す。鳴かれた牌も含む。
     pub fn find(&self, tile: Tile) -> bool {
         let kind: TileKind = tile.kind();
-        self.tiles.iter().any(|t| t.discard.tile.kind() == kind)
+        self.pai.iter().any(|t| t.discard.tile.kind() == kind)
     }
 
     /// 捨て牌を、捨てた順に返す。
     pub fn iter(&self) -> std::slice::Iter<'_, Discarded> {
-        self.tiles.iter()
+        self.pai.iter()
     }
 }
 
