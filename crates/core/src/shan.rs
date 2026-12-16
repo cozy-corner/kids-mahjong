@@ -37,7 +37,7 @@ impl TilesLeft {
 
 /// 山。ツモは後ろから、槓ツモは前から取る。王牌は最後の14枚。
 #[derive(Debug, Clone)]
-pub struct Wall {
+pub struct Shan {
     pai: VecDeque<Tile>,
     baopai: Vec<Tile>,
     fubaopai: Option<Vec<Tile>>,
@@ -48,9 +48,9 @@ pub struct Wall {
     gang_count: usize,
 }
 
-impl Wall {
+impl Shan {
     /// `rule` の赤牌の枚数で136枚を用意し、`rng` で切る。
-    pub fn new(rule: &Rule, rng: &mut Rng) -> Wall {
+    pub fn new(rule: &Rule, rng: &mut Rng) -> Shan {
         let reds = |suit: Suit| match suit {
             Suit::Man => rule.red_tiles.man(),
             Suit::Pin => rule.red_tiles.pin(),
@@ -69,7 +69,7 @@ impl Wall {
         while !pool.is_empty() {
             pai.push_back(pool.remove(rng.below(pool.len())));
         }
-        Wall {
+        Shan {
             baopai: vec![pai[DORA_INDICATOR]],
             fubaopai: rule.ura_dora.then(|| vec![pai[URA_DORA_INDICATOR]]),
             pai,
@@ -146,15 +146,15 @@ mod tests {
     use crate::rule::RedTiles;
     use crate::tile::TileCount;
 
-    fn wall_with(rule: &Rule) -> Wall {
-        Wall::new(rule, &mut Rng::new(Seed(0)))
+    fn wall_with(rule: &Rule) -> Shan {
+        Shan::new(rule, &mut Rng::new(Seed(0)))
     }
 
-    fn wall() -> Wall {
+    fn wall() -> Shan {
         wall_with(&Rule::default())
     }
 
-    fn sorted(wall: &Wall) -> String {
+    fn sorted(wall: &Shan) -> String {
         let mut tiles: Vec<String> = wall.pai.iter().map(Tile::to_string).collect();
         tiles.sort();
         tiles.join(",")
@@ -204,7 +204,7 @@ mod tests {
     /// 同じ種は同じ山、違う種は違う山になること
     #[test]
     fn the_seed_decides_the_wall() {
-        let make = |seed| Wall::new(&Rule::default(), &mut Rng::new(Seed(seed)));
+        let make = |seed| Shan::new(&Rule::default(), &mut Rng::new(Seed(seed)));
         assert_eq!(make(1).pai, make(1).pai);
         assert_ne!(make(1).pai, make(2).pai);
     }
