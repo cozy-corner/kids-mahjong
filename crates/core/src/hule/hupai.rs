@@ -44,7 +44,7 @@ fn count_dora(tiles: &[Tile], indicators: &[Tile]) -> Option<Han> {
     count(
         indicators
             .iter()
-            .map(|i| TileKind::dora_of(i.kind()))
+            .map(|i| TileKind::zhenbaopai(i.kind()))
             .flat_map(|dora| tiles.iter().filter(move |t| t.kind() == dora)),
     )
 }
