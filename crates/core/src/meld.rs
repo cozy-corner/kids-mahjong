@@ -346,6 +346,24 @@ pub enum Call {
     Daiminkan(Daiminkan),
 }
 
+impl From<Chi> for Call {
+    fn from(m: Chi) -> Call {
+        Call::Chi(m)
+    }
+}
+
+impl From<Pon> for Call {
+    fn from(m: Pon) -> Call {
+        Call::Pon(m)
+    }
+}
+
+impl From<Daiminkan> for Call {
+    fn from(m: Daiminkan) -> Call {
+        Call::Daiminkan(m)
+    }
+}
+
 impl From<Call> for Meld {
     fn from(call: Call) -> Meld {
         match call {
@@ -363,6 +381,18 @@ pub enum Kan {
     Kakan(Kakan),
     /// 暗槓。
     Ankan(Ankan),
+}
+
+impl From<Kakan> for Kan {
+    fn from(m: Kakan) -> Kan {
+        Kan::Kakan(m)
+    }
+}
+
+impl From<Ankan> for Kan {
+    fn from(m: Ankan) -> Kan {
+        Kan::Ankan(m)
+    }
 }
 
 impl From<Kan> for Meld {
