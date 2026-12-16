@@ -14,7 +14,7 @@
 
 ## Global Constraints
 
-- **名前の例外:** 山は `Wall`、河は `River`（電脳麻将の `Shan`・`He` にしない）。
+- **名前の例外:** 山は `Wall`、河は `He`（電脳麻将の `Shan`・`He` にしない）。
 - **席の2つの添字:** `Wind`（`Seats<T>` の添字）は電脳麻将の `l`（その局の門風。0 = 親）。`PlayerId`（`Players<T>` の添字）は固定の席 `id`（電脳麻将の `player_id`）。対応は Task 4 の `Seating` に1か所だけ置く。
 - 依存を足さない。乱数は自前の SplitMix64（Task 2）。OS の乱数（`getrandom` など）を `core` に入れない（のちに WASM にするため）。同じ種（`Seed`）と同じ返答なら、`qijia` を含めて同じ対局になる。
 - 牌譜（`paipu.log`）は作らない（設計書のノンゴール）。`title`・`player`（表示名）・`view`・`say`・`delay`・`speed`・タイマーは移さない。`Game` は時間に依存しない。
@@ -93,7 +93,7 @@ crates/core/tests/
   - `pub struct Seed(pub u64)`、`pub struct Rng`（SplitMix64。`Rng::new(Seed)`。`Wall::new` が公開で、引数に取るため公開する）。
   - `pub struct TilesLeft`（0〜122を検査する型。山を作った直後が122で、配牌で減る。`get()`、`is_empty()`）。
   - `pub struct Wall`（`Shan`）。`Wall::new(&Rule, &mut Rng)`、`zimo(&mut self) -> Tile`、`gangzimo(&mut self) -> Tile`（嶺上牌。先頭から取る）、`kaigang(&mut self)`、`close(&mut self)`、`paishu(&self) -> TilesLeft`、`baopai(&self) -> &[Tile]`（ドラ表示牌）、`fubaopai(&self) -> Option<&[Tile]>`（`close` の後だけ `Some`）。`shan.js` が `throw` する条件は、呼び出し側のコードの誤りでしか起きないので、`Result` にせず panic する（Task 1 と同じ）。
-  - `pub struct River`（`He`）。`dapai(&mut self, Discard, DiscardKind)`、`fulou(&mut self, Call)`（直前の捨て牌に、取られた相手を付ける）、`find(&self, Tile) -> bool`（赤と普通の5は同じ牌として探す）、`iter()`（`Discarded { discard, kind, called_from }`）。
+  - `pub struct He`。`dapai(&mut self, Discard, DiscardKind)`、`fulou(&mut self, Call)`（直前の捨て牌に、取られた相手を付ける）、`find(&self, Tile) -> bool`（赤と普通の5は同じ牌として探す）、`iter()`（`Discarded { discard, kind, called_from }`）。
   - `TileKind::dora_of(indicator: TileKind) -> TileKind`（`Shan.zhenbaopai`。計画1の `dora_of` を移す）。
 
 - [ ] **Step 1: テストを書く:** `test/shan.js`・`test/he.js` の各 `test()` を移す。ただし乱数に依存する期待値は、「136枚で、`red_tiles` の枚数どおりの赤5がある」「同じ `Seed` は同じ山、違う `Seed` は違う山」にする。`Rng::new(Seed(0))` の最初の3つの出力が `0xE220A8397B1DCDAF`・`0x6E789E6AA1B965F4`・`0x06C45D188009454F`。`dora_of` は、`z4` → `z1`、`z7` → `z5`、`m9` → `m1`、`s0`（赤5）→ `s6`（`shan.js` の `zhenbaopai` のテスト）。
@@ -126,7 +126,7 @@ crates/core/tests/
 - Modify: `crates/core/src/lib.rs`、`crates/core/src/seat.rs`
 
 **Interfaces:**
-- Consumes: `Wall`・`River`・`Seed`（Task 2）、`Hand`・`Discard`・`DiscardKind`（Task 1）、`Seats`・`Wind`、`Deposits`、`HuleResult`・`Yaku`・`Value`。
+- Consumes: `Wall`・`He`・`Seed`（Task 2）、`Hand`・`Discard`・`DiscardKind`（Task 1）、`Seats`・`Wind`、`Deposits`、`HuleResult`・`Yaku`・`Value`。
 - Produces:
   - `pub struct PlayerId`（0〜3。`PlayerId::new(u8) -> Option`）、`pub struct Players<T>`（`Index<PlayerId>`）、`pub struct Jushu`（0〜3。`Jushu::new`）、`pub struct Round { pub round_wind: Wind, pub jushu: Jushu, pub deposits: Deposits }`。
   - `pub struct Seating { first_dealer: PlayerId, jushu: Jushu }`。`wind_of(PlayerId) -> Wind`（電脳麻将の `menfeng(id)`）、`player_at(Wind) -> PlayerId`（`player_id[l]`）。
@@ -134,7 +134,7 @@ crates/core/tests/
   - `Message::view_for(&self, seat: Wind) -> Message`（その席に見えないものを消す。配牌と自摸）。
   - `pub enum Reply { None, Hule, Daopai, Gang(Meld), Dapai(Discard, DiscardKind), Fulou(Meld) }`。
   - `pub struct OpenHand { melds: Vec<Meld>, concealed: u8, riichi: bool }`（他席の手牌。`_` で伏せた牌の数）。
-  - `pub struct Board`。`Board::new(&Kaiju)`、`apply(&mut self, &Message)`（`board.js` の `kaiju`・`qipai`・`zimo`・`dapai`・`fulou`・`gang`・`kaigang`・`hule`・`pingju`・`last`・`jieju` に対応。リーチ棒は次の自摸・副露で出す）、`hand(&self) -> &Hand`（自席）、`open_hand(&self, Wind) -> &OpenHand`、`river(&self, Wind) -> &River`、`tiles_left()`、`baopai()`、`defen()`、`round()`、`turn() -> Option<Wind>`。自席の `Hand` は `zimo`・`dapai`・`fulou`・`gang`（Task 1）で更新する。
+  - `pub struct Board`。`Board::new(&Kaiju)`、`apply(&mut self, &Message)`（`board.js` の `kaiju`・`qipai`・`zimo`・`dapai`・`fulou`・`gang`・`kaigang`・`hule`・`pingju`・`last`・`jieju` に対応。リーチ棒は次の自摸・副露で出す）、`hand(&self) -> &Hand`（自席）、`open_hand(&self, Wind) -> &OpenHand`、`river(&self, Wind) -> &He`、`tiles_left()`、`baopai()`、`defen()`、`round()`、`turn() -> Option<Wind>`。自席の `Hand` は `zimo`・`dapai`・`fulou`・`gang`（Task 1）で更新する。
 
 - [ ] **Step 1: テストを書く:** `test/board.js` の各 `test()` を、自席の手牌と他席の `OpenHand` に分けて移す。加えて、`view_for` が、他席の `Zimo.tile`・`Qipai.hands` を `None` にし、自席のものを残すこと。`Seating::wind_of` と `player_at` が、4人×4局×（`first_dealer` 0〜3）の全組み合わせで互いに逆写像であること。
 - [ ] **Step 2:** 失敗を確認 → **Step 3:** 実装 → **Step 4:** 通ること。

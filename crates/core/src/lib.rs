@@ -3,9 +3,9 @@
 #![warn(missing_docs)]
 
 pub mod hand;
+pub mod he;
 pub mod hule;
 pub mod meld;
-pub mod river;
 pub mod rng;
 pub mod rule;
 pub mod seat;
@@ -15,6 +15,7 @@ pub mod xiangting;
 pub mod yaku;
 
 pub use hand::{Discard, DiscardFrom, DiscardKind, Hand};
+pub use he::{Discarded, He};
 pub use hule::{
     Deposits, Fu, HuleError, HuleParam, HuleParamError, HuleResult, HuleValue, Riichi, RiichiKind,
     Ron, Win, hule,
@@ -22,7 +23,6 @@ pub use hule::{
 pub use meld::{
     Ankan, Call, Chi, Daiminkan, Kakan, Kan, Meld, MeldCount, MeldTiles, Pon, Relative,
 };
-pub use river::{Discarded, River};
 pub use rng::{Rng, Seed};
 pub use seat::{Seats, Wind};
 pub use tile::{Honor, NumberTile, ParseError, Rank, Suit, Tile, TileKind};

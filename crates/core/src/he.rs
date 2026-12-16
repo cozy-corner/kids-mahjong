@@ -17,14 +17,14 @@ pub struct Discarded {
 
 /// 河。捨て牌を捨てた順に持つ。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct River {
+pub struct He {
     tiles: Vec<Discarded>,
 }
 
-impl River {
+impl He {
     /// 空の河を作る。
-    pub fn new() -> River {
-        River::default()
+    pub fn new() -> He {
+        He::default()
     }
 
     /// 牌を捨てる。
@@ -61,7 +61,7 @@ impl River {
     }
 }
 
-impl<'a> IntoIterator for &'a River {
+impl<'a> IntoIterator for &'a He {
     type Item = &'a Discarded;
     type IntoIter = std::slice::Iter<'a, Discarded>;
 
@@ -96,8 +96,8 @@ mod tests {
         }
     }
 
-    fn river_of(tiles: &[(&str, DiscardFrom, DiscardKind)]) -> River {
-        let mut river = River::new();
+    fn river_of(tiles: &[(&str, DiscardFrom, DiscardKind)]) -> He {
+        let mut river = He::new();
         for &(s, from, kind) in tiles {
             river.dapai(discard(s, from), kind);
         }
@@ -107,13 +107,13 @@ mod tests {
     /// インスタンス生成時は捨て牌の長さが0であること
     #[test]
     fn a_new_river_is_empty() {
-        assert_eq!(River::new().iter().count(), 0);
+        assert_eq!(He::new().iter().count(), 0);
     }
 
     /// 打牌後捨て牌の長さが1増えること
     #[test]
     fn dapai_adds_a_tile() {
-        let mut river = River::new();
+        let mut river = He::new();
         river.dapai(discard("m1", DiscardFrom::Hand), DiscardKind::Normal);
         assert_eq!(river.iter().count(), 1);
     }
@@ -168,7 +168,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "河が空")]
     fn fulou_needs_a_tile() {
-        River::new().fulou(call("m111+"));
+        He::new().fulou(call("m111+"));
     }
 
     /// 捨てられた牌を探せること / ツモ切りの牌を探せること / リーチ打牌を探せること
