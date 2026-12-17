@@ -130,7 +130,10 @@ fn allows_riichi_ankan(rule: &Rule, hand: &Hand, kan: Kan) -> bool {
             if xiangting(&after_gang).get() > 0 {
                 return false;
             }
-            waits(&after_discarding_drawn(hand)).len() <= waits(&after_gang).len()
+            tingpai(&after_discarding_drawn(hand))
+                .expect("ツモ牌がない手牌")
+                .len()
+                <= tingpai(&after_gang).expect("ツモ牌がない手牌").len()
         }
     }
 }
@@ -152,12 +155,9 @@ fn after_gang(hand: &Hand, kan: Kan) -> Hand {
     hand
 }
 
-fn waits(hand: &Hand) -> Vec<Tile> {
-    tingpai(hand).expect("ツモ牌がない手牌")
-}
-
 fn hule_mianzi_total(hand: &Hand) -> usize {
-    waits(hand)
+    tingpai(hand)
+        .expect("ツモ牌がない手牌")
         .iter()
         .map(|tile| hule_mianzi_count(hand, tile.kind()))
         .sum()
@@ -166,7 +166,7 @@ fn hule_mianzi_total(hand: &Hand) -> usize {
 fn is_tenpai_after(hand: &Hand, discard: Discard) -> bool {
     let mut after = hand.clone();
     after.dapai(discard, DiscardKind::Normal);
-    xiangting(&after).get() == 0 && !waits(&after).is_empty()
+    xiangting(&after).get() == 0 && !tingpai(&after).expect("ツモ牌がない手牌").is_empty()
 }
 
 fn can_declare_riichi(rule: &Rule, hand: &Hand, paishu: TilesLeft, defen: i32) -> bool {
@@ -276,7 +276,7 @@ pub fn allow_no_daopai(rule: &Rule, hand: &Hand, paishu: TilesLeft) -> bool {
     if !paishu.is_empty() || hand.has_drawn() || !rule.noten_declaration || hand.is_riichi() {
         return false;
     }
-    xiangting(hand).get() == 0 && !waits(hand).is_empty()
+    xiangting(hand).get() == 0 && !tingpai(hand).expect("ツモ牌がない手牌").is_empty()
 }
 
 #[cfg(test)]
