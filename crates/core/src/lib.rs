@@ -2,6 +2,7 @@
 
 #![warn(missing_docs)]
 
+pub mod board;
 pub mod choice;
 pub mod hand;
 pub mod he;
@@ -17,6 +18,7 @@ pub mod tile;
 pub mod xiangting;
 pub mod yaku;
 
+pub use board::{Board, OpenHand};
 pub use choice::{Diyizimo, NGang, NengRong};
 pub use hand::{Discard, DiscardFrom, DiscardKind, Hand};
 pub use he::{Discarded, He};

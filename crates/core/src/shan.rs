@@ -33,6 +33,11 @@ impl TilesLeft {
     pub fn is_empty(self) -> bool {
         self.0 == 0
     }
+
+    pub(crate) fn decrement(self) -> TilesLeft {
+        assert!(!self.is_empty(), "山が尽きている");
+        TilesLeft(self.0 - 1)
+    }
 }
 
 /// 山。ツモは後ろから、槓ツモは前から取る。王牌は最後の14枚。
