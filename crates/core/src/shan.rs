@@ -432,4 +432,28 @@ mod tests {
         w.close();
         assert!(w.fubaopai().is_none());
     }
+
+    /// ツモは山の後ろから、槓ツモは前から取ること
+    #[test]
+    fn zimo_takes_from_the_back_and_gangzimo_from_the_front() {
+        let mut w = shan();
+        let back = *w.pai.back().unwrap();
+        assert_eq!(w.zimo(), back);
+        let front = *w.pai.front().unwrap();
+        assert_eq!(w.gangzimo(), front);
+    }
+
+    /// ドラ表示牌は山の5枚目、裏ドラ表示牌は10枚目で、開槓のときも、槓ツモで前から1枚減った山の同じ位置から取ること
+    #[test]
+    fn indicators_come_from_fixed_positions() {
+        let mut w = shan();
+        let (dora, ura_dora) = (w.pai[4], w.pai[9]);
+        assert_eq!(w.baopai(), [dora]);
+        w.gangzimo();
+        let (kan_dora, kan_ura_dora) = (w.pai[4], w.pai[9]);
+        w.kaigang();
+        assert_eq!(w.baopai(), [dora, kan_dora]);
+        w.close();
+        assert_eq!(w.fubaopai().unwrap(), [ura_dora, kan_ura_dora]);
+    }
 }
