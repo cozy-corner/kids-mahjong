@@ -103,18 +103,18 @@ crates/core/tests/
 
 **Files:**
 - Create: `crates/core/src/choice.rs`
-- Modify: `crates/core/src/lib.rs`
+- Modify: `crates/core/src/lib.rs`、`crates/core/src/hule.rs`（面子の分け方の数 `hule_mianzi_count` を `pub(crate)` で出す）
 
 **Interfaces:**
 - Consumes: `Hand`・`Discard`（Task 1）、`TilesLeft`（Task 2）、`Rule`、`xiangting`・`tingpai`、`hule`・`HuleParam`・`Win`。
 - Produces（`game.js` の `Game.get_*`・`Game.allow_*` の静的関数に対応）:
-  - `get_dapai(&Rule, &Hand) -> Vec<Discard>`、`get_chi_mianzi(&Rule, &Hand, Tile, Relative, TilesLeft) -> Vec<Chi>`、`get_peng_mianzi(...)`、`get_gang_mianzi(&Rule, &Hand, called: Option<(Tile, Relative)>, TilesLeft, kan_count: KanCount) -> Vec<Meld>`。山が尽きている（`is_empty`）か、カンが4つ目（`KanCount` が上限）なら空。リーチ後の暗槓は `Rule::riichi_ankan`（`RiichiAnkan`）の3つの水準に従う。
+  - `get_dapai(&Rule, &Hand) -> Option<Vec<Discard>>`、`get_chi_mianzi(&Rule, &Hand, Tile, Relative, TilesLeft) -> Option<Vec<Chi>>`、`get_peng_mianzi(&Hand, Tile, Relative, TilesLeft) -> Option<Vec<Pon>>`、`get_daiminkan_mianzi(&Hand, Tile, Relative, TilesLeft, KanCount) -> Option<Vec<Daiminkan>>`、`get_gang_mianzi(&Rule, &Hand, TilesLeft, KanCount) -> Option<Vec<Kan>>`（`Hand` の `get_*` と同じ分け方で、ツモ牌・副露直後の牌の有無が合わないときは `None`）。山が尽きている（`is_empty`）か、カンが4つ目（`KanCount` が上限）なら空。リーチ後の暗槓は `Rule::riichi_ankan`（`RiichiAnkan`）の3つの水準に従う。`get_peng_mianzi` は、電脳麻将でも使わない `rule` を取らない。
   - `allow_lizhi(&Rule, &Hand, TilesLeft, score: i32) -> Vec<Discard>`（宣言できる打牌の一覧。空なら宣言できない）、`allow_lizhi_with(&Rule, &Hand, Discard, TilesLeft, score: i32) -> bool`。
   - `allow_hule(&Rule, &Hand, Win, round_wind: Wind, seat_wind: Wind, riichi: Option<RiichiKind>, can_ron: CanRon) -> bool`、`pub enum CanRon { Yes, Furiten }`（`neng_rong`）。電脳麻将の `hupai` 引数（役を調べずに通す近道）は移さない。`Win`（`Haitei`・`Houtei`・`Rinshan`・`Chankan`・`Heavenly`）と `riichi` を正しく渡せば、`hule` が役あり（`Ok(Some(_))`）と判定する。
   - `allow_pingju(&Rule, &Hand, first_turn: FirstTurn) -> bool`（九種九牌）、`allow_no_daopai(&Rule, &Hand, TilesLeft) -> bool`。`pub enum FirstTurn { Yes, No }`。
-  - `pub struct KanCount`（0〜4を検査する型）。
+  - `pub struct KanCount`（0〜4を検査する型。`is_max`）。
 
-- [ ] **Step 1: テストを書く:** `test/game.js` の `static get_dapai`・`get_chi_mianzi`・`get_peng_mianzi`・`get_gang_mianzi`・`allow_lizhi`・`allow_hule`・`allow_pingju`・`allow_no_daopai` の各 `describe` の `test()` を移す。Review Focus 4 のため、`TilesLeft` が0のとき、`get_chi_mianzi`・`get_peng_mianzi`・`get_gang_mianzi` が空で、`allow_hule`（ロン）は `true` のまま。
+- [ ] **Step 1: テストを書く:** `test/game.js` の `static get_dapai`・`get_chi_mianzi`・`get_peng_mianzi`・`get_gang_mianzi`・`allow_lizhi`・`allow_hule`・`allow_pingju`・`allow_no_daopai` の各 `describe` の `test()` を移す。Review Focus 4 のため、`TilesLeft` が0のとき、`get_chi_mianzi`・`get_peng_mianzi`・`get_daiminkan_mianzi`・`get_gang_mianzi` が空で、`allow_hule`（ロン）は `true` のまま。
 - [ ] **Step 2:** 失敗を確認 → **Step 3:** 実装 → **Step 4:** 通ること。
 - [ ] **Step 5: Commit:** `feat(core): add rule-aware choices`。
 
