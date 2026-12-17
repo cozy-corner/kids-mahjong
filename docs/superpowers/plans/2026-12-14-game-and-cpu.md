@@ -97,7 +97,7 @@ crates/core/tests/
 
 - [ ] **Step 1: テストを書く:** `test/shan.js`・`test/he.js` の各 `test()` を移す。ただし乱数に依存する期待値は、「136枚で、`red_tiles` の枚数どおりの赤5がある」「同じ `Seed` は同じ山、違う `Seed` は違う山」にする。`Rng::new(Seed(0))` の最初の3つの出力が `0xE220A8397B1DCDAF`・`0x6E789E6AA1B965F4`・`0x06C45D188009454F`。`zhenbaopai` は、`z4` → `z1`、`z7` → `z5`、`m9` → `m1`、`s0`（赤5）→ `s6`（`shan.js` の `zhenbaopai` のテスト）。
 - [ ] **Step 2:** 失敗を確認 → **Step 3:** 実装 → **Step 4:** 通ること（`hule` の既存テストも変わらず通る）。
-- [ ] **Step 5: Commit:** `feat(core): add wall, river and seeded rng`。
+- [ ] **Step 5: Commit:** `feat(core): add shan, he and seeded rng`。
 
 ### Task 3: ルールに従う選択肢
 
