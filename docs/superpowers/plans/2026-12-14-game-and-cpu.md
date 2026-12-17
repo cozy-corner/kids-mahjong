@@ -121,21 +121,22 @@ crates/core/tests/
 ### Task 4: 通知・返答・卓の情報
 
 **Files:**
-- Create: `crates/core/src/seating.rs`、`message.rs`、`board.rs`、`crates/core/tests/common/mod.rs` への追記（既存のファイルを読んで合わせる）
-- Modify: `crates/core/src/lib.rs`、`crates/core/src/seat.rs`
+- Create: `crates/core/src/seating.rs`、`message.rs`、`board.rs`
+- Modify: `crates/core/src/lib.rs`、`crates/core/src/seat.rs`、`crates/core/src/shan.rs`
 
 **Interfaces:**
-- Consumes: `Shan`・`He`・`Seed`（Task 2）、`Hand`・`Discard`・`DiscardKind`（Task 1）、`Seats`・`Wind`、`Deposits`、`HuleResult`・`Yaku`・`Value`。
+- Consumes: `Hand`・`Discard`・`DiscardKind`（Task 1）、`He`・`TilesLeft`（Task 2）、`Seats`・`Wind`、`Deposits`、`HuleResult`、`Call`・`Kan`、`Rule`。
 - Produces:
-  - `pub struct PlayerId`（0〜3。`PlayerId::new(u8) -> Option`）、`pub struct Players<T>`（`Index<PlayerId>`）、`pub struct Jushu`（0〜3。`Jushu::new`）、`pub struct Round { pub round_wind: Wind, pub jushu: Jushu, pub deposits: Deposits }`。
-  - `pub struct Seating { first_dealer: PlayerId, jushu: Jushu }`。`wind_of(PlayerId) -> Wind`（電脳麻将の `menfeng(id)`）、`player_at(Wind) -> PlayerId`（`player_id[l]`）。
-  - `pub enum Message { Kaiju(Kaiju), Qipai(Qipai), Zimo(Zimo), Dapai(Dapai), Fulou(Fulou), Gang(Gang), Gangzimo(Zimo), Kaigang(Kaigang), Hule(Hule), Pingju(Pingju), Jieju(Jieju) }`。各構造体は `majiang-core` の同名の通知（`game.js` の `paipu`）のフィールドに対応する。`Zimo { seat: Wind, tile: Option<Tile> }`（他席の自摸は `None`）、`Qipai { round, defen: Seats<i32>, baopai: Tile, hands: Seats<Option<Hand>> }`（自席だけ `Some`）、`Dapai { seat, discard: Discard, kind: DiscardKind }`、`Fulou { seat, meld: Meld }`、`Hule`・`Pingju`・`Jieju` は和了・流局・終局の結果（`PingjuKind`、`Jieju { defen: Players<i32>, rank: Players<u8>... }` の形は Task 6・7 で確定）。表示名・牌譜は持たない。
-  - `Message::view_for(&self, seat: Wind) -> Message`（その席に見えないものを消す。配牌と自摸）。
-  - `pub enum Reply { None, Hule, Daopai, Gang(Meld), Dapai(Discard, DiscardKind), Fulou(Meld) }`。
-  - `pub struct OpenHand { melds: Vec<Meld>, concealed: u8, riichi: bool }`（他席の手牌。`_` で伏せた牌の数）。
-  - `pub struct Board`。`Board::new(&Kaiju)`、`apply(&mut self, &Message)`（`board.js` の `kaiju`・`qipai`・`zimo`・`dapai`・`fulou`・`gang`・`kaigang`・`hule`・`pingju`・`last`・`jieju` に対応。リーチ棒は次の自摸・副露で出す）、`hand(&self) -> &Hand`（自席）、`open_hand(&self, Wind) -> &OpenHand`、`river(&self, Wind) -> &He`、`tiles_left()`、`baopai()`、`defen()`、`round()`、`turn() -> Option<Wind>`。自席の `Hand` は `zimo`・`dapai`・`fulou`・`gang`（Task 1）で更新する。
+  - `seat.rs`: `pub struct PlayerId`（0〜3。`PlayerId::new(u8) -> Option`、`ALL`）、`pub struct Players<T>`（`Index<PlayerId>`）。
+  - `seating.rs`: `pub struct Jushu`（0〜3。`Jushu::new`、`ALL`）、`pub struct Round { pub zhuangfeng: Wind, pub jushu: Jushu, pub deposits: Deposits }`、`pub struct Seating`（`Seating::new(qijia, jushu)`、`menfeng(PlayerId) -> Wind`、`player_id(Wind) -> PlayerId`）。
+  - `message.rs`: `pub enum Message { Kaiju(Kaiju), Qipai(Qipai), Zimo(Zimo), Dapai(Dapai), Fulou(Fulou), Gang(Gang), Gangzimo(Zimo), Kaigang(Kaigang), Hule(Hule), Pingju(Pingju), Jieju(Jieju) }`。各構造体は `majiang-core` の同名の通知（`game.js` の `paipu`）のフィールドに対応する。席は `menfeng: Wind`（電脳麻将の `l`）、牌は `tile`（`p`）、副露は `meld`（`m`）。
+    - `Kaiju { id: PlayerId, rule: Rule, qijia: PlayerId }`、`Qipai { round: Round, defen: Seats<i32>, baopai: Tile, shoupai: Seats<Option<Hand>> }`（自席だけ `Some`）、`Zimo { menfeng, tile: Option<Tile> }`（他席の自摸は `None`）、`Dapai { menfeng, discard: Discard, kind: DiscardKind }`、`Fulou { menfeng, meld: Call }`、`Gang { menfeng, meld: Kan }`、`Kaigang { baopai }`。
+    - `Hule { menfeng, shoupai: Hand, baojia: Option<Wind>, fubaopai: Option<Vec<Tile>>, result: HuleResult }`、`Pingju { kind: PingjuKind, shoupai: Seats<Option<Hand>>, payments: Seats<i32> }`（`PingjuKind` は荒牌平局・流し満貫・九種九牌・四風連打・四開槓・四家立直・三家和）、`Jieju { defen: Players<i32> }`。`Jieju` の順位と順位点は Task 7 で足す。表示名・牌譜は持たない。
+  - `Message::view_for(&self, menfeng: Wind) -> Message`（その席に見えないものを消す。配牌と自摸）。
+  - `pub enum Reply { None, Hule, Daopai, Gang(Kan), Dapai(Discard, DiscardKind), Fulou(Call) }`。
+  - `board.rs`: `pub struct OpenHand`（他席の手牌。`melds()`・`concealed()`（伏せた牌の数）・`is_riichi()`）。`pub struct Board`。`Board::new(&Kaiju)`、`apply(&mut self, &Message)`（`board.js` の `kaiju`・`qipai`・`zimo`・`dapai`・`fulou`・`gang`・`kaigang`・`hule`・`pingju`・`jieju` に対応。`Gangzimo` は `zimo` と同じ。リーチ棒は次の自摸・副露で出す）、`last(&mut self)`（和了・流局の点数の移動と本場・供託の更新。一度だけ反映する）、`menfeng(PlayerId)`、`hand(&self) -> &Hand`（自席）、`open_hand(&self, Wind) -> &OpenHand`（自席も含む）、`revealed(Wind) -> Option<&Hand>`（和了・流局で倒された手牌）、`river(&self, Wind) -> &He`、`paishu()`、`baopai()`、`fubaopai()`、`defen() -> &Players<i32>`、`round()`、`turn() -> Option<Wind>`。自席の `Hand` は `zimo`・`dapai`・`fulou`・`gang`（Task 1）で更新する。配牌の前に `hand` などを呼ぶと panic する。
 
-- [ ] **Step 1: テストを書く:** `test/board.js` の各 `test()` を、自席の手牌と他席の `OpenHand` に分けて移す。加えて、`view_for` が、他席の `Zimo.tile`・`Qipai.hands` を `None` にし、自席のものを残すこと。`Seating::wind_of` と `player_at` が、4人×4局×（`first_dealer` 0〜3）の全組み合わせで互いに逆写像であること。
+- [ ] **Step 1: テストを書く:** `test/board.js` の各 `test()` を、自席の手牌と他席の `OpenHand` に分けて移す。加えて、`view_for` が、他席の `Zimo.tile`・`Qipai.shoupai` を `None` にし、自席のものを残すこと。`Seating::menfeng` と `player_id` が、4人×4局×（`first_dealer` 0〜3）の全組み合わせで互いに逆写像であること。
 - [ ] **Step 2:** 失敗を確認 → **Step 3:** 実装 → **Step 4:** 通ること。
 - [ ] **Step 5: Commit:** `feat(core): add messages, replies and board`。
 
@@ -168,7 +169,7 @@ crates/core/tests/
 - Modify: `crates/core/src/game.rs`、`game/round.rs`、`message.rs`、`crates/core/tests/game_flow.rs`
 
 **Interfaces:**
-- Produces: `pub enum PingjuKind { Exhaustive, NagashiMangan, KyuushuKyuuhai, FourWinds, FourKan, FourRiichi, TripleRon }`（荒牌平局・流し満貫・九種九牌・四風連打・四開槓・四家立直・三家和）。`Pingju { kind: PingjuKind, hands: Seats<Option<Hand>>, scores_delta: Seats<i32> }`（Task 4 の仮の形を、これに確定する）。`Game` が、`Rule::abortive_draws`・`nagashi_mangan`・`noten_declaration`・`noten_penalty`・`dealer_continuation` に従って判定する。
+- Produces: 流局の種類 `PingjuKind` と `Pingju { kind, shoupai, payments }` は Task 4 で定義済み。`Game` が、`Rule::abortive_draws`・`nagashi_mangan`・`noten_declaration`・`noten_penalty`・`dealer_continuation` に従って判定する。
 
 - [ ] **Step 1: テストを書く:** `test/game.js` の `pingju` と、各 `reply_*` の流局に当たる `test()` を移す。Review Focus 3 のため、`abortive_draws = false` のとき、九種九牌の返答（`Reply::Daopai`）が `InvalidReply`、四風連打・四家立直・四開槓・三家和の局面が、続行になること。
 - [ ] **Step 2:** 失敗を確認 → **Step 3:** 実装 → **Step 4:** 通ること。
@@ -224,5 +225,5 @@ crates/core/tests/
 
 - **設計書との対応:** 「席とプレイヤー」の `Player`・`Board`・メッセージの種類 = Task 4・5・8、「進行」の1手ずつ・待ち状態・種 = Task 2・5、CPU = Task 9、「テスト」の CPU のテストを Rust で書く = Task 9。WASM の公開口・画面は計画3。
 - **PR の切れ目:** 1タスク = 1PR。型の設計（Task 1・4）と、電脳麻将のテストとの一致（それ以外）に分けた。`Game` は、返答の流れ（Task 5）・流局（Task 6）・終局（Task 7）で切った。Task 5 の時点で、荒牌平局があるので、対局は流れ続ける。
-- **型の整合:** `Discard`・`DiscardKind`（Task 1）を `Dapai`・`Reply`（Task 4）と `choice`（Task 3）が使う。`TilesLeft`（Task 2）を `choice`・`Board` が使う。`Pingju`・`Jieju` の形は、Task 4 の仮から Task 6・7 で確定する（そのとき Task 4 の記述を直す）。
+- **型の整合:** `Discard`・`DiscardKind`（Task 1）を `Dapai`・`Reply`（Task 4）と `choice`（Task 3）が使う。`TilesLeft`（Task 2）を `choice`・`Board` が使う。`Jieju` は、Task 4 では持ち点だけで、Task 7 で順位と順位点を足す（そのとき Task 4 の記述を直す）。
 - **規模:** 設計書107行に対して、この計画は約250行。電脳麻将の `game.js` の1139行を、関数名で指して、本体は書いていない。
