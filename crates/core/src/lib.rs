@@ -15,7 +15,7 @@ pub mod tile;
 pub mod xiangting;
 pub mod yaku;
 
-pub use choice::{CanRon, FirstTurn, KanCount};
+pub use choice::{Diyizimo, NGang, NengRong};
 pub use hand::{Discard, DiscardFrom, DiscardKind, Hand};
 pub use he::{Discarded, He};
 pub use hule::{
