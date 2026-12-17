@@ -10,6 +10,7 @@ pub mod meld;
 pub mod rng;
 pub mod rule;
 pub mod seat;
+pub mod seating;
 pub mod shan;
 pub mod tile;
 pub mod xiangting;
@@ -26,7 +27,8 @@ pub use meld::{
     Ankan, Call, Chi, Daiminkan, Kakan, Kan, Meld, MeldCount, MeldTiles, Pon, Relative,
 };
 pub use rng::{Rng, Seed};
-pub use seat::{Seats, Wind};
+pub use seat::{PlayerId, Players, Seats, Wind};
+pub use seating::{Jushu, Round, Seating};
 pub use shan::{Shan, TilesLeft};
 pub use tile::{Honor, NumberTile, ParseError, Rank, Suit, Tile, TileKind};
 pub use xiangting::{

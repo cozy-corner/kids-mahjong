@@ -71,6 +71,49 @@ impl<T> IndexMut<Wind> for Seats<T> {
     }
 }
 
+/// 固定の席。0〜3。局が進んでも変わらず、`Wind`（その局の門風）とは区別する。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct PlayerId(u8);
+
+impl PlayerId {
+    /// 全4席。
+    pub const ALL: [PlayerId; 4] = [PlayerId(0), PlayerId(1), PlayerId(2), PlayerId(3)];
+
+    /// `n` から席を作る。3を超えれば `None`。
+    pub fn new(n: u8) -> Option<PlayerId> {
+        (n < 4).then_some(PlayerId(n))
+    }
+
+    /// 席の番号を返す。
+    pub fn get(self) -> u8 {
+        self.0
+    }
+}
+
+/// 4人ぶんの値。固定の席（`PlayerId`）で添字を引く。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub struct Players<T>([T; 4]);
+
+impl<T> From<[T; 4]> for Players<T> {
+    fn from(values: [T; 4]) -> Players<T> {
+        Players(values)
+    }
+}
+
+impl<T> Index<PlayerId> for Players<T> {
+    type Output = T;
+
+    fn index(&self, id: PlayerId) -> &T {
+        &self.0[usize::from(id.0)]
+    }
+}
+
+impl<T> IndexMut<PlayerId> for Players<T> {
+    fn index_mut(&mut self, id: PlayerId) -> &mut T {
+        &mut self.0[usize::from(id.0)]
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -89,5 +132,21 @@ mod tests {
         assert_eq!(s[Wind::West], 3);
         s[Wind::North] += 10;
         assert_eq!(s, Seats::from([1, 2, 3, 14]));
+    }
+
+    #[test]
+    fn player_id_is_range_checked() {
+        assert_eq!(PlayerId::new(3).map(PlayerId::get), Some(3));
+        assert_eq!(PlayerId::new(4), None);
+        assert_eq!(PlayerId::ALL.map(PlayerId::get), [0, 1, 2, 3]);
+    }
+
+    #[test]
+    fn players_are_indexed_by_player_id() {
+        let mut p = Players::from([1, 2, 3, 4]);
+        let id = |n| PlayerId::new(n).unwrap();
+        assert_eq!(p[id(2)], 3);
+        p[id(0)] += 10;
+        assert_eq!(p, Players::from([11, 2, 3, 4]));
     }
 }
