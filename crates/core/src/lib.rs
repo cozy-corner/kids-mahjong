@@ -7,6 +7,7 @@ pub mod hand;
 pub mod he;
 pub mod hule;
 pub mod meld;
+pub mod message;
 pub mod rng;
 pub mod rule;
 pub mod seat;
@@ -25,6 +26,10 @@ pub use hule::{
 };
 pub use meld::{
     Ankan, Call, Chi, Daiminkan, Kakan, Kan, Meld, MeldCount, MeldTiles, Pon, Relative,
+};
+pub use message::{
+    Dapai, Fulou, Gang, Hule, Jieju, Kaigang, Kaiju, Message, Pingju, PingjuKind, Qipai, Reply,
+    Zimo,
 };
 pub use rng::{Rng, Seed};
 pub use seat::{PlayerId, Players, Seats, Wind};
