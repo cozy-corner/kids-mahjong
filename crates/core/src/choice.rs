@@ -33,7 +33,7 @@ impl KanCount {
     }
 }
 
-/// ロンできるか。電脳麻将の `neng_rong` に当たる。
+/// ロンできるか。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CanRon {
     /// ロンできる。
@@ -42,7 +42,7 @@ pub enum CanRon {
     Furiten,
 }
 
-/// 第一ツモか。電脳麻将の `diyizimo` に当たる。
+/// 第一ツモか。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FirstTurn {
     /// 誰も副露・カンをしていない、最初の1巡のツモ。
