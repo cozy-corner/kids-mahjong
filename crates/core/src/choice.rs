@@ -139,7 +139,7 @@ fn allows_riichi_ankan(rule: &Rule, hand: &Hand, kan: Kan) -> bool {
 }
 
 fn after_discarding_drawn(hand: &Hand) -> Hand {
-    let tile = hand.drawn_tile().expect("ツモ牌がある");
+    let tile = hand.drawn_tile().expect("ツモ牌がない");
     let mut hand = hand.clone();
     let drawn = Discard {
         tile,
@@ -185,7 +185,7 @@ pub fn allow_lizhi(rule: &Rule, hand: &Hand, paishu: TilesLeft, defen: i32) -> V
         return Vec::new();
     }
     get_dapai(rule, hand)
-        .expect("ツモ牌がある")
+        .expect("ツモ牌か副露直後の牌がない")
         .into_iter()
         .filter(|&discard| is_tenpai_after(hand, discard))
         .collect()
