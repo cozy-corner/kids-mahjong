@@ -11,15 +11,15 @@ use crate::xiangting::{tingpai, xiangting};
 
 /// 卓の槓の数。0〜4。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct KanCount(u8);
+pub struct NGang(u8);
 
-impl KanCount {
+impl NGang {
     /// 槓の数の上限。
     pub const MAX: u8 = 4;
 
     /// `n` から槓の数を作る。`MAX` を超えれば `None`。
-    pub fn new(n: u8) -> Option<KanCount> {
-        (n <= KanCount::MAX).then_some(KanCount(n))
+    pub fn new(n: u8) -> Option<NGang> {
+        (n <= NGang::MAX).then_some(NGang(n))
     }
 
     /// 槓の数を数値で返す。
@@ -29,13 +29,13 @@ impl KanCount {
 
     /// 上限に達しているか。
     pub fn is_max(self) -> bool {
-        self.0 == KanCount::MAX
+        self.0 == NGang::MAX
     }
 }
 
 /// ロンできるか。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CanRon {
+pub enum NengRong {
     /// ロンできる。
     Yes,
     /// フリテンで、ロンできない。
@@ -44,7 +44,7 @@ pub enum CanRon {
 
 /// 第一ツモか。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FirstTurn {
+pub enum Diyizimo {
     /// 誰も副露・カンをしていない、最初の1巡のツモ。
     Yes,
     /// それ以外。
@@ -62,10 +62,10 @@ pub fn get_chi_mianzi(
     hand: &Hand,
     tile: Tile,
     from: Relative,
-    left: TilesLeft,
+    paishu: TilesLeft,
 ) -> Option<Vec<Chi>> {
     let chis = hand.get_chi_mianzi(tile, from, rule.kuikae)?;
-    Some(if left.is_empty() { Vec::new() } else { chis })
+    Some(if paishu.is_empty() { Vec::new() } else { chis })
 }
 
 /// 他家の打牌 `tile` をポンする候補。ツモ牌か副露直後の牌があれば `None`。山が尽きていれば、候補はない。
@@ -73,10 +73,10 @@ pub fn get_peng_mianzi(
     hand: &Hand,
     tile: Tile,
     from: Relative,
-    left: TilesLeft,
+    paishu: TilesLeft,
 ) -> Option<Vec<Pon>> {
     let pons = hand.get_peng_mianzi(tile, from)?;
-    Some(if left.is_empty() { Vec::new() } else { pons })
+    Some(if paishu.is_empty() { Vec::new() } else { pons })
 }
 
 /// 他家の打牌 `tile` を大明槓する候補。ツモ牌か副露直後の牌があれば `None`。
@@ -85,11 +85,11 @@ pub fn get_daiminkan_mianzi(
     hand: &Hand,
     tile: Tile,
     from: Relative,
-    left: TilesLeft,
-    kan_count: KanCount,
+    paishu: TilesLeft,
+    n_gang: NGang,
 ) -> Option<Vec<Daiminkan>> {
     let kans = hand.get_daiminkan_mianzi(tile, from)?;
-    Some(if left.is_empty() || kan_count.is_max() {
+    Some(if paishu.is_empty() || n_gang.is_max() {
         Vec::new()
     } else {
         kans
@@ -101,8 +101,8 @@ pub fn get_daiminkan_mianzi(
 pub fn get_gang_mianzi(
     rule: &Rule,
     hand: &Hand,
-    left: TilesLeft,
-    kan_count: KanCount,
+    paishu: TilesLeft,
+    n_gang: NGang,
 ) -> Option<Vec<Kan>> {
     let kans = hand.get_gang_mianzi()?;
     let Some(&first) = kans.first() else {
@@ -111,7 +111,7 @@ pub fn get_gang_mianzi(
     if hand.is_riichi() && !allows_riichi_ankan(rule, hand, first) {
         return Some(Vec::new());
     }
-    Some(if left.is_empty() || kan_count.is_max() {
+    Some(if paishu.is_empty() || n_gang.is_max() {
         Vec::new()
     } else {
         kans
@@ -169,19 +169,19 @@ fn is_tenpai_after(hand: &Hand, discard: Discard) -> bool {
     xiangting(&after).get() == 0 && !waits(&after).is_empty()
 }
 
-fn can_declare_riichi(rule: &Rule, hand: &Hand, left: TilesLeft, score: i32) -> bool {
+fn can_declare_riichi(rule: &Rule, hand: &Hand, paishu: TilesLeft, defen: i32) -> bool {
     hand.has_drawn()
         && !hand.is_riichi()
         && hand.is_menqian()
-        && (rule.riichi_without_draw || left.get() >= 4)
-        && !(rule.end_on_bust && score < 1000)
+        && (rule.riichi_without_draw || paishu.get() >= 4)
+        && !(rule.end_on_bust && defen < 1000)
         && xiangting(hand).get() <= 0
 }
 
 /// リーチを宣言できる打牌の一覧。宣言できなければ空。
 /// ツモ牌か副露直後の牌がないとき、リーチ中のとき、門前でないとき、ルールの条件（ツモ番・持ち点）を満たさないとき、聴牌でないときは空。
-pub fn allow_lizhi(rule: &Rule, hand: &Hand, left: TilesLeft, score: i32) -> Vec<Discard> {
-    if !can_declare_riichi(rule, hand, left, score) {
+pub fn allow_lizhi(rule: &Rule, hand: &Hand, paishu: TilesLeft, defen: i32) -> Vec<Discard> {
+    if !can_declare_riichi(rule, hand, paishu, defen) {
         return Vec::new();
     }
     get_dapai(rule, hand)
@@ -196,10 +196,10 @@ pub fn allow_lizhi_with(
     rule: &Rule,
     hand: &Hand,
     discard: Discard,
-    left: TilesLeft,
-    score: i32,
+    paishu: TilesLeft,
+    defen: i32,
 ) -> bool {
-    can_declare_riichi(rule, hand, left, score) && is_tenpai_after(hand, discard)
+    can_declare_riichi(rule, hand, paishu, defen) && is_tenpai_after(hand, discard)
 }
 
 /// 役の有無を調べるための、ドラ表示牌。役はドラに左右されないが、`HuleParam` が1枚以上を求める。
@@ -207,19 +207,19 @@ fn placeholder_indicator() -> Tile {
     Tile::plain(TileKind::Honor(Honor::East))
 }
 
-/// 和了できるか。和了形で、役があること。ロンは `can_ron` が `CanRon::Yes` のときだけ。
+/// 和了できるか。和了形で、役があること。ロンは `neng_rong` が `NengRong::Yes` のときだけ。
 /// `riichi` は、手牌のリーチと同じ種類を渡す。`win` と `riichi` が手牌に合わなければ panic する。
 pub fn allow_hule(
     rule: &Rule,
     hand: &Hand,
     win: Win,
-    round_wind: Wind,
-    seat_wind: Wind,
+    zhuangfeng: Wind,
+    menfeng: Wind,
     riichi: Option<RiichiKind>,
-    can_ron: CanRon,
+    neng_rong: NengRong,
 ) -> bool {
     let ron = win.ron();
-    if ron.is_some() && can_ron == CanRon::Furiten {
+    if ron.is_some() && neng_rong == NengRong::Furiten {
         return false;
     }
     let mut complete = hand.clone();
@@ -240,8 +240,8 @@ pub fn allow_hule(
     });
     let param = HuleParam::new(
         rule.clone(),
-        round_wind,
-        seat_wind,
+        zhuangfeng,
+        menfeng,
         vec![placeholder_indicator()],
         riichi,
         Deposits::default(),
@@ -253,8 +253,8 @@ pub fn allow_hule(
 }
 
 /// 九種九牌で流局にできるか。
-pub fn allow_pingju(rule: &Rule, hand: &Hand, first_turn: FirstTurn) -> bool {
-    if first_turn == FirstTurn::No || !hand.has_drawn() || !rule.abortive_draws {
+pub fn allow_pingju(rule: &Rule, hand: &Hand, diyizimo: Diyizimo) -> bool {
+    if diyizimo == Diyizimo::No || !hand.has_drawn() || !rule.abortive_draws {
         return false;
     }
     let counts = hand.kind_counts();
@@ -272,8 +272,8 @@ fn is_yaojiu(kind: TileKind) -> bool {
 }
 
 /// ノーテン宣言できるか。最後の打牌のあとの、リーチしていない聴牌の手牌で、ルールがノーテン宣言を認めるとき。
-pub fn allow_no_daopai(rule: &Rule, hand: &Hand, left: TilesLeft) -> bool {
-    if !left.is_empty() || hand.has_drawn() || !rule.noten_declaration || hand.is_riichi() {
+pub fn allow_no_daopai(rule: &Rule, hand: &Hand, paishu: TilesLeft) -> bool {
+    if !paishu.is_empty() || hand.has_drawn() || !rule.noten_declaration || hand.is_riichi() {
         return false;
     }
     xiangting(hand).get() == 0 && !waits(hand).is_empty()
@@ -293,7 +293,7 @@ mod tests {
         Tile::parse(s).unwrap()
     }
 
-    fn left(n: u8) -> TilesLeft {
+    fn paishu(n: u8) -> TilesLeft {
         TilesLeft::new(n).unwrap()
     }
 
@@ -344,15 +344,15 @@ mod tests {
         rule_with(|r| r.kuikae = level)
     }
 
-    fn kan_count(n: u8) -> KanCount {
-        KanCount::new(n).unwrap()
+    fn n_gang(n: u8) -> NGang {
+        NGang::new(n).unwrap()
     }
 
     #[test]
-    fn kan_count_stops_at_four() {
-        assert!(KanCount::new(5).is_none());
-        assert!(KanCount::new(4).unwrap().is_max());
-        assert!(!KanCount::new(3).unwrap().is_max());
+    fn n_gang_stops_at_four() {
+        assert!(NGang::new(5).is_none());
+        assert!(NGang::new(4).unwrap().is_max());
+        assert!(!NGang::new(3).unwrap().is_max());
     }
 
     /// 喰い替えなし / 現物以外の喰い替えあり / 現物喰い替えもあり
@@ -381,7 +381,7 @@ mod tests {
         ] {
             let rule = kuikae(level);
             let chis = |h: &Hand| {
-                melds(&get_chi_mianzi(&rule, h, tile("m1"), Relative::Prev, left(1)).unwrap())
+                melds(&get_chi_mianzi(&rule, h, tile("m1"), Relative::Prev, paishu(1)).unwrap())
             };
             assert_eq!(chis(&hand1), expected1, "{level:?}");
             assert_eq!(chis(&hand2), expected2, "{level:?}");
@@ -393,7 +393,7 @@ mod tests {
     fn get_chi_mianzi_needs_tiles_left() {
         let h = hand("m1234,p456-,z111=,s789-");
         let rule = kuikae(Kuikae::SujiAndGenbutsu);
-        let chis = get_chi_mianzi(&rule, &h, tile("m1"), Relative::Prev, left(0));
+        let chis = get_chi_mianzi(&rule, &h, tile("m1"), Relative::Prev, paishu(0));
         assert_eq!(chis, Some(Vec::new()));
     }
 
@@ -401,7 +401,7 @@ mod tests {
     #[test]
     fn get_chi_mianzi_needs_no_drawn_tile() {
         let h = hand("m123p456s12789z123");
-        let chis = get_chi_mianzi(&Rule::default(), &h, tile("s3"), Relative::Prev, left(1));
+        let chis = get_chi_mianzi(&Rule::default(), &h, tile("s3"), Relative::Prev, paishu(1));
         assert_eq!(chis, None);
     }
 
@@ -409,7 +409,7 @@ mod tests {
     #[test]
     fn get_peng_mianzi_ignores_kuikae() {
         let h = hand("m1112,p456-,z111=,s789-");
-        let pons = get_peng_mianzi(&h, tile("m1"), Relative::Next, left(1)).unwrap();
+        let pons = get_peng_mianzi(&h, tile("m1"), Relative::Next, paishu(1)).unwrap();
         assert_eq!(melds(&pons), ["m111+"]);
     }
 
@@ -417,7 +417,7 @@ mod tests {
     #[test]
     fn get_peng_mianzi_needs_tiles_left() {
         let h = hand("m1112,p456-,z111=,s789-");
-        let pons = get_peng_mianzi(&h, tile("m1"), Relative::Next, left(0));
+        let pons = get_peng_mianzi(&h, tile("m1"), Relative::Next, paishu(0));
         assert_eq!(pons, Some(Vec::new()));
     }
 
@@ -426,7 +426,7 @@ mod tests {
     fn get_peng_mianzi_needs_no_drawn_tile() {
         let h = hand("m123p456s11789z123");
         assert_eq!(
-            get_peng_mianzi(&h, tile("s1"), Relative::Prev, left(1)),
+            get_peng_mianzi(&h, tile("s1"), Relative::Prev, paishu(1)),
             None
         );
     }
@@ -458,7 +458,7 @@ mod tests {
         for (level, expected) in expected {
             let rule = rule_with(|r| r.riichi_ankan = level);
             for (h, expected) in hands.iter().zip(expected) {
-                let found = get_gang_mianzi(&rule, h, left(1), kan_count(0)).unwrap();
+                let found = get_gang_mianzi(&rule, h, paishu(1), n_gang(0)).unwrap();
                 assert_eq!(kans(&found), expected, "{level:?} {}", h.to_notation());
             }
         }
@@ -470,12 +470,12 @@ mod tests {
         let rule = Rule::default();
         let own = hand("m1112p456s789z111z1");
         assert_eq!(
-            get_gang_mianzi(&rule, &own, left(0), kan_count(0)),
+            get_gang_mianzi(&rule, &own, paishu(0), n_gang(0)),
             Some(Vec::new())
         );
         let other = hand("m1112p456s789z111");
         assert_eq!(
-            get_daiminkan_mianzi(&other, tile("z1"), Relative::Across, left(0), kan_count(0)),
+            get_daiminkan_mianzi(&other, tile("z1"), Relative::Across, paishu(0), n_gang(0)),
             Some(Vec::new())
         );
     }
@@ -486,22 +486,27 @@ mod tests {
         let rule = Rule::default();
         let own = hand("m1112p456s789z111z1");
         assert_eq!(
-            kans(&get_gang_mianzi(&rule, &own, left(1), kan_count(3)).unwrap()),
+            kans(&get_gang_mianzi(&rule, &own, paishu(1), n_gang(3)).unwrap()),
             ["z1111"]
         );
         assert_eq!(
-            get_gang_mianzi(&rule, &own, left(1), kan_count(4)),
+            get_gang_mianzi(&rule, &own, paishu(1), n_gang(4)),
             Some(Vec::new())
         );
         let other = hand("m1112p456s789z111");
         let daiminkan =
-            |n| get_daiminkan_mianzi(&other, tile("z1"), Relative::Across, left(1), kan_count(n));
+            |n| get_daiminkan_mianzi(&other, tile("z1"), Relative::Across, paishu(1), n_gang(n));
         assert_eq!(melds(&daiminkan(3).unwrap()), ["z1111="]);
         assert_eq!(daiminkan(4), Some(Vec::new()));
     }
 
-    fn lizhi(rule: &Rule, notation: &str, left: u8, score: i32) -> Vec<String> {
-        names(&allow_lizhi(rule, &hand(notation), self::left(left), score))
+    fn lizhi(rule: &Rule, notation: &str, paishu: u8, defen: i32) -> Vec<String> {
+        names(&allow_lizhi(
+            rule,
+            &hand(notation),
+            self::paishu(paishu),
+            defen,
+        ))
     }
 
     /// 打牌できない場合、リーチはできない
@@ -530,9 +535,15 @@ mod tests {
             tile: tile("z3"),
             from: DiscardFrom::Drawn,
         };
-        assert!(!allow_lizhi_with(&Rule::default(), &h, z3, left(3), 25000));
+        assert!(!allow_lizhi_with(
+            &Rule::default(),
+            &h,
+            z3,
+            paishu(3),
+            25000
+        ));
         let rule = rule_with(|r| r.riichi_without_draw = true);
-        assert!(allow_lizhi_with(&rule, &h, z3, left(3), 25000));
+        assert!(allow_lizhi_with(&rule, &h, z3, paishu(3), 25000));
     }
 
     /// 持ち点が1000点に満たない場合、リーチはできない / トビなしなら持ち点が1000点に満たなくてもリーチは可能
@@ -543,9 +554,9 @@ mod tests {
             tile: tile("z3"),
             from: DiscardFrom::Drawn,
         };
-        assert!(!allow_lizhi_with(&Rule::default(), &h, z3, left(4), 900));
+        assert!(!allow_lizhi_with(&Rule::default(), &h, z3, paishu(4), 900));
         let rule = rule_with(|r| r.end_on_bust = false);
-        assert!(allow_lizhi_with(&rule, &h, z3, left(4), 900));
+        assert!(allow_lizhi_with(&rule, &h, z3, paishu(4), 900));
     }
 
     /// テンパイしていない場合、リーチはできない
@@ -559,8 +570,20 @@ mod tests {
     fn allow_lizhi_with_checks_the_given_discard() {
         let h = hand("m123p456s789z11112");
         let rule = Rule::default();
-        assert!(!allow_lizhi_with(&rule, &h, discard("z2"), left(70), 25000));
-        assert!(allow_lizhi_with(&rule, &h, discard("z1"), left(70), 25000));
+        assert!(!allow_lizhi_with(
+            &rule,
+            &h,
+            discard("z2"),
+            paishu(70),
+            25000
+        ));
+        assert!(allow_lizhi_with(
+            &rule,
+            &h,
+            discard("z1"),
+            paishu(70),
+            25000
+        ));
     }
 
     /// 打牌が指定されていない場合、リーチ可能な打牌一覧を返す
@@ -588,17 +611,17 @@ mod tests {
         rule: &Rule,
         notation: &str,
         win: Win,
-        seat_wind: Wind,
-        can_ron: CanRon,
+        menfeng: Wind,
+        neng_rong: NengRong,
     ) -> bool {
         allow_hule(
             rule,
             &hand(notation),
             win,
             Wind::East,
-            seat_wind,
+            menfeng,
             None,
-            can_ron,
+            neng_rong,
         )
     }
 
@@ -611,7 +634,7 @@ mod tests {
             "m123p456z1122,s789-",
             win,
             Wind::South,
-            CanRon::Furiten
+            NengRong::Furiten
         ));
     }
 
@@ -623,7 +646,7 @@ mod tests {
             "m123p456z11223,s789-",
             Win::Tsumo,
             Wind::South,
-            CanRon::Yes
+            NengRong::Yes
         ));
     }
 
@@ -637,14 +660,14 @@ mod tests {
             "m123p456s789z3377",
             win,
             Wind::West,
-            CanRon::Yes
+            NengRong::Yes
         ));
         assert!(!hule_allowed(
             &rule,
             "m123p456s789z3377",
             win,
             Wind::South,
-            CanRon::Yes
+            NengRong::Yes
         ));
     }
 
@@ -658,7 +681,7 @@ mod tests {
             "m22555p234s78,p777-",
             win,
             Wind::South,
-            CanRon::Yes
+            NengRong::Yes
         ));
     }
 
@@ -670,7 +693,7 @@ mod tests {
             "m123p456s789z33377",
             Win::Tsumo,
             Wind::South,
-            CanRon::Furiten
+            NengRong::Furiten
         ));
     }
 
@@ -683,7 +706,7 @@ mod tests {
             "m123p456z1122,s789-",
             win,
             Wind::South,
-            CanRon::Yes
+            NengRong::Yes
         ));
     }
 
@@ -699,46 +722,42 @@ mod tests {
             "m123p456z1122,s789-",
             win,
             Wind::South,
-            CanRon::Yes
+            NengRong::Yes
         ));
     }
 
-    fn pingju(rule: &Rule, notation: &str, first_turn: FirstTurn) -> bool {
-        allow_pingju(rule, &hand(notation), first_turn)
+    fn pingju(rule: &Rule, notation: &str, diyizimo: Diyizimo) -> bool {
+        allow_pingju(rule, &hand(notation), diyizimo)
     }
 
     /// 第一巡でない場合、九種九牌とならない
     #[test]
     fn allow_pingju_needs_the_first_turn() {
-        assert!(!pingju(&Rule::default(), "m1234569z1234567", FirstTurn::No));
+        assert!(!pingju(&Rule::default(), "m1234569z1234567", Diyizimo::No));
     }
 
     /// ツモ後でない場合、九種九牌とならない
     #[test]
     fn allow_pingju_needs_a_drawn_tile() {
-        assert!(!pingju(&Rule::default(), "m123459z1234567", FirstTurn::Yes));
+        assert!(!pingju(&Rule::default(), "m123459z1234567", Diyizimo::Yes));
     }
 
     /// 途中流局なし場合、九種九牌とならない
     #[test]
     fn allow_pingju_follows_abortive_draws() {
         let rule = rule_with(|r| r.abortive_draws = false);
-        assert!(!pingju(&rule, "m1234569z1234567", FirstTurn::Yes));
+        assert!(!pingju(&rule, "m1234569z1234567", Diyizimo::Yes));
     }
 
     /// 八種九牌は流局にできない / 九種九牌
     #[test]
     fn allow_pingju_needs_nine_kinds() {
-        assert!(!pingju(
-            &Rule::default(),
-            "m1234567z1234567",
-            FirstTurn::Yes
-        ));
-        assert!(pingju(&Rule::default(), "m1234569z1234567", FirstTurn::Yes));
+        assert!(!pingju(&Rule::default(), "m1234567z1234567", Diyizimo::Yes));
+        assert!(pingju(&Rule::default(), "m1234569z1234567", Diyizimo::Yes));
     }
 
-    fn no_daopai(rule: &Rule, notation: &str, left_tiles: u8) -> bool {
-        allow_no_daopai(rule, &hand(notation), left(left_tiles))
+    fn no_daopai(rule: &Rule, notation: &str, paishu_n: u8) -> bool {
+        allow_no_daopai(rule, &hand(notation), paishu(paishu_n))
     }
 
     fn declaring() -> Rule {
