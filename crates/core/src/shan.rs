@@ -1,4 +1,4 @@
-//! 山（電脳麻将の `Shan`）。
+//! 山。
 
 use std::collections::VecDeque;
 

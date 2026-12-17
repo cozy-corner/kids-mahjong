@@ -1,4 +1,4 @@
-//! 河（電脳麻将の `He`）。
+//! 河。
 
 use crate::hand::{Discard, DiscardKind};
 use crate::meld::{Call, Relative};

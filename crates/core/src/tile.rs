@@ -179,7 +179,6 @@ impl TileKind {
     }
 
     /// ドラ表示牌 `indicator` が指す、ドラの牌種。数牌は次の数字（9の次は1）、風牌は東南西北の順、三元牌は白發中の順。
-    /// 電脳麻将の `Shan.zhenbaopai` に当たる。
     pub fn zhenbaopai(indicator: TileKind) -> TileKind {
         match indicator {
             TileKind::Number(suit, rank) => TileKind::Number(suit, rank.next_wrapping()),
