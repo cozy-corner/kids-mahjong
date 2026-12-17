@@ -185,7 +185,7 @@ pub fn allow_lizhi(rule: &Rule, hand: &Hand, paishu: TilesLeft, defen: i32) -> V
         return Vec::new();
     }
     get_dapai(rule, hand)
-        .unwrap_or_default()
+        .expect("ツモ牌がある")
         .into_iter()
         .filter(|&discard| is_tenpai_after(hand, discard))
         .collect()
