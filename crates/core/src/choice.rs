@@ -259,16 +259,9 @@ pub fn allow_pingju(rule: &Rule, hand: &Hand, diyizimo: Diyizimo) -> bool {
     }
     let counts = hand.kind_counts();
     TileKind::all()
-        .filter(|&kind| is_yaojiu(kind) && counts[kind].get() > 0)
+        .filter(|&kind| kind.is_yaojiu() && counts[kind].get() > 0)
         .count()
         >= 9
-}
-
-fn is_yaojiu(kind: TileKind) -> bool {
-    match kind {
-        TileKind::Number(_, rank) => rank.get() == 1 || rank.get() == 9,
-        TileKind::Honor(_) => true,
-    }
 }
 
 /// ノーテン宣言できるか。最後の打牌のあとの、リーチしていない聴牌の手牌で、ルールがノーテン宣言を認めるとき。
