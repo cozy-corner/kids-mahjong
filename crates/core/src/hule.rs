@@ -14,7 +14,7 @@ use crate::hand::Hand;
 use crate::hand::TileCounts;
 use crate::meld::Meld;
 use crate::seat::{Seats, Wind};
-use crate::tile::{Tile, TileCount};
+use crate::tile::{Tile, TileCount, TileKind};
 use crate::yaku::{Han, Heavenly, Value, Yaku, YakumanCount, YakumanMultiple};
 pub use hudi::Fu;
 use hupai::HanList;
@@ -299,6 +299,17 @@ fn yakuman_result(yakuman: Yakuman, melds: &[Meld], win: Win, param: &HuleParam)
         score: defen.score,
         payments: defen.payments,
     }
+}
+
+/// 手牌に `win` を足した和了形の、面子の分け方の数。一般形・七対子・国士無双・九蓮宝燈を数える。`win` を足すと同じ牌が5枚になるなら0。
+pub(crate) fn hule_mianzi_count(hand: &Hand, win: TileKind) -> usize {
+    let mut counts = *hand.kind_counts();
+    let Some(more) = counts[win].checked_add(TileCount::ONE) else {
+        return 0;
+    };
+    counts[win] = more;
+    let shape = yakuman::shape_yakuman(&counts, hand.melds(), win);
+    mianzi::readings(&counts, hand.melds(), win).len() + usize::from(shape.is_some())
 }
 
 #[cfg(test)]
