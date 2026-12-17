@@ -624,4 +624,39 @@ mod tests {
         assert_eq!(r.value, total(15, 40));
         assert_eq!(r.payments, Seats::from([-16000, 32000, -8000, -8000]));
     }
+
+    fn mianzi_count(hand: &str, win: &str) -> usize {
+        let hand = Hand::from_notation(hand).unwrap();
+        hule_mianzi_count(&hand, Tile::parse(win).unwrap().kind())
+    }
+
+    #[test]
+    fn hule_mianzi_count_counts_regular_readings() {
+        assert_eq!(mianzi_count("m22234p456s789z11", "m2"), 2);
+    }
+
+    #[test]
+    fn hule_mianzi_count_is_zero_for_a_fifth_tile() {
+        assert_eq!(mianzi_count("m1111p456s789z112", "m1"), 0);
+    }
+
+    #[test]
+    fn hule_mianzi_count_counts_seven_pairs() {
+        assert_eq!(mianzi_count("m1122p3344s5566z1", "z1"), 1);
+    }
+
+    #[test]
+    fn hule_mianzi_count_counts_kokushi() {
+        assert_eq!(mianzi_count("m19p19s19z1234567", "m1"), 1);
+    }
+
+    #[test]
+    fn hule_mianzi_count_counts_chuuren_on_top_of_regular_readings() {
+        let hand = Hand::from_notation("m1112345678999").unwrap();
+        let win = Tile::parse("m5").unwrap().kind();
+        let mut counts = *hand.kind_counts();
+        counts[win] = counts[win].checked_add(TileCount::ONE).unwrap();
+        assert_eq!(mianzi::hule_mianzi(&counts, hand.melds(), win).len(), 1);
+        assert_eq!(hule_mianzi_count(&hand, win), 2);
+    }
 }
