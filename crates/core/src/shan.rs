@@ -146,16 +146,16 @@ mod tests {
     use crate::rule::RedTiles;
     use crate::tile::TileCount;
 
-    fn wall_with(rule: &Rule) -> Shan {
+    fn shan_with(rule: &Rule) -> Shan {
         Shan::new(rule, &mut Rng::new(Seed(0)))
     }
 
-    fn wall() -> Shan {
-        wall_with(&Rule::default())
+    fn shan() -> Shan {
+        shan_with(&Rule::default())
     }
 
-    fn sorted(wall: &Shan) -> String {
-        let mut tiles: Vec<String> = wall.pai.iter().map(Tile::to_string).collect();
+    fn sorted(shan: &Shan) -> String {
+        let mut tiles: Vec<String> = shan.pai.iter().map(Tile::to_string).collect();
         tiles.sort();
         tiles.join(",")
     }
@@ -167,7 +167,7 @@ mod tests {
 
     /// 赤牌なしでインスタンスが生成できること
     #[test]
-    fn a_wall_without_red_tiles() {
+    fn a_shan_without_red_tiles() {
         let rule = Rule {
             red_tiles: counts(0, 0, 0),
             ..Rule::default()
@@ -180,12 +180,12 @@ mod tests {
             s6,s6,s6,s6,s7,s7,s7,s7,s8,s8,s8,s8,s9,s9,s9,s9,\
             z1,z1,z1,z1,z2,z2,z2,z2,z3,z3,z3,z3,z4,z4,z4,z4,\
             z5,z5,z5,z5,z6,z6,z6,z6,z7,z7,z7,z7";
-        assert_eq!(sorted(&wall_with(&rule)), expected);
+        assert_eq!(sorted(&shan_with(&rule)), expected);
     }
 
     /// 赤牌ありでインスタンスが生成できること
     #[test]
-    fn a_wall_with_red_tiles() {
+    fn a_shan_with_red_tiles() {
         let rule = Rule {
             red_tiles: counts(1, 2, 3),
             ..Rule::default()
@@ -198,12 +198,12 @@ mod tests {
             s6,s6,s6,s6,s7,s7,s7,s7,s8,s8,s8,s8,s9,s9,s9,s9,\
             z1,z1,z1,z1,z2,z2,z2,z2,z3,z3,z3,z3,z4,z4,z4,z4,\
             z5,z5,z5,z5,z6,z6,z6,z6,z7,z7,z7,z7";
-        assert_eq!(sorted(&wall_with(&rule)), expected);
+        assert_eq!(sorted(&shan_with(&rule)), expected);
     }
 
     /// 同じ種は同じ山、違う種は違う山になること
     #[test]
-    fn the_seed_decides_the_wall() {
+    fn the_seed_decides_the_shan() {
         let make = |seed| Shan::new(&Rule::default(), &mut Rng::new(Seed(seed)));
         assert_eq!(make(1).pai, make(1).pai);
         assert_ne!(make(1).pai, make(2).pai);
@@ -211,8 +211,8 @@ mod tests {
 
     /// 牌山生成直後の残牌数は122
     #[test]
-    fn a_new_wall_has_122_tiles_left() {
-        assert_eq!(wall().paishu().get(), 122);
+    fn a_new_shan_has_122_tiles_left() {
+        assert_eq!(shan().paishu().get(), 122);
         assert_eq!(TilesLeft::MAX, 122);
     }
 
@@ -227,18 +227,18 @@ mod tests {
 
     /// 牌山生成直後のドラは1枚
     #[test]
-    fn a_new_wall_has_one_dora_indicator() {
-        assert_eq!(wall().baopai().len(), 1);
+    fn a_new_shan_has_one_dora_indicator() {
+        assert_eq!(shan().baopai().len(), 1);
     }
 
     /// 牌山生成直後は None を返す / 牌山固定後は裏ドラを返す / 裏ドラなしの場合は牌山固定後も None を返す
     #[test]
     fn fubaopai_is_visible_after_close() {
-        assert!(wall().fubaopai().is_none());
-        let mut w = wall();
+        assert!(shan().fubaopai().is_none());
+        let mut w = shan();
         w.close();
         assert_eq!(w.fubaopai().unwrap().len(), 1);
-        let mut w = wall_with(&Rule {
+        let mut w = shan_with(&Rule {
             ura_dora: false,
             ..Rule::default()
         });
@@ -249,7 +249,7 @@ mod tests {
     /// 牌山生成直後にツモれること / ツモ後に残牌数が減ること
     #[test]
     fn zimo_takes_a_tile() {
-        let mut w = wall();
+        let mut w = shan();
         let before = w.paishu().get();
         w.zimo();
         assert_eq!(w.paishu().get(), before - 1);
@@ -259,7 +259,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "山が尽きている")]
     fn zimo_leaves_the_dead_wall() {
-        let mut w = wall();
+        let mut w = shan();
         while !w.paishu().is_empty() {
             w.zimo();
         }
@@ -270,7 +270,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "山が固定されている")]
     fn zimo_after_close() {
-        let mut w = wall();
+        let mut w = shan();
         w.close();
         w.zimo();
     }
@@ -278,7 +278,7 @@ mod tests {
     /// 牌山生成直後に槓ツモできること / 槓ツモ後に残牌数が減ること
     #[test]
     fn gangzimo_takes_a_tile() {
-        let mut w = wall();
+        let mut w = shan();
         let before = w.paishu().get();
         w.gangzimo();
         assert_eq!(w.paishu().get(), before - 1);
@@ -288,7 +288,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "開槓の前")]
     fn zimo_after_gangzimo() {
-        let mut w = wall();
+        let mut w = shan();
         w.gangzimo();
         w.zimo();
     }
@@ -297,7 +297,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "開槓の前")]
     fn gangzimo_after_gangzimo() {
-        let mut w = wall();
+        let mut w = shan();
         w.gangzimo();
         w.gangzimo();
     }
@@ -306,7 +306,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "山が尽きている")]
     fn gangzimo_at_the_last_tile() {
-        let mut w = wall();
+        let mut w = shan();
         while !w.paishu().is_empty() {
             w.zimo();
         }
@@ -317,7 +317,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "山が固定されている")]
     fn gangzimo_after_close() {
-        let mut w = wall();
+        let mut w = shan();
         w.close();
         w.gangzimo();
     }
@@ -326,7 +326,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "5つ目の槓")]
     fn a_fifth_gangzimo() {
-        let mut w = wall();
+        let mut w = shan();
         for _ in 0..4 {
             w.gangzimo();
             w.kaigang();
@@ -338,7 +338,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "5つ目の槓")]
     fn a_fifth_gangzimo_without_kan_dora() {
-        let mut w = wall_with(&Rule {
+        let mut w = shan_with(&Rule {
             kan_dora: false,
             ..Rule::default()
         });
@@ -353,13 +353,13 @@ mod tests {
     #[test]
     #[should_panic(expected = "開槓する槓ツモがない")]
     fn kaigang_without_gangzimo() {
-        wall().kaigang();
+        shan().kaigang();
     }
 
     /// 開槓によりドラが増えること
     #[test]
     fn kaigang_adds_a_dora_indicator() {
-        let mut w = wall();
+        let mut w = shan();
         w.gangzimo();
         w.kaigang();
         assert_eq!(w.baopai().len(), 2);
@@ -368,7 +368,7 @@ mod tests {
     /// 開槓により裏ドラが増えること
     #[test]
     fn kaigang_adds_an_ura_dora_indicator() {
-        let mut w = wall();
+        let mut w = shan();
         w.gangzimo();
         w.kaigang();
         w.close();
@@ -378,7 +378,7 @@ mod tests {
     /// 開槓後はツモできること / 開槓後は槓ツモできること
     #[test]
     fn zimo_and_gangzimo_after_kaigang() {
-        let mut w = wall();
+        let mut w = shan();
         w.gangzimo();
         w.kaigang();
         w.zimo();
@@ -389,7 +389,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "山が固定されている")]
     fn kaigang_after_close() {
-        let mut w = wall();
+        let mut w = shan();
         w.gangzimo();
         w.close();
         w.kaigang();
@@ -399,7 +399,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "開槓する槓ツモがない")]
     fn kaigang_without_kan_dora() {
-        let mut w = wall_with(&Rule {
+        let mut w = shan_with(&Rule {
             kan_dora: false,
             ..Rule::default()
         });
@@ -410,7 +410,7 @@ mod tests {
     /// カン裏なしの場合は開槓で裏ドラが増えないこと
     #[test]
     fn kaigang_without_kan_ura_dora() {
-        let mut w = wall_with(&Rule {
+        let mut w = shan_with(&Rule {
             kan_ura_dora: false,
             ..Rule::default()
         });
@@ -423,7 +423,7 @@ mod tests {
     /// 裏ドラなしの場合は開槓で裏ドラ発生しないこと
     #[test]
     fn kaigang_without_ura_dora() {
-        let mut w = wall_with(&Rule {
+        let mut w = shan_with(&Rule {
             ura_dora: false,
             ..Rule::default()
         });

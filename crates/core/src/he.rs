@@ -96,26 +96,26 @@ mod tests {
         }
     }
 
-    fn river_of(tiles: &[(&str, DiscardFrom, DiscardKind)]) -> He {
-        let mut river = He::new();
+    fn he_of(tiles: &[(&str, DiscardFrom, DiscardKind)]) -> He {
+        let mut he = He::new();
         for &(s, from, kind) in tiles {
-            river.dapai(discard(s, from), kind);
+            he.dapai(discard(s, from), kind);
         }
-        river
+        he
     }
 
     /// インスタンス生成時は捨て牌の長さが0であること
     #[test]
-    fn a_new_river_is_empty() {
+    fn a_new_he_is_empty() {
         assert_eq!(He::new().iter().count(), 0);
     }
 
     /// 打牌後捨て牌の長さが1増えること
     #[test]
     fn dapai_adds_a_tile() {
-        let mut river = He::new();
-        river.dapai(discard("m1", DiscardFrom::Hand), DiscardKind::Normal);
-        assert_eq!(river.iter().count(), 1);
+        let mut he = He::new();
+        he.dapai(discard("m1", DiscardFrom::Hand), DiscardKind::Normal);
+        assert_eq!(he.iter().count(), 1);
     }
 
     /// ツモ切りを表現できること / リーチを表現できること / ツモ切りリーチを表現できること
@@ -126,8 +126,8 @@ mod tests {
             (DiscardFrom::Hand, DiscardKind::Riichi),
             (DiscardFrom::Drawn, DiscardKind::Riichi),
         ] {
-            let river = river_of(&[("m1", from, kind)]);
-            let last = river.iter().last().unwrap();
+            let he = he_of(&[("m1", from, kind)]);
+            let last = he.iter().last().unwrap();
             assert_eq!((last.discard.from, last.kind), (from, kind));
         }
     }
@@ -135,9 +135,9 @@ mod tests {
     /// 鳴かれても捨て牌の長さが変わらないこと
     #[test]
     fn fulou_keeps_the_length() {
-        let mut river = river_of(&[("m1", DiscardFrom::Drawn, DiscardKind::Normal)]);
-        river.fulou(call("m111+"));
-        assert_eq!(river.iter().count(), 1);
+        let mut he = he_of(&[("m1", DiscardFrom::Drawn, DiscardKind::Normal)]);
+        he.fulou(call("m111+"));
+        assert_eq!(he.iter().count(), 1);
     }
 
     /// 誰から鳴かれたか表現できること
@@ -148,9 +148,9 @@ mod tests {
             ("m222=", Relative::Across),
             ("m2222+", Relative::Next),
         ] {
-            let mut river = river_of(&[("m2", DiscardFrom::Hand, DiscardKind::Riichi)]);
-            river.fulou(call(notation));
-            let last = river.iter().last().unwrap();
+            let mut he = he_of(&[("m2", DiscardFrom::Hand, DiscardKind::Riichi)]);
+            he.fulou(call(notation));
+            let last = he.iter().last().unwrap();
             assert_eq!(last.called_from, Some(from), "{notation}");
             assert_eq!(last.kind, DiscardKind::Riichi);
         }
@@ -160,8 +160,8 @@ mod tests {
     #[test]
     #[should_panic(expected = "直前の捨て牌と違う牌")]
     fn fulou_needs_the_last_tile() {
-        let mut river = river_of(&[("m1", DiscardFrom::Hand, DiscardKind::Normal)]);
-        river.fulou(call("m222="));
+        let mut he = he_of(&[("m1", DiscardFrom::Hand, DiscardKind::Normal)]);
+        he.fulou(call("m222="));
     }
 
     /// 河が空では鳴けないこと
@@ -174,32 +174,32 @@ mod tests {
     /// 捨てられた牌を探せること / ツモ切りの牌を探せること / リーチ打牌を探せること
     #[test]
     fn find_discarded_tiles() {
-        let river = river_of(&[
+        let he = he_of(&[
             ("m1", DiscardFrom::Hand, DiscardKind::Normal),
             ("m2", DiscardFrom::Drawn, DiscardKind::Normal),
             ("m3", DiscardFrom::Hand, DiscardKind::Riichi),
         ]);
         for s in ["m1", "m2", "m3"] {
-            assert!(river.find(tile(s)), "{s}");
+            assert!(he.find(tile(s)), "{s}");
         }
-        assert!(!river.find(tile("m4")));
+        assert!(!he.find(tile("m4")));
     }
 
     /// 赤牌を探せること / 入力が正規化されていない場合でも探せること
     #[test]
     fn find_treats_red_five_as_five() {
-        let river = river_of(&[("m0", DiscardFrom::Hand, DiscardKind::Normal)]);
-        assert!(river.find(tile("m5")));
-        assert!(river.find(tile("m0")));
-        let river = river_of(&[("p5", DiscardFrom::Hand, DiscardKind::Normal)]);
-        assert!(river.find(tile("p0")));
+        let he = he_of(&[("m0", DiscardFrom::Hand, DiscardKind::Normal)]);
+        assert!(he.find(tile("m5")));
+        assert!(he.find(tile("m0")));
+        let he = he_of(&[("p5", DiscardFrom::Hand, DiscardKind::Normal)]);
+        assert!(he.find(tile("p0")));
     }
 
     /// 鳴かれた牌を探せること
     #[test]
     fn find_called_tiles() {
-        let mut river = river_of(&[("m4", DiscardFrom::Drawn, DiscardKind::Normal)]);
-        river.fulou(call("m234-"));
-        assert!(river.find(tile("m4")));
+        let mut he = he_of(&[("m4", DiscardFrom::Drawn, DiscardKind::Normal)]);
+        he.fulou(call("m234-"));
+        assert!(he.find(tile("m4")));
     }
 }
