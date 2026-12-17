@@ -7,11 +7,11 @@ use crate::tile::{Tile, TileKind};
 /// 河に捨てられた牌1枚。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Discarded {
-    /// 捨てた牌と、手出しかツモ切りか（`_`）。
+    /// 捨てた牌と、手出しかツモ切りか。
     pub discard: Discard,
-    /// リーチの宣言牌か（`*`）。
+    /// リーチの宣言牌か。
     pub kind: DiscardKind,
-    /// 鳴かれた牌なら、鳴いた人から見た、この牌を捨てた人の位置（`+`・`=`・`-`）。
+    /// 鳴かれた牌なら、鳴いた人から見た、この牌を捨てた人の位置。
     pub called_from: Option<Relative>,
 }
 
