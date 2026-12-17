@@ -277,6 +277,7 @@ mod tests {
     use super::*;
     use crate::meld::{Call, Meld};
     use crate::rule::Kuikae;
+    use crate::yaku::Heavenly;
 
     fn hand(s: &str) -> Hand {
         Hand::from_notation(s).unwrap()
@@ -717,6 +718,63 @@ mod tests {
             Wind::South,
             NengRong::Yes
         ));
+    }
+
+    fn riichi_hule_allowed(rule: &Rule, notation: &str, win: Win, riichi: RiichiKind) -> bool {
+        allow_hule(
+            rule,
+            &hand(notation),
+            win,
+            Wind::East,
+            Wind::South,
+            Some(riichi),
+            NengRong::Yes,
+        )
+    }
+
+    /// リーチの役だけで和了できる（ダブルリーチ・裏ドラなしのルールでも）
+    #[test]
+    fn allow_hule_by_riichi() {
+        let win = ron("z3", Relative::Next);
+        let no_ura_dora = rule_with(|r| r.ura_dora = false);
+        for rule in [Rule::default(), no_ura_dora] {
+            for kind in [RiichiKind::Single, RiichiKind::Double] {
+                assert!(riichi_hule_allowed(&rule, "m123p456s789z3377*", win, kind));
+            }
+        }
+    }
+
+    /// 嶺上開花・搶槓・天和・地和でも、和了できる
+    #[test]
+    fn allow_hule_by_special_wins() {
+        let rule = Rule::default();
+        let cases = [
+            ("m123p456s789z77,z3333", Win::Rinshan, Wind::South),
+            (
+                "m123p456z1122,s789-",
+                Win::Chankan(Ron {
+                    tile: tile("z1"),
+                    from: Relative::Across,
+                }),
+                Wind::South,
+            ),
+            (
+                "m123p456s789z33377",
+                Win::Heavenly(Heavenly::Tenhou),
+                Wind::East,
+            ),
+            (
+                "m123p456s789z33377",
+                Win::Heavenly(Heavenly::Chiihou),
+                Wind::South,
+            ),
+        ];
+        for (notation, win, menfeng) in cases {
+            assert!(
+                hule_allowed(&rule, notation, win, menfeng, NengRong::Yes),
+                "{win:?} {notation}"
+            );
+        }
     }
 
     fn pingju(rule: &Rule, notation: &str, diyizimo: Diyizimo) -> bool {
