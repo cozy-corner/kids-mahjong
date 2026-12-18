@@ -189,7 +189,7 @@ fn parse_tiles(s: &str) -> Result<Vec<Tile>, ParseError> {
 }
 
 impl HandBody {
-    fn parse(s: &str) -> Result<HandBody, ParseError> {
+    fn from_notation(s: &str) -> Result<HandBody, ParseError> {
         let mut parts = s.split(',');
         let concealed = parts.next().unwrap_or_default();
         let (concealed, riichi) = match concealed.strip_suffix('*') {
@@ -707,7 +707,7 @@ impl Hand {
     /// 牌が不正なら `ParseError::InvalidTile`。副露が不正なとき、またはリーチなのに暗槓以外の副露があるときは `ParseError::InvalidMeld`。
     /// 手の内の枚数が副露の数に対して多すぎるとき、または同じ牌が5枚以上のときは `ParseError::TooMany`。
     pub fn from_notation(s: &str) -> Result<Hand, ParseError> {
-        let body = HandBody::parse(s)?;
+        let body = HandBody::from_notation(s)?;
         Ok(match body.drawn {
             None => Hand::Waiting(Waiting(body)),
             Some(Drawn::Tile(tile)) => Hand::Drew(Drew::new(body, tile)),
