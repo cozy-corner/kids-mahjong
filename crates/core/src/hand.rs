@@ -723,22 +723,14 @@ impl Waiting {
         Drew::new(self.0, tile)
     }
 
-    /// チーする。手の内にない牌を使う場合は panic する。
-    pub fn chi(mut self, chi: Chi) -> Melded {
-        self.0.call(Call::Chi(chi));
-        Melded(self.0)
-    }
-
-    /// ポンする。手の内にない牌を使う場合は panic する。
-    pub fn pon(mut self, pon: Pon) -> Melded {
-        self.0.call(Call::Pon(pon));
-        Melded(self.0)
-    }
-
-    /// 大明槓する。手の内にない牌を使う場合は panic する。
-    pub fn daiminkan(mut self, kan: Daiminkan) -> Waiting {
-        self.0.call(Call::Daiminkan(kan));
-        self
+    /// チー・ポン・大明槓で副露する。チー・ポンは副露直後（`Melded`）、大明槓はツモ待ち（`Waiting`）の手牌になる。
+    /// 手の内にない牌を使う場合は panic する。
+    pub fn fulou(mut self, call: Call) -> Hand {
+        self.0.call(call);
+        match call {
+            Call::Daiminkan(_) => Hand::Waiting(self),
+            Call::Chi(_) | Call::Pon(_) => Hand::Melded(Melded(self.0)),
+        }
     }
 
     /// 上家の打牌 `tile` をチーする候補。
@@ -1067,11 +1059,7 @@ mod tests {
             let Hand::Waiting(hand) = self.clone() else {
                 panic!("ツモ待ちではない");
             };
-            *self = match call {
-                Call::Chi(chi) => hand.chi(chi).into(),
-                Call::Pon(pon) => hand.pon(pon).into(),
-                Call::Daiminkan(kan) => hand.daiminkan(kan).into(),
-            };
+            *self = hand.fulou(call);
         }
 
         fn gang(&mut self, kan: Kan) {
@@ -1854,18 +1842,18 @@ mod tests {
         let waiting = drew.dapai(tsumogiri("z3"), DiscardKind::Normal);
         assert_eq!(waiting.to_notation(), "m123p456s789z1122");
 
-        let Call::Pon(pon) = call("z111=") else {
+        let Hand::Melded(melded) = testing::waiting("m123p456s789z1122").fulou(call("z111="))
+        else {
             panic!()
         };
-        let melded = testing::waiting("m123p456s789z1122").pon(pon);
         assert_eq!(melded.to_notation(), "m123p456s789z22,z111=,");
         let waiting = melded.dapai(discard("z2"), DiscardKind::Normal);
         assert_eq!(waiting.to_notation(), "m123p456s789z2,z111=");
 
-        let Call::Daiminkan(daiminkan) = call("z1111=") else {
+        let Hand::Waiting(waiting) = testing::waiting("m123p456s789z111").fulou(call("z1111="))
+        else {
             panic!()
         };
-        let waiting = testing::waiting("m123p456s789z111").daiminkan(daiminkan);
         assert_eq!(waiting.to_notation(), "m123p456s789,z1111=");
 
         let waiting =

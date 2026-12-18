@@ -340,11 +340,7 @@ impl Board {
         let Hand::Waiting(hand) = hand else {
             panic!("ツモ牌か副露直後の牌がある");
         };
-        match call {
-            Call::Chi(chi) => hand.chi(chi).into(),
-            Call::Pon(pon) => hand.pon(pon).into(),
-            Call::Daiminkan(kan) => hand.daiminkan(kan).into(),
-        }
+        hand.fulou(call)
     }
 
     fn gang_hand(hand: Hand, kan: Kan) -> Hand {
