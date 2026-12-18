@@ -28,12 +28,12 @@ impl Rng {
 
     /// 0以上 `n` 未満の整数。偏りが出ないように、端の値は捨てて引き直す。
     pub(crate) fn below(&mut self, n: NonZeroUsize) -> usize {
-        let n = u64::try_from(n.get()).expect("usize は u64 に収まる");
+        let n = n.get() as u64;
         let limit = u64::MAX - u64::MAX % n;
         loop {
             let x = self.next_u64();
             if x < limit {
-                return usize::try_from(x % n).expect("n は usize に収まる");
+                return (x % n) as usize;
             }
         }
     }
