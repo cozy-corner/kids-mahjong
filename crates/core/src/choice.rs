@@ -1,6 +1,6 @@
 //! ルールに従う選択肢。手牌とルールから、いま選べる操作を求める。
 
-use crate::hand::{Discard, DiscardFrom, DiscardKind, Hand};
+use crate::hand::{Discard, DiscardFrom, DiscardKind, Drew, Hand, Waiting};
 use crate::hule::{Deposits, HuleParam, Riichi, RiichiKind, Ron, Win, hule, hule_mianzi_count};
 use crate::meld::{Chi, Daiminkan, Kan, Pon, Relative};
 use crate::rule::{RiichiAnkan, Rule};
@@ -53,7 +53,11 @@ pub enum Diyizimo {
 
 /// 打牌の候補。ツモ牌か副露直後の牌がなければ `None`。
 pub fn get_dapai(rule: &Rule, hand: &Hand) -> Option<Vec<Discard>> {
-    hand.get_dapai(rule.kuikae)
+    match hand {
+        Hand::Drew(hand) => Some(hand.get_dapai()),
+        Hand::Melded(hand) => Some(hand.get_dapai(rule.kuikae)),
+        Hand::Waiting(_) => None,
+    }
 }
 
 /// 上家の打牌 `tile` をチーする候補。ツモ牌か副露直後の牌があれば `None`。山が尽きていれば、候補はない。
@@ -64,7 +68,10 @@ pub fn get_chi_mianzi(
     from: Relative,
     paishu: TilesLeft,
 ) -> Option<Vec<Chi>> {
-    let chis = hand.get_chi_mianzi(tile, from, rule.kuikae)?;
+    let Hand::Waiting(hand) = hand else {
+        return None;
+    };
+    let chis = hand.get_chi_mianzi(tile, from, rule.kuikae);
     Some(if paishu.is_empty() { Vec::new() } else { chis })
 }
 
@@ -75,7 +82,10 @@ pub fn get_peng_mianzi(
     from: Relative,
     paishu: TilesLeft,
 ) -> Option<Vec<Pon>> {
-    let pons = hand.get_peng_mianzi(tile, from)?;
+    let Hand::Waiting(hand) = hand else {
+        return None;
+    };
+    let pons = hand.get_peng_mianzi(tile, from);
     Some(if paishu.is_empty() { Vec::new() } else { pons })
 }
 
@@ -88,7 +98,10 @@ pub fn get_daiminkan_mianzi(
     paishu: TilesLeft,
     n_gang: NGang,
 ) -> Option<Vec<Daiminkan>> {
-    let kans = hand.get_daiminkan_mianzi(tile, from)?;
+    let Hand::Waiting(hand) = hand else {
+        return None;
+    };
+    let kans = hand.get_daiminkan_mianzi(tile, from);
     Some(if paishu.is_empty() || n_gang.is_max() {
         Vec::new()
     } else {
@@ -104,7 +117,10 @@ pub fn get_gang_mianzi(
     paishu: TilesLeft,
     n_gang: NGang,
 ) -> Option<Vec<Kan>> {
-    let kans = hand.get_gang_mianzi()?;
+    let Hand::Drew(hand) = hand else {
+        return None;
+    };
+    let kans = hand.get_gang_mianzi();
     let Some(&first) = kans.first() else {
         return Some(kans);
     };
@@ -118,7 +134,7 @@ pub fn get_gang_mianzi(
     })
 }
 
-fn allows_riichi_ankan(rule: &Rule, hand: &Hand, kan: Kan) -> bool {
+fn allows_riichi_ankan(rule: &Rule, hand: &Drew, kan: Kan) -> bool {
     match rule.riichi_ankan {
         RiichiAnkan::Forbidden => false,
         RiichiAnkan::KeepShape => {
@@ -130,43 +146,44 @@ fn allows_riichi_ankan(rule: &Rule, hand: &Hand, kan: Kan) -> bool {
             if xiangting(&after_gang).get() > 0 {
                 return false;
             }
-            tingpai(&after_discarding_drawn(hand))
-                .expect("ツモ牌がない手牌")
-                .len()
-                <= tingpai(&after_gang).expect("ツモ牌がない手牌").len()
+            tingpai(&after_discarding_drawn(hand)).len() <= tingpai(&after_gang).len()
         }
     }
 }
 
-fn after_discarding_drawn(hand: &Hand) -> Hand {
-    let tile = hand.drawn_tile().expect("ツモ牌がない");
-    let mut hand = hand.clone();
+fn after_discarding_drawn(hand: &Drew) -> Waiting {
     let drawn = Discard {
-        tile,
+        tile: hand.tile(),
         from: DiscardFrom::Drawn,
     };
-    hand.dapai(drawn, DiscardKind::Normal);
-    hand
+    hand.clone().dapai(drawn, DiscardKind::Normal)
 }
 
-fn after_gang(hand: &Hand, kan: Kan) -> Hand {
-    let mut hand = hand.clone();
-    hand.gang(kan);
-    hand
+fn after_gang(hand: &Drew, kan: Kan) -> Waiting {
+    hand.clone().gang(kan)
 }
 
-fn hule_mianzi_total(hand: &Hand) -> usize {
+fn hule_mianzi_total(hand: &Waiting) -> usize {
     tingpai(hand)
-        .expect("ツモ牌がない手牌")
         .iter()
         .map(|tile| hule_mianzi_count(hand, tile.kind()))
         .sum()
 }
 
+fn is_tenpai(hand: &Waiting) -> bool {
+    xiangting(hand).get() == 0 && !tingpai(hand).is_empty()
+}
+
+fn after_discarding(hand: &Hand, discard: Discard) -> Option<Waiting> {
+    match hand {
+        Hand::Drew(hand) => Some(hand.clone().dapai(discard, DiscardKind::Normal)),
+        Hand::Melded(hand) => Some(hand.clone().dapai(discard, DiscardKind::Normal)),
+        Hand::Waiting(_) => None,
+    }
+}
+
 fn is_tenpai_after(hand: &Hand, discard: Discard) -> bool {
-    let mut after = hand.clone();
-    after.dapai(discard, DiscardKind::Normal);
-    xiangting(&after).get() == 0 && !tingpai(&after).expect("ツモ牌がない手牌").is_empty()
+    after_discarding(hand, discard).is_some_and(|after| is_tenpai(&after))
 }
 
 fn can_declare_riichi(rule: &Rule, hand: &Hand, paishu: TilesLeft, defen: i32) -> bool {
@@ -185,8 +202,8 @@ pub fn allow_lizhi(rule: &Rule, hand: &Hand, paishu: TilesLeft, defen: i32) -> V
         return Vec::new();
     }
     get_dapai(rule, hand)
-        .expect("ツモ牌か副露直後の牌がない")
         .into_iter()
+        .flatten()
         .filter(|&discard| is_tenpai_after(hand, discard))
         .collect()
 }
@@ -222,10 +239,10 @@ pub fn allow_hule(
     if ron.is_some() && neng_rong == NengRong::Furiten {
         return false;
     }
-    let mut complete = hand.clone();
-    if let Some(Ron { tile, .. }) = ron {
-        complete.zimo(tile);
-    }
+    let complete = match (hand, ron) {
+        (Hand::Waiting(hand), Some(Ron { tile, .. })) => Hand::from(hand.clone().zimo(tile)),
+        (hand, _) => hand.clone(),
+    };
     if xiangting(&complete).get() != -1 {
         return false;
     }
@@ -269,12 +286,16 @@ pub fn allow_no_daopai(rule: &Rule, hand: &Hand, paishu: TilesLeft) -> bool {
     if !paishu.is_empty() || hand.has_drawn() || !rule.noten_declaration || hand.is_riichi() {
         return false;
     }
-    xiangting(hand).get() == 0 && !tingpai(hand).expect("ツモ牌がない手牌").is_empty()
+    match hand {
+        Hand::Waiting(hand) => is_tenpai(hand),
+        _ => false,
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hand::testing::waiting;
     use crate::meld::{Call, Meld};
     use crate::rule::Kuikae;
     use crate::yaku::Heavenly;
@@ -352,8 +373,10 @@ mod tests {
     /// 喰い替えなし / 現物以外の喰い替えあり / 現物喰い替えもあり
     #[test]
     fn get_dapai_follows_kuikae() {
-        let mut h = hand("m5678p567,z111=,s789-");
-        h.fulou(call("m0-67"));
+        let Call::Chi(chi) = call("m0-67") else {
+            panic!("チーではない");
+        };
+        let h = Hand::from(waiting("m5678p567,z111=,s789-").chi(chi));
         for (level, expected) in [
             (Kuikae::Forbidden, vec!["p5", "p6", "p7"]),
             (Kuikae::Suji, vec!["m8", "p5", "p6", "p7"]),

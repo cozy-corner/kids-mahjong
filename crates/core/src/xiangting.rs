@@ -1,6 +1,6 @@
 //! 向聴数と待ち牌の計算。
 
-use crate::hand::{Hand, TileCounts};
+use crate::hand::{HandBody, TileCounts, Waiting};
 use crate::meld::MeldCount;
 use crate::tile::{Honor, Suit, Tile, TileCount, TileKind};
 
@@ -234,7 +234,7 @@ fn chiitoi(counts: &TileCounts) -> Shanten {
 }
 
 /// 面子と雀頭で作る一般形の向聴数を返す。
-pub fn xiangting_regular(hand: &Hand) -> Shanten {
+pub fn xiangting_regular(hand: &HandBody) -> Shanten {
     regular(
         hand.kind_counts(),
         hand.meld_count(),
@@ -243,17 +243,17 @@ pub fn xiangting_regular(hand: &Hand) -> Shanten {
 }
 
 /// 国士無双の向聴数を返す。副露があれば `None`。
-pub fn xiangting_kokushi(hand: &Hand) -> Option<Shanten> {
+pub fn xiangting_kokushi(hand: &HandBody) -> Option<Shanten> {
     hand.melds().is_empty().then(|| kokushi(hand.kind_counts()))
 }
 
 /// 七対子の向聴数を返す。副露があれば `None`。
-pub fn xiangting_chiitoi(hand: &Hand) -> Option<Shanten> {
+pub fn xiangting_chiitoi(hand: &HandBody) -> Option<Shanten> {
     hand.melds().is_empty().then(|| chiitoi(hand.kind_counts()))
 }
 
 /// 一般形・国士無双・七対子のうち、最も小さい向聴数を返す。
-pub fn xiangting(hand: &Hand) -> Shanten {
+pub fn xiangting(hand: &HandBody) -> Shanten {
     [xiangting_kokushi(hand), xiangting_chiitoi(hand)]
         .into_iter()
         .flatten()
@@ -268,12 +268,8 @@ fn best(counts: &TileCounts, melds: MeldCount) -> Shanten {
     min
 }
 
-/// 手牌の待ち牌を返す。引くと向聴数が下がる牌の種類を並べる。
-/// ツモ牌のある手牌（打牌する状態）では `None`。
-pub fn tingpai(hand: &Hand) -> Option<Vec<Tile>> {
-    if hand.has_drawn() {
-        return None;
-    }
+/// ツモ待ちの手牌の待ち牌を返す。引くと向聴数が下がる牌の種類を並べる。
+pub fn tingpai(hand: &Waiting) -> Vec<Tile> {
     let melds = hand.meld_count();
     let counts = *hand.kind_counts();
     let current = best(&counts, melds);
@@ -288,12 +284,14 @@ pub fn tingpai(hand: &Hand) -> Option<Vec<Tile>> {
             waits.push(Tile::plain(kind));
         }
     }
-    Some(waits)
+    waits
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hand::Hand;
+    use crate::hand::testing::waiting;
 
     fn hand(s: &str) -> Hand {
         Hand::from_notation(s).unwrap()
@@ -304,11 +302,7 @@ mod tests {
     }
 
     fn waits(s: &str) -> Vec<String> {
-        tingpai(&hand(s))
-            .unwrap()
-            .iter()
-            .map(Tile::to_string)
-            .collect()
+        tingpai(&waiting(s)).iter().map(Tile::to_string).collect()
     }
 
     #[test]
@@ -391,12 +385,6 @@ mod tests {
         assert_eq!(xiangting(&hand("m19p19s19z1234567")), sh(0));
         assert_eq!(xiangting(&hand("m1188p288s05z1177")), sh(0));
         assert_eq!(xiangting(&hand("m123p456s789z2,z111=")), sh(0));
-    }
-
-    #[test]
-    fn tingpai_is_none_when_a_tile_is_drawn() {
-        assert_eq!(tingpai(&hand("m123p456s789z12345")), None);
-        assert_eq!(tingpai(&hand("m123p456z12345,s789-,")), None);
     }
 
     #[test]

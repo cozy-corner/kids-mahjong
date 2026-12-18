@@ -10,7 +10,7 @@ mod yakuman;
 use std::cmp::Ordering;
 use std::fmt;
 
-use crate::hand::Hand;
+use crate::hand::HandBody;
 use crate::hand::TileCounts;
 use crate::meld::Meld;
 use crate::seat::{Seats, Wind};
@@ -121,7 +121,7 @@ fn is_kan(meld: &Meld) -> bool {
     matches!(meld, Meld::Daiminkan(_) | Meld::Kakan(_) | Meld::Ankan(_))
 }
 
-fn check_situation(hand: &Hand, win: Win, param: &HuleParam) -> Result<(), HuleError> {
+fn check_situation(hand: &HandBody, win: Win, param: &HuleParam) -> Result<(), HuleError> {
     if param.riichi.is_some() != hand.is_riichi() {
         return Err(HuleError::RiichiMismatch);
     }
@@ -142,7 +142,7 @@ fn check_situation(hand: &Hand, win: Win, param: &HuleParam) -> Result<(), HuleE
     Ok(())
 }
 
-fn winning_counts(hand: &Hand, win: Win) -> Result<(TileCounts, Tile), HuleError> {
+fn winning_counts(hand: &HandBody, win: Win) -> Result<(TileCounts, Tile), HuleError> {
     let mut counts = *hand.kind_counts();
     let Some(Ron { tile, .. }) = win.ron() else {
         let drawn = hand.drawn_tile().ok_or(HuleError::TileCount)?;
@@ -169,7 +169,7 @@ fn winning_counts(hand: &Hand, win: Win) -> Result<(TileCounts, Tile), HuleError
 
 /// 手牌が和了しているかを判定し、複数の解釈のうち最も点の高いものを返す。
 /// 手牌・和了の種類・場の条件が矛盾していれば `Err`。正しい手牌だが和了でない（役がない場合を含む）ときは `Ok(None)`。
-pub fn hule(hand: &Hand, win: Win, param: &HuleParam) -> Result<Option<HuleResult>, HuleError> {
+pub fn hule(hand: &HandBody, win: Win, param: &HuleParam) -> Result<Option<HuleResult>, HuleError> {
     check_situation(hand, win, param)?;
     let (counts, win_tile) = winning_counts(hand, win)?;
     let ron = win.ron();
@@ -302,7 +302,7 @@ fn yakuman_result(yakuman: Yakuman, melds: &[Meld], win: Win, param: &HuleParam)
 }
 
 /// 手牌に `win` を足した和了形の、面子の分け方の数。一般形・七対子・国士無双・九蓮宝燈を数える。`win` を足すと同じ牌が5枚になるなら0。
-pub(crate) fn hule_mianzi_count(hand: &Hand, win: TileKind) -> usize {
+pub(crate) fn hule_mianzi_count(hand: &HandBody, win: TileKind) -> usize {
     let mut counts = *hand.kind_counts();
     let Some(more) = counts[win].checked_add(TileCount::ONE) else {
         return 0;
@@ -315,6 +315,7 @@ pub(crate) fn hule_mianzi_count(hand: &Hand, win: TileKind) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hand::Hand;
     use crate::meld::Relative;
     use crate::rule::Rule;
     use crate::seat::Wind;
