@@ -51,6 +51,13 @@ impl Wind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct Seats<T>([T; 4]);
 
+impl<T> Seats<T> {
+    /// 4席それぞれに、`f` で作った値を入れる。
+    pub fn from_fn(mut f: impl FnMut() -> T) -> Seats<T> {
+        Seats(std::array::from_fn(|_| f()))
+    }
+}
+
 impl<T> From<[T; 4]> for Seats<T> {
     fn from(values: [T; 4]) -> Seats<T> {
         Seats(values)
@@ -117,6 +124,18 @@ impl<T> IndexMut<PlayerId> for Players<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn from_fn_fills_each_seat_with_its_own_value() {
+        let mut n = 0;
+        let seats = Seats::from_fn(|| {
+            n += 1;
+            vec![n]
+        });
+        for (wind, expected) in Wind::ALL.into_iter().zip(1..) {
+            assert_eq!(seats[wind], vec![expected]);
+        }
+    }
 
     #[test]
     fn shift_follows_seat_order() {
