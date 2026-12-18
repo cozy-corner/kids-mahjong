@@ -196,7 +196,7 @@ impl Board {
     }
 
     /// 手番の席。配牌の前、対局の終了後、最初のツモの前は `None`。
-    pub fn turn(&self) -> Option<Wind> {
+    pub fn lunban(&self) -> Option<Wind> {
         self.deal.as_ref().and_then(|deal| deal.lunban)
     }
 
@@ -550,7 +550,7 @@ mod tests {
     fn new_board_holds_starting_points_and_no_deal() {
         let board = Board::new(&kaiju());
         assert_eq!(defen(&board), [25000; 4]);
-        assert_eq!(board.turn(), None);
+        assert_eq!(board.lunban(), None);
         assert!(std::panic::catch_unwind(|| Board::new(&kaiju()).hand().to_notation()).is_err());
     }
 
@@ -566,7 +566,7 @@ mod tests {
         assert_eq!(defen(&board), [20000, 30000, 36000, 10000]);
         assert_eq!(board.hand(), &hand(OWN_HAND));
         assert_eq!(board.paishu().get(), 70);
-        assert_eq!(board.turn(), None);
+        assert_eq!(board.lunban(), None);
         for wind in Wind::ALL {
             assert_eq!(board.he(wind).iter().count(), 0);
             assert_eq!(board.open_hand(wind).concealed(), 13);
@@ -587,7 +587,7 @@ mod tests {
         );
         board.apply(&Message::Qipai(qipai(OWN_HAND)));
         assert_eq!(board.he(OWN).iter().count(), 0);
-        assert_eq!(board.turn(), None);
+        assert_eq!(board.lunban(), None);
         assert_eq!(board.paishu().get(), 70);
     }
 
@@ -605,7 +605,7 @@ mod tests {
     fn zimo_moves_turn_and_draws() {
         let mut board = init_board();
         zimo(&mut board, OWN, "m1");
-        assert_eq!(board.turn(), Some(OWN));
+        assert_eq!(board.lunban(), Some(OWN));
         assert_eq!(board.paishu().get(), 69);
         assert_eq!(board.hand().to_notation(), "m111p456s789z1122m1");
         assert_eq!(board.open_hand(OWN).concealed(), 14);
@@ -615,7 +615,7 @@ mod tests {
     fn zimo_of_another_seat_adds_a_concealed_tile() {
         let mut board = init_board();
         zimo(&mut board, Wind::South, "");
-        assert_eq!(board.turn(), Some(Wind::South));
+        assert_eq!(board.lunban(), Some(Wind::South));
         assert_eq!(board.open_hand(Wind::South).concealed(), 14);
         assert_eq!(board.hand(), &hand(OWN_HAND));
     }
@@ -698,7 +698,7 @@ mod tests {
         fulou(&mut board, Wind::West, "m111=");
         let he: Vec<_> = board.he(OWN).iter().collect();
         assert_eq!(he[0].called_from, Some(crate::Relative::Across));
-        assert_eq!(board.turn(), Some(Wind::West));
+        assert_eq!(board.lunban(), Some(Wind::West));
         assert_eq!(
             board.open_hand(Wind::West).melds(),
             [Meld::parse("m111=").unwrap()]
@@ -1070,7 +1070,7 @@ mod tests {
             defen: Players::from([17100, 36900, 36000, 10000]),
         }));
         assert_eq!(defen(&board), [17100, 36900, 36000, 10000]);
-        assert_eq!(board.turn(), None);
+        assert_eq!(board.lunban(), None);
     }
 
     /// menfeng(id)
