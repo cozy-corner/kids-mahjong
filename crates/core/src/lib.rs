@@ -20,7 +20,7 @@ pub mod yaku;
 
 pub use board::{Board, OpenHand};
 pub use choice::{Diyizimo, NGang, NengRong};
-pub use hand::{Discard, DiscardFrom, DiscardKind, Drew, Hand, HandBody, Melded, Waiting};
+pub use hand::{Discard, DiscardFrom, DiscardKind, Drew, Hand, HandBody, Melded, WaitingZimo};
 pub use he::{Discarded, He};
 pub use hule::{
     Deposits, Fu, HuleError, HuleParam, HuleParamError, HuleResult, HuleValue, Riichi, RiichiKind,

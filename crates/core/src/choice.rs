@@ -1,6 +1,6 @@
 //! ルールに従う選択肢。手牌とルールから、いま選べる操作を求める。
 
-use crate::hand::{Discard, DiscardFrom, DiscardKind, Drew, Hand, Waiting};
+use crate::hand::{Discard, DiscardFrom, DiscardKind, Drew, Hand, WaitingZimo};
 use crate::hule::{Deposits, HuleParam, Riichi, RiichiKind, Ron, Win, hule, hule_mianzi_count};
 use crate::meld::{Chi, Daiminkan, Kan, Pon, Relative};
 use crate::rule::{RiichiAnkan, Rule};
@@ -56,7 +56,7 @@ pub fn get_dapai(rule: &Rule, hand: &Hand) -> Option<Vec<Discard>> {
     match hand {
         Hand::Drew(hand) => Some(hand.get_dapai()),
         Hand::Melded(hand) => Some(hand.get_dapai(rule.kuikae)),
-        Hand::Waiting(_) => None,
+        Hand::WaitingZimo(_) => None,
     }
 }
 
@@ -68,7 +68,7 @@ pub fn get_chi_mianzi(
     from: Relative,
     paishu: TilesLeft,
 ) -> Option<Vec<Chi>> {
-    let Hand::Waiting(hand) = hand else {
+    let Hand::WaitingZimo(hand) = hand else {
         return None;
     };
     let chis = hand.get_chi_mianzi(tile, from, rule.kuikae);
@@ -82,7 +82,7 @@ pub fn get_peng_mianzi(
     from: Relative,
     paishu: TilesLeft,
 ) -> Option<Vec<Pon>> {
-    let Hand::Waiting(hand) = hand else {
+    let Hand::WaitingZimo(hand) = hand else {
         return None;
     };
     let pons = hand.get_peng_mianzi(tile, from);
@@ -98,7 +98,7 @@ pub fn get_daiminkan_mianzi(
     paishu: TilesLeft,
     n_gang: NGang,
 ) -> Option<Vec<Daiminkan>> {
-    let Hand::Waiting(hand) = hand else {
+    let Hand::WaitingZimo(hand) = hand else {
         return None;
     };
     let kans = hand.get_daiminkan_mianzi(tile, from);
@@ -151,7 +151,7 @@ fn allows_riichi_ankan(rule: &Rule, hand: &Drew, kan: Kan) -> bool {
     }
 }
 
-fn after_discarding_drawn(hand: &Drew) -> Waiting {
+fn after_discarding_drawn(hand: &Drew) -> WaitingZimo {
     let drawn = Discard {
         tile: hand.zimo(),
         from: DiscardFrom::Drawn,
@@ -159,26 +159,26 @@ fn after_discarding_drawn(hand: &Drew) -> Waiting {
     hand.clone().dapai(drawn, DiscardKind::Normal)
 }
 
-fn after_gang(hand: &Drew, kan: Kan) -> Waiting {
+fn after_gang(hand: &Drew, kan: Kan) -> WaitingZimo {
     hand.clone().gang(kan)
 }
 
-fn hule_mianzi_total(hand: &Waiting) -> usize {
+fn hule_mianzi_total(hand: &WaitingZimo) -> usize {
     tingpai(hand)
         .iter()
         .map(|tile| hule_mianzi_count(hand, tile.kind()))
         .sum()
 }
 
-fn is_tenpai(hand: &Waiting) -> bool {
+fn is_tenpai(hand: &WaitingZimo) -> bool {
     xiangting(hand).get() == 0 && !tingpai(hand).is_empty()
 }
 
-fn after_discarding(hand: &Hand, discard: Discard) -> Option<Waiting> {
+fn after_discarding(hand: &Hand, discard: Discard) -> Option<WaitingZimo> {
     match hand {
         Hand::Drew(hand) => Some(hand.clone().dapai(discard, DiscardKind::Normal)),
         Hand::Melded(hand) => Some(hand.clone().dapai(discard, DiscardKind::Normal)),
-        Hand::Waiting(_) => None,
+        Hand::WaitingZimo(_) => None,
     }
 }
 
@@ -240,7 +240,7 @@ pub fn allow_hule(
         return false;
     }
     let complete = match (hand, ron) {
-        (Hand::Waiting(hand), Some(Ron { tile, .. })) => Hand::from(hand.clone().zimo(tile)),
+        (Hand::WaitingZimo(hand), Some(Ron { tile, .. })) => Hand::from(hand.clone().zimo(tile)),
         (_, Some(_)) => panic!("ロンはツモ待ちの手牌でする"),
         (hand, None) => hand.clone(),
     };
@@ -288,7 +288,7 @@ pub fn allow_no_daopai(rule: &Rule, hand: &Hand, paishu: TilesLeft) -> bool {
         return false;
     }
     match hand {
-        Hand::Waiting(hand) => is_tenpai(hand),
+        Hand::WaitingZimo(hand) => is_tenpai(hand),
         _ => false,
     }
 }
@@ -296,7 +296,7 @@ pub fn allow_no_daopai(rule: &Rule, hand: &Hand, paishu: TilesLeft) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hand::testing::waiting;
+    use crate::hand::testing::waiting_zimo;
     use crate::meld::{Call, Meld};
     use crate::rule::Kuikae;
     use crate::yaku::Heavenly;
@@ -374,7 +374,7 @@ mod tests {
     /// 喰い替えなし / 現物以外の喰い替えあり / 現物喰い替えもあり
     #[test]
     fn get_dapai_follows_kuikae() {
-        let h = waiting("m5678p567,z111=,s789-").fulou(call("m0-67"));
+        let h = waiting_zimo("m5678p567,z111=,s789-").fulou(call("m0-67"));
         for (level, expected) in [
             (Kuikae::Forbidden, vec!["p5", "p6", "p7"]),
             (Kuikae::Suji, vec!["m8", "p5", "p6", "p7"]),

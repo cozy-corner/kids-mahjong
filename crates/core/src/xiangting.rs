@@ -1,6 +1,6 @@
 //! 向聴数と待ち牌の計算。
 
-use crate::hand::{HandBody, TileCounts, Waiting};
+use crate::hand::{HandBody, TileCounts, WaitingZimo};
 use crate::meld::MeldCount;
 use crate::tile::{Honor, Suit, Tile, TileCount, TileKind};
 
@@ -269,7 +269,7 @@ fn best(counts: &TileCounts, melds: MeldCount) -> Shanten {
 }
 
 /// ツモ待ちの手牌の待ち牌を返す。引くと向聴数が下がる牌の種類を並べる。
-pub fn tingpai(hand: &Waiting) -> Vec<Tile> {
+pub fn tingpai(hand: &WaitingZimo) -> Vec<Tile> {
     let melds = hand.meld_count();
     let counts = *hand.kind_counts();
     let current = best(&counts, melds);
@@ -291,7 +291,7 @@ pub fn tingpai(hand: &Waiting) -> Vec<Tile> {
 mod tests {
     use super::*;
     use crate::hand::Hand;
-    use crate::hand::testing::waiting;
+    use crate::hand::testing::waiting_zimo;
 
     fn hand(s: &str) -> Hand {
         Hand::from_notation(s).unwrap()
@@ -302,7 +302,10 @@ mod tests {
     }
 
     fn waits(s: &str) -> Vec<String> {
-        tingpai(&waiting(s)).iter().map(Tile::to_string).collect()
+        tingpai(&waiting_zimo(s))
+            .iter()
+            .map(Tile::to_string)
+            .collect()
     }
 
     #[test]
