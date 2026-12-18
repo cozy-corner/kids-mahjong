@@ -1,6 +1,6 @@
 ---
 name: check-names
-description: 照合 — crates/core に型・関数・フィールドなどの名前を足す・変えるときに、電脳麻将の名前と突き合わせる。名前を付ける前と、PR を出す前に使う。
+description: 照合 — crates/core に型・関数・フィールドなどの名前を足す・変えるときに、電脳麻将の名前と突き合わせる。書いた後、PR を出す前に使う。
 ---
 
 # 名前の照合
@@ -9,7 +9,7 @@ AGENTS.md「名前」: 電脳麻将に対応する名前があれば、それを
 
 ## 手順
 
-1. **対象を挙げる。** `git diff origin/main...HEAD -- crates/core/src` と、これから書く名前から、新しく足した・変えた名前を全部書き出す。型、enum の variant、関数、メソッド、モジュール、フィールド、定数。private も含める。テスト関数は除く。main にある名前は対象外。
+1. **対象を挙げる。** `git diff origin/main...HEAD -- crates/core/src` から、新しく足した・変えた名前を全部書き出す。型、enum の variant、関数、メソッド、モジュール、フィールド、定数。private も含める。テスト関数は除く。main にある名前は対象外。
 2. **電脳麻将のソースを取る。** 移植元は `majiang-core` v1.4.1。名前の持ち主のファイルを、scratchpad に保存して、全体を読む。CPU は `majiang-ai` の commit `8c7b67d`。
    ```
    gh api "repos/kobalab/majiang-core/contents/lib/<file>.js?ref=v1.4.1" -H "Accept: application/vnd.github.raw" > <scratchpad>/<file>.js
