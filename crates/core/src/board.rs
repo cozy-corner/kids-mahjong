@@ -97,7 +97,7 @@ struct Deal {
     fubaopai: Option<Vec<Tile>>,
     revealed: Seats<Option<Hand>>,
     lunban: Option<Wind>,
-    lizhi: bool,
+    lizhi: Option<Wind>,
     fenpei: Option<Seats<i32>>,
     lianzhuang: bool,
     changbang: u16,
@@ -232,7 +232,7 @@ impl Board {
             fubaopai: None,
             revealed: Seats::from([None, None, None, None]),
             lunban: None,
-            lizhi: false,
+            lizhi: None,
             fenpei: None,
             lianzhuang: false,
             changbang: qipai.round.deposits.honba,
@@ -242,11 +242,9 @@ impl Board {
 
     fn lizhi(&mut self) {
         let deal = self.deal_mut();
-        if deal.lizhi {
-            let lunban = deal.lunban.expect("リーチした席がある");
+        if let Some(wind) = deal.lizhi.take() {
             deal.round.deposits.riichi_sticks += 1;
-            deal.lizhi = false;
-            let id = deal.seating.player_id(lunban);
+            let id = deal.seating.player_id(wind);
             self.defen[id] -= 1000;
         }
     }
@@ -277,7 +275,7 @@ impl Board {
             deal.shoupai.dapai(dapai.discard, dapai.kind);
         }
         deal.he[dapai.menfeng].dapai(dapai.discard, dapai.kind);
-        deal.lizhi = dapai.kind == DiscardKind::Riichi;
+        deal.lizhi = (dapai.kind == DiscardKind::Riichi).then_some(dapai.menfeng);
     }
 
     fn fulou(&mut self, fulou: &Fulou) {
