@@ -373,10 +373,7 @@ mod tests {
     /// 喰い替えなし / 現物以外の喰い替えあり / 現物喰い替えもあり
     #[test]
     fn get_dapai_follows_kuikae() {
-        let Call::Chi(chi) = call("m0-67") else {
-            panic!("チーではない");
-        };
-        let h = Hand::from(waiting("m5678p567,z111=,s789-").chi(chi));
+        let h = waiting("m5678p567,z111=,s789-").fulou(call("m0-67"));
         for (level, expected) in [
             (Kuikae::Forbidden, vec!["p5", "p6", "p7"]),
             (Kuikae::Suji, vec!["m8", "p5", "p6", "p7"]),
