@@ -1,6 +1,6 @@
 //! 対局の通知と返答。
 
-use crate::hand::{Discard, DiscardKind, Hand};
+use crate::hand::{Discard, DiscardKind, Drew, Hand, Waiting};
 use crate::hule::HuleResult;
 use crate::meld::{Call, Kan};
 use crate::rule::Rule;
@@ -29,7 +29,7 @@ pub struct Qipai {
     /// ドラ表示牌。
     pub baopai: Tile,
     /// 自席の配牌。
-    pub shoupai: Hand,
+    pub shoupai: Waiting,
 }
 
 /// 全席の配牌。席ごとに `view_for` で `Qipai` にして配る。
@@ -42,7 +42,7 @@ pub struct QipaiAll {
     /// ドラ表示牌。
     pub baopai: Tile,
     /// 配牌。門風で引く。
-    pub shoupai: Seats<Hand>,
+    pub shoupai: Seats<Waiting>,
 }
 
 /// ツモ。嶺上牌のツモにも使う。席ごとに、自席のツモ牌だけが入る。
@@ -105,7 +105,7 @@ pub struct Hule {
     /// 和了した席。
     pub menfeng: Wind,
     /// 和了時の手牌。ロンのときは和了牌を含む。
-    pub shoupai: Hand,
+    pub shoupai: Drew,
     /// ロンのとき、打った席。
     pub baojia: Option<Wind>,
     /// 裏ドラ表示牌。リーチしていないときは `None`。
@@ -220,6 +220,7 @@ pub enum Reply {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hand::testing::waiting;
     use crate::hule::Deposits;
     use crate::seating::Jushu;
 
@@ -228,7 +229,7 @@ mod tests {
     }
 
     fn qipai_all() -> QipaiAll {
-        let hand = |s| Hand::from_notation(s).unwrap();
+        let hand = waiting;
         QipaiAll {
             round: Round {
                 zhuangfeng: Wind::East,

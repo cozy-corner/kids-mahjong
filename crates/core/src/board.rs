@@ -1,6 +1,6 @@
 //! 卓の情報。席から見える範囲の通知を積み上げて作る。
 
-use crate::hand::{Discard, DiscardFrom, DiscardKind, Hand};
+use crate::hand::{Discard, DiscardFrom, DiscardKind, Drew, Hand, Waiting};
 use crate::he::He;
 use crate::meld::{Call, Kan, Meld};
 use crate::message::{
@@ -224,7 +224,7 @@ impl Board {
         self.deal = Some(Deal {
             round: qipai.round,
             seating,
-            shoupai: qipai.shoupai.clone(),
+            shoupai: qipai.shoupai.clone().into(),
             open: Seats::from_fn(OpenHand::new),
             he: Seats::from_fn(He::new),
             paishu: TilesLeft::AFTER_DEAL,
@@ -262,7 +262,7 @@ impl Board {
             "自席のツモ牌だけが見える"
         );
         if let Some(tile) = zimo.tile {
-            deal.shoupai.zimo(tile);
+            deal.shoupai = Board::zimo_hand(deal.shoupai.clone(), tile);
         }
     }
 
@@ -272,7 +272,7 @@ impl Board {
         deal.lunban = Some(dapai.menfeng);
         deal.open[dapai.menfeng].dapai(dapai.kind);
         if dapai.menfeng == own {
-            deal.shoupai.dapai(dapai.discard, dapai.kind);
+            deal.shoupai = Board::dapai_hand(deal.shoupai.clone(), dapai.discard, dapai.kind);
         }
         deal.he[dapai.menfeng].dapai(dapai.discard, dapai.kind);
         deal.lizhi = (dapai.kind == DiscardKind::Riichi).then_some(dapai.menfeng);
@@ -287,7 +287,7 @@ impl Board {
         deal.lunban = Some(fulou.menfeng);
         deal.open[fulou.menfeng].fulou(fulou.meld);
         if fulou.menfeng == own {
-            deal.shoupai.fulou(fulou.meld);
+            deal.shoupai = Board::fulou_hand(deal.shoupai.clone(), fulou.meld);
         }
     }
 
@@ -297,7 +297,7 @@ impl Board {
         deal.lunban = Some(gang.menfeng);
         deal.open[gang.menfeng].gang(gang.meld);
         if gang.menfeng == own {
-            deal.shoupai.gang(gang.meld);
+            deal.shoupai = Board::gang_hand(deal.shoupai.clone(), gang.meld);
         }
     }
 
@@ -310,23 +310,55 @@ impl Board {
     }
 
     /// 和了した牌を河から取り出した手牌にする。
-    fn without_winning_tile(mut hand: Hand) -> Hand {
-        let tile = hand.drawn_tile().expect("和了牌がある");
+    fn without_winning_tile(hand: Drew) -> Waiting {
+        let tile = hand.tile();
         hand.dapai(
             Discard {
                 tile,
                 from: DiscardFrom::Drawn,
             },
             DiscardKind::Normal,
-        );
-        hand
+        )
+    }
+
+    fn zimo_hand(hand: Hand, tile: Tile) -> Hand {
+        let Hand::Waiting(hand) = hand else {
+            panic!("ツモ牌か副露直後の牌がある");
+        };
+        hand.zimo(tile).into()
+    }
+
+    fn dapai_hand(hand: Hand, discard: Discard, kind: DiscardKind) -> Hand {
+        match hand {
+            Hand::Drew(hand) => hand.dapai(discard, kind).into(),
+            Hand::Melded(hand) => hand.dapai(discard, kind).into(),
+            Hand::Waiting(_) => panic!("ツモ牌か副露直後の牌がない"),
+        }
+    }
+
+    fn fulou_hand(hand: Hand, call: Call) -> Hand {
+        let Hand::Waiting(hand) = hand else {
+            panic!("ツモ牌か副露直後の牌がある");
+        };
+        match call {
+            Call::Chi(chi) => hand.chi(chi).into(),
+            Call::Pon(pon) => hand.pon(pon).into(),
+            Call::Daiminkan(kan) => hand.daiminkan(kan).into(),
+        }
+    }
+
+    fn gang_hand(hand: Hand, kan: Kan) -> Hand {
+        let Hand::Drew(hand) = hand else {
+            panic!("ツモ牌がない、または副露の直後");
+        };
+        hand.gang(kan).into()
     }
 
     fn hule(&mut self, hule: &Hule) {
         let hand = if hule.baojia.is_some() {
-            Board::without_winning_tile(hule.shoupai.clone())
+            Board::without_winning_tile(hule.shoupai.clone()).into()
         } else {
-            hule.shoupai.clone()
+            hule.shoupai.clone().into()
         };
         self.reveal(hule.menfeng, hand);
         let previous = self.deal_mut().fenpei.take();
@@ -393,6 +425,7 @@ impl Board {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hand::testing::{drew, waiting};
     use crate::hule::{Deposits, HuleResult, HuleValue};
     use crate::rule::Rule;
     use crate::yaku::{Han, Value, Yaku};
@@ -461,7 +494,7 @@ mod tests {
             round: round(),
             defen: Seats::from([10000, 20000, 30000, 36000]),
             baopai: tile("m1"),
-            shoupai: hand(own_hand),
+            shoupai: waiting(own_hand),
         }
     }
 
@@ -513,7 +546,7 @@ mod tests {
     fn hule(menfeng: Wind, shoupai: &str, baojia: Option<Wind>, fenpei: [i32; 4]) -> Message {
         Message::Hule(Hule {
             menfeng,
-            shoupai: hand(shoupai),
+            shoupai: drew(shoupai),
             baojia,
             fubaopai: None,
             result: result(fenpei),
@@ -778,7 +811,7 @@ mod tests {
         zimo(&mut board, OWN, "m1");
         board.apply(&Message::Hule(Hule {
             menfeng: OWN,
-            shoupai: hand("m123p456s789z1122z2*"),
+            shoupai: drew("m123p456s789z1122z2*"),
             baojia: None,
             fubaopai: Some(vec![tile("s9")]),
             result: result([0; 4]),

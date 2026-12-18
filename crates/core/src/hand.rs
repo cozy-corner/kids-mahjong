@@ -5,7 +5,7 @@ use crate::rule::Kuikae;
 use crate::tile::{
     HONOR_LETTER, Honor, KIND_COUNT, NumberTile, ParseError, Rank, Suit, Tile, TileCount, TileKind,
 };
-use std::ops::{Index, IndexMut};
+use std::ops::{Deref, Index, IndexMut};
 
 const FULL_HAND: usize = 14;
 
@@ -148,9 +148,10 @@ enum Drawn {
     Meld,
 }
 
-/// 手牌。手の内の牌・副露・ツモ牌・リーチの有無を持つ。
+/// 手牌の、状態によらない部分。手の内の牌・副露・ツモ牌・リーチの有無を持つ。
+/// 状態は `Waiting`・`Drew`・`Melded` の型で表し、状態を進める操作はその型にだけある。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Hand {
+pub struct HandBody {
     counts: TileCounts,
     reds: RedCounts,
     melds: Vec<Meld>,
@@ -187,11 +188,8 @@ fn parse_tiles(s: &str) -> Result<Vec<Tile>, ParseError> {
     }
 }
 
-impl Hand {
-    /// 表記から手牌を読む。副露は `,` 区切りで、手牌の末尾の `*` がリーチ。
-    /// 牌が不正なら `ParseError::InvalidTile`。副露が不正なとき、またはリーチなのに暗槓以外の副露があるときは `ParseError::InvalidMeld`。
-    /// 手の内の枚数が副露の数に対して多すぎるとき、または同じ牌が5枚以上のときは `ParseError::TooMany`。
-    pub fn from_notation(s: &str) -> Result<Hand, ParseError> {
+impl HandBody {
+    fn parse(s: &str) -> Result<HandBody, ParseError> {
         let mut parts = s.split(',');
         let concealed = parts.next().unwrap_or_default();
         let (concealed, riichi) = match concealed.strip_suffix('*') {
@@ -231,7 +229,7 @@ impl Hand {
             None
         };
 
-        let mut hand = Hand {
+        let mut hand = HandBody {
             counts: TileCounts::new(),
             reds: RedCounts::default(),
             melds,
@@ -348,83 +346,13 @@ impl Hand {
     }
 }
 
-impl Hand {
+impl HandBody {
     /// 門前か。副露がないか、暗槓だけなら true。
     pub fn is_menqian(&self) -> bool {
         self.melds.iter().all(|m| matches!(m, Meld::Ankan(_)))
     }
 
-    /// 牌をツモる。ツモ牌か副露直後の牌がある、または同じ牌が手の内に4枚ある場合は panic する。
-    pub fn zimo(&mut self, tile: Tile) {
-        assert!(self.drawn.is_none(), "ツモ牌か副露直後の牌がある");
-        self.increase(tile);
-        self.drawn = Some(Drawn::Tile(tile));
-    }
-
-    /// 牌を打つ。`kind` が `DiscardKind::Riichi` ならリーチを宣言する。
-    /// ツモ牌か副露直後の牌がない、または手の内にない牌なら panic する。
-    /// リーチ後の打牌がツモ切りかどうかは、`get_dapai` が決める。
-    pub fn dapai(&mut self, discard: Discard, kind: DiscardKind) {
-        assert!(self.drawn.is_some(), "ツモ牌か副露直後の牌がない");
-        assert!(self.decrease(discard.tile), "手の内にない牌");
-        self.drawn = None;
-        self.riichi |= kind == DiscardKind::Riichi;
-    }
-
-    /// チー・ポン・大明槓で副露する。
-    /// ツモ牌か副露直後の牌がある、または手の内にない牌を使う場合は panic する。
-    pub fn fulou(&mut self, call: Call) {
-        assert!(self.drawn.is_none(), "ツモ牌か副露直後の牌がある");
-        let drawn = match call {
-            Call::Chi(chi) => {
-                assert!(
-                    self.decrease_all(&chi.own().map(Tile::from)),
-                    "手の内にない牌"
-                );
-                Some(Drawn::Meld)
-            }
-            Call::Pon(pon) => {
-                assert!(self.decrease_pon(pon.tiles()), "手の内にない牌");
-                Some(Drawn::Meld)
-            }
-            Call::Daiminkan(kan) => {
-                assert!(self.decrease_all(&kan.own()), "手の内にない牌");
-                None
-            }
-        };
-        self.push_meld(call.into());
-        self.drawn = drawn;
-    }
-
-    /// 加槓・暗槓でカンする。
-    /// ツモ牌がない、副露の直後、元のポンがない加槓、または手の内にない牌を使う場合は panic する。
-    pub fn gang(&mut self, kan: Kan) {
-        assert!(
-            matches!(self.drawn, Some(Drawn::Tile(_))),
-            "ツモ牌がない、または副露の直後"
-        );
-        match kan {
-            Kan::Ankan(ankan) => {
-                assert!(self.decrease_all(&ankan.tiles()), "手の内にない牌");
-                self.push_meld(kan.into());
-            }
-            Kan::Kakan(kakan) => {
-                let index = self
-                    .melds
-                    .iter()
-                    .position(|m| *m == Meld::Pon(kakan.pon()))
-                    .expect("元のポンがない");
-                assert!(self.decrease(kakan.added()), "手の内にない牌");
-                self.melds[index] = kan.into();
-            }
-        }
-        self.drawn = None;
-    }
-
-    /// 打牌の候補を、手の内の牌の順に返し、ツモ切りを最後に置く。ツモ牌か副露直後の牌がなければ `None`。
-    /// リーチ中の候補はツモ切りだけ。副露直後は、`kuikae` で許されない牌を除く。
-    pub fn get_dapai(&self, kuikae: Kuikae) -> Option<Vec<Discard>> {
-        self.drawn?;
+    fn get_dapai(&self, forbidden: Vec<TileKind>) -> Vec<Discard> {
         let drawn_tile = self.drawn_tile();
         let mut tiles = self.concealed_tiles();
         if let Some(drawn) = drawn_tile
@@ -433,7 +361,6 @@ impl Hand {
             tiles.remove(pos);
         }
         tiles.dedup();
-        let forbidden = self.deny(kuikae);
         let mut discards: Vec<Discard> = if self.riichi {
             Vec::new()
         } else {
@@ -450,23 +377,18 @@ impl Hand {
             tile,
             from: DiscardFrom::Drawn,
         }));
-        Some(discards)
+        discards
     }
 
-    /// 上家の打牌 `tile` をチーする候補。ツモ牌か副露直後の牌があれば `None`。
-    /// 赤5を使う候補と使わない候補は別に返す。`kuikae` で、チーの後に打てる牌がなくなる候補を除く。
-    pub fn get_chi_mianzi(&self, tile: Tile, from: Relative, kuikae: Kuikae) -> Option<Vec<Chi>> {
-        if self.drawn.is_some() {
-            return None;
-        }
+    fn get_chi_mianzi(&self, tile: Tile, from: Relative, kuikae: Kuikae) -> Vec<Chi> {
         let Ok(called) = NumberTile::try_from(tile) else {
-            return Some(Vec::new());
+            return Vec::new();
         };
         let Some(after) = MeldCount::new(self.melds.len() + 1) else {
-            return Some(Vec::new());
+            return Vec::new();
         };
         if from != Relative::Prev || self.riichi {
-            return Some(Vec::new());
+            return Vec::new();
         }
         let suit = called.suit();
         let n = called.rank().get();
@@ -497,19 +419,14 @@ impl Hand {
                 }
             }
         }
-        Some(chis)
+        chis
     }
 
-    /// 他家の打牌 `tile` をポンする候補。ツモ牌か副露直後の牌があれば `None`。
-    /// 赤5を使う候補と使わない候補は別に返す。
-    pub fn get_peng_mianzi(&self, tile: Tile, from: Relative) -> Option<Vec<Pon>> {
-        if self.drawn.is_some() {
-            return None;
-        }
+    fn get_peng_mianzi(&self, tile: Tile, from: Relative) -> Vec<Pon> {
         let kind = tile.kind();
         let count = self.counts[kind].get();
         if self.riichi || count < 2 {
-            return Some(Vec::new());
+            return Vec::new();
         }
         let plain = Tile::plain(kind);
         let pairs = match kind {
@@ -531,33 +448,24 @@ impl Hand {
             }
             _ => vec![[plain, plain]],
         };
-        Some(
-            pairs
-                .into_iter()
-                .filter_map(|[a, b]| Pon::new([a, b, tile], from).ok())
-                .collect(),
-        )
+        pairs
+            .into_iter()
+            .filter_map(|[a, b]| Pon::new([a, b, tile], from).ok())
+            .collect()
     }
 
-    /// 他家の打牌 `tile` を大明槓する候補。電脳麻将の `get_gang_mianzi(p)` の、`p` がある場合に当たる。ツモ牌か副露直後の牌があれば `None`。リーチ中は候補がない。
-    pub fn get_daiminkan_mianzi(&self, tile: Tile, from: Relative) -> Option<Vec<Daiminkan>> {
-        if self.drawn.is_some() {
-            return None;
-        }
+    fn get_daiminkan_mianzi(&self, tile: Tile, from: Relative) -> Vec<Daiminkan> {
         let kind = tile.kind();
         if self.riichi || self.counts[kind].get() != 3 {
-            return Some(Vec::new());
+            return Vec::new();
         }
         let kan = <[Tile; 3]>::try_from(self.tiles_of(kind))
             .ok()
             .and_then(|own| Daiminkan::new(own, tile, from).ok());
-        Some(kan.into_iter().collect())
+        kan.into_iter().collect()
     }
 
-    /// ツモ牌のあとの加槓・暗槓の候補。電脳麻将の `get_gang_mianzi()` の、`p` がない場合に当たる。ツモ牌がない、または副露の直後なら `None`。
-    /// リーチ中の暗槓は、ツモ牌と同じ牌の4枚だけ。
-    pub fn get_gang_mianzi(&self) -> Option<Vec<Kan>> {
-        let drawn = self.drawn_tile()?;
+    fn get_gang_mianzi(&self, drawn: Tile) -> Vec<Kan> {
         let mut kans = Vec::new();
         for kind in TileKind::all() {
             match self.counts[kind].get() {
@@ -591,7 +499,7 @@ impl Hand {
                 }
             }
         }
-        Some(kans)
+        kans
     }
 
     fn count_of(&self, suit: Suit, rank: u8) -> usize {
@@ -633,7 +541,7 @@ impl Hand {
     }
 
     fn deny(&self, kuikae: Kuikae) -> Vec<TileKind> {
-        if kuikae == Kuikae::SujiAndGenbutsu || self.drawn != Some(Drawn::Meld) {
+        if kuikae == Kuikae::SujiAndGenbutsu {
             return Vec::new();
         }
         match self.melds.last() {
@@ -715,6 +623,267 @@ impl Hand {
         [[a, b], [a, c], [b, c]]
             .into_iter()
             .any(|own| self.decrease_all(&own))
+    }
+}
+
+impl HandBody {
+    fn draw(&mut self, tile: Tile) {
+        self.increase(tile);
+        self.drawn = Some(Drawn::Tile(tile));
+    }
+
+    fn discard(&mut self, discard: Discard, kind: DiscardKind) {
+        assert!(self.decrease(discard.tile), "手の内にない牌");
+        self.drawn = None;
+        self.riichi |= kind == DiscardKind::Riichi;
+    }
+
+    fn call(&mut self, call: Call) {
+        let drawn = match call {
+            Call::Chi(chi) => {
+                assert!(
+                    self.decrease_all(&chi.own().map(Tile::from)),
+                    "手の内にない牌"
+                );
+                Some(Drawn::Meld)
+            }
+            Call::Pon(pon) => {
+                assert!(self.decrease_pon(pon.tiles()), "手の内にない牌");
+                Some(Drawn::Meld)
+            }
+            Call::Daiminkan(kan) => {
+                assert!(self.decrease_all(&kan.own()), "手の内にない牌");
+                None
+            }
+        };
+        self.push_meld(call.into());
+        self.drawn = drawn;
+    }
+
+    fn kan(&mut self, kan: Kan) {
+        match kan {
+            Kan::Ankan(ankan) => {
+                assert!(self.decrease_all(&ankan.tiles()), "手の内にない牌");
+                self.push_meld(kan.into());
+            }
+            Kan::Kakan(kakan) => {
+                let index = self
+                    .melds
+                    .iter()
+                    .position(|m| *m == Meld::Pon(kakan.pon()))
+                    .expect("元のポンがない");
+                assert!(self.decrease(kakan.added()), "手の内にない牌");
+                self.melds[index] = kan.into();
+            }
+        }
+        self.drawn = None;
+    }
+}
+
+/// ツモ待ちの手牌。牌を引く前で、ツモ牌も副露直後の牌もない。
+/// 牌を引く（`zimo`）か、他家の打牌を副露する（`chi`・`pon`・`daiminkan`）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Waiting(HandBody);
+
+/// ツモ後の手牌。ツモ牌がある。打牌（`dapai`）か、カン（`gang`）をする。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Drew {
+    body: HandBody,
+    tile: Tile,
+}
+
+/// 副露直後の手牌。副露した牌がある。打牌（`dapai`）だけをする。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Melded(HandBody);
+
+/// 手牌。状態ごとの型のどれか。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Hand {
+    /// ツモ待ち。
+    Waiting(Waiting),
+    /// ツモ後。
+    Drew(Drew),
+    /// 副露直後。
+    Melded(Melded),
+}
+
+impl Hand {
+    /// 表記から手牌を読む。副露は `,` 区切りで、手牌の末尾の `*` がリーチ。
+    /// 牌が不正なら `ParseError::InvalidTile`。副露が不正なとき、またはリーチなのに暗槓以外の副露があるときは `ParseError::InvalidMeld`。
+    /// 手の内の枚数が副露の数に対して多すぎるとき、または同じ牌が5枚以上のときは `ParseError::TooMany`。
+    pub fn from_notation(s: &str) -> Result<Hand, ParseError> {
+        let body = HandBody::parse(s)?;
+        Ok(match body.drawn {
+            None => Hand::Waiting(Waiting(body)),
+            Some(Drawn::Tile(tile)) => Hand::Drew(Drew { body, tile }),
+            Some(Drawn::Meld) => Hand::Melded(Melded(body)),
+        })
+    }
+}
+
+impl Waiting {
+    /// 牌をツモる。同じ牌が手の内に4枚ある場合は panic する。
+    pub fn zimo(mut self, tile: Tile) -> Drew {
+        self.0.draw(tile);
+        Drew { body: self.0, tile }
+    }
+
+    /// チーする。手の内にない牌を使う場合は panic する。
+    pub fn chi(mut self, chi: Chi) -> Melded {
+        self.0.call(Call::Chi(chi));
+        Melded(self.0)
+    }
+
+    /// ポンする。手の内にない牌を使う場合は panic する。
+    pub fn pon(mut self, pon: Pon) -> Melded {
+        self.0.call(Call::Pon(pon));
+        Melded(self.0)
+    }
+
+    /// 大明槓する。手の内にない牌を使う場合は panic する。
+    pub fn daiminkan(mut self, kan: Daiminkan) -> Waiting {
+        self.0.call(Call::Daiminkan(kan));
+        self
+    }
+
+    /// 上家の打牌 `tile` をチーする候補。
+    /// 赤5を使う候補と使わない候補は別に返す。`kuikae` で、チーの後に打てる牌がなくなる候補を除く。
+    pub fn get_chi_mianzi(&self, tile: Tile, from: Relative, kuikae: Kuikae) -> Vec<Chi> {
+        self.0.get_chi_mianzi(tile, from, kuikae)
+    }
+
+    /// 他家の打牌 `tile` をポンする候補。赤5を使う候補と使わない候補は別に返す。
+    pub fn get_peng_mianzi(&self, tile: Tile, from: Relative) -> Vec<Pon> {
+        self.0.get_peng_mianzi(tile, from)
+    }
+
+    /// 他家の打牌 `tile` を大明槓する候補。リーチ中は候補がない。
+    pub fn get_daiminkan_mianzi(&self, tile: Tile, from: Relative) -> Vec<Daiminkan> {
+        self.0.get_daiminkan_mianzi(tile, from)
+    }
+}
+
+impl Drew {
+    /// ツモ牌。
+    pub fn tile(&self) -> Tile {
+        self.tile
+    }
+
+    /// 牌を打つ。`kind` が `DiscardKind::Riichi` ならリーチを宣言する。手の内にない牌なら panic する。
+    /// リーチ後の打牌がツモ切りかどうかは、`get_dapai` が決める。
+    pub fn dapai(mut self, discard: Discard, kind: DiscardKind) -> Waiting {
+        self.body.discard(discard, kind);
+        Waiting(self.body)
+    }
+
+    /// 加槓・暗槓でカンする。元のポンがない加槓、または手の内にない牌を使う場合は panic する。
+    pub fn gang(mut self, kan: Kan) -> Waiting {
+        self.body.kan(kan);
+        Waiting(self.body)
+    }
+
+    /// 打牌の候補を、手の内の牌の順に返し、ツモ切りを最後に置く。リーチ中の候補はツモ切りだけ。
+    pub fn get_dapai(&self) -> Vec<Discard> {
+        self.body.get_dapai(Vec::new())
+    }
+
+    /// ツモ牌のあとの加槓・暗槓の候補。リーチ中の暗槓は、ツモ牌と同じ牌の4枚だけ。
+    pub fn get_gang_mianzi(&self) -> Vec<Kan> {
+        self.body.get_gang_mianzi(self.tile)
+    }
+}
+
+impl Melded {
+    /// 牌を打つ。`kind` が `DiscardKind::Riichi` ならリーチを宣言する。手の内にない牌なら panic する。
+    pub fn dapai(mut self, discard: Discard, kind: DiscardKind) -> Waiting {
+        self.0.discard(discard, kind);
+        Waiting(self.0)
+    }
+
+    /// 打牌の候補を、手の内の牌の順に返す。`kuikae` で許されない牌を除く。
+    pub fn get_dapai(&self, kuikae: Kuikae) -> Vec<Discard> {
+        self.0.get_dapai(self.0.deny(kuikae))
+    }
+}
+
+impl Deref for Waiting {
+    type Target = HandBody;
+
+    fn deref(&self) -> &HandBody {
+        &self.0
+    }
+}
+
+impl Deref for Drew {
+    type Target = HandBody;
+
+    fn deref(&self) -> &HandBody {
+        &self.body
+    }
+}
+
+impl Deref for Melded {
+    type Target = HandBody;
+
+    fn deref(&self) -> &HandBody {
+        &self.0
+    }
+}
+
+impl Deref for Hand {
+    type Target = HandBody;
+
+    fn deref(&self) -> &HandBody {
+        match self {
+            Hand::Waiting(hand) => hand,
+            Hand::Drew(hand) => hand,
+            Hand::Melded(hand) => hand,
+        }
+    }
+}
+
+impl From<Waiting> for Hand {
+    fn from(hand: Waiting) -> Hand {
+        Hand::Waiting(hand)
+    }
+}
+
+impl From<Drew> for Hand {
+    fn from(hand: Drew) -> Hand {
+        Hand::Drew(hand)
+    }
+}
+
+impl From<Melded> for Hand {
+    fn from(hand: Melded) -> Hand {
+        Hand::Melded(hand)
+    }
+}
+
+/// 他のモジュールのテストが、表記から状態ごとの手牌を作るための関数。
+#[cfg(test)]
+pub(crate) mod testing {
+    use super::*;
+
+    pub(crate) fn waiting(s: &str) -> Waiting {
+        match Hand::from_notation(s).unwrap() {
+            Hand::Waiting(hand) => hand,
+            _ => panic!("ツモ待ちではない: {s}"),
+        }
+    }
+
+    pub(crate) fn drew(s: &str) -> Drew {
+        match Hand::from_notation(s).unwrap() {
+            Hand::Drew(hand) => hand,
+            _ => panic!("ツモ後ではない: {s}"),
+        }
+    }
+
+    pub(crate) fn melded(s: &str) -> Melded {
+        match Hand::from_notation(s).unwrap() {
+            Hand::Melded(hand) => hand,
+            _ => panic!("副露直後ではない: {s}"),
+        }
     }
 }
 
@@ -864,6 +1033,91 @@ mod tests {
         }
     }
 
+    /// 状態ごとの型の操作を、`Hand` 1つに対する操作として書くための、テスト用の窓口。
+    /// 状態に合わない操作は panic し、候補は `None` にする。
+    trait StateOps {
+        fn zimo(&mut self, tile: Tile);
+        fn dapai(&mut self, discard: Discard, kind: DiscardKind);
+        fn fulou(&mut self, call: Call);
+        fn gang(&mut self, kan: Kan);
+        fn get_dapai(&self, kuikae: Kuikae) -> Option<Vec<Discard>>;
+        fn get_chi_mianzi(&self, tile: Tile, from: Relative, kuikae: Kuikae) -> Option<Vec<Chi>>;
+        fn get_peng_mianzi(&self, tile: Tile, from: Relative) -> Option<Vec<Pon>>;
+        fn get_daiminkan_mianzi(&self, tile: Tile, from: Relative) -> Option<Vec<Daiminkan>>;
+        fn get_gang_mianzi(&self) -> Option<Vec<Kan>>;
+    }
+
+    impl StateOps for Hand {
+        fn zimo(&mut self, tile: Tile) {
+            let Hand::Waiting(hand) = self.clone() else {
+                panic!("ツモ待ちではない");
+            };
+            *self = hand.zimo(tile).into();
+        }
+
+        fn dapai(&mut self, discard: Discard, kind: DiscardKind) {
+            *self = match self.clone() {
+                Hand::Drew(hand) => hand.dapai(discard, kind).into(),
+                Hand::Melded(hand) => hand.dapai(discard, kind).into(),
+                Hand::Waiting(_) => panic!("打牌待ちではない"),
+            };
+        }
+
+        fn fulou(&mut self, call: Call) {
+            let Hand::Waiting(hand) = self.clone() else {
+                panic!("ツモ待ちではない");
+            };
+            *self = match call {
+                Call::Chi(chi) => hand.chi(chi).into(),
+                Call::Pon(pon) => hand.pon(pon).into(),
+                Call::Daiminkan(kan) => hand.daiminkan(kan).into(),
+            };
+        }
+
+        fn gang(&mut self, kan: Kan) {
+            let Hand::Drew(hand) = self.clone() else {
+                panic!("ツモ後ではない");
+            };
+            *self = hand.gang(kan).into();
+        }
+
+        fn get_dapai(&self, kuikae: Kuikae) -> Option<Vec<Discard>> {
+            match self {
+                Hand::Drew(hand) => Some(hand.get_dapai()),
+                Hand::Melded(hand) => Some(hand.get_dapai(kuikae)),
+                Hand::Waiting(_) => None,
+            }
+        }
+
+        fn get_chi_mianzi(&self, tile: Tile, from: Relative, kuikae: Kuikae) -> Option<Vec<Chi>> {
+            match self {
+                Hand::Waiting(hand) => Some(hand.get_chi_mianzi(tile, from, kuikae)),
+                _ => None,
+            }
+        }
+
+        fn get_peng_mianzi(&self, tile: Tile, from: Relative) -> Option<Vec<Pon>> {
+            match self {
+                Hand::Waiting(hand) => Some(hand.get_peng_mianzi(tile, from)),
+                _ => None,
+            }
+        }
+
+        fn get_daiminkan_mianzi(&self, tile: Tile, from: Relative) -> Option<Vec<Daiminkan>> {
+            match self {
+                Hand::Waiting(hand) => Some(hand.get_daiminkan_mianzi(tile, from)),
+                _ => None,
+            }
+        }
+
+        fn get_gang_mianzi(&self) -> Option<Vec<Kan>> {
+            match self {
+                Hand::Drew(hand) => Some(hand.get_gang_mianzi()),
+                _ => None,
+            }
+        }
+    }
+
     fn hand(s: &str) -> Hand {
         Hand::from_notation(s).unwrap()
     }
@@ -961,14 +1215,6 @@ mod tests {
         }
     }
 
-    /// ツモの直後・副露の直後にはツモれないこと
-    #[test]
-    fn zimo_needs_no_drawn_tile() {
-        for s in ["m123p456s789z34567", "m123p456z34567,s789-,"] {
-            assert!(panics(s, |h| h.zimo(tile("m1"))), "{s}");
-        }
-    }
-
     /// 手の内に4枚ある牌はツモれないこと
     #[test]
     fn zimo_rejects_the_fifth_tile() {
@@ -1020,13 +1266,6 @@ mod tests {
         assert_eq!(h, hand("m123p456s789z3456"));
     }
 
-    /// 打牌の直後には打牌できないこと
-    #[test]
-    fn dapai_needs_a_drawn_tile() {
-        assert!(panics("m123p456s789z4567", |h| h
-            .dapai(discard("m1"), DiscardKind::Normal)));
-    }
-
     /// 手牌にない牌は打牌できないこと
     #[test]
     fn dapai_rejects_tiles_not_in_hand() {
@@ -1065,13 +1304,6 @@ mod tests {
             assert_eq!(h, hand(expected), "{called}");
             assert_eq!(h.to_notation(), expected, "{called}");
         }
-    }
-
-    /// ツモの直後に副露できないこと / 副露の直後に副露できないこと
-    #[test]
-    fn fulou_needs_no_drawn_tile() {
-        assert!(panics("m123p456s789z11567", |h| h.fulou(call("z111="))));
-        assert!(panics("m123p456s789z22,z111=,", |h| h.fulou(call("z222="))));
     }
 
     /// 手牌にない牌を使って副露できないこと
@@ -1124,17 +1356,6 @@ mod tests {
         assert!(h.is_riichi());
     }
 
-    /// 打牌の直後に槓できないこと / 副露の直後に槓できないこと / 槓の直後に槓できないこと
-    #[test]
-    fn gang_needs_a_drawn_tile_not_from_a_meld() {
-        assert!(panics("m1111p456s789z456", |h| h.gang(kan("m1111"))));
-        assert!(panics("m1111s789z4567,p456-,", |h| h.gang(kan("m1111"))));
-        assert!(panics("m1111p4444s789z567", |h| {
-            h.gang(kan("m1111"));
-            h.gang(kan("p4444"));
-        }));
-    }
-
     /// 手牌に4枚ない牌で暗槓できないこと
     #[test]
     fn ankan_needs_four_tiles() {
@@ -1168,14 +1389,6 @@ mod tests {
         assert!(hand("m123p0s789z4567").is_menqian());
         assert!(!hand("p0s789z4567,m123-").is_menqian());
         assert!(hand("m123p0s789,z1111").is_menqian());
-    }
-
-    /// ツモ直後または副露直後以外は打牌できないこと
-    #[test]
-    fn get_dapai_needs_a_drawn_tile() {
-        for s in ["m123p406s789z4567", "m123p406s789z2,z111+"] {
-            assert_eq!(dapai_list(&hand(s), Kuikae::Forbidden), None, "{s}");
-        }
     }
 
     /// ツモ直後は任意の手牌を打牌できること(メンゼン手) / ツモ直後は任意の手牌を打牌できること(副露手)
@@ -1321,14 +1534,6 @@ mod tests {
         );
     }
 
-    /// ツモ直後と副露の直後にチーできないこと
-    #[test]
-    fn get_chi_mianzi_needs_no_drawn_tile() {
-        for s in ["m123p456s789z12345", "m123p456s789z12,z333=,"] {
-            assert_eq!(chi(s, "m1", Kuikae::Forbidden), None, "{s}");
-        }
-    }
-
     /// チーできるメンツがない場合 / チーできるメンツが1つの場合 / 2つの場合 / 3つの場合
     #[test]
     fn get_chi_mianzi_lists_every_run() {
@@ -1451,14 +1656,6 @@ mod tests {
         shown(hand(start).get_peng_mianzi(tile(called), from))
     }
 
-    /// ツモ直後と副露の直後にポンできないこと
-    #[test]
-    fn get_peng_mianzi_needs_no_drawn_tile() {
-        for s in ["m112p456s789z12345", "m112p456s789z12,z333=,"] {
-            assert_eq!(peng(s, "m1", Relative::Next), None, "{s}");
-        }
-    }
-
     /// ポンできるメンツがない場合 / 下家からポンできること / 対面からポンできること / 上家からポンできること
     #[test]
     fn get_peng_mianzi_pons_from_any_seat() {
@@ -1519,14 +1716,6 @@ mod tests {
         )
     }
 
-    /// ツモ直後と副露の直後に大明槓できないこと
-    #[test]
-    fn daiminkan_needs_no_drawn_tile() {
-        for s in ["m111p456s789z12345", "m111p456s789z12,z333=,"] {
-            assert_eq!(daiminkan(s, "m1", Relative::Next), None, "{s}");
-        }
-    }
-
     /// 大明槓できるメンツがない場合 / 下家・対面・上家から大明槓できること / リーチ後は大明槓できないこと
     #[test]
     fn get_gang_mianzi_calls_a_daiminkan() {
@@ -1572,18 +1761,6 @@ mod tests {
         }
     }
 
-    /// 打牌と副露の直後には暗槓できないこと
-    #[test]
-    fn own_gang_needs_a_drawn_tile_not_from_a_meld() {
-        for s in [
-            "m1111p555s999z123",
-            "m1111p555s999,z333=",
-            "m11112p555s999,z333=,",
-        ] {
-            assert_eq!(own_gang(s), None, "{s}");
-        }
-    }
-
     /// 暗槓できるメンツがない場合 / 萬子・筒子・索子・字牌で暗槓できること / 暗槓できるメンツが複数の場合
     #[test]
     fn get_gang_mianzi_makes_an_ankan() {
@@ -1617,18 +1794,6 @@ mod tests {
     fn get_gang_mianzi_in_riichi_keeps_the_waits() {
         assert_eq!(own_gang("m111p456s789z1122m1*"), canon(&["m1111"]));
         assert_eq!(own_gang("m111123p456s78z11m4*"), strs(&[]));
-    }
-
-    /// 打牌と副露の直後には加槓できないこと
-    #[test]
-    fn kakan_candidates_need_a_drawn_tile_not_from_a_meld() {
-        for s in [
-            "m1p555s999z123,m111-",
-            "m1p555s999,z333=,m111-",
-            "m12p555s999,z333=,m111-,",
-        ] {
-            assert_eq!(own_gang(s), None, "{s}");
-        }
     }
 
     /// 加槓できるメンツがない場合 / 萬子・筒子・索子・字牌・赤牌・赤牌入りで加槓できること
@@ -1672,5 +1837,43 @@ mod tests {
         let kan = h.get_gang_mianzi().unwrap()[0];
         h.gang(kan);
         assert_eq!(h, hand("p456s789z4567,m1111"));
+    }
+
+    #[test]
+    fn from_notation_tells_the_state() {
+        assert!(matches!(hand("m123p456s789z1122"), Hand::Waiting(_)));
+        assert!(matches!(hand("m123p456s789z1122z2"), Hand::Drew(_)));
+        assert!(matches!(hand("m123p456z11222,s7-89,"), Hand::Melded(_)));
+        assert_eq!(testing::drew("m123p456s789z1122z2").tile(), tile("z2"));
+    }
+
+    #[test]
+    fn operations_move_the_hand_between_states() {
+        let drew = testing::waiting("m123p456s789z1122").zimo(tile("z3"));
+        assert_eq!(drew.to_notation(), "m123p456s789z11223");
+        let waiting = drew.dapai(tsumogiri("z3"), DiscardKind::Normal);
+        assert_eq!(waiting.to_notation(), "m123p456s789z1122");
+
+        let Call::Pon(pon) = call("z111=") else {
+            panic!()
+        };
+        let melded = testing::waiting("m123p456s789z1122").pon(pon);
+        assert_eq!(melded.to_notation(), "m123p456s789z22,z111=,");
+        let waiting = melded.dapai(discard("z2"), DiscardKind::Normal);
+        assert_eq!(waiting.to_notation(), "m123p456s789z2,z111=");
+
+        let Call::Daiminkan(daiminkan) = call("z1111=") else {
+            panic!()
+        };
+        let waiting = testing::waiting("m123p456s789z111").daiminkan(daiminkan);
+        assert_eq!(waiting.to_notation(), "m123p456s789,z1111=");
+
+        let waiting =
+            testing::melded("m123p456z11222,s7-89,").dapai(discard("z2"), DiscardKind::Normal);
+        assert_eq!(waiting.to_notation(), "m123p456z1122,s7-89");
+
+        let drew = testing::drew("m123p456s789z1111z2");
+        let waiting = drew.gang(kan("z1111"));
+        assert_eq!(waiting.to_notation(), "m123p456s789z2,z1111");
     }
 }
