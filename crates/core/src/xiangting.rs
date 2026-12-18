@@ -173,11 +173,11 @@ fn all_groups(counts: &TileCounts, melds: MeldCount, has_pair: bool) -> Shanten 
     for m in [splits[0].a, splits[0].b] {
         for p in [splits[1].a, splits[1].b] {
             for s in [splits[2].a, splits[2].b] {
-                let melded = Groups {
+                let after_fulou = Groups {
                     sets: melds.get(),
                     ..Groups::default()
                 };
-                let x = melded + m + p + s + z;
+                let x = after_fulou + m + p + s + z;
                 min = min.min(formula(x.sets, x.pairs, x.singles, has_pair));
             }
         }

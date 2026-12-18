@@ -1,6 +1,6 @@
 //! ルールに従う選択肢。手牌とルールから、いま選べる操作を求める。
 
-use crate::hand::{Discard, DiscardFrom, DiscardKind, Drew, Hand, WaitingZimo};
+use crate::hand::{AfterZimo, Discard, DiscardFrom, DiscardKind, Hand, WaitingZimo};
 use crate::hule::{Deposits, HuleParam, Riichi, RiichiKind, Ron, Win, hule, hule_mianzi_count};
 use crate::meld::{Chi, Daiminkan, Kan, Pon, Relative};
 use crate::rule::{RiichiAnkan, Rule};
@@ -54,8 +54,8 @@ pub enum Diyizimo {
 /// 打牌の候補。ツモ牌か副露直後の牌がなければ `None`。
 pub fn get_dapai(rule: &Rule, hand: &Hand) -> Option<Vec<Discard>> {
     match hand {
-        Hand::Drew(hand) => Some(hand.get_dapai()),
-        Hand::Melded(hand) => Some(hand.get_dapai(rule.kuikae)),
+        Hand::AfterZimo(hand) => Some(hand.get_dapai()),
+        Hand::AfterFulou(hand) => Some(hand.get_dapai(rule.kuikae)),
         Hand::WaitingZimo(_) => None,
     }
 }
@@ -117,7 +117,7 @@ pub fn get_gang_mianzi(
     paishu: TilesLeft,
     n_gang: NGang,
 ) -> Option<Vec<Kan>> {
-    let Hand::Drew(hand) = hand else {
+    let Hand::AfterZimo(hand) = hand else {
         return None;
     };
     let kans = hand.get_gang_mianzi();
@@ -134,7 +134,7 @@ pub fn get_gang_mianzi(
     })
 }
 
-fn allows_riichi_ankan(rule: &Rule, hand: &Drew, kan: Kan) -> bool {
+fn allows_riichi_ankan(rule: &Rule, hand: &AfterZimo, kan: Kan) -> bool {
     match rule.riichi_ankan {
         RiichiAnkan::Forbidden => false,
         RiichiAnkan::KeepShape => {
@@ -151,7 +151,7 @@ fn allows_riichi_ankan(rule: &Rule, hand: &Drew, kan: Kan) -> bool {
     }
 }
 
-fn after_discarding_drawn(hand: &Drew) -> WaitingZimo {
+fn after_discarding_drawn(hand: &AfterZimo) -> WaitingZimo {
     let drawn = Discard {
         tile: hand.zimo(),
         from: DiscardFrom::Drawn,
@@ -159,7 +159,7 @@ fn after_discarding_drawn(hand: &Drew) -> WaitingZimo {
     hand.clone().dapai(drawn, DiscardKind::Normal)
 }
 
-fn after_gang(hand: &Drew, kan: Kan) -> WaitingZimo {
+fn after_gang(hand: &AfterZimo, kan: Kan) -> WaitingZimo {
     hand.clone().gang(kan)
 }
 
@@ -176,8 +176,8 @@ fn is_tenpai(hand: &WaitingZimo) -> bool {
 
 fn after_discarding(hand: &Hand, discard: Discard) -> Option<WaitingZimo> {
     match hand {
-        Hand::Drew(hand) => Some(hand.clone().dapai(discard, DiscardKind::Normal)),
-        Hand::Melded(hand) => Some(hand.clone().dapai(discard, DiscardKind::Normal)),
+        Hand::AfterZimo(hand) => Some(hand.clone().dapai(discard, DiscardKind::Normal)),
+        Hand::AfterFulou(hand) => Some(hand.clone().dapai(discard, DiscardKind::Normal)),
         Hand::WaitingZimo(_) => None,
     }
 }
@@ -272,7 +272,7 @@ pub fn allow_hule(
 
 /// 九種九牌で流局にできるか。
 pub fn allow_pingju(rule: &Rule, hand: &Hand, diyizimo: Diyizimo) -> bool {
-    if diyizimo == Diyizimo::No || !rule.abortive_draws || !matches!(hand, Hand::Drew(_)) {
+    if diyizimo == Diyizimo::No || !rule.abortive_draws || !matches!(hand, Hand::AfterZimo(_)) {
         return false;
     }
     let counts = hand.kind_counts();

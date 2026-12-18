@@ -1,6 +1,6 @@
 //! 卓の情報。席から見える範囲の通知を積み上げて作る。
 
-use crate::hand::{Discard, DiscardFrom, DiscardKind, Drew, Hand, WaitingZimo};
+use crate::hand::{AfterZimo, Discard, DiscardFrom, DiscardKind, Hand, WaitingZimo};
 use crate::he::He;
 use crate::meld::{Call, Kan, Meld};
 use crate::message::{
@@ -310,7 +310,7 @@ impl Board {
     }
 
     /// 和了した牌を河から取り出した手牌にする。
-    fn without_winning_tile(hand: Drew) -> WaitingZimo {
+    fn without_winning_tile(hand: AfterZimo) -> WaitingZimo {
         let tile = hand.zimo();
         hand.dapai(
             Discard {
@@ -330,8 +330,8 @@ impl Board {
 
     fn dapai_shoupai(hand: Hand, discard: Discard, kind: DiscardKind) -> Hand {
         match hand {
-            Hand::Drew(hand) => hand.dapai(discard, kind).into(),
-            Hand::Melded(hand) => hand.dapai(discard, kind).into(),
+            Hand::AfterZimo(hand) => hand.dapai(discard, kind).into(),
+            Hand::AfterFulou(hand) => hand.dapai(discard, kind).into(),
             Hand::WaitingZimo(_) => panic!("ツモ牌か副露直後の牌がない"),
         }
     }
@@ -344,7 +344,7 @@ impl Board {
     }
 
     fn gang_shoupai(hand: Hand, kan: Kan) -> Hand {
-        let Hand::Drew(hand) = hand else {
+        let Hand::AfterZimo(hand) = hand else {
             panic!("ツモ牌がない、または副露の直後");
         };
         hand.gang(kan).into()
@@ -421,7 +421,7 @@ impl Board {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hand::testing::{drew, waiting_zimo};
+    use crate::hand::testing::{after_zimo, waiting_zimo};
     use crate::hule::{Deposits, HuleResult, HuleValue};
     use crate::rule::Rule;
     use crate::yaku::{Han, Value, Yaku};
@@ -542,7 +542,7 @@ mod tests {
     fn hule(menfeng: Wind, shoupai: &str, baojia: Option<Wind>, fenpei: [i32; 4]) -> Message {
         Message::Hule(Hule {
             menfeng,
-            shoupai: drew(shoupai),
+            shoupai: after_zimo(shoupai),
             baojia,
             fubaopai: None,
             result: result(fenpei),
@@ -807,7 +807,7 @@ mod tests {
         zimo(&mut board, OWN, "m1");
         board.apply(&Message::Hule(Hule {
             menfeng: OWN,
-            shoupai: drew("m123p456s789z1122z2*"),
+            shoupai: after_zimo("m123p456s789z1122z2*"),
             baojia: None,
             fubaopai: Some(vec![tile("s9")]),
             result: result([0; 4]),
