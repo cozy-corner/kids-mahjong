@@ -131,7 +131,7 @@ crates/core/tests/
   - `seating.rs`: `pub struct Jushu`（0〜3。`Jushu::new`、`ALL`）、`pub struct Round { pub zhuangfeng: Wind, pub jushu: Jushu, pub deposits: Deposits }`、`pub struct Seating`（`Seating::new(qijia, jushu)`、`menfeng(PlayerId) -> Wind`、`player_id(Wind) -> PlayerId`）。
   - `message.rs`: `pub enum Message { Kaiju(Kaiju), Qipai(Qipai), Zimo(Zimo), Dapai(Dapai), Fulou(Fulou), Gang(Gang), Gangzimo(Zimo), Kaigang(Kaigang), Hule(Hule), Pingju(Pingju), Jieju(Jieju) }`。各構造体は `majiang-core` の同名の通知（`game.js` の `paipu`）のフィールドに対応する。席は `menfeng: Wind`（電脳麻将の `l`）、牌は `tile`（`p`）、副露は `meld`（`m`）。
     - `Kaiju { id: PlayerId, rule: Rule, qijia: PlayerId }`、`Qipai { round: Round, defen: Seats<i32>, baopai: Tile, shoupai: Hand }`（自席の配牌）、`Zimo { menfeng, tile: Option<Tile> }`（他席の自摸は `None`）。`Game` が作る全席ぶんは、`QipaiAll { …, shoupai: Seats<Hand> }`・`ZimoAll { menfeng, tile: Tile }`、`Dapai { menfeng, discard: Discard, kind: DiscardKind }`、`Fulou { menfeng, meld: Call }`、`Gang { menfeng, meld: Kan }`、`Kaigang { baopai }`。
-    - `Hule { menfeng, shoupai: Hand, baojia: Option<Wind>, fubaopai: Option<Vec<Tile>>, result: HuleResult }`、`Pingju { kind: PingjuKind, shoupai: Seats<Option<Hand>>, payments: Seats<i32> }`（`PingjuKind` は荒牌平局・流し満貫・九種九牌・四風連打・四開槓・四家立直・三家和）、`Jieju { defen: Players<i32> }`。`Jieju` の順位と順位点は Task 7 で足す。表示名・牌譜は持たない。
+    - `Hule { menfeng, shoupai: Hand, baojia: Option<Wind>, fubaopai: Option<Vec<Tile>>, result: HuleResult }`、`Pingju { kind: PingjuKind, shoupai: Seats<Option<Hand>>, fenpei: Seats<i32> }`（`PingjuKind` は荒牌平局・流し満貫・九種九牌・四風連打・四開槓・四家立直・三家和）、`Jieju { defen: Players<i32> }`。`Jieju` の順位と順位点は Task 7 で足す。表示名・牌譜は持たない。
   - `QipaiAll::view_for(&self, Wind) -> Qipai`・`ZimoAll::view_for(self, Wind) -> Zimo`（その席に見えないものを消す）。
   - `pub enum Reply { None, Hule, Daopai, Gang(Kan), Dapai(Discard, DiscardKind), Fulou(Call) }`。
   - `board.rs`: `pub struct OpenHand`（他席の手牌。`melds()`・`concealed()`（伏せた牌の数）・`is_riichi()`）。`pub struct Board`。`Board::new(&Kaiju)`、`apply(&mut self, &Message)`（`board.js` の `kaiju`・`qipai`・`zimo`・`dapai`・`fulou`・`gang`・`kaigang`・`hule`・`pingju`・`jieju` に対応。`Gangzimo` は `zimo` と同じ。リーチ棒は次の自摸・副露で出す）、`last(&mut self)`（和了・流局の点数の移動と本場・供託の更新。一度だけ反映する）、`menfeng(PlayerId)`、`shoupai(&self) -> &Hand`（自席）、`open_hand(&self, Wind) -> &OpenHand`（自席も含む）、`revealed(Wind) -> Option<&Hand>`（和了・流局で倒された手牌）、`he(&self, Wind) -> &He`、`paishu()`、`baopai()`、`fubaopai()`、`defen() -> &Players<i32>`、`round()`、`lunban() -> Option<Wind>`。自席の `Hand` は `zimo`・`dapai`・`fulou`・`gang`（Task 1）で更新する。配牌の前に `shoupai` などを呼ぶと panic する。
@@ -169,7 +169,7 @@ crates/core/tests/
 - Modify: `crates/core/src/game.rs`、`game/round.rs`、`message.rs`、`crates/core/tests/game_flow.rs`
 
 **Interfaces:**
-- Produces: 流局の種類 `PingjuKind` と `Pingju { kind, shoupai, payments }` は Task 4 で定義済み。`Game` が、`Rule::abortive_draws`・`nagashi_mangan`・`noten_declaration`・`noten_penalty`・`dealer_continuation` に従って判定する。
+- Produces: 流局の種類 `PingjuKind` と `Pingju { kind, shoupai, fenpei }` は Task 4 で定義済み。`Game` が、`Rule::abortive_draws`・`nagashi_mangan`・`noten_declaration`・`noten_penalty`・`dealer_continuation` に従って判定する。
 
 - [ ] **Step 1: テストを書く:** `test/game.js` の `pingju` と、各 `reply_*` の流局に当たる `test()` を移す。Review Focus 3 のため、`abortive_draws = false` のとき、九種九牌の返答（`Reply::Daopai`）が `InvalidReply`、四風連打・四家立直・四開槓・三家和の局面が、続行になること。
 - [ ] **Step 2:** 失敗を確認 → **Step 3:** 実装 → **Step 4:** 通ること。

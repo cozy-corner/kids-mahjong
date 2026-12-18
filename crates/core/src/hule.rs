@@ -83,7 +83,7 @@ pub struct HuleResult {
     /// 和了者が受け取る基本の点数。積み棒・供託を含まない。
     pub score: i32,
     /// 席ごとの点数の増減。和了者は受け取り（積み棒・供託を含む）、支払う席は負の値になる。
-    pub payments: Seats<i32>,
+    pub fenpei: Seats<i32>,
 }
 
 impl HuleResult {
@@ -245,7 +245,7 @@ fn regular_result(
         yaku: yaku.into_iter().map(|(y, n)| (y, Value::Han(n))).collect(),
         value: HuleValue::Han { han: total, fu },
         score: defen.score,
-        payments: defen.payments,
+        fenpei: defen.fenpei,
     })
 }
 
@@ -297,7 +297,7 @@ fn yakuman_result(yakuman: Yakuman, melds: &[Meld], win: Win, param: &HuleParam)
             .collect(),
         value: HuleValue::Yakuman(total),
         score: defen.score,
-        payments: defen.payments,
+        fenpei: defen.fenpei,
     }
 }
 
@@ -440,7 +440,7 @@ mod tests {
             yaku: Vec::new(),
             value,
             score,
-            payments: Seats::default(),
+            fenpei: Seats::default(),
         };
         let yakuman = HuleValue::Yakuman(YakumanCount::from(YakumanMultiple::Single));
         let r = |score, han, fu| result(score, total(han, fu));
@@ -523,7 +523,7 @@ mod tests {
             ]
         );
         assert_eq!((r.value, r.score), (total(3, 30), 3900));
-        assert_eq!(r.payments, Seats::from([-3900, 3900, 0, 0]));
+        assert_eq!(r.fenpei, Seats::from([-3900, 3900, 0, 0]));
     }
 
     #[test]
@@ -583,7 +583,7 @@ mod tests {
             let yaku: Vec<_> = yaku.iter().map(|&(y, n)| (y, han(n))).collect();
             assert_eq!(r.yaku, yaku, "{h}");
             assert_eq!((r.value, r.score), (total(sum, fu), score), "{h}");
-            assert_eq!(r.payments, Seats::from([0, score, 0, -score]), "{h}");
+            assert_eq!(r.fenpei, Seats::from([0, score, 0, -score]), "{h}");
         }
     }
 
@@ -622,7 +622,7 @@ mod tests {
             ]
         );
         assert_eq!(r.value, total(15, 40));
-        assert_eq!(r.payments, Seats::from([-16000, 32000, -8000, -8000]));
+        assert_eq!(r.fenpei, Seats::from([-16000, 32000, -8000, -8000]));
     }
 
     fn mianzi_count(hand: &str, win: &str) -> usize {

@@ -141,7 +141,7 @@ pub struct Pingju {
     /// 倒牌した手牌。門風で引く。倒牌しない席は `None`。
     pub shoupai: Seats<Option<Hand>>,
     /// 席ごとの点数の増減。
-    pub payments: Seats<i32>,
+    pub fenpei: Seats<i32>,
 }
 
 /// 対局の終了。

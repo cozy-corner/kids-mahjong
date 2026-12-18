@@ -16,7 +16,7 @@ fn all_hule_cases() {
                 assert_eq!(a.yaku, e.yaku, "yaku #{i} {n}");
                 assert_eq!(a.value, e.value, "value #{i} {n}");
                 assert_eq!(a.score, e.score, "score #{i} {n}");
-                assert_eq!(a.payments, e.payments, "payments #{i} {n}");
+                assert_eq!(a.fenpei, e.fenpei, "fenpei #{i} {n}");
             }
             (Some(_), None) => panic!("no win #{i} {n}"),
         }

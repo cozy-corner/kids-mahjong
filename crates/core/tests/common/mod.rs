@@ -103,7 +103,7 @@ pub struct HuleExpected {
     pub yaku: Vec<(Yaku, Value)>,
     pub value: HuleValue,
     pub score: i32,
-    pub payments: Seats<i32>,
+    pub fenpei: Seats<i32>,
 }
 
 #[allow(dead_code)]
@@ -291,7 +291,7 @@ fn expected(raw: RawHuleOutput) -> HuleExpected {
             other => panic!("value {other:?}"),
         },
         score: raw.defen,
-        payments: Seats::from(raw.fenpei),
+        fenpei: Seats::from(raw.fenpei),
     }
 }
 

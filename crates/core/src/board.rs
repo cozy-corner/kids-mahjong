@@ -338,7 +338,7 @@ impl Board {
         }
         let deal = self.deal_mut();
         deal.fubaopai = hule.fubaopai.clone();
-        deal.fenpei = Some(hule.result.payments);
+        deal.fenpei = Some(hule.result.fenpei);
         deal.lizhibang = 0;
         if hule.menfeng == Wind::East {
             deal.lianzhuang = true;
@@ -355,7 +355,7 @@ impl Board {
             }
         }
         let deal = self.deal_mut();
-        deal.fenpei = Some(pingju.payments);
+        deal.fenpei = Some(pingju.fenpei);
         deal.lizhibang = deal.round.deposits.riichi_sticks;
         deal.lianzhuang = true;
     }
@@ -498,7 +498,7 @@ mod tests {
         }));
     }
 
-    fn result(payments: [i32; 4]) -> HuleResult {
+    fn result(fenpei: [i32; 4]) -> HuleResult {
         HuleResult {
             yaku: vec![(Yaku::Duanyaojiu, Value::Han(Han::new(1).unwrap()))],
             value: HuleValue::Han {
@@ -506,25 +506,25 @@ mod tests {
                 fu: Fu::new(30).unwrap(),
             },
             score: 2000,
-            payments: Seats::from(payments),
+            fenpei: Seats::from(fenpei),
         }
     }
 
-    fn hule(menfeng: Wind, shoupai: &str, baojia: Option<Wind>, payments: [i32; 4]) -> Message {
+    fn hule(menfeng: Wind, shoupai: &str, baojia: Option<Wind>, fenpei: [i32; 4]) -> Message {
         Message::Hule(Hule {
             menfeng,
             shoupai: hand(shoupai),
             baojia,
             fubaopai: None,
-            result: result(payments),
+            result: result(fenpei),
         })
     }
 
-    fn pingju(kind: PingjuKind, shoupai: [Option<&str>; 4], payments: [i32; 4]) -> Message {
+    fn pingju(kind: PingjuKind, shoupai: [Option<&str>; 4], fenpei: [i32; 4]) -> Message {
         Message::Pingju(Pingju {
             kind,
             shoupai: Seats::from(shoupai.map(|s| s.map(hand))),
-            payments: Seats::from(payments),
+            fenpei: Seats::from(fenpei),
         })
     }
 

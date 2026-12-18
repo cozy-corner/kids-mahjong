@@ -295,7 +295,7 @@ mod tests {
         let r = hule_with(hand, None, Rule::default(), "z1");
         assert_eq!(r.yaku, yaku);
         assert_eq!((r.value, r.score), (count(3), 96000));
-        assert_eq!(r.payments, Seats::from([-48000, 96000, -24000, -24000]));
+        assert_eq!(r.fenpei, Seats::from([-48000, 96000, -24000, -24000]));
 
         let single = Rule {
             yakuman_compound: false,
@@ -304,7 +304,7 @@ mod tests {
         let r = hule_with(hand, None, single.clone(), "z1");
         assert_eq!(r.yaku, yaku);
         assert_eq!((r.value, r.score), (count(1), 32000));
-        assert_eq!(r.payments, Seats::from([-16000, 32000, -8000, -8000]));
+        assert_eq!(r.fenpei, Seats::from([-16000, 32000, -8000, -8000]));
 
         let r = hule_with("s22233344466s88s8", None, single, "z1");
         assert_eq!(
@@ -327,7 +327,7 @@ mod tests {
             let r = hule_with(hand, Some(ron), rule.clone(), "z1");
             assert_eq!(r.yaku, yakuman(&[(yaku, 1)]), "{hand}");
             assert_eq!((r.value, r.score), (count(1), 32000), "{hand}");
-            assert_eq!(r.payments, Seats::from([0, 32000, 0, -32000]), "{hand}");
+            assert_eq!(r.fenpei, Seats::from([0, 32000, 0, -32000]), "{hand}");
         }
     }
 
@@ -436,7 +436,7 @@ mod tests {
             yakuman(&[(Yaku::Jiulianbaodeng(JiulianWait::Single), 1)])
         );
         assert_eq!((r.value, r.score), (count(1), 32000));
-        assert_eq!(r.payments, Seats::from([-16000, 32000, -8000, -8000]));
+        assert_eq!(r.fenpei, Seats::from([-16000, 32000, -8000, -8000]));
     }
 
     fn pao_hule(hand: &str, ron: Option<(&str, Relative)>, rule: Rule) -> HuleResult {
@@ -487,9 +487,9 @@ mod tests {
         for (hand, tile, with_pao, without) in cases {
             let ron = Some((tile, Relative::Across));
             let r = pao_hule(hand, ron, Rule::default());
-            assert_eq!(r.payments, with_pao, "{hand}");
+            assert_eq!(r.fenpei, with_pao, "{hand}");
             assert_eq!(
-                pao_hule(hand, ron, no_pao.clone()).payments,
+                pao_hule(hand, ron, no_pao.clone()).fenpei,
                 without,
                 "{hand}"
             );
@@ -532,7 +532,7 @@ mod tests {
             Some(("m5", Relative::Across)),
             Rule::default(),
         );
-        assert_eq!(r.payments, Seats::from([0, 33300, 0, -32300]));
+        assert_eq!(r.fenpei, Seats::from([0, 33300, 0, -32300]));
     }
 
     #[test]
@@ -547,13 +547,13 @@ mod tests {
             yakuman(&[(Yaku::Sixihu(FourWinds::Big), 2), (Yaku::Ziyise, 1)])
         );
         assert_eq!((r.value, r.score), (count(1), 32000));
-        assert_eq!(r.payments, Seats::from([0, 33300, -32300, 0]));
+        assert_eq!(r.fenpei, Seats::from([0, 33300, -32300, 0]));
         let r = pao_hule(
             "z7,z111-,z2222,z333=3,z444+",
             Some(("z7", Relative::Prev)),
             single,
         );
-        assert_eq!(r.payments, Seats::from([-16300, 33300, -16000, 0]));
+        assert_eq!(r.fenpei, Seats::from([-16300, 33300, -16000, 0]));
     }
 
     fn heavenly_param(seat: Wind, dora: &[&str], riichi: bool) -> HuleParam {
@@ -584,7 +584,7 @@ mod tests {
         let r = hule(&plain, tenhou, &dealer).unwrap().unwrap();
         assert_eq!(r.yaku, yakuman(&[(Yaku::Tianhu(Heavenly::Tenhou), 1)]));
         assert_eq!((r.value, r.score), (count(1), 48000));
-        assert_eq!(r.payments, Seats::from([48000, -16000, -16000, -16000]));
+        assert_eq!(r.fenpei, Seats::from([48000, -16000, -16000, -16000]));
 
         let r = hule(&plain, chiihou, &south).unwrap().unwrap();
         assert_eq!(r.yaku, yakuman(&[(Yaku::Tianhu(Heavenly::Chiihou), 1)]));

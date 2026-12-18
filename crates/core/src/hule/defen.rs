@@ -30,7 +30,7 @@ fn round_up(points: i32) -> i32 {
 
 pub(super) struct Defen {
     pub(super) score: i32,
-    pub(super) payments: Seats<i32>,
+    pub(super) fenpei: Seats<i32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,7 +66,7 @@ pub(super) fn get_defen(
     let sticks = i32::from(deposits.riichi_sticks);
     let dealer = seat_wind == Wind::East;
     let rate = if dealer { 6 } else { 4 };
-    let mut payments = Seats::default();
+    let mut fenpei = Seats::default();
     let mut score = 0;
     let (rest, pao_pays_all) = match base {
         Base::Han { han, fu } => (base_points(han, fu, rule), None),
@@ -78,8 +78,8 @@ pub(super) fn get_defen(
             let liable = YakumanCount::from(pao.count).min(total);
             let share = yakuman_base(liable) / if ron.is_some() { 2 } else { 1 };
             score += share * rate;
-            payments[seat_wind] += share * rate;
-            payments[pao.seat] -= share * rate;
+            fenpei[seat_wind] += share * rate;
+            fenpei[pao.seat] -= share * rate;
             let all = ron.is_none() && liable == total;
             (yakuman_base(total) - share, all.then_some(pao.seat))
         }
@@ -89,8 +89,8 @@ pub(super) fn get_defen(
         Some(payer) => {
             let points = round_up(rest * rate);
             score += points;
-            payments[seat_wind] += points + honba * 300 + sticks * 1000;
-            payments[payer] -= points + honba * 300;
+            fenpei[seat_wind] += points + honba * 300 + sticks * 1000;
+            fenpei[payer] -= points + honba * 300;
         }
         None => {
             let from_dealer = round_up(rest * 2);
@@ -103,13 +103,13 @@ pub(super) fn get_defen(
                     from_other
                 };
                 points += share;
-                payments[wind] -= share + honba * 100;
+                fenpei[wind] -= share + honba * 100;
             }
             score += points;
-            payments[seat_wind] += points + honba * 300 + sticks * 1000;
+            fenpei[seat_wind] += points + honba * 300 + sticks * 1000;
         }
     }
-    Defen { score, payments }
+    Defen { score, fenpei }
 }
 
 #[cfg(test)]
@@ -163,7 +163,7 @@ mod tests {
             deposits(1, 2),
         );
         assert_eq!(d.score, 1000);
-        assert_eq!(d.payments, Seats::from([0, 3300, 0, -1300]));
+        assert_eq!(d.fenpei, Seats::from([0, 3300, 0, -1300]));
     }
 
     fn yakuman(total: u8, pao: Option<(Wind, YakumanMultiple)>) -> Base {
@@ -178,7 +178,7 @@ mod tests {
         let base = yakuman(1, Some((Wind::North, YakumanMultiple::Single)));
         let d = get_defen(base, &Rule::default(), None, Wind::East, deposits(1, 1));
         assert_eq!(d.score, 48000);
-        assert_eq!(d.payments, Seats::from([49300, 0, 0, -48300]));
+        assert_eq!(d.fenpei, Seats::from([49300, 0, 0, -48300]));
         let d = get_defen(
             base,
             &Rule::default(),
@@ -187,7 +187,7 @@ mod tests {
             deposits(1, 1),
         );
         assert_eq!(d.score, 48000);
-        assert_eq!(d.payments, Seats::from([49300, 0, -24300, -24000]));
+        assert_eq!(d.fenpei, Seats::from([49300, 0, -24300, -24000]));
         let d = get_defen(
             base,
             &Rule::default(),
@@ -195,7 +195,7 @@ mod tests {
             Wind::East,
             deposits(1, 1),
         );
-        assert_eq!(d.payments, Seats::from([49300, 0, 0, -48300]));
+        assert_eq!(d.fenpei, Seats::from([49300, 0, 0, -48300]));
     }
 
     #[test]
@@ -203,7 +203,7 @@ mod tests {
         let base = yakuman(3, Some((Wind::West, YakumanMultiple::Double)));
         let d = get_defen(base, &Rule::default(), None, Wind::South, deposits(1, 1));
         assert_eq!(d.score, 96000);
-        assert_eq!(d.payments, Seats::from([-16100, 97300, -72100, -8100]));
+        assert_eq!(d.fenpei, Seats::from([-16100, 97300, -72100, -8100]));
         let d = get_defen(
             base,
             &Rule::default(),
@@ -211,7 +211,7 @@ mod tests {
             Wind::South,
             deposits(1, 1),
         );
-        assert_eq!(d.payments, Seats::from([-64300, 97300, -32000, 0]));
+        assert_eq!(d.fenpei, Seats::from([-64300, 97300, -32000, 0]));
         let d = get_defen(
             base,
             &Rule::default(),
@@ -219,7 +219,7 @@ mod tests {
             Wind::South,
             deposits(1, 1),
         );
-        assert_eq!(d.payments, Seats::from([0, 97300, -96300, 0]));
+        assert_eq!(d.fenpei, Seats::from([0, 97300, -96300, 0]));
     }
 
     #[test]
@@ -227,7 +227,7 @@ mod tests {
         let base = yakuman(1, Some((Wind::West, YakumanMultiple::Double)));
         let d = get_defen(base, &Rule::default(), None, Wind::South, deposits(1, 1));
         assert_eq!(d.score, 32000);
-        assert_eq!(d.payments, Seats::from([0, 33300, -32300, 0]));
+        assert_eq!(d.fenpei, Seats::from([0, 33300, -32300, 0]));
     }
 
     #[test]
@@ -243,7 +243,7 @@ mod tests {
             deposits(1, 0),
         );
         assert_eq!(d.score, 1500);
-        assert_eq!(d.payments, Seats::from([-800, -500, 1800, -500]));
+        assert_eq!(d.fenpei, Seats::from([-800, -500, 1800, -500]));
         let d = get_defen(
             Base::Han {
                 han: han(1),
@@ -255,6 +255,6 @@ mod tests {
             deposits(0, 1),
         );
         assert_eq!(d.score, 2100);
-        assert_eq!(d.payments, Seats::from([3100, -700, -700, -700]));
+        assert_eq!(d.fenpei, Seats::from([3100, -700, -700, -700]));
     }
 }
