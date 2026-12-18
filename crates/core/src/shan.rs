@@ -7,7 +7,6 @@ use crate::rng::Rng;
 use crate::rule::Rule;
 use crate::tile::{Suit, Tile, TileKind};
 
-const DEAD_WALL: usize = 14;
 const DORA_INDICATOR: usize = 4;
 const URA_DORA_INDICATOR: usize = 9;
 const MAX_BAOPAI: usize = 5;
@@ -48,6 +47,7 @@ impl TilesLeft {
 #[derive(Debug, Clone)]
 pub struct Shan {
     pai: VecDeque<Tile>,
+    paishu: TilesLeft,
     baopai: Vec<Option<Tile>>,
     fubaopai: Option<Vec<Tile>>,
     weikaigang: bool,
@@ -81,6 +81,7 @@ impl Shan {
             baopai: vec![Some(pai[DORA_INDICATOR])],
             fubaopai: rule.ura_dora.then(|| vec![pai[URA_DORA_INDICATOR]]),
             pai,
+            paishu: TilesLeft(TilesLeft::MAX),
             weikaigang: false,
             closed: false,
             kan_dora: rule.kan_dora,
@@ -93,6 +94,7 @@ impl Shan {
         assert!(!self.closed, "山が固定されている");
         assert!(!self.paishu().is_empty(), "山が尽きている");
         assert!(!self.weikaigang, "開槓の前");
+        self.paishu = self.paishu.decrement();
         self.pai.pop_back().expect("山に牌がある")
     }
 
@@ -106,6 +108,7 @@ impl Shan {
         if !self.weikaigang {
             self.baopai.push(None);
         }
+        self.paishu = self.paishu.decrement();
         self.pai.pop_front().expect("山に牌がある")
     }
 
@@ -129,8 +132,7 @@ impl Shan {
 
     /// 山の残り枚数。
     pub fn paishu(&self) -> TilesLeft {
-        let left = u8::try_from(self.pai.len() - DEAD_WALL).expect("山は136枚以下");
-        TilesLeft::new(left).expect("山は136枚以下")
+        self.paishu
     }
 
     /// ドラ表示牌。
