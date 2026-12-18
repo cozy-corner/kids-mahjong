@@ -149,7 +149,7 @@ enum Drawn {
 }
 
 /// 手牌の、状態によらない部分。手の内の牌・副露・ツモ牌・リーチの有無を持つ。
-/// 状態は `Waiting`・`Drew`・`Melded` の型で表し、状態を進める操作はその型にだけある。
+/// 状態は `WaitingZimo`・`Drew`・`Melded` の型で表し、状態を進める操作はその型にだけある。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HandBody {
     counts: TileCounts,
@@ -678,7 +678,7 @@ impl HandBody {
 /// ツモ待ちの手牌。牌を引く前で、ツモ牌も副露直後の牌もない。
 /// 牌を引く（`zimo`）か、他家の打牌を副露する（`chi`・`pon`・`daiminkan`）。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Waiting(HandBody);
+pub struct WaitingZimo(HandBody);
 
 /// ツモ後の手牌。ツモ牌がある。打牌（`dapai`）か、カン（`gang`）をする。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -695,7 +695,7 @@ pub struct Melded(HandBody);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Hand {
     /// ツモ待ち。
-    Waiting(Waiting),
+    WaitingZimo(WaitingZimo),
     /// ツモ後。
     Drew(Drew),
     /// 副露直後。
@@ -709,26 +709,26 @@ impl Hand {
     pub fn from_notation(s: &str) -> Result<Hand, ParseError> {
         let body = HandBody::from_notation(s)?;
         Ok(match body.drawn {
-            None => Hand::Waiting(Waiting(body)),
+            None => Hand::WaitingZimo(WaitingZimo(body)),
             Some(Drawn::Tile(tile)) => Hand::Drew(Drew::new(body, tile)),
             Some(Drawn::Meld) => Hand::Melded(Melded(body)),
         })
     }
 }
 
-impl Waiting {
+impl WaitingZimo {
     /// 牌をツモる。同じ牌が手の内に4枚ある場合は panic する。
     pub fn zimo(mut self, tile: Tile) -> Drew {
         self.0.increase(tile);
         Drew::new(self.0, tile)
     }
 
-    /// チー・ポン・大明槓で副露する。チー・ポンは副露直後（`Melded`）、大明槓はツモ待ち（`Waiting`）の手牌になる。
+    /// チー・ポン・大明槓で副露する。チー・ポンは副露直後（`Melded`）、大明槓はツモ待ち（`WaitingZimo`）の手牌になる。
     /// 手の内にない牌を使う場合は panic する。
     pub fn fulou(mut self, call: Call) -> Hand {
         self.0.fulou(call);
         match call {
-            Call::Daiminkan(_) => Hand::Waiting(self),
+            Call::Daiminkan(_) => Hand::WaitingZimo(self),
             Call::Chi(_) | Call::Pon(_) => Hand::Melded(Melded(self.0)),
         }
     }
@@ -763,15 +763,15 @@ impl Drew {
 
     /// 牌を打つ。`kind` が `DiscardKind::Riichi` ならリーチを宣言する。手の内にない牌なら panic する。
     /// リーチ後の打牌がツモ切りかどうかは、`get_dapai` が決める。
-    pub fn dapai(mut self, discard: Discard, kind: DiscardKind) -> Waiting {
+    pub fn dapai(mut self, discard: Discard, kind: DiscardKind) -> WaitingZimo {
         self.body.dapai(discard, kind);
-        Waiting(self.body)
+        WaitingZimo(self.body)
     }
 
     /// 加槓・暗槓でカンする。元のポンがない加槓、または手の内にない牌を使う場合は panic する。
-    pub fn gang(mut self, kan: Kan) -> Waiting {
+    pub fn gang(mut self, kan: Kan) -> WaitingZimo {
         self.body.gang(kan);
-        Waiting(self.body)
+        WaitingZimo(self.body)
     }
 
     /// 打牌の候補を、手の内の牌の順に返し、ツモ切りを最後に置く。リーチ中の候補はツモ切りだけ。
@@ -787,9 +787,9 @@ impl Drew {
 
 impl Melded {
     /// 牌を打つ。`kind` が `DiscardKind::Riichi` ならリーチを宣言する。手の内にない牌なら panic する。
-    pub fn dapai(mut self, discard: Discard, kind: DiscardKind) -> Waiting {
+    pub fn dapai(mut self, discard: Discard, kind: DiscardKind) -> WaitingZimo {
         self.0.dapai(discard, kind);
-        Waiting(self.0)
+        WaitingZimo(self.0)
     }
 
     /// 打牌の候補を、手の内の牌の順に返す。`kuikae` で許されない牌を除く。
@@ -798,7 +798,7 @@ impl Melded {
     }
 }
 
-impl Deref for Waiting {
+impl Deref for WaitingZimo {
     type Target = HandBody;
 
     fn deref(&self) -> &HandBody {
@@ -827,16 +827,16 @@ impl Deref for Hand {
 
     fn deref(&self) -> &HandBody {
         match self {
-            Hand::Waiting(hand) => hand,
+            Hand::WaitingZimo(hand) => hand,
             Hand::Drew(hand) => hand,
             Hand::Melded(hand) => hand,
         }
     }
 }
 
-impl From<Waiting> for Hand {
-    fn from(hand: Waiting) -> Hand {
-        Hand::Waiting(hand)
+impl From<WaitingZimo> for Hand {
+    fn from(hand: WaitingZimo) -> Hand {
+        Hand::WaitingZimo(hand)
     }
 }
 
@@ -857,9 +857,9 @@ impl From<Melded> for Hand {
 pub(crate) mod testing {
     use super::*;
 
-    pub(crate) fn waiting(s: &str) -> Waiting {
+    pub(crate) fn waiting_zimo(s: &str) -> WaitingZimo {
         match Hand::from_notation(s).unwrap() {
-            Hand::Waiting(hand) => hand,
+            Hand::WaitingZimo(hand) => hand,
             _ => panic!("ツモ待ちではない: {s}"),
         }
     }
@@ -1041,7 +1041,7 @@ mod tests {
 
     impl StateOps for Hand {
         fn zimo(&mut self, tile: Tile) {
-            let Hand::Waiting(hand) = self.clone() else {
+            let Hand::WaitingZimo(hand) = self.clone() else {
                 panic!("ツモ待ちではない");
             };
             *self = hand.zimo(tile).into();
@@ -1051,12 +1051,12 @@ mod tests {
             *self = match self.clone() {
                 Hand::Drew(hand) => hand.dapai(discard, kind).into(),
                 Hand::Melded(hand) => hand.dapai(discard, kind).into(),
-                Hand::Waiting(_) => panic!("打牌待ちではない"),
+                Hand::WaitingZimo(_) => panic!("打牌待ちではない"),
             };
         }
 
         fn fulou(&mut self, call: Call) {
-            let Hand::Waiting(hand) = self.clone() else {
+            let Hand::WaitingZimo(hand) = self.clone() else {
                 panic!("ツモ待ちではない");
             };
             *self = hand.fulou(call);
@@ -1073,27 +1073,27 @@ mod tests {
             match self {
                 Hand::Drew(hand) => Some(hand.get_dapai()),
                 Hand::Melded(hand) => Some(hand.get_dapai(kuikae)),
-                Hand::Waiting(_) => None,
+                Hand::WaitingZimo(_) => None,
             }
         }
 
         fn get_chi_mianzi(&self, tile: Tile, from: Relative, kuikae: Kuikae) -> Option<Vec<Chi>> {
             match self {
-                Hand::Waiting(hand) => Some(hand.get_chi_mianzi(tile, from, kuikae)),
+                Hand::WaitingZimo(hand) => Some(hand.get_chi_mianzi(tile, from, kuikae)),
                 _ => None,
             }
         }
 
         fn get_peng_mianzi(&self, tile: Tile, from: Relative) -> Option<Vec<Pon>> {
             match self {
-                Hand::Waiting(hand) => Some(hand.get_peng_mianzi(tile, from)),
+                Hand::WaitingZimo(hand) => Some(hand.get_peng_mianzi(tile, from)),
                 _ => None,
             }
         }
 
         fn get_daiminkan_mianzi(&self, tile: Tile, from: Relative) -> Option<Vec<Daiminkan>> {
             match self {
-                Hand::Waiting(hand) => Some(hand.get_daiminkan_mianzi(tile, from)),
+                Hand::WaitingZimo(hand) => Some(hand.get_daiminkan_mianzi(tile, from)),
                 _ => None,
             }
         }
@@ -1829,7 +1829,7 @@ mod tests {
 
     #[test]
     fn from_notation_tells_the_state() {
-        assert!(matches!(hand("m123p456s789z1122"), Hand::Waiting(_)));
+        assert!(matches!(hand("m123p456s789z1122"), Hand::WaitingZimo(_)));
         assert!(matches!(hand("m123p456s789z1122z2"), Hand::Drew(_)));
         assert!(matches!(hand("m123p456z11222,s7-89,"), Hand::Melded(_)));
         assert_eq!(testing::drew("m123p456s789z1122z2").zimo(), tile("z2"));
@@ -1837,31 +1837,32 @@ mod tests {
 
     #[test]
     fn operations_move_the_hand_between_states() {
-        let drew = testing::waiting("m123p456s789z1122").zimo(tile("z3"));
+        let drew = testing::waiting_zimo("m123p456s789z1122").zimo(tile("z3"));
         assert_eq!(drew.to_notation(), "m123p456s789z11223");
-        let waiting = drew.dapai(tsumogiri("z3"), DiscardKind::Normal);
-        assert_eq!(waiting.to_notation(), "m123p456s789z1122");
+        let waiting_zimo = drew.dapai(tsumogiri("z3"), DiscardKind::Normal);
+        assert_eq!(waiting_zimo.to_notation(), "m123p456s789z1122");
 
-        let Hand::Melded(melded) = testing::waiting("m123p456s789z1122").fulou(call("z111="))
+        let Hand::Melded(melded) = testing::waiting_zimo("m123p456s789z1122").fulou(call("z111="))
         else {
             panic!()
         };
         assert_eq!(melded.to_notation(), "m123p456s789z22,z111=,");
-        let waiting = melded.dapai(discard("z2"), DiscardKind::Normal);
-        assert_eq!(waiting.to_notation(), "m123p456s789z2,z111=");
+        let waiting_zimo = melded.dapai(discard("z2"), DiscardKind::Normal);
+        assert_eq!(waiting_zimo.to_notation(), "m123p456s789z2,z111=");
 
-        let Hand::Waiting(waiting) = testing::waiting("m123p456s789z111").fulou(call("z1111="))
+        let Hand::WaitingZimo(waiting_zimo) =
+            testing::waiting_zimo("m123p456s789z111").fulou(call("z1111="))
         else {
             panic!()
         };
-        assert_eq!(waiting.to_notation(), "m123p456s789,z1111=");
+        assert_eq!(waiting_zimo.to_notation(), "m123p456s789,z1111=");
 
-        let waiting =
+        let waiting_zimo =
             testing::melded("m123p456z11222,s7-89,").dapai(discard("z2"), DiscardKind::Normal);
-        assert_eq!(waiting.to_notation(), "m123p456z1122,s7-89");
+        assert_eq!(waiting_zimo.to_notation(), "m123p456z1122,s7-89");
 
         let drew = testing::drew("m123p456s789z1111z2");
-        let waiting = drew.gang(kan("z1111"));
-        assert_eq!(waiting.to_notation(), "m123p456s789z2,z1111");
+        let waiting_zimo = drew.gang(kan("z1111"));
+        assert_eq!(waiting_zimo.to_notation(), "m123p456s789z2,z1111");
     }
 }

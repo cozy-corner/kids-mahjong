@@ -1,6 +1,6 @@
 //! 卓の情報。席から見える範囲の通知を積み上げて作る。
 
-use crate::hand::{Discard, DiscardFrom, DiscardKind, Drew, Hand, Waiting};
+use crate::hand::{Discard, DiscardFrom, DiscardKind, Drew, Hand, WaitingZimo};
 use crate::he::He;
 use crate::meld::{Call, Kan, Meld};
 use crate::message::{
@@ -310,7 +310,7 @@ impl Board {
     }
 
     /// 和了した牌を河から取り出した手牌にする。
-    fn without_winning_tile(hand: Drew) -> Waiting {
+    fn without_winning_tile(hand: Drew) -> WaitingZimo {
         let tile = hand.zimo();
         hand.dapai(
             Discard {
@@ -322,7 +322,7 @@ impl Board {
     }
 
     fn zimo_shoupai(hand: Hand, tile: Tile) -> Hand {
-        let Hand::Waiting(hand) = hand else {
+        let Hand::WaitingZimo(hand) = hand else {
             panic!("ツモ牌か副露直後の牌がある");
         };
         hand.zimo(tile).into()
@@ -332,12 +332,12 @@ impl Board {
         match hand {
             Hand::Drew(hand) => hand.dapai(discard, kind).into(),
             Hand::Melded(hand) => hand.dapai(discard, kind).into(),
-            Hand::Waiting(_) => panic!("ツモ牌か副露直後の牌がない"),
+            Hand::WaitingZimo(_) => panic!("ツモ牌か副露直後の牌がない"),
         }
     }
 
     fn fulou_shoupai(hand: Hand, call: Call) -> Hand {
-        let Hand::Waiting(hand) = hand else {
+        let Hand::WaitingZimo(hand) = hand else {
             panic!("ツモ牌か副露直後の牌がある");
         };
         hand.fulou(call)
@@ -421,7 +421,7 @@ impl Board {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hand::testing::{drew, waiting};
+    use crate::hand::testing::{drew, waiting_zimo};
     use crate::hule::{Deposits, HuleResult, HuleValue};
     use crate::rule::Rule;
     use crate::yaku::{Han, Value, Yaku};
@@ -490,7 +490,7 @@ mod tests {
             round: round(),
             defen: Seats::from([10000, 20000, 30000, 36000]),
             baopai: tile("m1"),
-            shoupai: waiting(own_hand),
+            shoupai: waiting_zimo(own_hand),
         }
     }
 

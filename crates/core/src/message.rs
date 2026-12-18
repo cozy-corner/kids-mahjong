@@ -1,6 +1,6 @@
 //! 対局の通知と返答。
 
-use crate::hand::{Discard, DiscardKind, Drew, Hand, Waiting};
+use crate::hand::{Discard, DiscardKind, Drew, Hand, WaitingZimo};
 use crate::hule::HuleResult;
 use crate::meld::{Call, Kan};
 use crate::rule::Rule;
@@ -29,7 +29,7 @@ pub struct Qipai {
     /// ドラ表示牌。
     pub baopai: Tile,
     /// 自席の配牌。
-    pub shoupai: Waiting,
+    pub shoupai: WaitingZimo,
 }
 
 /// 全席の配牌。席ごとに `view_for` で `Qipai` にして配る。
@@ -42,7 +42,7 @@ pub struct QipaiAll {
     /// ドラ表示牌。
     pub baopai: Tile,
     /// 配牌。門風で引く。
-    pub shoupai: Seats<Waiting>,
+    pub shoupai: Seats<WaitingZimo>,
 }
 
 /// ツモ。嶺上牌のツモにも使う。席ごとに、自席のツモ牌だけが入る。
@@ -220,7 +220,7 @@ pub enum Reply {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hand::testing::waiting;
+    use crate::hand::testing::waiting_zimo;
     use crate::hule::Deposits;
     use crate::seating::Jushu;
 
@@ -229,7 +229,7 @@ mod tests {
     }
 
     fn qipai_all() -> QipaiAll {
-        let hand = waiting;
+        let hand = waiting_zimo;
         QipaiAll {
             round: Round {
                 zhuangfeng: Wind::East,
