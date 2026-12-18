@@ -91,7 +91,7 @@ struct Deal {
     seating: Seating,
     hand: Hand,
     open: Seats<OpenHand>,
-    river: Seats<He>,
+    he: Seats<He>,
     paishu: TilesLeft,
     baopai: Vec<Tile>,
     fubaopai: Option<Vec<Tile>>,
@@ -166,8 +166,8 @@ impl Board {
     }
 
     /// 門風 `menfeng` の席の河。配牌の前は panic する。
-    pub fn river(&self, menfeng: Wind) -> &He {
-        &self.deal().river[menfeng]
+    pub fn he(&self, menfeng: Wind) -> &He {
+        &self.deal().he[menfeng]
     }
 
     /// 山の残り枚数。配牌の前は panic する。
@@ -233,7 +233,7 @@ impl Board {
             seating,
             hand,
             open: Seats::from([(); 4].map(|()| OpenHand::new())),
-            river: Seats::from([(); 4].map(|()| He::new())),
+            he: Seats::from([(); 4].map(|()| He::new())),
             paishu: TilesLeft::new(TilesLeft::MAX - 4 * HAND_SIZE).expect("範囲内"),
             baopai: vec![qipai.baopai],
             fubaopai: None,
@@ -283,7 +283,7 @@ impl Board {
         if dapai.menfeng == own {
             deal.hand.dapai(dapai.discard, dapai.kind);
         }
-        deal.river[dapai.menfeng].dapai(dapai.discard, dapai.kind);
+        deal.he[dapai.menfeng].dapai(dapai.discard, dapai.kind);
         deal.lizhi = dapai.kind == DiscardKind::Riichi;
     }
 
@@ -292,7 +292,7 @@ impl Board {
         let own = self.own();
         let deal = self.deal_mut();
         let from = deal.lunban.expect("打牌した席がある");
-        deal.river[from].fulou(fulou.meld);
+        deal.he[from].fulou(fulou.meld);
         deal.lunban = Some(fulou.menfeng);
         deal.open[fulou.menfeng].fulou(fulou.meld);
         if fulou.menfeng == own {
@@ -568,7 +568,7 @@ mod tests {
         assert_eq!(board.paishu().get(), 70);
         assert_eq!(board.turn(), None);
         for wind in Wind::ALL {
-            assert_eq!(board.river(wind).iter().count(), 0);
+            assert_eq!(board.he(wind).iter().count(), 0);
             assert_eq!(board.open_hand(wind).concealed(), 13);
             assert!(board.open_hand(wind).melds().is_empty());
         }
@@ -586,7 +586,7 @@ mod tests {
             DiscardKind::Normal,
         );
         board.apply(&Message::Qipai(qipai(OWN_HAND)));
-        assert_eq!(board.river(OWN).iter().count(), 0);
+        assert_eq!(board.he(OWN).iter().count(), 0);
         assert_eq!(board.turn(), None);
         assert_eq!(board.paishu().get(), 70);
     }
@@ -661,9 +661,9 @@ mod tests {
             DiscardKind::Normal,
         );
         assert_eq!(board.hand(), &hand(OWN_HAND));
-        let river: Vec<_> = board.river(OWN).iter().collect();
-        assert_eq!(river.len(), 1);
-        assert_eq!(river[0].discard, discard("m1", DiscardFrom::Drawn));
+        let he: Vec<_> = board.he(OWN).iter().collect();
+        assert_eq!(he.len(), 1);
+        assert_eq!(he[0].discard, discard("m1", DiscardFrom::Drawn));
         assert_eq!(board.open_hand(OWN).concealed(), 13);
     }
 
@@ -678,7 +678,7 @@ mod tests {
             DiscardFrom::Drawn,
             DiscardKind::Riichi,
         );
-        assert_eq!(board.river(Wind::South).iter().count(), 1);
+        assert_eq!(board.he(Wind::South).iter().count(), 1);
         assert!(board.open_hand(Wind::South).is_riichi());
         assert_eq!(board.hand(), &hand(OWN_HAND));
     }
@@ -696,8 +696,8 @@ mod tests {
             DiscardKind::Normal,
         );
         fulou(&mut board, Wind::West, "m111=");
-        let river: Vec<_> = board.river(OWN).iter().collect();
-        assert_eq!(river[0].called_from, Some(crate::Relative::Across));
+        let he: Vec<_> = board.he(OWN).iter().collect();
+        assert_eq!(he[0].called_from, Some(crate::Relative::Across));
         assert_eq!(board.turn(), Some(Wind::West));
         assert_eq!(
             board.open_hand(Wind::West).melds(),
