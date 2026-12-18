@@ -262,7 +262,7 @@ impl Board {
             "自席のツモ牌だけが見える"
         );
         if let Some(tile) = zimo.tile {
-            deal.shoupai = Board::zimo_hand(deal.shoupai.clone(), tile);
+            deal.shoupai = Board::zimo_shoupai(deal.shoupai.clone(), tile);
         }
     }
 
@@ -272,7 +272,7 @@ impl Board {
         deal.lunban = Some(dapai.menfeng);
         deal.open[dapai.menfeng].dapai(dapai.kind);
         if dapai.menfeng == own {
-            deal.shoupai = Board::dapai_hand(deal.shoupai.clone(), dapai.discard, dapai.kind);
+            deal.shoupai = Board::dapai_shoupai(deal.shoupai.clone(), dapai.discard, dapai.kind);
         }
         deal.he[dapai.menfeng].dapai(dapai.discard, dapai.kind);
         deal.lizhi = (dapai.kind == DiscardKind::Riichi).then_some(dapai.menfeng);
@@ -287,7 +287,7 @@ impl Board {
         deal.lunban = Some(fulou.menfeng);
         deal.open[fulou.menfeng].fulou(fulou.meld);
         if fulou.menfeng == own {
-            deal.shoupai = Board::fulou_hand(deal.shoupai.clone(), fulou.meld);
+            deal.shoupai = Board::fulou_shoupai(deal.shoupai.clone(), fulou.meld);
         }
     }
 
@@ -297,7 +297,7 @@ impl Board {
         deal.lunban = Some(gang.menfeng);
         deal.open[gang.menfeng].gang(gang.meld);
         if gang.menfeng == own {
-            deal.shoupai = Board::gang_hand(deal.shoupai.clone(), gang.meld);
+            deal.shoupai = Board::gang_shoupai(deal.shoupai.clone(), gang.meld);
         }
     }
 
@@ -321,14 +321,14 @@ impl Board {
         )
     }
 
-    fn zimo_hand(hand: Hand, tile: Tile) -> Hand {
+    fn zimo_shoupai(hand: Hand, tile: Tile) -> Hand {
         let Hand::Waiting(hand) = hand else {
             panic!("ツモ牌か副露直後の牌がある");
         };
         hand.zimo(tile).into()
     }
 
-    fn dapai_hand(hand: Hand, discard: Discard, kind: DiscardKind) -> Hand {
+    fn dapai_shoupai(hand: Hand, discard: Discard, kind: DiscardKind) -> Hand {
         match hand {
             Hand::Drew(hand) => hand.dapai(discard, kind).into(),
             Hand::Melded(hand) => hand.dapai(discard, kind).into(),
@@ -336,14 +336,14 @@ impl Board {
         }
     }
 
-    fn fulou_hand(hand: Hand, call: Call) -> Hand {
+    fn fulou_shoupai(hand: Hand, call: Call) -> Hand {
         let Hand::Waiting(hand) = hand else {
             panic!("ツモ牌か副露直後の牌がある");
         };
         hand.fulou(call)
     }
 
-    fn gang_hand(hand: Hand, kan: Kan) -> Hand {
+    fn gang_shoupai(hand: Hand, kan: Kan) -> Hand {
         let Hand::Drew(hand) = hand else {
             panic!("ツモ牌がない、または副露の直後");
         };
