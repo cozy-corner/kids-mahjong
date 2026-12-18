@@ -1,6 +1,6 @@
 //! 対局の通知と返答。
 
-use crate::hand::{Discard, DiscardKind, Drew, Hand, WaitingZimo};
+use crate::hand::{AfterZimo, Discard, DiscardKind, Hand, WaitingZimo};
 use crate::hule::HuleResult;
 use crate::meld::{Call, Kan};
 use crate::rule::Rule;
@@ -105,7 +105,7 @@ pub struct Hule {
     /// 和了した席。
     pub menfeng: Wind,
     /// 和了時の手牌。ロンのときは和了牌を含む。
-    pub shoupai: Drew,
+    pub shoupai: AfterZimo,
     /// ロンのとき、打った席。
     pub baojia: Option<Wind>,
     /// 裏ドラ表示牌。リーチしていないときは `None`。
