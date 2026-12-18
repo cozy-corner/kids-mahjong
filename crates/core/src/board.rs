@@ -367,7 +367,7 @@ impl Board {
         }
     }
 
-    /// 和了・流局の点数の移動と、本場・供託の更新を反映する。和了・流局がなければ何もしない。
+    /// 和了・流局の点数の移動と、本場・供託の更新を反映する。和了・流局がなければ何もしない。配牌の前は panic する。
     pub fn last(&mut self) {
         let Some(fenpei) = self.deal_mut().fenpei.take() else {
             return;
