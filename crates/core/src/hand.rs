@@ -757,7 +757,7 @@ impl Drew {
     }
 
     /// ツモ牌。
-    pub fn tile(&self) -> Tile {
+    pub fn zimo(&self) -> Tile {
         self.tile
     }
 
@@ -1832,7 +1832,7 @@ mod tests {
         assert!(matches!(hand("m123p456s789z1122"), Hand::Waiting(_)));
         assert!(matches!(hand("m123p456s789z1122z2"), Hand::Drew(_)));
         assert!(matches!(hand("m123p456z11222,s7-89,"), Hand::Melded(_)));
-        assert_eq!(testing::drew("m123p456s789z1122z2").tile(), tile("z2"));
+        assert_eq!(testing::drew("m123p456s789z1122z2").zimo(), tile("z2"));
     }
 
     #[test]
