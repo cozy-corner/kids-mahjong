@@ -1,6 +1,6 @@
 ---
 name: check-names
-description: 照合 — crates/core に型・関数・フィールドなどの名前を足す・変えるときに、電脳麻将の名前と突き合わせる。書いた後、PR を出す前に使う。
+description: crates/core に型・関数・フィールド・variant を足した・名前を変えた後、コミットや PR の前に、電脳麻将の名前と照合する。レビューで名前を直すときにも使う。
 ---
 
 # 名前の照合
