@@ -311,7 +311,7 @@ impl Board {
 
     /// 和了した牌を河から取り出した手牌にする。
     fn without_winning_tile(hand: Drew) -> Waiting {
-        let tile = hand.tile();
+        let tile = hand.zimo();
         hand.dapai(
             Discard {
                 tile,

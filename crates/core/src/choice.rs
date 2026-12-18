@@ -153,7 +153,7 @@ fn allows_riichi_ankan(rule: &Rule, hand: &Drew, kan: Kan) -> bool {
 
 fn after_discarding_drawn(hand: &Drew) -> Waiting {
     let drawn = Discard {
-        tile: hand.tile(),
+        tile: hand.zimo(),
         from: DiscardFrom::Drawn,
     };
     hand.clone().dapai(drawn, DiscardKind::Normal)
