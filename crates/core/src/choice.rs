@@ -225,7 +225,7 @@ fn placeholder_indicator() -> Tile {
 }
 
 /// 和了できるか。和了形で、役があること。ロンは `neng_rong` が `NengRong::Yes` のときだけ。
-/// `riichi` は、手牌のリーチと同じ種類を渡す。`win` と `riichi` が手牌に合わなければ panic する。
+/// `riichi` は、手牌のリーチと同じ種類を渡す。ロンはツモ待ちの手牌でする。`win` と `riichi` が手牌に合わなければ panic する。
 pub fn allow_hule(
     rule: &Rule,
     hand: &Hand,
@@ -241,7 +241,8 @@ pub fn allow_hule(
     }
     let complete = match (hand, ron) {
         (Hand::Waiting(hand), Some(Ron { tile, .. })) => Hand::from(hand.clone().zimo(tile)),
-        (hand, _) => hand.clone(),
+        (_, Some(_)) => panic!("ロンはツモ待ちの手牌でする"),
+        (hand, None) => hand.clone(),
     };
     if xiangting(&complete).get() != -1 {
         return false;
@@ -640,6 +641,19 @@ mod tests {
     }
 
     /// フリテンの場合、ロン和了できない
+    /// ロンは、ツモ後の手牌ではできない
+    #[test]
+    #[should_panic(expected = "ロンはツモ待ちの手牌でする")]
+    fn allow_hule_by_ron_needs_a_waiting_hand() {
+        hule_allowed(
+            &Rule::default(),
+            "m123p456s789z11222",
+            ron("z2", Relative::Next),
+            Wind::East,
+            NengRong::Yes,
+        );
+    }
+
     #[test]
     fn allow_hule_rejects_ron_when_furiten() {
         let win = ron("z1", Relative::Across);
