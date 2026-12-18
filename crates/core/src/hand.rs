@@ -627,13 +627,13 @@ impl HandBody {
 }
 
 impl HandBody {
-    fn discard(&mut self, discard: Discard, kind: DiscardKind) {
+    fn dapai(&mut self, discard: Discard, kind: DiscardKind) {
         assert!(self.decrease(discard.tile), "手の内にない牌");
         self.drawn = None;
         self.riichi |= kind == DiscardKind::Riichi;
     }
 
-    fn call(&mut self, call: Call) {
+    fn fulou(&mut self, call: Call) {
         let drawn = match call {
             Call::Chi(chi) => {
                 assert!(
@@ -655,7 +655,7 @@ impl HandBody {
         self.drawn = drawn;
     }
 
-    fn kan(&mut self, kan: Kan) {
+    fn gang(&mut self, kan: Kan) {
         match kan {
             Kan::Ankan(ankan) => {
                 assert!(self.decrease_all(&ankan.tiles()), "手の内にない牌");
@@ -726,7 +726,7 @@ impl Waiting {
     /// チー・ポン・大明槓で副露する。チー・ポンは副露直後（`Melded`）、大明槓はツモ待ち（`Waiting`）の手牌になる。
     /// 手の内にない牌を使う場合は panic する。
     pub fn fulou(mut self, call: Call) -> Hand {
-        self.0.call(call);
+        self.0.fulou(call);
         match call {
             Call::Daiminkan(_) => Hand::Waiting(self),
             Call::Chi(_) | Call::Pon(_) => Hand::Melded(Melded(self.0)),
@@ -764,13 +764,13 @@ impl Drew {
     /// 牌を打つ。`kind` が `DiscardKind::Riichi` ならリーチを宣言する。手の内にない牌なら panic する。
     /// リーチ後の打牌がツモ切りかどうかは、`get_dapai` が決める。
     pub fn dapai(mut self, discard: Discard, kind: DiscardKind) -> Waiting {
-        self.body.discard(discard, kind);
+        self.body.dapai(discard, kind);
         Waiting(self.body)
     }
 
     /// 加槓・暗槓でカンする。元のポンがない加槓、または手の内にない牌を使う場合は panic する。
     pub fn gang(mut self, kan: Kan) -> Waiting {
-        self.body.kan(kan);
+        self.body.gang(kan);
         Waiting(self.body)
     }
 
@@ -788,7 +788,7 @@ impl Drew {
 impl Melded {
     /// 牌を打つ。`kind` が `DiscardKind::Riichi` ならリーチを宣言する。手の内にない牌なら panic する。
     pub fn dapai(mut self, discard: Discard, kind: DiscardKind) -> Waiting {
-        self.0.discard(discard, kind);
+        self.0.dapai(discard, kind);
         Waiting(self.0)
     }
 
