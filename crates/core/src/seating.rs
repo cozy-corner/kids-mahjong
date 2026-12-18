@@ -48,8 +48,7 @@ impl Seating {
 
     /// 席 `id` のその局の門風。
     pub fn menfeng(self, id: PlayerId) -> Wind {
-        Wind::ALL[(usize::from(id.get()) + 8
-            - usize::from(self.qijia.get())
+        Wind::ALL[(usize::from(id.get()) + 4 - usize::from(self.qijia.get()) + 4
             - usize::from(self.jushu.get()))
             % 4]
     }
