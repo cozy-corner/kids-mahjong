@@ -1,6 +1,7 @@
 //! 山。
 
 use std::collections::VecDeque;
+use std::num::NonZeroUsize;
 
 use crate::rng::Rng;
 use crate::rule::Rule;
@@ -73,8 +74,8 @@ impl Shan {
             })
             .collect();
         let mut pai = VecDeque::with_capacity(pool.len());
-        while !pool.is_empty() {
-            pai.push_back(pool.remove(rng.below(pool.len())));
+        while let Some(len) = NonZeroUsize::new(pool.len()) {
+            pai.push_back(pool.remove(rng.below(len)));
         }
         Shan {
             baopai: vec![Some(pai[DORA_INDICATOR])],
