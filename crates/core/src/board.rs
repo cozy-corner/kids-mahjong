@@ -227,7 +227,7 @@ impl Board {
             shoupai: qipai.shoupai.clone(),
             open: Seats::from([(); 4].map(|()| OpenHand::new())),
             he: Seats::from([(); 4].map(|()| He::new())),
-            paishu: TilesLeft::new(TilesLeft::MAX - 4 * HAND_SIZE).expect("範囲内"),
+            paishu: TilesLeft::AFTER_DEAL,
             baopai: vec![qipai.baopai],
             fubaopai: None,
             revealed: Seats::from([None, None, None, None]),

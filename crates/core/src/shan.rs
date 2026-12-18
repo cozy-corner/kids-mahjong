@@ -19,6 +19,9 @@ impl TilesLeft {
     /// 山を作った直後の残り枚数。配牌で減る。
     pub const MAX: u8 = 122;
 
+    /// 配牌の直後の残り枚数。
+    pub(crate) const AFTER_DEAL: TilesLeft = TilesLeft(TilesLeft::MAX - 4 * 13);
+
     /// `n` から残り枚数を作る。`MAX` を超えれば `None`。
     pub fn new(n: u8) -> Option<TilesLeft> {
         (n <= TilesLeft::MAX).then_some(TilesLeft(n))
