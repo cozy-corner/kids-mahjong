@@ -4,8 +4,7 @@ use crate::hand::{Discard, DiscardFrom, DiscardKind, Hand};
 use crate::he::He;
 use crate::meld::{Call, Kan, Meld};
 use crate::message::{
-    Dapai, Fulou, Gang, Hands, Hule, Jieju, Kaigang, Kaiju, Message, Pingju, PingjuKind, Qipai,
-    Zimo,
+    Dapai, Fulou, Gang, Hule, Jieju, Kaigang, Kaiju, Message, Pingju, PingjuKind, Qipai, Zimo,
 };
 use crate::seat::{PlayerId, Players, Seats, Wind};
 use crate::seating::{Jushu, Round, Seating};
@@ -219,18 +218,13 @@ impl Board {
 
     fn qipai(&mut self, qipai: &Qipai) {
         let seating = Seating::new(self.qijia, qipai.round.jushu);
-        let own = seating.menfeng(self.id);
-        let Hands::Own(wind, shoupai) = &qipai.shoupai else {
-            panic!("自席の配牌だけが見える");
-        };
-        assert_eq!(*wind, own, "自席の配牌だけが見える");
         for wind in Wind::ALL {
             self.defen[seating.player_id(wind)] = qipai.defen[wind];
         }
         self.deal = Some(Deal {
             round: qipai.round,
             seating,
-            shoupai: shoupai.clone(),
+            shoupai: qipai.shoupai.clone(),
             open: Seats::from([(); 4].map(|()| OpenHand::new())),
             he: Seats::from([(); 4].map(|()| He::new())),
             paishu: TilesLeft::new(TilesLeft::MAX - 4 * HAND_SIZE).expect("範囲内"),
@@ -469,7 +463,7 @@ mod tests {
             round: round(),
             defen: Seats::from([10000, 20000, 30000, 36000]),
             baopai: tile("m1"),
-            shoupai: Hands::Own(OWN, hand(own_hand)),
+            shoupai: hand(own_hand),
         }
     }
 
@@ -588,15 +582,6 @@ mod tests {
         assert_eq!(board.he(OWN).iter().count(), 0);
         assert_eq!(board.lunban(), None);
         assert_eq!(board.paishu().get(), 70);
-    }
-
-    #[test]
-    fn qipai_with_another_seats_hand_is_a_bug() {
-        let mut q = qipai(OWN_HAND);
-        q.shoupai = Hands::Own(Wind::South, hand(OWN_HAND));
-        let mut board = Board::new(&kaiju());
-        let result = std::panic::catch_unwind(move || board.apply(&Message::Qipai(q)));
-        assert!(result.is_err());
     }
 
     /// zimo(zimo)
