@@ -19,6 +19,15 @@ pub struct Kaiju {
     pub qijia: PlayerId,
 }
 
+/// 配牌の手牌。全席が見える形と、1席だけが見える形のどちらか。
+#[derive(Debug, Clone, PartialEq)]
+pub enum Hands {
+    /// 全席の配牌。門風で引く。
+    All(Box<Seats<Hand>>),
+    /// 門風 `Wind` の席の配牌だけ。
+    Own(Wind, Hand),
+}
+
 /// 配牌。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Qipai {
@@ -28,8 +37,8 @@ pub struct Qipai {
     pub defen: Seats<i32>,
     /// ドラ表示牌。
     pub baopai: Tile,
-    /// 配牌。門風で引く。見えない席は `None`。
-    pub shoupai: Seats<Option<Hand>>,
+    /// 配牌。
+    pub shoupai: Hands,
 }
 
 /// ツモ。嶺上牌のツモにも使う。
@@ -160,18 +169,28 @@ impl Message {
     /// 門風 `menfeng` の席から見える範囲の通知にする。他の席の配牌とツモ牌を消す。
     pub fn view_for(&self, menfeng: Wind) -> Message {
         match self {
-            Message::Qipai(qipai) => {
-                let mut qipai = qipai.clone();
-                for wind in Wind::ALL {
-                    if wind != menfeng {
-                        qipai.shoupai[wind] = None;
-                    }
-                }
-                Message::Qipai(qipai)
-            }
+            Message::Qipai(qipai) => Message::Qipai(Qipai {
+                shoupai: qipai.shoupai.view_for(menfeng),
+                ..qipai.clone()
+            }),
             Message::Zimo(zimo) => Message::Zimo(zimo.view_for(menfeng)),
             Message::Gangzimo(zimo) => Message::Gangzimo(zimo.view_for(menfeng)),
             other => other.clone(),
+        }
+    }
+}
+
+impl Hands {
+    fn view_for(&self, menfeng: Wind) -> Hands {
+        match self {
+            Hands::All(all) => Hands::Own(menfeng, all[menfeng].clone()),
+            Hands::Own(own, _) => {
+                assert_eq!(
+                    *own, menfeng,
+                    "他席だけに見える配牌は、別の席に見せられない"
+                );
+                self.clone()
+            }
         }
     }
 }
@@ -213,7 +232,7 @@ mod tests {
     }
 
     fn qipai() -> Qipai {
-        let hand = |s| Some(Hand::from_notation(s).unwrap());
+        let hand = |s| Hand::from_notation(s).unwrap();
         Qipai {
             round: Round {
                 zhuangfeng: Wind::East,
@@ -222,12 +241,12 @@ mod tests {
             },
             defen: Seats::from([25000; 4]),
             baopai: tile("m1"),
-            shoupai: Seats::from([
+            shoupai: Hands::All(Box::new(Seats::from([
                 hand("m123p456s789z1234"),
                 hand("m234p567s789z2233"),
                 hand("m345p678s123z4455"),
                 hand("m456p789s123z5566"),
-            ]),
+            ]))),
         }
     }
 
@@ -238,17 +257,26 @@ mod tests {
             let Message::Qipai(seen) = Message::Qipai(full.clone()).view_for(own) else {
                 panic!()
             };
-            for wind in Wind::ALL {
-                let expected = if wind == own {
-                    full.shoupai[wind].clone()
-                } else {
-                    None
-                };
-                assert_eq!(seen.shoupai[wind], expected);
-            }
+            let Hands::All(all) = &full.shoupai else {
+                panic!()
+            };
+            assert_eq!(seen.shoupai, Hands::Own(own, all[own].clone()));
             assert_eq!(seen.defen, full.defen);
             assert_eq!(seen.baopai, full.baopai);
         }
+    }
+
+    #[test]
+    fn view_for_another_seat_of_an_own_qipai_is_a_bug() {
+        let own = Qipai {
+            shoupai: Hands::Own(
+                Wind::East,
+                Hand::from_notation("m123p456s789z1234").unwrap(),
+            ),
+            ..qipai()
+        };
+        let result = std::panic::catch_unwind(|| Message::Qipai(own).view_for(Wind::South));
+        assert!(result.is_err());
     }
 
     #[test]
