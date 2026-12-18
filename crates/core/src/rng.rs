@@ -1,5 +1,7 @@
 //! 種から決まる乱数。
 
+use std::num::NonZeroUsize;
+
 /// 乱数の種。同じ種は、同じ乱数の列を作る。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Seed(pub u64);
@@ -24,10 +26,9 @@ impl Rng {
         z ^ (z >> 31)
     }
 
-    /// 0以上 `n` 未満の整数。偏りが出ないように、端の値は捨てて引き直す。`n` が0なら panic する。
-    pub(crate) fn below(&mut self, n: usize) -> usize {
-        assert!(n > 0, "範囲が空");
-        let n = u64::try_from(n).expect("usize は u64 に収まる");
+    /// 0以上 `n` 未満の整数。偏りが出ないように、端の値は捨てて引き直す。
+    pub(crate) fn below(&mut self, n: NonZeroUsize) -> usize {
+        let n = u64::try_from(n.get()).expect("usize は u64 に収まる");
         let limit = u64::MAX - u64::MAX % n;
         loop {
             let x = self.next_u64();
@@ -60,20 +61,18 @@ mod tests {
         assert_ne!(from_a, (0..8).map(|_| c.next_u64()).collect::<Vec<_>>());
     }
 
+    fn len(n: usize) -> NonZeroUsize {
+        NonZeroUsize::new(n).unwrap()
+    }
+
     #[test]
     fn below_stays_in_range_and_reaches_every_value() {
         let mut rng = Rng::new(Seed(1));
         let mut seen = [false; 6];
         for _ in 0..200 {
-            seen[rng.below(6)] = true;
+            seen[rng.below(len(6))] = true;
         }
         assert!(seen.iter().all(|&s| s));
-        assert_eq!(rng.below(1), 0);
-    }
-
-    #[test]
-    #[should_panic(expected = "範囲が空")]
-    fn below_needs_a_non_empty_range() {
-        Rng::new(Seed(0)).below(0);
+        assert_eq!(rng.below(len(1)), 0);
     }
 }
