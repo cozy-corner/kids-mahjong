@@ -10,10 +10,7 @@ AGENTS.md「名前」の照合の手順。名前の根拠は、電脳麻将の�
 ## 手順
 
 1. **対象を挙げる。** `git diff origin/main...HEAD -- crates/core/src` から、新しく足した・変えた名前を全部書き出す。型、enum の variant、関数、メソッド、モジュール、フィールド、定数。private も含める。テスト関数は除く。main にある名前は対象外。
-2. **電脳麻将のソースを取る。** 移植元は `majiang-core` v1.4.1。名前の持ち主のファイルを、scratchpad に保存して、全体を読む。CPU は `majiang-ai` の commit `8c7b67d`。
-   ```
-   gh api "repos/kobalab/majiang-core/contents/lib/<file>.js?ref=v1.4.1" -H "Accept: application/vnd.github.raw" > <scratchpad>/<file>.js
-   ```
+2. **電脳麻将のソースを用意する。** 移植元は `majiang-core` v1.4.1 と、CPU の `majiang-ai` の commit `8c7b67d`。`ghq list -p | rg 'kobalab/(majiang-core|majiang-ai)$'` で clone の場所を引く。なければ `ghq get kobalab/majiang-core`・`ghq get kobalab/majiang-ai`。`git -C <majiang-core> describe --tags` が `v1.4.1`、`git -C <majiang-ai> rev-parse --short HEAD` が `8c7b67d` であること。違えば `git -C <clone> checkout` で合わせる。
 3. **名前ごとに1行の表を作る。** 列は `Rust の名前 | 電脳麻将の名前（ファイル:行） | 判定`。
    - 判定は、`同じ`、`ずれ`、`対応なし` のどれか。
    - 電脳麻将の名前は、ソースの該当行を読んで書く。
