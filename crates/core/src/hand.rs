@@ -627,11 +627,6 @@ impl HandBody {
 }
 
 impl HandBody {
-    fn draw(&mut self, tile: Tile) {
-        self.increase(tile);
-        self.drawn = Some(Drawn::Tile(tile));
-    }
-
     fn discard(&mut self, discard: Discard, kind: DiscardKind) {
         assert!(self.decrease(discard.tile), "手の内にない牌");
         self.drawn = None;
@@ -715,7 +710,7 @@ impl Hand {
         let body = HandBody::parse(s)?;
         Ok(match body.drawn {
             None => Hand::Waiting(Waiting(body)),
-            Some(Drawn::Tile(tile)) => Hand::Drew(Drew { body, tile }),
+            Some(Drawn::Tile(tile)) => Hand::Drew(Drew::new(body, tile)),
             Some(Drawn::Meld) => Hand::Melded(Melded(body)),
         })
     }
@@ -724,8 +719,8 @@ impl Hand {
 impl Waiting {
     /// 牌をツモる。同じ牌が手の内に4枚ある場合は panic する。
     pub fn zimo(mut self, tile: Tile) -> Drew {
-        self.0.draw(tile);
-        Drew { body: self.0, tile }
+        self.0.increase(tile);
+        Drew::new(self.0, tile)
     }
 
     /// チーする。手の内にない牌を使う場合は panic する。
@@ -764,6 +759,11 @@ impl Waiting {
 }
 
 impl Drew {
+    fn new(mut body: HandBody, tile: Tile) -> Drew {
+        body.drawn = Some(Drawn::Tile(tile));
+        Drew { body, tile }
+    }
+
     /// ツモ牌。
     pub fn tile(&self) -> Tile {
         self.tile
