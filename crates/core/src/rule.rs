@@ -49,6 +49,11 @@ impl StartingPoints {
     pub fn get(self) -> u32 {
         self.0
     }
+
+    /// 持ち点を符号つきの点数で返す。`MAX` が `i32` の範囲なので、切り捨てはない。
+    pub fn to_i32(self) -> i32 {
+        self.0 as i32
+    }
 }
 
 /// 順位点の1つの値。千点を単位とし、小数点の表記を区別する。

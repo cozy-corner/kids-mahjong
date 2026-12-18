@@ -116,7 +116,7 @@ pub struct Board {
 impl Board {
     /// 対局の開始から卓の情報を作る。配牌の前は、持ち点だけを持つ。
     pub fn new(kaiju: &Kaiju) -> Board {
-        let starting = i32::try_from(kaiju.rule.starting_points.get()).expect("i32に収まる");
+        let starting = kaiju.rule.starting_points.to_i32();
         Board {
             id: kaiju.id,
             qijia: kaiju.qijia,
