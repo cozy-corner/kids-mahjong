@@ -89,7 +89,7 @@ impl OpenHand {
 struct Deal {
     round: Round,
     seating: Seating,
-    hand: Hand,
+    shoupai: Hand,
     open: Seats<OpenHand>,
     he: Seats<He>,
     paishu: TilesLeft,
@@ -151,8 +151,8 @@ impl Board {
     }
 
     /// 自席の手牌。配牌の前は panic する。
-    pub fn hand(&self) -> &Hand {
-        &self.deal().hand
+    pub fn shoupai(&self) -> &Hand {
+        &self.deal().shoupai
     }
 
     /// 門風 `menfeng` の席の手牌の見え方。自席も含む。配牌の前は panic する。
@@ -227,11 +227,11 @@ impl Board {
             );
             self.defen[seating.player_id(wind)] = qipai.defen[wind];
         }
-        let hand = qipai.shoupai[own].clone().expect("自席の配牌がある");
+        let shoupai = qipai.shoupai[own].clone().expect("自席の配牌がある");
         self.deal = Some(Deal {
             round: qipai.round,
             seating,
-            hand,
+            shoupai,
             open: Seats::from([(); 4].map(|()| OpenHand::new())),
             he: Seats::from([(); 4].map(|()| He::new())),
             paishu: TilesLeft::new(TilesLeft::MAX - 4 * HAND_SIZE).expect("範囲内"),
@@ -271,7 +271,7 @@ impl Board {
             "自席のツモ牌だけが見える"
         );
         if let Some(tile) = zimo.tile {
-            deal.hand.zimo(tile);
+            deal.shoupai.zimo(tile);
         }
     }
 
@@ -281,7 +281,7 @@ impl Board {
         deal.lunban = Some(dapai.menfeng);
         deal.open[dapai.menfeng].dapai(dapai.kind);
         if dapai.menfeng == own {
-            deal.hand.dapai(dapai.discard, dapai.kind);
+            deal.shoupai.dapai(dapai.discard, dapai.kind);
         }
         deal.he[dapai.menfeng].dapai(dapai.discard, dapai.kind);
         deal.lizhi = dapai.kind == DiscardKind::Riichi;
@@ -296,7 +296,7 @@ impl Board {
         deal.lunban = Some(fulou.menfeng);
         deal.open[fulou.menfeng].fulou(fulou.meld);
         if fulou.menfeng == own {
-            deal.hand.fulou(fulou.meld);
+            deal.shoupai.fulou(fulou.meld);
         }
     }
 
@@ -306,7 +306,7 @@ impl Board {
         deal.lunban = Some(gang.menfeng);
         deal.open[gang.menfeng].gang(gang.meld);
         if gang.menfeng == own {
-            deal.hand.gang(gang.meld);
+            deal.shoupai.gang(gang.meld);
         }
     }
 
@@ -551,7 +551,7 @@ mod tests {
         let board = Board::new(&kaiju());
         assert_eq!(defen(&board), [25000; 4]);
         assert_eq!(board.lunban(), None);
-        assert!(std::panic::catch_unwind(|| Board::new(&kaiju()).hand().to_notation()).is_err());
+        assert!(std::panic::catch_unwind(|| Board::new(&kaiju()).shoupai().to_notation()).is_err());
     }
 
     /// qipai(qipai)
@@ -564,7 +564,7 @@ mod tests {
         assert_eq!(deposits(&board).riichi_sticks, 4);
         assert_eq!(board.baopai(), [tile("m1")]);
         assert_eq!(defen(&board), [20000, 30000, 36000, 10000]);
-        assert_eq!(board.hand(), &hand(OWN_HAND));
+        assert_eq!(board.shoupai(), &hand(OWN_HAND));
         assert_eq!(board.paishu().get(), 70);
         assert_eq!(board.lunban(), None);
         for wind in Wind::ALL {
@@ -607,7 +607,7 @@ mod tests {
         zimo(&mut board, OWN, "m1");
         assert_eq!(board.lunban(), Some(OWN));
         assert_eq!(board.paishu().get(), 69);
-        assert_eq!(board.hand().to_notation(), "m111p456s789z1122m1");
+        assert_eq!(board.shoupai().to_notation(), "m111p456s789z1122m1");
         assert_eq!(board.open_hand(OWN).concealed(), 14);
     }
 
@@ -617,7 +617,7 @@ mod tests {
         zimo(&mut board, Wind::South, "");
         assert_eq!(board.lunban(), Some(Wind::South));
         assert_eq!(board.open_hand(Wind::South).concealed(), 14);
-        assert_eq!(board.hand(), &hand(OWN_HAND));
+        assert_eq!(board.shoupai(), &hand(OWN_HAND));
     }
 
     #[test]
@@ -660,7 +660,7 @@ mod tests {
             DiscardFrom::Drawn,
             DiscardKind::Normal,
         );
-        assert_eq!(board.hand(), &hand(OWN_HAND));
+        assert_eq!(board.shoupai(), &hand(OWN_HAND));
         let he: Vec<_> = board.he(OWN).iter().collect();
         assert_eq!(he.len(), 1);
         assert_eq!(he[0].discard, discard("m1", DiscardFrom::Drawn));
@@ -680,7 +680,7 @@ mod tests {
         );
         assert_eq!(board.he(Wind::South).iter().count(), 1);
         assert!(board.open_hand(Wind::South).is_riichi());
-        assert_eq!(board.hand(), &hand(OWN_HAND));
+        assert_eq!(board.shoupai(), &hand(OWN_HAND));
     }
 
     /// fulou(fulou)
@@ -718,7 +718,7 @@ mod tests {
             DiscardKind::Normal,
         );
         fulou(&mut board, OWN, "m111-");
-        assert_eq!(board.hand().to_notation(), "m1p456s789z1122,m111-,");
+        assert_eq!(board.shoupai().to_notation(), "m1p456s789z1122,m111-,");
     }
 
     #[test]
@@ -743,7 +743,7 @@ mod tests {
         let mut board = init_board();
         zimo(&mut board, OWN, "m1");
         gang(&mut board, OWN, "m1111");
-        assert_eq!(board.hand().to_notation(), "p456s789z1122,m1111");
+        assert_eq!(board.shoupai().to_notation(), "p456s789z1122,m1111");
         assert_eq!(
             board.open_hand(OWN).melds(),
             [Meld::parse("m1111").unwrap()]
