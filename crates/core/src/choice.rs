@@ -272,7 +272,7 @@ pub fn allow_hule(
 
 /// 九種九牌で流局にできるか。
 pub fn allow_pingju(rule: &Rule, hand: &Hand, diyizimo: Diyizimo) -> bool {
-    if diyizimo == Diyizimo::No || !hand.has_drawn() || !rule.abortive_draws {
+    if diyizimo == Diyizimo::No || !rule.abortive_draws || !matches!(hand, Hand::Drew(_)) {
         return false;
     }
     let counts = hand.kind_counts();
@@ -284,7 +284,7 @@ pub fn allow_pingju(rule: &Rule, hand: &Hand, diyizimo: Diyizimo) -> bool {
 
 /// ノーテン宣言できるか。最後の打牌のあとの、リーチしていない聴牌の手牌で、ルールがノーテン宣言を認めるとき。
 pub fn allow_no_daopai(rule: &Rule, hand: &Hand, paishu: TilesLeft) -> bool {
-    if !paishu.is_empty() || hand.has_drawn() || !rule.noten_declaration || hand.is_riichi() {
+    if !paishu.is_empty() || !rule.noten_declaration || hand.is_riichi() {
         return false;
     }
     match hand {
