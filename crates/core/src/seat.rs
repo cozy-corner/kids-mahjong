@@ -47,34 +47,43 @@ impl Wind {
     }
 }
 
-/// 4席ぶんの値。席の風（`Wind`）で添字を引く。
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub struct Seats<T>([T; 4]);
+macro_rules! four_values {
+    ($(#[$doc:meta])* $name:ident, $index:ty, |$i:ident| $position:expr) => {
+        $(#[$doc])*
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+        pub struct $name<T>([T; 4]);
+
+        impl<T> From<[T; 4]> for $name<T> {
+            fn from(values: [T; 4]) -> $name<T> {
+                $name(values)
+            }
+        }
+
+        impl<T> Index<$index> for $name<T> {
+            type Output = T;
+
+            fn index(&self, $i: $index) -> &T {
+                &self.0[$position]
+            }
+        }
+
+        impl<T> IndexMut<$index> for $name<T> {
+            fn index_mut(&mut self, $i: $index) -> &mut T {
+                &mut self.0[$position]
+            }
+        }
+    };
+}
+
+four_values! {
+    /// 4席ぶんの値。席の風（`Wind`）で添字を引く。
+    Seats, Wind, |wind| wind.index()
+}
 
 impl<T> Seats<T> {
     /// 4席それぞれに、`f` で作った値を入れる。
     pub fn from_fn(mut f: impl FnMut() -> T) -> Seats<T> {
         Seats(std::array::from_fn(|_| f()))
-    }
-}
-
-impl<T> From<[T; 4]> for Seats<T> {
-    fn from(values: [T; 4]) -> Seats<T> {
-        Seats(values)
-    }
-}
-
-impl<T> Index<Wind> for Seats<T> {
-    type Output = T;
-
-    fn index(&self, wind: Wind) -> &T {
-        &self.0[wind.index()]
-    }
-}
-
-impl<T> IndexMut<Wind> for Seats<T> {
-    fn index_mut(&mut self, wind: Wind) -> &mut T {
-        &mut self.0[wind.index()]
     }
 }
 
@@ -97,28 +106,9 @@ impl PlayerId {
     }
 }
 
-/// 4人ぶんの値。固定の席（`PlayerId`）で添字を引く。
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub struct Players<T>([T; 4]);
-
-impl<T> From<[T; 4]> for Players<T> {
-    fn from(values: [T; 4]) -> Players<T> {
-        Players(values)
-    }
-}
-
-impl<T> Index<PlayerId> for Players<T> {
-    type Output = T;
-
-    fn index(&self, id: PlayerId) -> &T {
-        &self.0[usize::from(id.0)]
-    }
-}
-
-impl<T> IndexMut<PlayerId> for Players<T> {
-    fn index_mut(&mut self, id: PlayerId) -> &mut T {
-        &mut self.0[usize::from(id.0)]
-    }
+four_values! {
+    /// 4人ぶんの値。固定の席（`PlayerId`）で添字を引く。
+    Players, PlayerId, |id| usize::from(id.0)
 }
 
 #[cfg(test)]
