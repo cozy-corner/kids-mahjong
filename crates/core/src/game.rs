@@ -5,7 +5,7 @@ mod round;
 use std::collections::VecDeque;
 use std::fmt;
 
-use crate::choice::{NGang, NengRong};
+use crate::choice::{Diyizimo, NGang, NengRong};
 use crate::hand::{Discard, DiscardKind, Hand};
 use crate::he::He;
 use crate::hule::{Deposits, RiichiKind};
@@ -121,7 +121,7 @@ struct Deal {
     shoupai: Seats<Hand>,
     he: Seats<He>,
     status: Status,
-    diyizimo: bool,
+    diyizimo: Diyizimo,
     gang: bool,
     lizhi: Seats<Option<RiichiKind>>,
     yifa: Seats<bool>,

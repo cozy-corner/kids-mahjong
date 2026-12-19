@@ -2,7 +2,7 @@ use std::collections::VecDeque;
 
 use super::{Cause, Deal, Game, Stage, Status};
 use crate::choice::{
-    NGang, NengRong, allow_hule, allow_lizhi_with, allow_no_daopai, get_chi_mianzi,
+    Diyizimo, NGang, NengRong, allow_hule, allow_lizhi_with, allow_no_daopai, get_chi_mianzi,
     get_daiminkan_mianzi, get_dapai, get_gang_mianzi, get_peng_mianzi,
 };
 use crate::hand::{Discard, DiscardKind, Hand, WaitingZimo};
@@ -58,11 +58,13 @@ impl Game {
     fn win_for(&self, deal: &Deal, menfeng: Wind, lunban: Wind, cause: Cause) -> Win {
         let last = deal.shan.paishu().is_empty();
         match cause {
-            Cause::Zimo if deal.diyizimo => Win::Heavenly(if menfeng == Wind::East {
-                Heavenly::Tenhou
-            } else {
-                Heavenly::Chiihou
-            }),
+            Cause::Zimo if deal.diyizimo == Diyizimo::Yes => {
+                Win::Heavenly(if menfeng == Wind::East {
+                    Heavenly::Tenhou
+                } else {
+                    Heavenly::Chiihou
+                })
+            }
             Cause::Zimo if last => Win::Haitei,
             Cause::Zimo => Win::Tsumo,
             Cause::Lingshang => Win::Rinshan,
@@ -282,7 +284,7 @@ impl Game {
             shoupai: Seats::from(Wind::ALL.map(|wind| Hand::from(waiting[wind].clone()))),
             he: Seats::from_fn(He::new),
             status: Status::Qipai,
-            diyizimo: true,
+            diyizimo: Diyizimo::Yes,
             gang: false,
             lizhi: Seats::from([None; 4]),
             yifa: Seats::from([false; 4]),
@@ -328,7 +330,7 @@ impl Game {
         let hand = dapai_hand(deal.shoupai[lunban].clone(), discard, kind);
         deal.he[lunban].dapai(discard, kind);
         if kind == DiscardKind::Riichi {
-            deal.lizhi[lunban] = Some(if deal.diyizimo {
+            deal.lizhi[lunban] = Some(if deal.diyizimo == Diyizimo::Yes {
                 RiichiKind::Double
             } else {
                 RiichiKind::Single
@@ -363,7 +365,7 @@ impl Game {
 
     fn fulou(&mut self, menfeng: Wind, from: Wind, call: Call) {
         let deal = self.deal_mut();
-        deal.diyizimo = false;
+        deal.diyizimo = Diyizimo::No;
         deal.yifa = Seats::from([false; 4]);
         deal.he[from].fulou(call);
         let Hand::WaitingZimo(hand) = deal.shoupai[menfeng].clone() else {
@@ -409,7 +411,7 @@ impl Game {
 
     fn gangzimo(&mut self, lunban: Wind, ankan: bool) {
         let deal = self.deal_mut();
-        deal.diyizimo = false;
+        deal.diyizimo = Diyizimo::No;
         deal.yifa = Seats::from([false; 4]);
         let tile = deal.shan.gangzimo();
         deal.shoupai[lunban] = zimo_hand(deal.shoupai[lunban].clone(), tile);
@@ -611,8 +613,8 @@ impl Game {
             self.defen[id] -= 1000;
             self.round.deposits.riichi_sticks += 1;
         }
-        if self.deal().diyizimo && lunban == Wind::North {
-            self.deal_mut().diyizimo = false;
+        if self.deal().diyizimo == Diyizimo::Yes && lunban == Wind::North {
+            self.deal_mut().diyizimo = Diyizimo::No;
         }
         if self.deal().shan.paishu().is_empty() {
             return self.pingju();
