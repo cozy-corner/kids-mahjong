@@ -723,7 +723,7 @@ impl WaitingZimo {
             counts: TileCounts::new(),
             reds: RedCounts::default(),
             melds: Vec::new(),
-            meld_count: MeldCount::new(0).expect("副露は0個"),
+            meld_count: MeldCount::ZERO,
             drawn: None,
             riichi: false,
         };

@@ -411,6 +411,9 @@ pub struct MeldCount(u8);
 impl MeldCount {
     const MAX: u8 = 4;
 
+    /// 副露が1つもない。
+    pub const ZERO: MeldCount = MeldCount(0);
+
     /// `n` から副露の数を作る。4を超えれば `None`。
     pub fn new(n: usize) -> Option<MeldCount> {
         u8::try_from(n)
