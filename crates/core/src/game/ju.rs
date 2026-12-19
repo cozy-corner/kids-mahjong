@@ -65,7 +65,7 @@ impl Ju {
 
     pub(super) fn win_for(&self, menfeng: Wind, lunban: Wind, cause: Cause) -> Win {
         let last = self.shan.paishu().is_empty();
-        let ron = |tile| Ron {
+        let ron_on = |tile| Ron {
             tile,
             from: menfeng
                 .relative_to(lunban)
@@ -83,14 +83,14 @@ impl Ju {
             Cause::Zimo => Win::Tsumo,
             Cause::Lingshang => Win::Rinshan,
             Cause::Dapai(tile) => {
-                let ron = ron(tile);
+                let ron = ron_on(tile);
                 if last {
                     Win::Houtei(ron)
                 } else {
                     Win::Ron(ron)
                 }
             }
-            Cause::Qianggang(kakan) => Win::Chankan(ron(kakan.added())),
+            Cause::Qianggang(kakan) => Win::Chankan(ron_on(kakan.added())),
         }
     }
 
