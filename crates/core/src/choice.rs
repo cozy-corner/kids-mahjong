@@ -179,7 +179,7 @@ fn hule_mianzi_total(hand: &WaitingZimo) -> usize {
         .sum()
 }
 
-fn is_tenpai(hand: &WaitingZimo) -> bool {
+pub(crate) fn is_tenpai(hand: &WaitingZimo) -> bool {
     xiangting(hand).get() == 0 && !tingpai(hand).is_empty()
 }
 
