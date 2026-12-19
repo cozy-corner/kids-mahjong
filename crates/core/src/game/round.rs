@@ -329,7 +329,7 @@ impl Game {
             deal.yifa[lunban] = ippatsu;
         }
         if let Hand::WaitingZimo(waiting) = &hand
-            && is_tenpai(waiting)
+            && xiangting(waiting).get() == 0
             && tingpai(waiting)
                 .into_iter()
                 .any(|tile| deal.he[lunban].find(tile))
