@@ -3,7 +3,7 @@ use std::collections::VecDeque;
 use super::{Cause, Deal, Game, Stage, Status};
 use crate::choice::{
     Diyizimo, NGang, NengRong, allow_hule, allow_lizhi_with, allow_no_daopai, get_chi_mianzi,
-    get_daiminkan_mianzi, get_dapai, get_gang_mianzi, get_peng_mianzi,
+    get_daiminkan_mianzi, get_dapai, get_gang_mianzi, get_peng_mianzi, is_tenpai,
 };
 use crate::hand::{Discard, DiscardKind, Hand, WaitingZimo};
 use crate::he::He;
@@ -44,10 +44,6 @@ fn dapai_hand(hand: Hand, discard: Discard, kind: DiscardKind) -> Hand {
         Hand::AfterFulou(hand) => hand.dapai(discard, kind).into(),
         Hand::WaitingZimo(_) => panic!("ツモ牌か副露直後の牌がない"),
     }
-}
-
-fn is_tenpai(hand: &WaitingZimo) -> bool {
-    xiangting(hand).get() == 0 && !tingpai(hand).is_empty()
 }
 
 impl Game {
