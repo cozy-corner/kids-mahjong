@@ -22,6 +22,15 @@ impl NGang {
         (n <= NGang::MAX).then_some(NGang(n))
     }
 
+    /// 槓が1つもない。
+    pub(crate) const ZERO: NGang = NGang(0);
+
+    /// 槓を1つ増やす。上限に達していれば panic する。
+    pub(crate) fn increment(self) -> NGang {
+        assert!(!self.is_max(), "槓は4つまで");
+        NGang(self.0 + 1)
+    }
+
     /// 槓の数を数値で返す。
     pub fn get(self) -> u8 {
         self.0
