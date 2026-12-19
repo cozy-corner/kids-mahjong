@@ -3,7 +3,6 @@
 mod round;
 
 use std::fmt;
-use std::num::NonZeroUsize;
 
 use crate::choice::{NGang, NengRong};
 use crate::hand::{Discard, DiscardKind, Hand};
@@ -132,7 +131,7 @@ impl Game {
     /// 対局を作る。起家と山は `seed` で決まる。
     pub fn new(rule: Rule, seed: Seed, players: Players<Box<dyn Player>>) -> Game {
         let mut rng = Rng::new(seed);
-        let qijia = PlayerId::ALL[rng.below(NonZeroUsize::new(4).expect("4は0でない"))];
+        let qijia = rng.choose(PlayerId::ALL);
         let defen = Players::from([rule.starting_points.to_i32(); 4]);
         Game {
             rule,

@@ -37,6 +37,12 @@ impl Rng {
             }
         }
     }
+
+    /// 配列の要素を等しい確率で1つ選ぶ。空の配列はコンパイルできない。
+    pub(crate) fn choose<T: Copy, const N: usize>(&mut self, items: [T; N]) -> T {
+        let n = const { NonZeroUsize::new(N).expect("選ぶ配列は空でない") };
+        items[self.below(n)]
+    }
 }
 
 #[cfg(test)]
@@ -74,5 +80,16 @@ mod tests {
         }
         assert!(seen.iter().all(|&s| s));
         assert_eq!(rng.below(len(1)), 0);
+    }
+
+    #[test]
+    fn choose_reaches_every_element() {
+        let mut rng = Rng::new(Seed(1));
+        let mut seen = [false; 4];
+        for _ in 0..100 {
+            seen[rng.choose([0, 1, 2, 3])] = true;
+        }
+        assert!(seen.iter().all(|&s| s));
+        assert_eq!(rng.choose(["only"]), "only");
     }
 }
