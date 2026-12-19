@@ -575,16 +575,7 @@ impl Game {
         }
     }
 
-    pub(super) fn reply_zimo(&mut self, lunban: Wind, cause: Cause) {
-        match self.get_reply(lunban) {
-            Reply::Hule => self.start_hule(lunban, cause),
-            Reply::Gang(kan) => self.gang(lunban, kan),
-            Reply::Dapai(discard, kind) => self.dapai(lunban, discard, kind),
-            reply => unreachable!("検査済みの返答でない: {reply:?}"),
-        }
-    }
-
-    pub(super) fn reply_dapai(&mut self, lunban: Wind, discard: Discard, kind: DiscardKind) {
+    fn collect_rons(&mut self, lunban: Wind, tile: Tile) {
         for relative in OTHERS {
             let menfeng = lunban.shift(relative);
             if self.get_reply(menfeng) == Reply::Hule {
@@ -595,9 +586,22 @@ impl Game {
                 }
                 self.deal_mut().hule.push_back(menfeng);
             } else {
-                self.miss_ron(menfeng, discard.tile);
+                self.miss_ron(menfeng, tile);
             }
         }
+    }
+
+    pub(super) fn reply_zimo(&mut self, lunban: Wind, cause: Cause) {
+        match self.get_reply(lunban) {
+            Reply::Hule => self.start_hule(lunban, cause),
+            Reply::Gang(kan) => self.gang(lunban, kan),
+            Reply::Dapai(discard, kind) => self.dapai(lunban, discard, kind),
+            reply => unreachable!("検査済みの返答でない: {reply:?}"),
+        }
+    }
+
+    pub(super) fn reply_dapai(&mut self, lunban: Wind, discard: Discard, kind: DiscardKind) {
+        self.collect_rons(lunban, discard.tile);
         if self.deal().hule.len() == 3 && self.rule.simultaneous_wins == SimultaneousWins::Double {
             unimplemented!("三家和は途中流局（計画2 Task 6）");
         }
@@ -644,19 +648,7 @@ impl Game {
         let Kan::Kakan(kakan) = kan else {
             return self.gangzimo(lunban, kan.into());
         };
-        for relative in OTHERS {
-            let menfeng = lunban.shift(relative);
-            if self.get_reply(menfeng) == Reply::Hule {
-                if self.rule.simultaneous_wins == SimultaneousWins::HeadBump
-                    && !self.deal().hule.is_empty()
-                {
-                    continue;
-                }
-                self.deal_mut().hule.push_back(menfeng);
-            } else {
-                self.miss_ron(menfeng, kakan.added());
-            }
-        }
+        self.collect_rons(lunban, kakan.added());
         if self.deal().hule.is_empty() {
             self.gangzimo(lunban, kan.into());
         } else {
