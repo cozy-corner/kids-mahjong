@@ -1,4 +1,4 @@
-//! 対局の進行。電脳麻将の `Game` に対応する。
+//! 対局の進行。
 
 mod round;
 
@@ -66,7 +66,6 @@ impl fmt::Display for StepError {
 
 impl std::error::Error for StepError {}
 
-/// 電脳麻将の `_status`。次に受け取る返答が、どの通知への返答かを表す。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Status {
     Start,
@@ -193,7 +192,6 @@ impl Game {
         }
     }
 
-    /// 電脳麻将の `call_players`。通知を届け、返答を集める。返答はすぐ返る席と、待つ席に分かれる。
     fn call_players(&mut self, status: Status, messages: Vec<(PlayerId, Message)>) {
         self.status = status;
         self.reply = Players::from([None; 4]);
@@ -213,7 +211,6 @@ impl Game {
         }
     }
 
-    /// 電脳麻将の `notify_players`。返答を求めない通知を届ける。
     fn notify_players(&mut self, messages: Vec<(PlayerId, Message)>) {
         for (id, message) in messages {
             self.delivered.push((id, message.clone()));
