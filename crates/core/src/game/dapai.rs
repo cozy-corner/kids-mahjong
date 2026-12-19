@@ -1,5 +1,5 @@
 use super::hule::{self, Cause};
-use super::ju::{Ju, OTHERS, dapai_hand, relative};
+use super::ju::{Ju, OTHERS, dapai_hand};
 use super::{Phase, Shared, fulou, pingju, zimo};
 use crate::choice::{
     Diyizimo, NengRong, allow_no_daopai, get_chi_mianzi, get_daiminkan_mianzi, get_peng_mianzi,
@@ -73,14 +73,13 @@ impl Dapai {
     pub(super) fn is_valid(&self, shared: &Shared, id: PlayerId, reply: Reply) -> bool {
         let menfeng = self.ju.seating.menfeng(id);
         let paishu = self.ju.shan.paishu();
-        if menfeng == self.lunban {
+        let Some(from) = menfeng.relative_to(self.lunban) else {
             return reply == Reply::None
                 || (reply == Reply::Daopai
                     && allow_no_daopai(&shared.rule, &self.ju.shoupai[menfeng], paishu));
-        }
+        };
         let tile = self.discard.tile;
         let hand = &self.ju.shoupai[menfeng];
-        let from = relative(menfeng, self.lunban);
         match reply {
             Reply::None => true,
             Reply::Hule => self
