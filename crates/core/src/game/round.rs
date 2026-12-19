@@ -443,17 +443,12 @@ impl Game {
         let deal = self.deal();
         let win = self.win_for(deal, menfeng, lunban, cause);
         let hand = deal.shoupai[menfeng].clone();
-        let fubaopai = deal.lizhi[menfeng]
-            .and(deal.shan.fubaopai())
-            .map(<[Tile]>::to_vec);
+        let ura_dora = deal.shan.fubaopai().map(<[Tile]>::to_vec);
+        let fubaopai = deal.lizhi[menfeng].and(ura_dora.clone());
         let riichi = deal.lizhi[menfeng].map(|kind| Riichi {
             kind,
             ippatsu: deal.yifa[menfeng],
-            ura_dora: deal
-                .shan
-                .fubaopai()
-                .map(<[Tile]>::to_vec)
-                .unwrap_or_default(),
+            ura_dora: ura_dora.unwrap_or_default(),
         });
         let param = HuleParam::new(
             self.rule.clone(),
