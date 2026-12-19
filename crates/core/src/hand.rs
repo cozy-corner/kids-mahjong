@@ -9,7 +9,7 @@ use std::ops::{Deref, Index, IndexMut};
 
 const FULL_HAND: usize = 14;
 
-/// 打牌の出どころ。電脳麻将の打牌候補の `p`（手出し）と `p_`（ツモ切り）に対応する。
+/// 打牌の出どころ。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum DiscardFrom {
     /// 手の内から出す（手出し）。
@@ -27,7 +27,7 @@ pub struct Discard {
     pub from: DiscardFrom,
 }
 
-/// 打牌がリーチの宣言を伴うか。電脳麻将の打牌の末尾の `*` に対応する。
+/// 打牌がリーチの宣言を伴うか。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum DiscardKind {
     /// 通常の打牌。

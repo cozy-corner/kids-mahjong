@@ -1,5 +1,3 @@
-//! 1局の進行。電脳麻将の `Game` の `kaiju`・`qipai`・`zimo`・`dapai`・`fulou`・`gang`・`gangzimo`・`kaigang`・`hule`・`pingju` と `reply_*`。
-
 use std::collections::VecDeque;
 
 use super::{Deal, Game, HuleOption, Status};
@@ -676,7 +674,6 @@ impl Game {
         }
     }
 
-    /// 電脳麻将の `last`。局から局への移り変わりと終局は計画2 Task 7 で足す。
     fn last(&mut self) {
         self.status = Status::Finished;
     }
