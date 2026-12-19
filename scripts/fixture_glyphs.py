@@ -1,13 +1,17 @@
-"""電脳麻将のテストデータ（JSON）を、牌文字のコメント付きの YAML にして標準出力へ書く。
+"""電脳麻将のテストデータ（JSON）を、牌文字のコメント付きの YAML にして target/fixtures-glyphs/ に書く。
 
-使い方: python3 scripts/fixture_glyphs.py crates/core/tests/fixtures/hule.json
+使い方: python3 scripts/fixture_glyphs.py
 """
 
 import json
 import re
-import sys
+from pathlib import Path
 
 # 字牌 z1〜z7（東南西北白發中）の順に並べた牌文字の番号。数牌は萬子・索子・筒子の順で連番。
+ROOT = Path(__file__).resolve().parent.parent
+FIXTURES = ROOT / "crates/core/tests/fixtures"
+OUT = ROOT / "target/fixtures-glyphs"
+
 ZIHAI = [0x1F000, 0x1F001, 0x1F002, 0x1F003, 0x1F006, 0x1F005, 0x1F004]
 SUIT_BASE = {"m": 0x1F007, "s": 0x1F010, "p": 0x1F019}
 MARKS = "-+=*"
@@ -81,5 +85,8 @@ def render(data):
 
 
 if __name__ == "__main__":
-    with open(sys.argv[1], encoding="utf-8") as f:
-        sys.stdout.write(render(json.load(f)))
+    OUT.mkdir(parents=True, exist_ok=True)
+    for src in sorted(FIXTURES.glob("*.json")):
+        dst = OUT / f"{src.stem}.yaml"
+        dst.write_text(render(json.loads(src.read_text(encoding="utf-8"))), encoding="utf-8")
+        print(dst)
