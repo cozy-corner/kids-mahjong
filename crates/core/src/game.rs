@@ -640,7 +640,7 @@ mod tests {
     fn a_human_discards_after_the_draw() {
         let west = PlayerId::new(2).unwrap();
         let mut game = game(
-            wall(["", "", "", ""], &[]),
+            wall(["", "", "m123456789p123z1", ""], &[]),
             [cpu(), cpu(), pending_on_own_zimo(), cpu()],
         );
         let step = game.step(None).unwrap();
@@ -659,13 +659,10 @@ mod tests {
             tile: tile("z7"),
             from: DiscardFrom::Hand,
         };
-        let hand_has_z7 = matches!(&game.phase, Phase::Zimo(zimo) if zimo.shoupai(Wind::West).to_notation().contains('7'));
-        if !hand_has_z7 {
-            assert_eq!(
-                game.step(Some((west, Reply::Dapai(absent, DiscardKind::Normal)))),
-                Err(StepError::InvalidReply)
-            );
-        }
+        assert_eq!(
+            game.step(Some((west, Reply::Dapai(absent, DiscardKind::Normal)))),
+            Err(StepError::InvalidReply)
+        );
         let discard = Discard {
             tile: drawn,
             from: DiscardFrom::Drawn,
