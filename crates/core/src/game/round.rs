@@ -1,6 +1,6 @@
 use std::collections::VecDeque;
 
-use super::{Deal, Game, HuleOption, Status};
+use super::{Cause, Deal, Game, Stage, Status};
 use crate::choice::{
     NGang, NengRong, allow_hule, allow_lizhi_with, allow_no_daopai, get_chi_mianzi,
     get_daiminkan_mianzi, get_dapai, get_gang_mianzi, get_peng_mianzi,
@@ -8,7 +8,7 @@ use crate::choice::{
 use crate::hand::{Discard, DiscardKind, Hand, WaitingZimo};
 use crate::he::He;
 use crate::hule::{HuleParam, Riichi, RiichiKind, Ron, Win, hule};
-use crate::meld::{Call, Kan, Meld, Relative};
+use crate::meld::{Call, Kan, Relative};
 use crate::message::{
     Dapai, Fulou, Gang, Hule, Kaigang, Kaiju, Message, Pingju, PingjuKind, QipaiAll, Reply, ZimoAll,
 };
@@ -22,7 +22,6 @@ use crate::yaku::Heavenly;
 
 const OTHERS: [Relative; 3] = [Relative::Next, Relative::Across, Relative::Prev];
 
-/// `from` の席から見た、`to` の席の位置。同じ席なら panic する。
 fn relative(from: Wind, to: Wind) -> Relative {
     match (to as usize + 4 - from as usize) % 4 {
         1 => Relative::Next,
@@ -52,70 +51,44 @@ fn is_tenpai(hand: &WaitingZimo) -> bool {
 }
 
 impl Game {
-    fn lunban(&self) -> Wind {
-        self.deal().lunban.expect("ツモ番がある")
-    }
-
     fn get_reply(&self, menfeng: Wind) -> Reply {
-        let id = self.deal().seating.player_id(menfeng);
-        self.reply[id].expect("返答が揃っている")
+        self.reply[self.deal().seating.player_id(menfeng)]
     }
 
-    fn win_option(&self) -> Option<HuleOption> {
-        match self.status {
-            Status::Gang => Some(HuleOption::Qianggang),
-            Status::Gangzimo => Some(HuleOption::Lingshang),
-            Status::Hule => self.deal().hule_option,
-            _ => None,
-        }
-    }
-
-    fn win_for(&self, menfeng: Wind) -> Win {
-        let deal = self.deal();
-        let lunban = self.lunban();
-        if menfeng == lunban {
-            return if deal.diyizimo {
-                Win::Heavenly(if menfeng == Wind::East {
-                    Heavenly::Tenhou
-                } else {
-                    Heavenly::Chiihou
-                })
-            } else if self.win_option() == Some(HuleOption::Lingshang) {
-                Win::Rinshan
-            } else if deal.shan.paishu().is_empty() {
-                Win::Haitei
+    fn win_for(&self, deal: &Deal, menfeng: Wind, lunban: Wind, cause: Cause) -> Win {
+        let last = deal.shan.paishu().is_empty();
+        match cause {
+            Cause::Zimo if deal.diyizimo => Win::Heavenly(if menfeng == Wind::East {
+                Heavenly::Tenhou
             } else {
-                Win::Tsumo
-            };
-        }
-        let qianggang = self.win_option() == Some(HuleOption::Qianggang);
-        let tile = if qianggang {
-            let Some(Meld::Kakan(kakan)) = deal.gang else {
-                panic!("搶槓は加槓にだけできる");
-            };
-            kakan.added()
-        } else {
-            deal.dapai.expect("打牌がある").0.tile
-        };
-        let ron = Ron {
-            tile,
-            from: relative(menfeng, lunban),
-        };
-        if qianggang {
-            Win::Chankan(ron)
-        } else if deal.shan.paishu().is_empty() {
-            Win::Houtei(ron)
-        } else {
-            Win::Ron(ron)
+                Heavenly::Chiihou
+            }),
+            Cause::Zimo if last => Win::Haitei,
+            Cause::Zimo => Win::Tsumo,
+            Cause::Lingshang => Win::Rinshan,
+            Cause::Dapai(tile) => {
+                let ron = Ron {
+                    tile,
+                    from: relative(menfeng, lunban),
+                };
+                if last {
+                    Win::Houtei(ron)
+                } else {
+                    Win::Ron(ron)
+                }
+            }
+            Cause::Qianggang(kakan) => Win::Chankan(Ron {
+                tile: kakan.added(),
+                from: relative(menfeng, lunban),
+            }),
         }
     }
 
-    fn allow_hule(&self, menfeng: Wind) -> bool {
-        let deal = self.deal();
+    fn allow_hule(&self, deal: &Deal, menfeng: Wind, lunban: Wind, cause: Cause) -> bool {
         allow_hule(
             &self.rule,
             &deal.shoupai[menfeng],
-            self.win_for(menfeng),
+            self.win_for(deal, menfeng, lunban, cause),
             self.round.zhuangfeng,
             menfeng,
             deal.lizhi[menfeng],
@@ -125,25 +98,50 @@ impl Game {
 
     /// 今の局面で、席 `id` の返答 `reply` が許されるか。
     pub(super) fn is_valid(&self, id: PlayerId, reply: Reply) -> bool {
-        match self.status {
-            Status::Start | Status::Finished => false,
-            Status::Kaiju | Status::Qipai | Status::Hule | Status::Pingju => reply == Reply::None,
-            Status::Zimo | Status::Gangzimo => self.is_valid_zimo(id, reply),
-            Status::Dapai => self.is_valid_dapai(id, reply),
-            Status::Fulou => self.is_valid_fulou(id, reply),
-            Status::Gang => self.is_valid_gang(id, reply),
+        match &self.stage {
+            Stage::Start | Stage::Finished => false,
+            Stage::Kaiju => reply == Reply::None,
+            Stage::Round(deal) => {
+                let menfeng = deal.seating.menfeng(id);
+                match deal.status {
+                    Status::Qipai | Status::Hule { .. } | Status::Pingju { .. } => {
+                        reply == Reply::None
+                    }
+                    Status::Zimo { lunban } => {
+                        self.is_valid_zimo(deal, id, menfeng, lunban, Cause::Zimo, reply)
+                    }
+                    Status::Gangzimo { lunban } => {
+                        self.is_valid_zimo(deal, id, menfeng, lunban, Cause::Lingshang, reply)
+                    }
+                    Status::Dapai {
+                        lunban, discard, ..
+                    } => self.is_valid_dapai(deal, menfeng, lunban, discard.tile, reply),
+                    Status::Fulou { lunban, call } => {
+                        self.is_valid_fulou(deal, menfeng, lunban, call, reply)
+                    }
+                    Status::Gang { lunban, kan } => {
+                        self.is_valid_gang(deal, menfeng, lunban, kan, reply)
+                    }
+                }
+            }
         }
     }
 
-    fn is_valid_zimo(&self, id: PlayerId, reply: Reply) -> bool {
-        let deal = self.deal();
-        let menfeng = deal.seating.menfeng(id);
-        if menfeng != self.lunban() {
+    fn is_valid_zimo(
+        &self,
+        deal: &Deal,
+        id: PlayerId,
+        menfeng: Wind,
+        lunban: Wind,
+        cause: Cause,
+        reply: Reply,
+    ) -> bool {
+        if menfeng != lunban {
             return reply == Reply::None;
         }
         let hand = &deal.shoupai[menfeng];
         match reply {
-            Reply::Hule => self.allow_hule(menfeng),
+            Reply::Hule => self.allow_hule(deal, menfeng, lunban, cause),
             Reply::Gang(kan) => get_gang_mianzi(&self.rule, hand, deal.shan.paishu(), deal.n_gang)
                 .is_some_and(|kans| kans.contains(&kan)),
             Reply::Dapai(discard, kind) => {
@@ -161,10 +159,14 @@ impl Game {
         }
     }
 
-    fn is_valid_dapai(&self, id: PlayerId, reply: Reply) -> bool {
-        let deal = self.deal();
-        let menfeng = deal.seating.menfeng(id);
-        let lunban = self.lunban();
+    fn is_valid_dapai(
+        &self,
+        deal: &Deal,
+        menfeng: Wind,
+        lunban: Wind,
+        tile: Tile,
+        reply: Reply,
+    ) -> bool {
         let paishu = deal.shan.paishu();
         if menfeng == lunban {
             return reply == Reply::None
@@ -172,11 +174,10 @@ impl Game {
                     && allow_no_daopai(&self.rule, &deal.shoupai[menfeng], paishu));
         }
         let hand = &deal.shoupai[menfeng];
-        let tile = deal.dapai.expect("打牌がある").0.tile;
         let from = relative(menfeng, lunban);
         match reply {
             Reply::None => true,
-            Reply::Hule => self.allow_hule(menfeng),
+            Reply::Hule => self.allow_hule(deal, menfeng, lunban, Cause::Dapai(tile)),
             Reply::Daopai => allow_no_daopai(&self.rule, hand, paishu),
             Reply::Fulou(Call::Chi(chi)) => {
                 menfeng == lunban.shift(Relative::Next)
@@ -194,10 +195,15 @@ impl Game {
         }
     }
 
-    fn is_valid_fulou(&self, id: PlayerId, reply: Reply) -> bool {
-        let deal = self.deal();
-        let menfeng = deal.seating.menfeng(id);
-        if deal.gang.is_some() || menfeng != self.lunban() {
+    fn is_valid_fulou(
+        &self,
+        deal: &Deal,
+        menfeng: Wind,
+        lunban: Wind,
+        call: Call,
+        reply: Reply,
+    ) -> bool {
+        if matches!(call, Call::Daiminkan(_)) || menfeng != lunban {
             return reply == Reply::None;
         }
         match reply {
@@ -208,15 +214,22 @@ impl Game {
         }
     }
 
-    fn is_valid_gang(&self, id: PlayerId, reply: Reply) -> bool {
-        let deal = self.deal();
-        let menfeng = deal.seating.menfeng(id);
-        if menfeng == self.lunban() {
+    fn is_valid_gang(
+        &self,
+        deal: &Deal,
+        menfeng: Wind,
+        lunban: Wind,
+        kan: Kan,
+        reply: Reply,
+    ) -> bool {
+        if menfeng == lunban {
             return reply == Reply::None;
         }
-        match reply {
-            Reply::None => true,
-            Reply::Hule => matches!(deal.gang, Some(Meld::Kakan(_))) && self.allow_hule(menfeng),
+        match (reply, kan) {
+            (Reply::None, _) => true,
+            (Reply::Hule, Kan::Kakan(kakan)) => {
+                self.allow_hule(deal, menfeng, lunban, Cause::Qianggang(kakan))
+            }
             _ => false,
         }
     }
@@ -232,7 +245,8 @@ impl Game {
                 (id, Message::Kaiju(kaiju))
             })
             .to_vec();
-        self.call_players(Status::Kaiju, messages);
+        self.stage = Stage::Kaiju;
+        self.call_players(messages);
     }
 
     pub(super) fn reply_kaiju(&mut self) {
@@ -262,145 +276,153 @@ impl Game {
             baopai: shan.baopai()[0],
             shoupai: waiting.clone(),
         };
-        self.deal = Some(Deal {
+        self.stage = Stage::Round(Box::new(Deal {
             seating,
             shan,
             shoupai: Seats::from(Wind::ALL.map(|wind| Hand::from(waiting[wind].clone()))),
             he: Seats::from_fn(He::new),
-            lunban: None,
+            status: Status::Qipai,
             diyizimo: true,
-            dapai: None,
-            gang: None,
+            gang: false,
             lizhi: Seats::from([None; 4]),
             yifa: Seats::from([false; 4]),
             n_gang: NGang::ZERO,
             neng_rong: Seats::from([NengRong::Yes; 4]),
             hule: VecDeque::new(),
-            hule_option: None,
             lianzhuang: false,
             changbang: self.round.deposits.honba,
-            fenpei: None,
-        });
+        }));
         let messages = Wind::ALL
             .map(|wind| (seating.player_id(wind), Message::Qipai(all.view_for(wind))))
             .to_vec();
-        self.call_players(Status::Qipai, messages);
+        self.call_players(messages);
     }
 
     pub(super) fn reply_qipai(&mut self) {
-        self.zimo();
+        self.zimo(Wind::East);
     }
 
-    fn zimo(&mut self) {
+    fn zimo(&mut self, lunban: Wind) {
         let deal = self.deal_mut();
-        let menfeng = deal
-            .lunban
-            .map_or(Wind::East, |wind| wind.shift(Relative::Next));
-        deal.lunban = Some(menfeng);
+        deal.status = Status::Zimo { lunban };
         let tile = deal.shan.zimo();
-        deal.shoupai[menfeng] = zimo_hand(deal.shoupai[menfeng].clone(), tile);
-        let all = ZimoAll { menfeng, tile };
+        deal.shoupai[lunban] = zimo_hand(deal.shoupai[lunban].clone(), tile);
+        let all = ZimoAll {
+            menfeng: lunban,
+            tile,
+        };
         let seating = deal.seating;
         let messages = Wind::ALL
             .map(|wind| (seating.player_id(wind), Message::Zimo(all.view_for(wind))))
             .to_vec();
-        self.call_players(Status::Zimo, messages);
+        self.call_players(messages);
     }
 
-    fn dapai(&mut self, discard: Discard, kind: DiscardKind) {
-        let menfeng = self.lunban();
+    fn dapai(&mut self, lunban: Wind, discard: Discard, kind: DiscardKind) {
         let ippatsu = self.rule.ippatsu;
         let deal = self.deal_mut();
-        deal.yifa[menfeng] = false;
-        if !deal.shoupai[menfeng].is_riichi() {
-            deal.neng_rong[menfeng] = NengRong::Yes;
+        deal.yifa[lunban] = false;
+        if !deal.shoupai[lunban].is_riichi() {
+            deal.neng_rong[lunban] = NengRong::Yes;
         }
-        let hand = dapai_hand(deal.shoupai[menfeng].clone(), discard, kind);
-        deal.he[menfeng].dapai(discard, kind);
+        let hand = dapai_hand(deal.shoupai[lunban].clone(), discard, kind);
+        deal.he[lunban].dapai(discard, kind);
         if kind == DiscardKind::Riichi {
-            deal.lizhi[menfeng] = Some(if deal.diyizimo {
+            deal.lizhi[lunban] = Some(if deal.diyizimo {
                 RiichiKind::Double
             } else {
                 RiichiKind::Single
             });
-            deal.yifa[menfeng] = ippatsu;
+            deal.yifa[lunban] = ippatsu;
         }
         if let Hand::WaitingZimo(waiting) = &hand
             && is_tenpai(waiting)
             && tingpai(waiting)
                 .into_iter()
-                .any(|tile| deal.he[menfeng].find(tile))
+                .any(|tile| deal.he[lunban].find(tile))
         {
-            deal.neng_rong[menfeng] = NengRong::Furiten;
+            deal.neng_rong[lunban] = NengRong::Furiten;
         }
-        deal.shoupai[menfeng] = hand;
-        deal.dapai = Some((discard, kind));
-        if deal.gang.is_some() {
+        deal.shoupai[lunban] = hand;
+        if deal.gang {
             self.kaigang();
         }
+        self.deal_mut().status = Status::Dapai {
+            lunban,
+            discard,
+            kind,
+        };
         let message = Message::Dapai(Dapai {
-            menfeng,
+            menfeng: lunban,
             discard,
             kind,
         });
         let messages = self.to_all(&message);
-        self.call_players(Status::Dapai, messages);
+        self.call_players(messages);
     }
 
-    fn fulou(&mut self, menfeng: Wind, call: Call) {
+    fn fulou(&mut self, menfeng: Wind, from: Wind, call: Call) {
         let deal = self.deal_mut();
         deal.diyizimo = false;
         deal.yifa = Seats::from([false; 4]);
-        let from = deal.lunban.expect("打牌した席がある");
         deal.he[from].fulou(call);
-        deal.lunban = Some(menfeng);
         let Hand::WaitingZimo(hand) = deal.shoupai[menfeng].clone() else {
             panic!("ツモ牌か副露直後の牌がある");
         };
         deal.shoupai[menfeng] = hand.fulou(call);
-        if let Call::Daiminkan(kan) = call {
-            deal.gang = Some(Meld::Daiminkan(kan));
+        if matches!(call, Call::Daiminkan(_)) {
+            deal.gang = true;
             deal.n_gang = deal.n_gang.increment();
         }
+        deal.status = Status::Fulou {
+            lunban: menfeng,
+            call,
+        };
         let message = Message::Fulou(Fulou {
             menfeng,
             meld: call,
         });
         let messages = self.to_all(&message);
-        self.call_players(Status::Fulou, messages);
+        self.call_players(messages);
     }
 
-    fn gang(&mut self, kan: Kan) {
-        let menfeng = self.lunban();
+    fn gang(&mut self, lunban: Wind, kan: Kan) {
         let deal = self.deal_mut();
-        let Hand::AfterZimo(hand) = deal.shoupai[menfeng].clone() else {
+        let Hand::AfterZimo(hand) = deal.shoupai[lunban].clone() else {
             panic!("ツモ牌がある");
         };
-        deal.shoupai[menfeng] = hand.gang(kan).into();
-        if deal.gang.is_some() {
+        deal.shoupai[lunban] = hand.gang(kan).into();
+        if deal.gang {
             self.kaigang();
         }
         let deal = self.deal_mut();
-        deal.gang = Some(kan.into());
+        deal.gang = true;
         deal.n_gang = deal.n_gang.increment();
-        let message = Message::Gang(Gang { menfeng, meld: kan });
+        deal.status = Status::Gang { lunban, kan };
+        let message = Message::Gang(Gang {
+            menfeng: lunban,
+            meld: kan,
+        });
         let messages = self.to_all(&message);
-        self.call_players(Status::Gang, messages);
+        self.call_players(messages);
     }
 
-    fn gangzimo(&mut self) {
-        let menfeng = self.lunban();
+    fn gangzimo(&mut self, lunban: Wind, ankan: bool) {
         let deal = self.deal_mut();
         deal.diyizimo = false;
         deal.yifa = Seats::from([false; 4]);
         let tile = deal.shan.gangzimo();
-        deal.shoupai[menfeng] = zimo_hand(deal.shoupai[menfeng].clone(), tile);
-        let ankan = matches!(deal.gang, Some(Meld::Ankan(_)));
+        deal.shoupai[lunban] = zimo_hand(deal.shoupai[lunban].clone(), tile);
         if !self.rule.kan_dora_delayed || ankan {
             self.kaigang();
         }
-        let all = ZimoAll { menfeng, tile };
-        let seating = self.deal().seating;
+        let deal = self.deal_mut();
+        deal.status = Status::Gangzimo { lunban };
+        let all = ZimoAll {
+            menfeng: lunban,
+            tile,
+        };
+        let seating = deal.seating;
         let messages = Wind::ALL
             .map(|wind| {
                 (
@@ -409,13 +431,13 @@ impl Game {
                 )
             })
             .to_vec();
-        self.call_players(Status::Gangzimo, messages);
+        self.call_players(messages);
     }
 
     fn kaigang(&mut self) {
         let kan_dora = self.rule.kan_dora;
         let deal = self.deal_mut();
-        deal.gang = None;
+        deal.gang = false;
         if !kan_dora {
             return;
         }
@@ -426,17 +448,15 @@ impl Game {
         self.notify_players(messages);
     }
 
-    fn hule(&mut self) {
-        if self.status != Status::Hule {
-            let option = self.win_option();
-            let deal = self.deal_mut();
-            deal.shan.close();
-            deal.hule_option = option;
-        }
-        let lunban = self.lunban();
+    fn start_hule(&mut self, lunban: Wind, cause: Cause) {
+        self.deal_mut().shan.close();
+        self.hule(lunban, cause);
+    }
+
+    fn hule(&mut self, lunban: Wind, cause: Cause) {
         let menfeng = self.deal_mut().hule.pop_front().unwrap_or(lunban);
-        let win = self.win_for(menfeng);
         let deal = self.deal();
+        let win = self.win_for(deal, menfeng, lunban, cause);
         let hand = deal.shoupai[menfeng].clone();
         let fubaopai = deal.lizhi[menfeng]
             .and(deal.shan.fubaopai())
@@ -476,7 +496,11 @@ impl Game {
         }
         let deal = self.deal_mut();
         deal.lianzhuang |= lianzhuang;
-        deal.fenpei = Some(result.fenpei);
+        deal.status = Status::Hule {
+            lunban,
+            cause,
+            fenpei: result.fenpei,
+        };
         let message = Message::Hule(Hule {
             menfeng,
             shoupai,
@@ -485,7 +509,7 @@ impl Game {
             result,
         });
         let messages = self.to_all(&message);
-        self.call_players(Status::Hule, messages);
+        self.call_players(messages);
     }
 
     fn pingju(&mut self) {
@@ -496,7 +520,7 @@ impl Game {
         let mut lianzhuang = deal.lianzhuang;
         for wind in Wind::ALL {
             let hand = &deal.shoupai[wind];
-            let declared = self.reply[deal.seating.player_id(wind)] == Some(Reply::Daopai);
+            let declared = self.reply[deal.seating.player_id(wind)] == Reply::Daopai;
             if rule.noten_declaration && !declared && !hand.is_riichi() {
                 continue;
             }
@@ -533,17 +557,16 @@ impl Game {
         }
         let deal = self.deal_mut();
         deal.lianzhuang = lianzhuang;
-        deal.fenpei = Some(fenpei);
+        deal.status = Status::Pingju { fenpei };
         let message = Message::Pingju(Pingju {
             kind: PingjuKind::Exhaustive,
             shoupai,
             fenpei,
         });
         let messages = self.to_all(&message);
-        self.call_players(Status::Pingju, messages);
+        self.call_players(messages);
     }
 
-    /// 打牌 `tile` で和了の形になる手牌は、見逃すとフリテンになる。
     fn miss_ron(&mut self, menfeng: Wind, tile: Tile) {
         let deal = self.deal_mut();
         let Hand::WaitingZimo(hand) = &deal.shoupai[menfeng] else {
@@ -554,18 +577,16 @@ impl Game {
         }
     }
 
-    pub(super) fn reply_zimo(&mut self) {
-        match self.get_reply(self.lunban()) {
-            Reply::Hule => self.hule(),
-            Reply::Gang(kan) => self.gang(kan),
-            Reply::Dapai(discard, kind) => self.dapai(discard, kind),
+    pub(super) fn reply_zimo(&mut self, lunban: Wind, cause: Cause) {
+        match self.get_reply(lunban) {
+            Reply::Hule => self.start_hule(lunban, cause),
+            Reply::Gang(kan) => self.gang(lunban, kan),
+            Reply::Dapai(discard, kind) => self.dapai(lunban, discard, kind),
             reply => unreachable!("検査済みの返答でない: {reply:?}"),
         }
     }
 
-    pub(super) fn reply_dapai(&mut self) {
-        let lunban = self.lunban();
-        let (discard, kind) = self.deal().dapai.expect("打牌がある");
+    pub(super) fn reply_dapai(&mut self, lunban: Wind, discard: Discard, kind: DiscardKind) {
         for relative in OTHERS {
             let menfeng = lunban.shift(relative);
             if self.get_reply(menfeng) == Reply::Hule {
@@ -583,7 +604,7 @@ impl Game {
             unimplemented!("三家和は途中流局（計画2 Task 6）");
         }
         if !self.deal().hule.is_empty() {
-            return self.hule();
+            return self.start_hule(lunban, Cause::Dapai(discard.tile));
         }
         if kind == DiscardKind::Riichi {
             let id = self.deal().seating.player_id(lunban);
@@ -601,31 +622,30 @@ impl Game {
             if let Reply::Fulou(call @ (Call::Pon(_) | Call::Daiminkan(_))) =
                 self.get_reply(menfeng)
             {
-                return self.fulou(menfeng, call);
+                return self.fulou(menfeng, lunban, call);
             }
         }
         let next = lunban.shift(Relative::Next);
         if let Reply::Fulou(call @ Call::Chi(_)) = self.get_reply(next) {
-            return self.fulou(next, call);
+            return self.fulou(next, lunban, call);
         }
-        self.zimo();
+        self.zimo(next);
     }
 
-    pub(super) fn reply_fulou(&mut self) {
-        if self.deal().gang.is_some() {
-            return self.gangzimo();
+    pub(super) fn reply_fulou(&mut self, lunban: Wind, call: Call) {
+        if matches!(call, Call::Daiminkan(_)) {
+            return self.gangzimo(lunban, false);
         }
-        match self.get_reply(self.lunban()) {
-            Reply::Dapai(discard, kind) => self.dapai(discard, kind),
+        match self.get_reply(lunban) {
+            Reply::Dapai(discard, kind) => self.dapai(lunban, discard, kind),
             reply => unreachable!("検査済みの返答でない: {reply:?}"),
         }
     }
 
-    pub(super) fn reply_gang(&mut self) {
-        let Some(Meld::Kakan(kakan)) = self.deal().gang else {
-            return self.gangzimo();
+    pub(super) fn reply_gang(&mut self, lunban: Wind, kan: Kan) {
+        let Kan::Kakan(kakan) = kan else {
+            return self.gangzimo(lunban, true);
         };
-        let lunban = self.lunban();
         for relative in OTHERS {
             let menfeng = lunban.shift(relative);
             if self.get_reply(menfeng) == Reply::Hule {
@@ -640,18 +660,18 @@ impl Game {
             }
         }
         if self.deal().hule.is_empty() {
-            self.gangzimo();
+            self.gangzimo(lunban, false);
         } else {
-            self.hule();
+            self.start_hule(lunban, Cause::Qianggang(kakan));
         }
     }
 
-    pub(super) fn reply_hule(&mut self) {
-        self.pay();
+    pub(super) fn reply_hule(&mut self, lunban: Wind, cause: Cause, fenpei: Seats<i32>) {
+        self.pay(fenpei);
         self.round.deposits.honba = 0;
         self.round.deposits.riichi_sticks = 0;
         if !self.deal().hule.is_empty() {
-            return self.hule();
+            return self.hule(lunban, cause);
         }
         if self.deal().lianzhuang {
             self.round.deposits.honba = self.deal().changbang + 1;
@@ -659,23 +679,21 @@ impl Game {
         self.last();
     }
 
-    pub(super) fn reply_pingju(&mut self) {
-        self.pay();
+    pub(super) fn reply_pingju(&mut self, fenpei: Seats<i32>) {
+        self.pay(fenpei);
         self.round.deposits.honba += 1;
         self.last();
     }
 
-    fn pay(&mut self) {
-        let deal = self.deal();
-        let fenpei = deal.fenpei.expect("和了・流局の点数の移動がある");
-        let seating = deal.seating;
+    fn pay(&mut self, fenpei: Seats<i32>) {
+        let seating = self.deal().seating;
         for wind in Wind::ALL {
             self.defen[seating.player_id(wind)] += fenpei[wind];
         }
     }
 
     fn last(&mut self) {
-        self.status = Status::Finished;
+        self.stage = Stage::Finished;
     }
 }
 
