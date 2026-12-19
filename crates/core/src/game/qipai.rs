@@ -1,0 +1,39 @@
+use super::ju::Ju;
+use super::{Phase, Shared};
+use crate::choice::{Diyizimo, NGang, NengRong};
+use crate::hand::{Hand, WaitingZimo};
+use crate::he::He;
+use crate::message::{Message, QipaiAll};
+use crate::seat::{Seats, Wind};
+use crate::seating::Seating;
+
+pub(super) fn qipai(shared: &mut Shared) -> Phase {
+    let mut shan = shared.new_shan();
+    let seating = Seating::new(shared.qijia, shared.round.jushu);
+    let waiting: Seats<WaitingZimo> =
+        Seats::from(Wind::ALL.map(|_| WaitingZimo::new(std::array::from_fn(|_| shan.zimo()))));
+    let defen = Seats::from(Wind::ALL.map(|wind| shared.defen[seating.player_id(wind)]));
+    let all = QipaiAll {
+        round: shared.round,
+        defen,
+        baopai: shan.baopai()[0],
+        shoupai: waiting.clone(),
+    };
+    let ju = Ju {
+        seating,
+        shan,
+        shoupai: Seats::from(Wind::ALL.map(|wind| Hand::from(waiting[wind].clone()))),
+        he: Seats::from_fn(He::new),
+        diyizimo: Diyizimo::Yes,
+        gang: false,
+        lizhi: Seats::from([None; 4]),
+        yifa: Seats::from([false; 4]),
+        n_gang: NGang::ZERO,
+        neng_rong: Seats::from([NengRong::Yes; 4]),
+        changbang: shared.round.deposits.honba,
+    };
+    let messages = ju.to_each(|wind| Message::Qipai(all.view_for(wind)));
+    let phase = Phase::Qipai(ju);
+    shared.call_players(&phase, messages);
+    phase
+}

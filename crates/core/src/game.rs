@@ -1,22 +1,25 @@
 //! 対局の進行。
 
-mod round;
+mod dapai;
+mod fulou;
+mod gang;
+mod hule;
+mod ju;
+mod kaiju;
+mod pingju;
+mod qipai;
+mod zimo;
 
-use std::collections::VecDeque;
 use std::fmt;
+use std::mem;
 
-use crate::choice::{Diyizimo, NGang, NengRong};
-use crate::hand::{Discard, DiscardKind, Hand};
-use crate::he::He;
-use crate::hule::{Deposits, RiichiKind};
-use crate::meld::{Call, Kakan, Kan};
+use crate::hule::Deposits;
 use crate::message::{Message, Reply};
 use crate::rng::{Rng, Seed};
 use crate::rule::Rule;
 use crate::seat::{PlayerId, Players, Seats, Wind};
 use crate::seating::{Jushu, Round, Seating};
 use crate::shan::Shan;
-use crate::tile::Tile;
 
 /// 通知を受け取って返答する席。CPU は即座に `Response::Reply` を返し、人間は `Response::Pending` を返して `Game::step` の引数で返答する。
 pub trait Player {
@@ -68,79 +71,60 @@ impl fmt::Display for StepError {
 
 impl std::error::Error for StepError {}
 
-enum Stage {
+/// 局の進行の状態。返答を待つ状態は、その状態の通知を届けた直後の値で、返答を受けて次の状態になる。
+enum Phase {
     Start,
     Kaiju,
-    Round(Box<Deal>),
+    Qipai(ju::Ju),
+    Zimo(zimo::Zimo),
+    Dapai(dapai::Dapai),
+    Fulou(fulou::Fulou),
+    Gang(gang::Gang),
+    Hule(hule::Hule),
+    Pingju(pingju::Pingju),
     Finished,
 }
 
-#[derive(Debug, Clone, Copy)]
-enum Status {
-    Qipai,
-    Zimo {
-        lunban: Wind,
-    },
-    Gangzimo {
-        lunban: Wind,
-    },
-    Dapai {
-        lunban: Wind,
-        discard: Discard,
-        kind: DiscardKind,
-    },
-    Fulou {
-        lunban: Wind,
-        call: Call,
-    },
-    Gang {
-        lunban: Wind,
-        kan: Kan,
-    },
-    Hule {
-        lunban: Wind,
-        cause: Cause,
-        fenpei: Seats<i32>,
-    },
-    Pingju {
-        fenpei: Seats<i32>,
-    },
+impl Phase {
+    /// 今の状態で、席 `id` の返答 `reply` が許されるか。
+    fn is_valid(&self, shared: &Shared, id: PlayerId, reply: Reply) -> bool {
+        match self {
+            Phase::Start | Phase::Finished => false,
+            Phase::Kaiju | Phase::Qipai(_) => reply == Reply::None,
+            Phase::Zimo(state) => state.is_valid(shared, id, reply),
+            Phase::Dapai(state) => state.is_valid(shared, id, reply),
+            Phase::Fulou(state) => state.is_valid(shared, id, reply),
+            Phase::Gang(state) => state.is_valid(shared, id, reply),
+            Phase::Hule(state) => state.is_valid(reply),
+            Phase::Pingju(state) => state.is_valid(reply),
+        }
+    }
+
+    /// 返答が揃った状態から、次の状態へ進む。
+    fn next(self, shared: &mut Shared) -> Phase {
+        match self {
+            Phase::Start => kaiju::kaiju(shared),
+            Phase::Kaiju => qipai::qipai(shared),
+            Phase::Qipai(ju) => zimo::zimo(ju, Wind::East, shared),
+            Phase::Zimo(state) => state.next(shared),
+            Phase::Dapai(state) => state.next(shared),
+            Phase::Fulou(state) => state.next(shared),
+            Phase::Gang(state) => state.next(shared),
+            Phase::Hule(state) => state.next(shared),
+            Phase::Pingju(state) => state.next(shared),
+            Phase::Finished => Phase::Finished,
+        }
+    }
 }
 
-#[derive(Debug, Clone, Copy)]
-enum Cause {
-    Zimo,
-    Lingshang,
-    Dapai(Tile),
-    Qianggang(Kakan),
-}
-
-struct Deal {
-    seating: Seating,
-    shan: Shan,
-    shoupai: Seats<Hand>,
-    he: Seats<He>,
-    status: Status,
-    diyizimo: Diyizimo,
-    gang: bool,
-    lizhi: Seats<Option<RiichiKind>>,
-    yifa: Seats<bool>,
-    n_gang: NGang,
-    neng_rong: Seats<NengRong>,
-    hule: VecDeque<Wind>,
-    lianzhuang: bool,
-    changbang: u16,
-}
-
-/// 4席の卓で進む対局。1手ずつ `step` で進め、人間の返答が要るときは待ち状態で止まる。
-pub struct Game {
+/// 状態が変わっても続く、対局の持ち物。
+struct Shared {
     rule: Rule,
     rng: Rng,
     players: Players<Box<dyn Player>>,
     qijia: PlayerId,
     defen: Players<i32>,
     round: Round,
-    stage: Stage,
     reply: Players<Reply>,
     waiting: Vec<PlayerId>,
     delivered: Vec<(PlayerId, Message)>,
@@ -148,82 +132,20 @@ pub struct Game {
     next_shan: Option<Shan>,
 }
 
-impl Game {
-    /// 対局を作る。起家と山は `seed` で決まる。
-    pub fn new(rule: Rule, seed: Seed, players: Players<Box<dyn Player>>) -> Game {
-        let mut rng = Rng::new(seed);
-        let qijia = rng.choose(PlayerId::ALL);
-        let defen = Players::from([rule.starting_points.to_i32(); 4]);
-        Game {
-            rule,
-            rng,
-            players,
-            qijia,
-            defen,
-            round: Round {
-                zhuangfeng: Wind::East,
-                jushu: Jushu::ALL[0],
-                deposits: Deposits::default(),
-            },
-            stage: Stage::Start,
-            reply: Players::from([Reply::None; 4]),
-            waiting: Vec::new(),
-            delivered: Vec::new(),
-            #[cfg(test)]
-            next_shan: None,
-        }
+impl Shared {
+    #[cfg(test)]
+    fn new_shan(&mut self) -> Shan {
+        let injected = self.next_shan.take();
+        injected.unwrap_or_else(|| Shan::new(&self.rule, &mut self.rng))
     }
 
-    /// 全席の返答が揃うまで、またはどれかが `Response::Pending` を返すまで進める。
-    /// `reply` は、待っている席の返答。許されない返答なら `Err(StepError::InvalidReply)` を返し、状態を変えない。
-    pub fn step(&mut self, reply: Option<(PlayerId, Reply)>) -> Result<Step, StepError> {
-        if let Some((id, reply)) = reply {
-            if !self.waiting.contains(&id) || !self.is_valid(id, reply) {
-                return Err(StepError::InvalidReply);
-            }
-            self.reply[id] = reply;
-            self.waiting.retain(|&waiting| waiting != id);
-        }
-        while self.waiting.is_empty() && self.next() {}
-        let state = if matches!(self.stage, Stage::Finished) {
-            State::Finished
-        } else {
-            State::Waiting(self.waiting.clone())
-        };
-        Ok(Step {
-            delivered: std::mem::take(&mut self.delivered),
-            state,
-        })
+    #[cfg(not(test))]
+    fn new_shan(&mut self) -> Shan {
+        Shan::new(&self.rule, &mut self.rng)
     }
 
-    fn next(&mut self) -> bool {
-        match &self.stage {
-            Stage::Finished => return false,
-            Stage::Start => self.kaiju(),
-            Stage::Kaiju => self.reply_kaiju(),
-            Stage::Round(deal) => match deal.status {
-                Status::Qipai => self.reply_qipai(),
-                Status::Zimo { lunban } => self.reply_zimo(lunban, Cause::Zimo),
-                Status::Gangzimo { lunban } => self.reply_zimo(lunban, Cause::Lingshang),
-                Status::Dapai {
-                    lunban,
-                    discard,
-                    kind,
-                } => self.reply_dapai(lunban, discard, kind),
-                Status::Fulou { lunban, call } => self.reply_fulou(lunban, call),
-                Status::Gang { lunban, kan } => self.reply_gang(lunban, kan),
-                Status::Hule {
-                    lunban,
-                    cause,
-                    fenpei,
-                } => self.reply_hule(lunban, cause, fenpei),
-                Status::Pingju { fenpei } => self.reply_pingju(fenpei),
-            },
-        }
-        true
-    }
-
-    fn call_players(&mut self, messages: Vec<(PlayerId, Message)>) {
+    /// `phase` の返答を待つ通知を届ける。
+    fn call_players(&mut self, phase: &Phase, messages: Vec<(PlayerId, Message)>) {
         self.reply = Players::from([Reply::None; 4]);
         self.waiting.clear();
         for (id, message) in messages {
@@ -231,7 +153,7 @@ impl Game {
             match self.players[id].action(&message) {
                 Response::Reply(reply) => {
                     assert!(
-                        self.is_valid(id, reply),
+                        phase.is_valid(self, id, reply),
                         "Player が許されない返答を返した: {reply:?}"
                     );
                     self.reply[id] = reply;
@@ -248,29 +170,777 @@ impl Game {
         }
     }
 
-    fn deal(&self) -> &Deal {
-        let Stage::Round(deal) = &self.stage else {
-            panic!("局の中でない");
+    fn pay(&mut self, seating: &Seating, fenpei: Seats<i32>) {
+        for wind in Wind::ALL {
+            self.defen[seating.player_id(wind)] += fenpei[wind];
+        }
+    }
+}
+
+/// 4席の卓で進む対局。1手ずつ `step` で進め、人間の返答が要るときは待ち状態で止まる。
+pub struct Game {
+    shared: Shared,
+    phase: Phase,
+}
+
+impl Game {
+    /// 対局を作る。起家と山は `seed` で決まる。
+    pub fn new(rule: Rule, seed: Seed, players: Players<Box<dyn Player>>) -> Game {
+        let mut rng = Rng::new(seed);
+        let qijia = rng.choose(PlayerId::ALL);
+        let defen = Players::from([rule.starting_points.to_i32(); 4]);
+        Game {
+            shared: Shared {
+                rule,
+                rng,
+                players,
+                qijia,
+                defen,
+                round: Round {
+                    zhuangfeng: Wind::East,
+                    jushu: Jushu::ALL[0],
+                    deposits: Deposits::default(),
+                },
+                reply: Players::from([Reply::None; 4]),
+                waiting: Vec::new(),
+                delivered: Vec::new(),
+                #[cfg(test)]
+                next_shan: None,
+            },
+            phase: Phase::Start,
+        }
+    }
+
+    /// 全席の返答が揃うまで、またはどれかが `Response::Pending` を返すまで進める。
+    /// `reply` は、待っている席の返答。許されない返答なら `Err(StepError::InvalidReply)` を返し、状態を変えない。
+    pub fn step(&mut self, reply: Option<(PlayerId, Reply)>) -> Result<Step, StepError> {
+        if let Some((id, reply)) = reply {
+            if !self.shared.waiting.contains(&id) || !self.phase.is_valid(&self.shared, id, reply) {
+                return Err(StepError::InvalidReply);
+            }
+            self.shared.reply[id] = reply;
+            self.shared.waiting.retain(|&waiting| waiting != id);
+        }
+        while self.shared.waiting.is_empty() && !matches!(self.phase, Phase::Finished) {
+            let phase = mem::replace(&mut self.phase, Phase::Finished);
+            self.phase = phase.next(&mut self.shared);
+        }
+        let state = if matches!(self.phase, Phase::Finished) {
+            State::Finished
+        } else {
+            State::Waiting(self.shared.waiting.clone())
         };
-        deal
+        Ok(Step {
+            delivered: std::mem::take(&mut self.shared.delivered),
+            state,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::game::{Player, Response, State, StepError};
+    use crate::hand::Discard;
+    use crate::hand::DiscardFrom;
+    use crate::hand::DiscardKind;
+    use crate::hule::Deposits;
+    use crate::meld::{Call, Kan, Relative};
+    use crate::message::{Hule, PingjuKind, Zimo as ZimoMessage};
+    use crate::rng::Seed;
+    use crate::rule::{Rule, SimultaneousWins};
+    use crate::seat::Players;
+    use crate::tile::Tile;
+    use crate::yaku::Yaku;
+
+    struct FnPlayer(Box<dyn FnMut(&Message) -> Response>);
+
+    impl Player for FnPlayer {
+        fn action(&mut self, msg: &Message) -> Response {
+            (self.0)(msg)
+        }
     }
 
-    fn deal_mut(&mut self) -> &mut Deal {
-        let Stage::Round(deal) = &mut self.stage else {
-            panic!("局の中でない");
+    fn tile(s: &str) -> Tile {
+        Tile::parse(s).unwrap()
+    }
+
+    /// `m123p4` のような表記を牌の列にする。
+    fn tiles(s: &str) -> Vec<Tile> {
+        let mut suit = ' ';
+        let mut out = Vec::new();
+        for c in s.chars() {
+            if "mpsz".contains(c) {
+                suit = c;
+            } else {
+                out.push(tile(&format!("{suit}{c}")));
+            }
+        }
+        out
+    }
+
+    /// 4席の配牌（表記）と、ツモ順の位置（0〜51が配牌、52からが配牌の後のツモ、122からが王牌）に置く牌を決めた山。残りの牌は並べ順に埋める。
+    fn wall(hands: [&str; 4], placed: &[(usize, &str)]) -> Vec<Tile> {
+        let mut deck: Vec<Tile> = Vec::new();
+        for suit in ["m", "p", "s"] {
+            for n in 1..=9 {
+                for i in 0..4 {
+                    let n = if n == 5 && i == 0 { 0 } else { n };
+                    deck.push(tile(&format!("{suit}{n}")));
+                }
+            }
+        }
+        for n in 1..=7 {
+            for _ in 0..4 {
+                deck.push(tile(&format!("z{n}")));
+            }
+        }
+        let mut slots: Vec<Option<Tile>> = vec![None; 136];
+        let mut place = |slots: &mut Vec<Option<Tile>>, index: usize, t: Tile| {
+            let at = deck.iter().position(|&d| d == t).unwrap();
+            deck.remove(at);
+            slots[index] = Some(t);
         };
-        deal
+        for (seat, hand) in hands.iter().enumerate() {
+            for (i, t) in tiles(hand).into_iter().enumerate() {
+                place(&mut slots, seat * 13 + i, t);
+            }
+        }
+        for &(index, t) in placed {
+            place(&mut slots, index, tile(t));
+        }
+        let mut rest = deck.into_iter();
+        slots
+            .into_iter()
+            .map(|slot| slot.unwrap_or_else(|| rest.next().unwrap()))
+            .collect()
     }
 
-    /// 門風の順に、全席へ同じ通知を届ける組を作る。
-    fn to_each(&self, message: impl Fn(Wind) -> Message) -> Vec<(PlayerId, Message)> {
-        let seating = self.deal().seating;
-        Wind::ALL
-            .map(|wind| (seating.player_id(wind), message(wind)))
-            .to_vec()
+    fn tsumogiri(msg: &Message) -> Response {
+        match msg {
+            Message::Zimo(zimo) | Message::Gangzimo(zimo) => match zimo.tile {
+                Some(tile) => Response::Reply(Reply::Dapai(
+                    Discard {
+                        tile,
+                        from: DiscardFrom::Drawn,
+                    },
+                    DiscardKind::Normal,
+                )),
+                None => Response::Reply(Reply::None),
+            },
+            _ => Response::Reply(Reply::None),
+        }
     }
 
-    fn to_all(&self, message: &Message) -> Vec<(PlayerId, Message)> {
-        self.to_each(|_| message.clone())
+    type Behavior = Box<dyn FnMut(&Message) -> Response>;
+
+    fn cpu() -> Behavior {
+        Box::new(tsumogiri)
+    }
+
+    fn game(wall: Vec<Tile>, behaviors: [Behavior; 4]) -> Game {
+        game_with(Rule::default(), wall, behaviors)
+    }
+
+    fn game_with(rule: Rule, wall: Vec<Tile>, behaviors: [Behavior; 4]) -> Game {
+        let players = Players::from(behaviors.map(|b| Box::new(FnPlayer(b)) as Box<dyn Player>));
+        let mut game = Game::new(rule, Seed(0), players);
+        game.shared.qijia = PlayerId::new(0).unwrap();
+        game.shared.next_shan = Some(Shan::stacked(&game.shared.rule, wall));
+        game
+    }
+
+    fn hules(delivered: &[(PlayerId, Message)]) -> Vec<Hule> {
+        let mut seen = Vec::new();
+        for (id, message) in delivered {
+            if let Message::Hule(hule) = message
+                && *id == PlayerId::new(0).unwrap()
+            {
+                seen.push(hule.clone());
+            }
+        }
+        seen
+    }
+
+    fn run(game: &mut Game) -> Vec<(PlayerId, Message)> {
+        let step = game.step(None).unwrap();
+        assert_eq!(step.state, State::Finished);
+        step.delivered
+    }
+
+    const EAST: PlayerId = PlayerId::ALL[0];
+    const SOUTH: PlayerId = PlayerId::ALL[1];
+
+    /// 親の最初のツモで和了できる配牌と山。
+    fn tenhou_wall() -> Vec<Tile> {
+        wall(["m123456p123s789z1", "", "", ""], &[(52, "z1")])
+    }
+
+    /// 天和: 親が最初のツモで和了する。
+    #[test]
+    fn tenhou_ends_the_round_with_a_win_by_the_dealer() {
+        let hule_on_zimo: Behavior = Box::new(|msg| match msg {
+            Message::Zimo(zimo) if zimo.tile.is_some() => Response::Reply(Reply::Hule),
+            _ => Response::Reply(Reply::None),
+        });
+        let mut game = game(tenhou_wall(), [hule_on_zimo, cpu(), cpu(), cpu()]);
+        let delivered = run(&mut game);
+        let wins = hules(&delivered);
+        assert_eq!(wins.len(), 1);
+        assert_eq!(wins[0].menfeng, Wind::East);
+        assert_eq!(wins[0].baojia, None);
+        let fenpei = wins[0].result.fenpei;
+        assert_eq!(Wind::ALL.map(|w| fenpei[w]).iter().sum::<i32>(), 0);
+        assert_eq!(game.shared.defen[EAST], 25000 + fenpei[Wind::East]);
+    }
+
+    /// 白のポンで聴牌している配牌。p1・p4 を待つ。
+    const WAITS_P1_P4: &str = "m123456z555p23s11";
+
+    fn wins_on_dapai() -> Behavior {
+        Box::new(|msg| match msg {
+            Message::Dapai(_) => Response::Reply(Reply::Hule),
+            _ => Response::Reply(Reply::None),
+        })
+    }
+
+    /// ロン: 親の打牌を、聴牌した南家がロンする。
+    #[test]
+    fn ron_pays_from_the_discarder_to_the_winner() {
+        let wall = wall(["", WAITS_P1_P4, "", ""], &[(52, "p4")]);
+        let mut game = game(wall, [cpu(), wins_on_dapai(), cpu(), cpu()]);
+        let delivered = run(&mut game);
+        let wins = hules(&delivered);
+        assert_eq!(wins.len(), 1);
+        assert_eq!(wins[0].menfeng, Wind::South);
+        assert_eq!(wins[0].baojia, Some(Wind::East));
+        let fenpei = wins[0].result.fenpei;
+        assert!(fenpei[Wind::South] > 0 && fenpei[Wind::East] < 0);
+        assert_eq!(game.shared.defen[SOUTH], 25000 + fenpei[Wind::South]);
+    }
+
+    /// 見逃し: ロンを見逃した席は、自分の打牌までは、同じ待ちの別の打牌にもロンできない。
+    #[test]
+    fn a_missed_ron_makes_the_seat_furiten() {
+        let wall = wall(["", "", "", WAITS_P1_P4], &[(52, "p4"), (53, "p1")]);
+        let north: Behavior = Box::new(|msg| match msg {
+            Message::Dapai(dapai) if dapai.discard.tile == tile("p1") => Response::Pending,
+            _ => tsumogiri(msg),
+        });
+        let north_id = PlayerId::new(3).unwrap();
+        let mut game = game(wall, [cpu(), cpu(), cpu(), north]);
+        let step = game.step(None).unwrap();
+        assert_eq!(step.state, State::Waiting(vec![north_id]));
+        assert_eq!(
+            game.step(Some((north_id, Reply::Hule))),
+            Err(StepError::InvalidReply)
+        );
+        let step = game.step(Some((north_id, Reply::None))).unwrap();
+        assert_eq!(step.state, State::Finished);
+        assert!(hules(&step.delivered).is_empty());
+    }
+
+    /// リーチ宣言牌へのロン: リーチ棒は出ず、リーチ者の持ち点は引かれない。
+    #[test]
+    fn ron_on_the_riichi_declaration_tile_keeps_the_stick() {
+        let east: Behavior = Box::new(|msg| match msg {
+            Message::Zimo(ZimoMessage {
+                tile: Some(tile), ..
+            }) => Response::Reply(Reply::Dapai(
+                Discard {
+                    tile: *tile,
+                    from: DiscardFrom::Drawn,
+                },
+                DiscardKind::Riichi,
+            )),
+            _ => Response::Reply(Reply::None),
+        });
+        let hands = ["m123456p123s789z1", "m123456p123z555z2", "", ""];
+        let wall = wall(hands, &[(52, "z2")]);
+        let mut game = game(wall, [east, wins_on_dapai(), cpu(), cpu()]);
+        let delivered = run(&mut game);
+        let wins = hules(&delivered);
+        assert_eq!(wins.len(), 1);
+        assert_eq!(wins[0].menfeng, Wind::South);
+        assert_eq!(game.shared.round.deposits.riichi_sticks, 0);
+        let fenpei = wins[0].result.fenpei;
+        assert_eq!(game.shared.defen[EAST], 25000 + fenpei[Wind::East]);
+    }
+
+    /// 最後の打牌（南家の70回目のツモ切り）を、西家が止めて待つ。西家は z5 と m9 のシャンポン待ち。
+    fn game_at_last_discard() -> Game {
+        let hands = ["", "", "m123p456s789z55m99", ""];
+        let wall = wall(hands, &[(121, "z5"), (122, "m9"), (123, "m9"), (124, "z5")]);
+        let mut zimo_count = 0;
+        let west: Behavior = Box::new(move |msg| {
+            if matches!(msg, Message::Zimo(_)) {
+                zimo_count += 1;
+            }
+            match msg {
+                Message::Dapai(dapai) if zimo_count == 70 && dapai.menfeng == Wind::South => {
+                    Response::Pending
+                }
+                _ => tsumogiri(msg),
+            }
+        });
+        game(wall, [cpu(), cpu(), west, cpu()])
+    }
+
+    /// 山が尽きた打牌には、チー・ポン・カンができない。
+    #[test]
+    fn no_call_is_allowed_on_the_last_discard() {
+        let mut game = game_at_last_discard();
+        let west = PlayerId::new(2).unwrap();
+        let step = game.step(None).unwrap();
+        assert_eq!(step.state, State::Waiting(vec![west]));
+        let pon = Call::Pon(
+            crate::meld::Pon::new([tile("z5"), tile("z5"), tile("z5")], Relative::Prev).unwrap(),
+        );
+        assert_eq!(
+            game.step(Some((west, Reply::Fulou(pon)))),
+            Err(StepError::InvalidReply)
+        );
+        let step = game.step(Some((west, Reply::None))).unwrap();
+        assert_eq!(step.state, State::Finished);
+        assert!(hules(&step.delivered).is_empty());
+    }
+
+    /// 山が尽きた打牌でも、ロンはできる（河底撈魚）。
+    #[test]
+    fn ron_is_allowed_on_the_last_discard() {
+        let mut game = game_at_last_discard();
+        let west = PlayerId::new(2).unwrap();
+        game.step(None).unwrap();
+        let step = game.step(Some((west, Reply::Hule))).unwrap();
+        assert_eq!(step.state, State::Finished);
+        let wins = hules(&step.delivered);
+        assert_eq!(wins.len(), 1);
+        assert_eq!(wins[0].menfeng, Wind::West);
+        assert_eq!(wins[0].baojia, Some(Wind::South));
+    }
+
+    fn messages_for(delivered: &[(PlayerId, Message)], id: PlayerId) -> Vec<&Message> {
+        delivered
+            .iter()
+            .filter(|(to, _)| *to == id)
+            .map(|(_, message)| message)
+            .collect()
+    }
+
+    /// ポン: 南家が親の打牌をポンして、打牌する。
+    #[test]
+    fn pon_passes_the_turn_to_the_caller_who_discards() {
+        let wall = wall(["", "m22p456s789z55m99z6", "", ""], &[(52, "m2")]);
+        let pon = Call::Pon(crate::meld::Pon::new([tile("m2"); 3], Relative::Prev).unwrap());
+        let south: Behavior = Box::new(move |msg| match msg {
+            Message::Dapai(dapai) if dapai.discard.tile == tile("m2") => {
+                Response::Reply(Reply::Fulou(pon))
+            }
+            Message::Fulou(_) => Response::Reply(Reply::Dapai(
+                Discard {
+                    tile: tile("z6"),
+                    from: DiscardFrom::Hand,
+                },
+                DiscardKind::Normal,
+            )),
+            _ => tsumogiri(msg),
+        });
+        let mut game = game(wall, [cpu(), south, cpu(), cpu()]);
+        let delivered = run(&mut game);
+        let seen = messages_for(&delivered, EAST);
+        let fulou = seen
+            .iter()
+            .position(|m| matches!(m, Message::Fulou(f) if f.menfeng == Wind::South))
+            .unwrap();
+        assert!(matches!(seen[fulou - 1], Message::Dapai(d) if d.menfeng == Wind::East));
+        assert!(matches!(seen[fulou + 1], Message::Dapai(d) if d.menfeng == Wind::South));
+        assert!(matches!(seen[fulou + 2], Message::Zimo(z) if z.menfeng == Wind::West));
+    }
+
+    /// 暗槓: カンドラが開き、嶺上牌をツモる。
+    #[test]
+    fn ankan_opens_a_kan_dora_and_draws_from_the_dead_wall() {
+        let wall = wall(["z111m123456p123s5", "", "", ""], &[(52, "z1")]);
+        let ankan = Kan::Ankan(crate::meld::Ankan::new([tile("z1"); 4]).unwrap());
+        let east: Behavior = Box::new(move |msg| match msg {
+            Message::Zimo(ZimoMessage {
+                tile: Some(drawn), ..
+            }) if *drawn == tile("z1") => Response::Reply(Reply::Gang(ankan)),
+            _ => tsumogiri(msg),
+        });
+        let mut game = game(wall, [east, cpu(), cpu(), cpu()]);
+        let delivered = run(&mut game);
+        let seen = messages_for(&delivered, EAST);
+        let gang = seen
+            .iter()
+            .position(|m| matches!(m, Message::Gang(_)))
+            .unwrap();
+        assert!(matches!(seen[gang + 1], Message::Kaigang(_)));
+        assert!(matches!(seen[gang + 2], Message::Gangzimo(z) if z.menfeng == Wind::East));
+    }
+
+    /// 搶槓: 加槓に、待っている北家がロンする。嶺上牌はツモられない。
+    #[test]
+    fn a_kakan_can_be_robbed() {
+        let wall = wall(
+            ["", "m22p456s789z55m99z6", "", "m13p456s789z666z22"],
+            &[(52, "m2"), (56, "m2")],
+        );
+        let pon = Call::Pon(crate::meld::Pon::new([tile("m2"); 3], Relative::Prev).unwrap());
+        let kakan = Kan::Kakan(
+            crate::meld::Kakan::new(
+                crate::meld::Pon::new([tile("m2"); 3], Relative::Prev).unwrap(),
+                tile("m2"),
+            )
+            .unwrap(),
+        );
+        let south: Behavior = Box::new(move |msg| match msg {
+            Message::Dapai(dapai) if dapai.discard.tile == tile("m2") => {
+                Response::Reply(Reply::Fulou(pon))
+            }
+            Message::Fulou(_) => Response::Reply(Reply::Dapai(
+                Discard {
+                    tile: tile("z6"),
+                    from: DiscardFrom::Hand,
+                },
+                DiscardKind::Normal,
+            )),
+            Message::Zimo(ZimoMessage {
+                tile: Some(drawn), ..
+            }) if *drawn == tile("m2") => Response::Reply(Reply::Gang(kakan)),
+            _ => tsumogiri(msg),
+        });
+        let north: Behavior = Box::new(|msg| match msg {
+            Message::Gang(_) => Response::Reply(Reply::Hule),
+            _ => tsumogiri(msg),
+        });
+        let mut game = game(wall, [cpu(), south, cpu(), north]);
+        let delivered = run(&mut game);
+        let seen = messages_for(&delivered, EAST);
+        assert!(!seen.iter().any(|m| matches!(m, Message::Gangzimo(_))));
+        let wins = hules(&delivered);
+        assert_eq!(wins.len(), 1);
+        assert_eq!(wins[0].menfeng, Wind::North);
+        assert_eq!(wins[0].baojia, Some(Wind::South));
+    }
+
+    fn pending_on_own_zimo() -> Behavior {
+        let mut asked = false;
+        Box::new(move |msg| match msg {
+            Message::Zimo(ZimoMessage { tile: Some(_), .. }) if !asked => {
+                asked = true;
+                Response::Pending
+            }
+            _ => tsumogiri(msg),
+        })
+    }
+
+    /// 人間がツモ番で返答するまで待ち、許されない打牌は退け、手の内の牌で進む。
+    #[test]
+    fn a_human_discards_after_the_draw() {
+        let west = PlayerId::new(2).unwrap();
+        let mut game = game(
+            wall(["", "", "", ""], &[]),
+            [cpu(), cpu(), pending_on_own_zimo(), cpu()],
+        );
+        let step = game.step(None).unwrap();
+        assert_eq!(step.state, State::Waiting(vec![west]));
+        let drawn = step
+            .delivered
+            .iter()
+            .find_map(|(id, message)| match message {
+                Message::Zimo(ZimoMessage {
+                    tile: Some(tile), ..
+                }) if *id == west => Some(*tile),
+                _ => None,
+            })
+            .unwrap();
+        let absent = Discard {
+            tile: tile("z7"),
+            from: DiscardFrom::Hand,
+        };
+        let hand_has_z7 = matches!(&game.phase, Phase::Zimo(zimo) if zimo.shoupai(Wind::West).to_notation().contains('7'));
+        if !hand_has_z7 {
+            assert_eq!(
+                game.step(Some((west, Reply::Dapai(absent, DiscardKind::Normal)))),
+                Err(StepError::InvalidReply)
+            );
+        }
+        let discard = Discard {
+            tile: drawn,
+            from: DiscardFrom::Drawn,
+        };
+        let step = game
+            .step(Some((west, Reply::Dapai(discard, DiscardKind::Normal))))
+            .unwrap();
+        assert_eq!(step.state, State::Finished);
+    }
+
+    /// 荒牌平局: 聴牌の1人が、ノーテンの3人から1000点ずつ受け取る。
+    #[test]
+    fn exhaustive_draw_moves_the_noten_penalty() {
+        let noten = "m1379p1379s1379z1";
+        let wall = wall(["m123456p123s789z1", noten, noten, noten], &[]);
+        let mut game = game(wall, [cpu(), cpu(), cpu(), cpu()]);
+        let delivered = run(&mut game);
+        let pingju = delivered
+            .iter()
+            .find_map(|(_, message)| match message {
+                Message::Pingju(pingju) => Some(pingju.clone()),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(pingju.kind, PingjuKind::Exhaustive);
+        assert!(pingju.shoupai[Wind::East].is_some());
+        assert_eq!(
+            Wind::ALL.map(|w| pingju.fenpei[w]),
+            [3000, -1000, -1000, -1000]
+        );
+        assert_eq!(game.shared.defen[EAST], 28000);
+        assert_eq!(game.shared.round.deposits.honba, 1);
+    }
+
+    /// ノーテン宣言ありでは、最後の打牌をした席も、倒牌を宣言できる。
+    #[test]
+    fn the_last_discarder_can_declare_tenpai() {
+        let rule = Rule {
+            noten_declaration: true,
+            ..Rule::default()
+        };
+        let south_hand = "m123456p123s789z1";
+        let wall = wall(["", south_hand, "", ""], &[]);
+        let mut zimo_count = 0;
+        let south: Behavior = Box::new(move |msg| {
+            if matches!(msg, Message::Zimo(_)) {
+                zimo_count += 1;
+            }
+            match msg {
+                Message::Dapai(dapai) if zimo_count == 70 && dapai.menfeng == Wind::South => {
+                    Response::Pending
+                }
+                _ => tsumogiri(msg),
+            }
+        });
+        let mut game = game_with(rule, wall, [cpu(), south, cpu(), cpu()]);
+        let step = game.step(None).unwrap();
+        assert_eq!(step.state, State::Waiting(vec![SOUTH]));
+        let step = game.step(Some((SOUTH, Reply::Daopai))).unwrap();
+        assert_eq!(step.state, State::Finished);
+        let pingju = step
+            .delivered
+            .iter()
+            .find_map(|(_, message)| match message {
+                Message::Pingju(pingju) => Some(pingju.clone()),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(
+            Wind::ALL.map(|w| pingju.fenpei[w]),
+            [-1000, 3000, -1000, -1000]
+        );
+    }
+
+    fn two_winners_wall() -> Vec<Tile> {
+        wall(["", WAITS_P1_P4, "m123456p23s11z666", ""], &[(52, "p4")])
+    }
+
+    fn with_deposits(mut game: Game) -> Game {
+        game.shared.round.deposits = Deposits {
+            honba: 1,
+            riichi_sticks: 1,
+        };
+        game
+    }
+
+    /// ダブロン: 2人が和了し、積み棒と供託は1人目だけが受け取る。
+    #[test]
+    fn a_double_ron_gives_the_deposits_to_the_first_winner_only() {
+        let mut game = with_deposits(game(
+            two_winners_wall(),
+            [cpu(), wins_on_dapai(), wins_on_dapai(), cpu()],
+        ));
+        let wins = hules(&run(&mut game));
+        assert_eq!(wins.len(), 2);
+        assert_eq!(wins[0].menfeng, Wind::South);
+        assert_eq!(wins[1].menfeng, Wind::West);
+        let first = wins[0].result.fenpei[Wind::South];
+        let second = wins[1].result.fenpei[Wind::West];
+        assert_eq!(first - second, 1000 + 300);
+        assert_eq!(game.shared.round.deposits.riichi_sticks, 0);
+    }
+
+    /// 頭ハネ: 同時にロンが重なっても、打牌した席に近い1人だけが和了する。
+    #[test]
+    fn head_bump_lets_only_the_nearest_winner_win() {
+        let rule = Rule {
+            simultaneous_wins: SimultaneousWins::HeadBump,
+            ..Rule::default()
+        };
+        let mut game = game_with(
+            rule,
+            two_winners_wall(),
+            [cpu(), wins_on_dapai(), wins_on_dapai(), cpu()],
+        );
+        let wins = hules(&run(&mut game));
+        assert_eq!(wins.len(), 1);
+        assert_eq!(wins[0].menfeng, Wind::South);
+    }
+
+    fn east_riichi_then_tsumo() -> Behavior {
+        let mut turns = 0;
+        Box::new(move |msg| match msg {
+            Message::Zimo(ZimoMessage {
+                tile: Some(drawn), ..
+            }) => {
+                turns += 1;
+                if turns == 1 {
+                    Response::Reply(Reply::Dapai(
+                        Discard {
+                            tile: *drawn,
+                            from: DiscardFrom::Drawn,
+                        },
+                        DiscardKind::Riichi,
+                    ))
+                } else {
+                    Response::Reply(Reply::Hule)
+                }
+            }
+            _ => Response::Reply(Reply::None),
+        })
+    }
+
+    /// ダブルリーチと一発: 最初のツモ番のリーチを、次の自分のツモ番までに和了する。立直棒は和了者に戻る。
+    #[test]
+    fn double_riichi_and_ippatsu_are_scored() {
+        let wall = wall(["m123456p123s789z1", "", "", ""], &[(52, "z2"), (56, "z1")]);
+        let mut game = game(wall, [east_riichi_then_tsumo(), cpu(), cpu(), cpu()]);
+        let wins = hules(&run(&mut game));
+        assert_eq!(wins.len(), 1);
+        let yaku: Vec<_> = wins[0].result.yaku.iter().map(|(y, _)| *y).collect();
+        assert!(yaku.contains(&Yaku::DoubleLizhi), "{yaku:?}");
+        assert!(yaku.contains(&Yaku::Yifa), "{yaku:?}");
+        assert_eq!(game.shared.round.deposits.riichi_sticks, 0);
+    }
+
+    /// リーチ後の見逃しは、自分の打牌をはさんでも、フリテンのまま。
+    #[test]
+    fn a_riichi_seat_that_misses_a_ron_stays_furiten() {
+        let south: Behavior = {
+            let mut turns = 0;
+            Box::new(move |msg| match msg {
+                Message::Zimo(ZimoMessage {
+                    tile: Some(drawn), ..
+                }) => {
+                    turns += 1;
+                    Response::Reply(Reply::Dapai(
+                        Discard {
+                            tile: *drawn,
+                            from: DiscardFrom::Drawn,
+                        },
+                        if turns == 1 {
+                            DiscardKind::Riichi
+                        } else {
+                            DiscardKind::Normal
+                        },
+                    ))
+                }
+                Message::Dapai(dapai) if dapai.discard.tile == tile("p1") => Response::Pending,
+                _ => Response::Reply(Reply::None),
+            })
+        };
+        let wall = wall(
+            ["", WAITS_P1_P4, "", ""],
+            &[(53, "z7"), (54, "p4"), (57, "z7"), (58, "p1")],
+        );
+        let mut game = game(wall, [cpu(), south, cpu(), cpu()]);
+        let step = game.step(None).unwrap();
+        assert_eq!(step.state, State::Waiting(vec![SOUTH]));
+        assert_eq!(
+            game.step(Some((SOUTH, Reply::Hule))),
+            Err(StepError::InvalidReply)
+        );
+    }
+
+    fn daiminkan_order(rule: Rule) -> Vec<&'static str> {
+        let wall = wall(["", "m222p456s789z55m99z6", "", ""], &[(52, "m2")]);
+        let kan = Call::Daiminkan(
+            crate::meld::Daiminkan::new([tile("m2"); 3], tile("m2"), Relative::Prev).unwrap(),
+        );
+        let south: Behavior = Box::new(move |msg| match msg {
+            Message::Dapai(dapai) if dapai.discard.tile == tile("m2") => {
+                Response::Reply(Reply::Fulou(kan))
+            }
+            _ => tsumogiri(msg),
+        });
+        let mut game = game_with(rule, wall, [cpu(), south, cpu(), cpu()]);
+        let delivered = run(&mut game);
+        let seen = messages_for(&delivered, EAST);
+        let start = seen
+            .iter()
+            .position(|m| matches!(m, Message::Fulou(_)))
+            .unwrap();
+        seen[start..start + 4]
+            .iter()
+            .map(|m| match m {
+                Message::Fulou(_) => "fulou",
+                Message::Gangzimo(_) => "gangzimo",
+                Message::Kaigang(_) => "kaigang",
+                Message::Dapai(_) => "dapai",
+                other => panic!("{other:?}"),
+            })
+            .collect()
+    }
+
+    /// カンドラ後乗せ: 大明槓のカンドラは、嶺上牌の次の打牌の前に開く。
+    #[test]
+    fn a_delayed_kan_dora_opens_before_the_next_discard() {
+        assert_eq!(
+            daiminkan_order(Rule::default()),
+            ["fulou", "gangzimo", "kaigang", "dapai"]
+        );
+    }
+
+    /// カンドラ後乗せなし: 大明槓のカンドラは、嶺上牌をツモる前に開く。
+    #[test]
+    fn an_immediate_kan_dora_opens_before_the_rinshan_draw() {
+        let rule = Rule {
+            kan_dora_delayed: false,
+            ..Rule::default()
+        };
+        assert_eq!(
+            daiminkan_order(rule),
+            ["fulou", "kaigang", "gangzimo", "dapai"]
+        );
+    }
+
+    /// チー: 南家が親の打牌をチーして、打牌する。
+    #[test]
+    fn chi_passes_the_turn_to_the_caller_who_discards() {
+        let wall = wall(["", "m13p456s789z55m99z6", "", ""], &[(52, "m2")]);
+        let numbered = |s: &str| crate::tile::NumberTile::try_from(tile(s)).unwrap();
+        let chi = Call::Chi(
+            crate::meld::Chi::new(numbered("m2"), [numbered("m1"), numbered("m3")]).unwrap(),
+        );
+        let south: Behavior = Box::new(move |msg| match msg {
+            Message::Dapai(dapai) if dapai.discard.tile == tile("m2") => {
+                Response::Reply(Reply::Fulou(chi))
+            }
+            Message::Fulou(_) => Response::Reply(Reply::Dapai(
+                Discard {
+                    tile: tile("z6"),
+                    from: DiscardFrom::Hand,
+                },
+                DiscardKind::Normal,
+            )),
+            _ => tsumogiri(msg),
+        });
+        let mut game = game(wall, [cpu(), south, cpu(), cpu()]);
+        let delivered = run(&mut game);
+        let seen = messages_for(&delivered, EAST);
+        let fulou = seen
+            .iter()
+            .position(|m| matches!(m, Message::Fulou(f) if f.menfeng == Wind::South))
+            .unwrap();
+        assert!(matches!(seen[fulou + 1], Message::Dapai(d) if d.menfeng == Wind::South));
     }
 }
