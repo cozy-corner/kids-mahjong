@@ -1,0 +1,167 @@
+use std::collections::VecDeque;
+
+use super::Shared;
+use super::hule::Cause;
+use crate::choice::{Diyizimo, NGang, NengRong, allow_hule};
+use crate::hand::{Discard, DiscardKind, Hand};
+use crate::he::He;
+use crate::hule::{RiichiKind, Ron, Win};
+use crate::meld::Relative;
+use crate::message::{Kaigang, Message, Reply};
+use crate::seat::{PlayerId, Seats, Wind};
+use crate::seating::Seating;
+use crate::shan::Shan;
+use crate::tile::Tile;
+use crate::xiangting::xiangting;
+use crate::yaku::Heavenly;
+
+pub(super) const OTHERS: [Relative; 3] = [Relative::Next, Relative::Across, Relative::Prev];
+
+pub(super) fn relative(from: Wind, to: Wind) -> Relative {
+    match (to as usize + 4 - from as usize) % 4 {
+        1 => Relative::Next,
+        2 => Relative::Across,
+        3 => Relative::Prev,
+        _ => panic!("同じ席の相対位置はない"),
+    }
+}
+
+pub(super) fn zimo_hand(hand: Hand, tile: Tile) -> Hand {
+    let Hand::WaitingZimo(hand) = hand else {
+        panic!("ツモ牌か副露直後の牌がある");
+    };
+    hand.zimo(tile).into()
+}
+
+pub(super) fn dapai_hand(hand: Hand, discard: Discard, kind: DiscardKind) -> Hand {
+    match hand {
+        Hand::AfterZimo(hand) => hand.dapai(discard, kind).into(),
+        Hand::AfterFulou(hand) => hand.dapai(discard, kind).into(),
+        Hand::WaitingZimo(_) => panic!("ツモ牌か副露直後の牌がない"),
+    }
+}
+
+/// 1局の間、どの状態でも持ち続ける、卓と判定用の旗。
+pub(super) struct Ju {
+    pub(super) seating: Seating,
+    pub(super) shan: Shan,
+    pub(super) shoupai: Seats<Hand>,
+    pub(super) he: Seats<He>,
+    pub(super) diyizimo: Diyizimo,
+    pub(super) gang: bool,
+    pub(super) lizhi: Seats<Option<RiichiKind>>,
+    pub(super) yifa: Seats<bool>,
+    pub(super) n_gang: NGang,
+    pub(super) neng_rong: Seats<NengRong>,
+    pub(super) changbang: u16,
+}
+
+impl Ju {
+    /// 門風の順に、全席へ同じ通知を届ける組を作る。
+    pub(super) fn to_each(&self, message: impl Fn(Wind) -> Message) -> Vec<(PlayerId, Message)> {
+        Wind::ALL
+            .map(|wind| (self.seating.player_id(wind), message(wind)))
+            .to_vec()
+    }
+
+    pub(super) fn to_all(&self, message: &Message) -> Vec<(PlayerId, Message)> {
+        self.to_each(|_| message.clone())
+    }
+
+    pub(super) fn reply(&self, shared: &Shared, menfeng: Wind) -> Reply {
+        shared.reply[self.seating.player_id(menfeng)]
+    }
+
+    pub(super) fn win_for(&self, menfeng: Wind, lunban: Wind, cause: Cause) -> Win {
+        let last = self.shan.paishu().is_empty();
+        match cause {
+            Cause::Zimo if self.diyizimo == Diyizimo::Yes => {
+                Win::Heavenly(if menfeng == Wind::East {
+                    Heavenly::Tenhou
+                } else {
+                    Heavenly::Chiihou
+                })
+            }
+            Cause::Zimo if last => Win::Haitei,
+            Cause::Zimo => Win::Tsumo,
+            Cause::Lingshang => Win::Rinshan,
+            Cause::Dapai(tile) => {
+                let ron = Ron {
+                    tile,
+                    from: relative(menfeng, lunban),
+                };
+                if last {
+                    Win::Houtei(ron)
+                } else {
+                    Win::Ron(ron)
+                }
+            }
+            Cause::Qianggang(kakan) => Win::Chankan(Ron {
+                tile: kakan.added(),
+                from: relative(menfeng, lunban),
+            }),
+        }
+    }
+
+    pub(super) fn allow_hule(
+        &self,
+        shared: &Shared,
+        menfeng: Wind,
+        lunban: Wind,
+        cause: Cause,
+    ) -> bool {
+        allow_hule(
+            &shared.rule,
+            &self.shoupai[menfeng],
+            self.win_for(menfeng, lunban, cause),
+            shared.round.zhuangfeng,
+            menfeng,
+            self.lizhi[menfeng],
+            self.neng_rong[menfeng],
+        )
+    }
+
+    pub(super) fn kaigang(&mut self, shared: &mut Shared) {
+        self.gang = false;
+        if !shared.rule.kan_dora {
+            return;
+        }
+        self.shan.kaigang();
+        let baopai = *self.shan.baopai().last().expect("ドラ表示牌がある");
+        let message = Message::Kaigang(Kaigang { baopai });
+        shared.notify_players(self.to_all(&message));
+    }
+
+    fn miss_ron(&mut self, menfeng: Wind, tile: Tile) {
+        let Hand::WaitingZimo(hand) = &self.shoupai[menfeng] else {
+            panic!("ツモ牌か副露直後の牌がない");
+        };
+        if xiangting(&hand.clone().zimo(tile)).get() == -1 {
+            self.neng_rong[menfeng] = NengRong::Furiten;
+        }
+    }
+
+    /// `lunban` の席が出した `tile` に、和了を返答した席を、和了の順に集める。和了しなかった席は、和了できたならフリテンにする。
+    pub(super) fn collect_rons(
+        &mut self,
+        shared: &Shared,
+        lunban: Wind,
+        tile: Tile,
+    ) -> VecDeque<Wind> {
+        let mut winners = VecDeque::new();
+        for relative in OTHERS {
+            let menfeng = lunban.shift(relative);
+            if self.reply(shared, menfeng) == Reply::Hule {
+                if shared.rule.simultaneous_wins == crate::rule::SimultaneousWins::HeadBump
+                    && !winners.is_empty()
+                {
+                    continue;
+                }
+                winners.push_back(menfeng);
+            } else {
+                self.miss_ron(menfeng, tile);
+            }
+        }
+        winners
+    }
+}

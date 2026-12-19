@@ -1,0 +1,68 @@
+use super::hule::{self, Cause};
+use super::ju::Ju;
+use super::{Phase, Shared, zimo};
+use crate::hand::Hand;
+use crate::meld::Kan;
+use crate::message::{self, Message, Reply};
+use crate::seat::{PlayerId, Wind};
+
+/// 槓を通知して、返答を待つ状態。
+pub(super) struct Gang {
+    ju: Ju,
+    lunban: Wind,
+    kan: Kan,
+}
+
+pub(super) fn enter(mut ju: Ju, lunban: Wind, kan: Kan, shared: &mut Shared) -> Phase {
+    let Hand::AfterZimo(hand) = ju.shoupai[lunban].clone() else {
+        panic!("ツモ牌がある");
+    };
+    ju.shoupai[lunban] = hand.gang(kan).into();
+    if ju.gang {
+        ju.kaigang(shared);
+    }
+    ju.gang = true;
+    ju.n_gang = ju.n_gang.increment();
+    let message = Message::Gang(message::Gang {
+        menfeng: lunban,
+        meld: kan,
+    });
+    let messages = ju.to_all(&message);
+    let phase = Phase::Gang(Gang { ju, lunban, kan });
+    shared.call_players(&phase, messages);
+    phase
+}
+
+impl Gang {
+    pub(super) fn is_valid(&self, shared: &Shared, id: PlayerId, reply: Reply) -> bool {
+        let menfeng = self.ju.seating.menfeng(id);
+        if menfeng == self.lunban {
+            return reply == Reply::None;
+        }
+        match (reply, self.kan) {
+            (Reply::None, _) => true,
+            (Reply::Hule, Kan::Kakan(kakan)) => {
+                self.ju
+                    .allow_hule(shared, menfeng, self.lunban, Cause::Qianggang(kakan))
+            }
+            _ => false,
+        }
+    }
+
+    pub(super) fn next(self, shared: &mut Shared) -> Phase {
+        let Gang {
+            mut ju,
+            lunban,
+            kan,
+        } = self;
+        let Kan::Kakan(kakan) = kan else {
+            return zimo::gangzimo(ju, lunban, kan.into(), shared);
+        };
+        let winners = ju.collect_rons(shared, lunban, kakan.added());
+        if winners.is_empty() {
+            zimo::gangzimo(ju, lunban, kan.into(), shared)
+        } else {
+            hule::start(ju, lunban, Cause::Qianggang(kakan), winners, shared)
+        }
+    }
+}
