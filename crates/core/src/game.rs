@@ -263,10 +263,14 @@ impl Game {
     }
 
     /// 門風の順に、全席へ同じ通知を届ける組を作る。
-    fn to_all(&self, message: &Message) -> Vec<(PlayerId, Message)> {
+    fn to_each(&self, message: impl Fn(Wind) -> Message) -> Vec<(PlayerId, Message)> {
         let seating = self.deal().seating;
         Wind::ALL
-            .map(|wind| (seating.player_id(wind), message.clone()))
+            .map(|wind| (seating.player_id(wind), message(wind)))
             .to_vec()
+    }
+
+    fn to_all(&self, message: &Message) -> Vec<(PlayerId, Message)> {
+        self.to_each(|_| message.clone())
     }
 }
