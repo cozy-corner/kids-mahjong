@@ -91,9 +91,4 @@ impl Zimo {
             reply => unreachable!("検査済みの返答でない: {reply:?}"),
         }
     }
-
-    #[cfg(test)]
-    pub(super) fn shoupai(&self, wind: Wind) -> &crate::hand::Hand {
-        &self.ju.shoupai[wind]
-    }
 }
