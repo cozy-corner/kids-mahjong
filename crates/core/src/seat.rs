@@ -36,6 +36,16 @@ impl Wind {
         Wind::ALL[(self.index() + steps) % 4]
     }
 
+    /// この風の席から見て、`other` の席がある位置。同じ席なら `None`。`self.shift(r) == other` となる `r` を返す。
+    pub fn relative_to(self, other: Wind) -> Option<Relative> {
+        match (other.index() + 4 - self.index()) % 4 {
+            1 => Some(Relative::Next),
+            2 => Some(Relative::Across),
+            3 => Some(Relative::Prev),
+            _ => None,
+        }
+    }
+
     /// この風に対応する字牌を返す。
     pub fn honor(self) -> Honor {
         match self {
@@ -133,6 +143,16 @@ mod tests {
         assert_eq!(Wind::West.shift(Relative::Across), Wind::East);
         assert_eq!(Wind::East.shift(Relative::Prev), Wind::North);
         assert_eq!(Wind::North.shift(Relative::Next), Wind::East);
+    }
+
+    #[test]
+    fn relative_to_is_the_inverse_of_shift() {
+        for from in Wind::ALL {
+            for relative in [Relative::Next, Relative::Across, Relative::Prev] {
+                assert_eq!(from.relative_to(from.shift(relative)), Some(relative));
+            }
+            assert_eq!(from.relative_to(from), None);
+        }
     }
 
     #[test]

@@ -17,15 +17,6 @@ use crate::yaku::Heavenly;
 
 pub(super) const OTHERS: [Relative; 3] = [Relative::Next, Relative::Across, Relative::Prev];
 
-pub(super) fn relative(from: Wind, to: Wind) -> Relative {
-    match (to as usize + 4 - from as usize) % 4 {
-        1 => Relative::Next,
-        2 => Relative::Across,
-        3 => Relative::Prev,
-        _ => panic!("同じ席の相対位置はない"),
-    }
-}
-
 pub(super) fn zimo_hand(hand: Hand, tile: Tile) -> Hand {
     let Hand::WaitingZimo(hand) = hand else {
         panic!("ツモ牌か副露直後の牌がある");
@@ -74,6 +65,12 @@ impl Ju {
 
     pub(super) fn win_for(&self, menfeng: Wind, lunban: Wind, cause: Cause) -> Win {
         let last = self.shan.paishu().is_empty();
+        let ron = |tile| Ron {
+            tile,
+            from: menfeng
+                .relative_to(lunban)
+                .expect("ロンは他家の牌に対する和了"),
+        };
         match cause {
             Cause::Zimo if self.diyizimo == Diyizimo::Yes => {
                 Win::Heavenly(if menfeng == Wind::East {
@@ -86,20 +83,14 @@ impl Ju {
             Cause::Zimo => Win::Tsumo,
             Cause::Lingshang => Win::Rinshan,
             Cause::Dapai(tile) => {
-                let ron = Ron {
-                    tile,
-                    from: relative(menfeng, lunban),
-                };
+                let ron = ron(tile);
                 if last {
                     Win::Houtei(ron)
                 } else {
                     Win::Ron(ron)
                 }
             }
-            Cause::Qianggang(kakan) => Win::Chankan(Ron {
-                tile: kakan.added(),
-                from: relative(menfeng, lunban),
-            }),
+            Cause::Qianggang(kakan) => Win::Chankan(ron(kakan.added())),
         }
     }
 
