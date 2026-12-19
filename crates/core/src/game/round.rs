@@ -8,7 +8,7 @@ use crate::choice::{
 use crate::hand::{Discard, DiscardKind, Hand, WaitingZimo};
 use crate::he::He;
 use crate::hule::{HuleParam, Riichi, RiichiKind, Ron, Win, hule};
-use crate::meld::{Call, Kan, Relative};
+use crate::meld::{Call, Kan, Meld, Relative};
 use crate::message::{
     Dapai, Fulou, Gang, Hule, Kaigang, Kaiju, Message, Pingju, PingjuKind, QipaiAll, Reply, ZimoAll,
 };
@@ -405,13 +405,13 @@ impl Game {
         self.call_players(messages);
     }
 
-    fn gangzimo(&mut self, lunban: Wind, ankan: bool) {
+    fn gangzimo(&mut self, lunban: Wind, meld: Meld) {
         let deal = self.deal_mut();
         deal.diyizimo = Diyizimo::No;
         deal.yifa = Seats::from([false; 4]);
         let tile = deal.shan.gangzimo();
         deal.shoupai[lunban] = zimo_hand(deal.shoupai[lunban].clone(), tile);
-        if !self.rule.kan_dora_delayed || ankan {
+        if !self.rule.kan_dora_delayed || matches!(meld, Meld::Ankan(_)) {
             self.kaigang();
         }
         let deal = self.deal_mut();
@@ -632,7 +632,7 @@ impl Game {
 
     pub(super) fn reply_fulou(&mut self, lunban: Wind, call: Call) {
         if matches!(call, Call::Daiminkan(_)) {
-            return self.gangzimo(lunban, false);
+            return self.gangzimo(lunban, call.into());
         }
         match self.get_reply(lunban) {
             Reply::Dapai(discard, kind) => self.dapai(lunban, discard, kind),
@@ -642,7 +642,7 @@ impl Game {
 
     pub(super) fn reply_gang(&mut self, lunban: Wind, kan: Kan) {
         let Kan::Kakan(kakan) = kan else {
-            return self.gangzimo(lunban, true);
+            return self.gangzimo(lunban, kan.into());
         };
         for relative in OTHERS {
             let menfeng = lunban.shift(relative);
@@ -658,7 +658,7 @@ impl Game {
             }
         }
         if self.deal().hule.is_empty() {
-            self.gangzimo(lunban, false);
+            self.gangzimo(lunban, kan.into());
         } else {
             self.start_hule(lunban, Cause::Qianggang(kakan));
         }
