@@ -717,6 +717,22 @@ impl Hand {
 }
 
 impl WaitingZimo {
+    /// 配牌の13枚から、副露のないツモ待ちの手牌を作る。同じ牌が5枚以上なら panic する。
+    pub fn new(tiles: [Tile; 13]) -> WaitingZimo {
+        let mut body = HandBody {
+            counts: TileCounts::new(),
+            reds: RedCounts::default(),
+            melds: Vec::new(),
+            meld_count: MeldCount::new(0).expect("副露は0個"),
+            drawn: None,
+            riichi: false,
+        };
+        for tile in tiles {
+            body.increase(tile);
+        }
+        WaitingZimo(body)
+    }
+
     /// 牌をツモる。同じ牌が手の内に4枚ある場合は panic する。
     pub fn zimo(mut self, tile: Tile) -> AfterZimo {
         self.0.increase(tile);

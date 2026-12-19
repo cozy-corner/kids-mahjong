@@ -89,6 +89,23 @@ impl Shan {
         }
     }
 
+    /// ツモる順に牌を並べた山を作る。ドラ表示牌と裏ドラ表示牌は、`Shan::new` と同じ位置から取る。
+    #[cfg(test)]
+    pub(crate) fn stacked(rule: &Rule, draw_order: Vec<Tile>) -> Shan {
+        assert_eq!(draw_order.len(), 136, "山は136枚");
+        let pai: VecDeque<Tile> = draw_order.into_iter().rev().collect();
+        Shan {
+            baopai: vec![Some(pai[DORA_INDICATOR])],
+            fubaopai: rule.ura_dora.then(|| vec![pai[URA_DORA_INDICATOR]]),
+            pai,
+            paishu: TilesLeft(TilesLeft::MAX),
+            weikaigang: false,
+            closed: false,
+            kan_dora: rule.kan_dora,
+            kan_ura_dora: rule.kan_ura_dora,
+        }
+    }
+
     /// 牌をツモる。山が固定されている、山が尽きている、または開槓の前なら panic する。
     pub fn zimo(&mut self) -> Tile {
         assert!(!self.closed, "山が固定されている");
