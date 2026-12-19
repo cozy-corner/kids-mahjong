@@ -290,9 +290,7 @@ impl Game {
             lianzhuang: false,
             changbang: self.round.deposits.honba,
         }));
-        let messages = Wind::ALL
-            .map(|wind| (seating.player_id(wind), Message::Qipai(all.view_for(wind))))
-            .to_vec();
+        let messages = self.to_each(|wind| Message::Qipai(all.view_for(wind)));
         self.call_players(messages);
     }
 
@@ -309,10 +307,7 @@ impl Game {
             menfeng: lunban,
             tile,
         };
-        let seating = deal.seating;
-        let messages = Wind::ALL
-            .map(|wind| (seating.player_id(wind), Message::Zimo(all.view_for(wind))))
-            .to_vec();
+        let messages = self.to_each(|wind| Message::Zimo(all.view_for(wind)));
         self.call_players(messages);
     }
 
@@ -420,15 +415,7 @@ impl Game {
             menfeng: lunban,
             tile,
         };
-        let seating = deal.seating;
-        let messages = Wind::ALL
-            .map(|wind| {
-                (
-                    seating.player_id(wind),
-                    Message::Gangzimo(all.view_for(wind)),
-                )
-            })
-            .to_vec();
+        let messages = self.to_each(|wind| Message::Gangzimo(all.view_for(wind)));
         self.call_players(messages);
     }
 
