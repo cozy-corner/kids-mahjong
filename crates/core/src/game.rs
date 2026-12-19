@@ -297,7 +297,7 @@ mod tests {
         }
         let mut slots: Vec<Option<Tile>> = vec![None; 136];
         let mut place = |slots: &mut Vec<Option<Tile>>, index: usize, t: Tile| {
-            let at = deck.iter().position(|&d| d == t).expect("牌が残っている");
+            let at = deck.iter().position(|&d| d == t).unwrap();
             deck.remove(at);
             slots[index] = Some(t);
         };
@@ -312,7 +312,7 @@ mod tests {
         let mut rest = deck.into_iter();
         slots
             .into_iter()
-            .map(|slot| slot.unwrap_or_else(|| rest.next().expect("牌が足りる")))
+            .map(|slot| slot.unwrap_or_else(|| rest.next().unwrap()))
             .collect()
     }
 
@@ -551,7 +551,7 @@ mod tests {
         let fulou = seen
             .iter()
             .position(|m| matches!(m, Message::Fulou(f) if f.menfeng == Wind::South))
-            .expect("南家のポンが届く");
+            .unwrap();
         assert!(matches!(seen[fulou - 1], Message::Dapai(d) if d.menfeng == Wind::East));
         assert!(matches!(seen[fulou + 1], Message::Dapai(d) if d.menfeng == Wind::South));
         assert!(matches!(seen[fulou + 2], Message::Zimo(z) if z.menfeng == Wind::West));
@@ -574,7 +574,7 @@ mod tests {
         let gang = seen
             .iter()
             .position(|m| matches!(m, Message::Gang(_)))
-            .expect("暗槓が届く");
+            .unwrap();
         assert!(matches!(seen[gang + 1], Message::Kaigang(_)));
         assert!(matches!(seen[gang + 2], Message::Gangzimo(z) if z.menfeng == Wind::East));
     }
@@ -654,7 +654,7 @@ mod tests {
                 }) if *id == west => Some(*tile),
                 _ => None,
             })
-            .expect("西家のツモ牌が届く");
+            .unwrap();
         let absent = Discard {
             tile: tile("z7"),
             from: DiscardFrom::Hand,
@@ -689,7 +689,7 @@ mod tests {
                 Message::Pingju(pingju) => Some(pingju.clone()),
                 _ => None,
             })
-            .expect("流局が届く");
+            .unwrap();
         assert_eq!(pingju.kind, PingjuKind::Exhaustive);
         assert!(pingju.shoupai[Wind::East].is_some());
         assert_eq!(
@@ -733,7 +733,7 @@ mod tests {
                 Message::Pingju(pingju) => Some(pingju.clone()),
                 _ => None,
             })
-            .expect("流局が届く");
+            .unwrap();
         assert_eq!(
             Wind::ALL.map(|w| pingju.fenpei[w]),
             [-1000, 3000, -1000, -1000]
@@ -878,7 +878,7 @@ mod tests {
         let start = seen
             .iter()
             .position(|m| matches!(m, Message::Fulou(_)))
-            .expect("大明槓が届く");
+            .unwrap();
         seen[start..start + 4]
             .iter()
             .map(|m| match m {
@@ -940,7 +940,7 @@ mod tests {
         let fulou = seen
             .iter()
             .position(|m| matches!(m, Message::Fulou(f) if f.menfeng == Wind::South))
-            .expect("南家のチーが届く");
+            .unwrap();
         assert!(matches!(seen[fulou + 1], Message::Dapai(d) if d.menfeng == Wind::South));
     }
 }
