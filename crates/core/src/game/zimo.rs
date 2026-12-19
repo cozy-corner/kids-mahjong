@@ -1,0 +1,99 @@
+use super::hule::{self, Cause};
+use super::ju::{Ju, zimo_hand};
+use super::{Phase, Shared, dapai, gang};
+use crate::choice::{Diyizimo, allow_lizhi_with, get_dapai, get_gang_mianzi};
+use crate::hand::DiscardKind;
+use crate::meld::Meld;
+use crate::message::{Message, Reply, ZimoAll};
+use crate::seat::{PlayerId, Seats, Wind};
+use std::collections::VecDeque;
+
+/// ツモ（嶺上ツモを含む）を通知して、返答を待つ状態。
+pub(super) struct Zimo {
+    ju: Ju,
+    lunban: Wind,
+    cause: Cause,
+}
+
+pub(super) fn zimo(mut ju: Ju, lunban: Wind, shared: &mut Shared) -> Phase {
+    let tile = ju.shan.zimo();
+    ju.shoupai[lunban] = zimo_hand(ju.shoupai[lunban].clone(), tile);
+    let all = ZimoAll {
+        menfeng: lunban,
+        tile,
+    };
+    let messages = ju.to_each(|wind| Message::Zimo(all.view_for(wind)));
+    let phase = Phase::Zimo(Zimo {
+        ju,
+        lunban,
+        cause: Cause::Zimo,
+    });
+    shared.call_players(&phase, messages);
+    phase
+}
+
+pub(super) fn gangzimo(mut ju: Ju, lunban: Wind, meld: Meld, shared: &mut Shared) -> Phase {
+    ju.diyizimo = Diyizimo::No;
+    ju.yifa = Seats::from([false; 4]);
+    let tile = ju.shan.gangzimo();
+    ju.shoupai[lunban] = zimo_hand(ju.shoupai[lunban].clone(), tile);
+    if !shared.rule.kan_dora_delayed || matches!(meld, Meld::Ankan(_)) {
+        ju.kaigang(shared);
+    }
+    let all = ZimoAll {
+        menfeng: lunban,
+        tile,
+    };
+    let messages = ju.to_each(|wind| Message::Gangzimo(all.view_for(wind)));
+    let phase = Phase::Zimo(Zimo {
+        ju,
+        lunban,
+        cause: Cause::Lingshang,
+    });
+    shared.call_players(&phase, messages);
+    phase
+}
+
+impl Zimo {
+    pub(super) fn is_valid(&self, shared: &Shared, id: PlayerId, reply: Reply) -> bool {
+        let menfeng = self.ju.seating.menfeng(id);
+        if menfeng != self.lunban {
+            return reply == Reply::None;
+        }
+        let hand = &self.ju.shoupai[menfeng];
+        match reply {
+            Reply::Hule => self.ju.allow_hule(shared, menfeng, self.lunban, self.cause),
+            Reply::Gang(kan) => {
+                get_gang_mianzi(&shared.rule, hand, self.ju.shan.paishu(), self.ju.n_gang)
+                    .is_some_and(|kans| kans.contains(&kan))
+            }
+            Reply::Dapai(discard, kind) => {
+                get_dapai(&shared.rule, hand).is_some_and(|d| d.contains(&discard))
+                    && (kind == DiscardKind::Normal
+                        || allow_lizhi_with(
+                            &shared.rule,
+                            hand,
+                            discard,
+                            self.ju.shan.paishu(),
+                            shared.defen[id],
+                        ))
+            }
+            Reply::None | Reply::Daopai | Reply::Fulou(_) => false,
+        }
+    }
+
+    pub(super) fn next(self, shared: &mut Shared) -> Phase {
+        let Zimo { ju, lunban, cause } = self;
+        match ju.reply(shared, lunban) {
+            Reply::Hule => hule::start(ju, lunban, cause, VecDeque::new(), shared),
+            Reply::Gang(kan) => gang::enter(ju, lunban, kan, shared),
+            Reply::Dapai(discard, kind) => dapai::enter(ju, lunban, discard, kind, shared),
+            reply => unreachable!("検査済みの返答でない: {reply:?}"),
+        }
+    }
+
+    #[cfg(test)]
+    pub(super) fn shoupai(&self, wind: Wind) -> &crate::hand::Hand {
+        &self.ju.shoupai[wind]
+    }
+}
