@@ -2,19 +2,21 @@
 
 mod round;
 
+use std::collections::VecDeque;
 use std::fmt;
 
 use crate::choice::{NGang, NengRong};
 use crate::hand::{Discard, DiscardKind, Hand};
 use crate::he::He;
 use crate::hule::{Deposits, RiichiKind};
-use crate::meld::Meld;
+use crate::meld::{Call, Kakan, Kan};
 use crate::message::{Message, Reply};
 use crate::rng::{Rng, Seed};
 use crate::rule::Rule;
 use crate::seat::{PlayerId, Players, Seats, Wind};
 use crate::seating::{Jushu, Round, Seating};
 use crate::shan::Shan;
+use crate::tile::Tile;
 
 /// 通知を受け取って返答する席。CPU は即座に `Response::Reply` を返し、人間は `Response::Pending` を返して `Game::step` の引数で返答する。
 pub trait Player {
@@ -66,47 +68,68 @@ impl fmt::Display for StepError {
 
 impl std::error::Error for StepError {}
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Status {
+enum Stage {
     Start,
     Kaiju,
-    Qipai,
-    Zimo,
-    Dapai,
-    Fulou,
-    Gang,
-    Gangzimo,
-    Hule,
-    Pingju,
+    Round(Box<Deal>),
     Finished,
 }
 
-/// 搶槓・嶺上開花のどちらの和了か。通常の和了は `None`。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum HuleOption {
-    Qianggang,
-    Lingshang,
+#[derive(Debug, Clone, Copy)]
+enum Status {
+    Qipai,
+    Zimo {
+        lunban: Wind,
+    },
+    Gangzimo {
+        lunban: Wind,
+    },
+    Dapai {
+        lunban: Wind,
+        discard: Discard,
+        kind: DiscardKind,
+    },
+    Fulou {
+        lunban: Wind,
+        call: Call,
+    },
+    Gang {
+        lunban: Wind,
+        kan: Kan,
+    },
+    Hule {
+        lunban: Wind,
+        cause: Cause,
+        fenpei: Seats<i32>,
+    },
+    Pingju {
+        fenpei: Seats<i32>,
+    },
 }
 
-/// 1局の進行の状態。
+#[derive(Debug, Clone, Copy)]
+enum Cause {
+    Zimo,
+    Lingshang,
+    Dapai(Tile),
+    Qianggang(Kakan),
+}
+
 struct Deal {
     seating: Seating,
     shan: Shan,
     shoupai: Seats<Hand>,
     he: Seats<He>,
-    lunban: Option<Wind>,
+    status: Status,
     diyizimo: bool,
-    dapai: Option<(Discard, DiscardKind)>,
-    gang: Option<Meld>,
+    gang: bool,
     lizhi: Seats<Option<RiichiKind>>,
     yifa: Seats<bool>,
     n_gang: NGang,
     neng_rong: Seats<NengRong>,
-    hule: std::collections::VecDeque<Wind>,
-    hule_option: Option<HuleOption>,
+    hule: VecDeque<Wind>,
     lianzhuang: bool,
     changbang: u16,
-    fenpei: Option<Seats<i32>>,
 }
 
 /// 4席の卓で進む対局。1手ずつ `step` で進め、人間の返答が要るときは待ち状態で止まる。
@@ -117,11 +140,10 @@ pub struct Game {
     qijia: PlayerId,
     defen: Players<i32>,
     round: Round,
-    status: Status,
-    reply: Players<Option<Reply>>,
+    stage: Stage,
+    reply: Players<Reply>,
     waiting: Vec<PlayerId>,
     delivered: Vec<(PlayerId, Message)>,
-    deal: Option<Deal>,
     #[cfg(test)]
     next_shan: Option<Shan>,
 }
@@ -143,11 +165,10 @@ impl Game {
                 jushu: Jushu::ALL[0],
                 deposits: Deposits::default(),
             },
-            status: Status::Start,
-            reply: Players::from([None; 4]),
+            stage: Stage::Start,
+            reply: Players::from([Reply::None; 4]),
             waiting: Vec::new(),
             delivered: Vec::new(),
-            deal: None,
             #[cfg(test)]
             next_shan: None,
         }
@@ -160,13 +181,11 @@ impl Game {
             if !self.waiting.contains(&id) || !self.is_valid(id, reply) {
                 return Err(StepError::InvalidReply);
             }
-            self.reply[id] = Some(reply);
+            self.reply[id] = reply;
             self.waiting.retain(|&waiting| waiting != id);
         }
-        while self.waiting.is_empty() && self.status != Status::Finished {
-            self.next();
-        }
-        let state = if self.status == Status::Finished {
+        while self.waiting.is_empty() && self.next() {}
+        let state = if matches!(self.stage, Stage::Finished) {
             State::Finished
         } else {
             State::Waiting(self.waiting.clone())
@@ -177,24 +196,35 @@ impl Game {
         })
     }
 
-    fn next(&mut self) {
-        match self.status {
-            Status::Start => self.kaiju(),
-            Status::Kaiju => self.reply_kaiju(),
-            Status::Qipai => self.reply_qipai(),
-            Status::Zimo | Status::Gangzimo => self.reply_zimo(),
-            Status::Dapai => self.reply_dapai(),
-            Status::Fulou => self.reply_fulou(),
-            Status::Gang => self.reply_gang(),
-            Status::Hule => self.reply_hule(),
-            Status::Pingju => self.reply_pingju(),
-            Status::Finished => unreachable!("終局の後は進めない"),
+    fn next(&mut self) -> bool {
+        match &self.stage {
+            Stage::Finished => return false,
+            Stage::Start => self.kaiju(),
+            Stage::Kaiju => self.reply_kaiju(),
+            Stage::Round(deal) => match deal.status {
+                Status::Qipai => self.reply_qipai(),
+                Status::Zimo { lunban } => self.reply_zimo(lunban, Cause::Zimo),
+                Status::Gangzimo { lunban } => self.reply_zimo(lunban, Cause::Lingshang),
+                Status::Dapai {
+                    lunban,
+                    discard,
+                    kind,
+                } => self.reply_dapai(lunban, discard, kind),
+                Status::Fulou { lunban, call } => self.reply_fulou(lunban, call),
+                Status::Gang { lunban, kan } => self.reply_gang(lunban, kan),
+                Status::Hule {
+                    lunban,
+                    cause,
+                    fenpei,
+                } => self.reply_hule(lunban, cause, fenpei),
+                Status::Pingju { fenpei } => self.reply_pingju(fenpei),
+            },
         }
+        true
     }
 
-    fn call_players(&mut self, status: Status, messages: Vec<(PlayerId, Message)>) {
-        self.status = status;
-        self.reply = Players::from([None; 4]);
+    fn call_players(&mut self, messages: Vec<(PlayerId, Message)>) {
+        self.reply = Players::from([Reply::None; 4]);
         self.waiting.clear();
         for (id, message) in messages {
             self.delivered.push((id, message.clone()));
@@ -204,7 +234,7 @@ impl Game {
                         self.is_valid(id, reply),
                         "Player が許されない返答を返した: {reply:?}"
                     );
-                    self.reply[id] = Some(reply);
+                    self.reply[id] = reply;
                 }
                 Response::Pending => self.waiting.push(id),
             }
@@ -219,11 +249,17 @@ impl Game {
     }
 
     fn deal(&self) -> &Deal {
-        self.deal.as_ref().expect("配牌の後")
+        let Stage::Round(deal) = &self.stage else {
+            panic!("局の中でない");
+        };
+        deal
     }
 
     fn deal_mut(&mut self) -> &mut Deal {
-        self.deal.as_mut().expect("配牌の後")
+        let Stage::Round(deal) = &mut self.stage else {
+            panic!("局の中でない");
+        };
+        deal
     }
 
     /// 門風の順に、全席へ同じ通知を届ける組を作る。
