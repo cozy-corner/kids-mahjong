@@ -154,7 +154,7 @@ crates/core/tests/
   - `step` は、全席の返答が揃うまで、またはどれかが `Pending` を返すまで進める。`delivered` は、前の `step` の後に各席へ届けた通知（`view_for` で見える範囲にしたもの）を、届けた順に全席ぶん入れる。`Waiting` は、返答がまだの `Pending` の席。`Err(InvalidReply)` のとき、状態は変わらない。
   - `kaiju`・`qipai`・`zimo`・`dapai`・`fulou`・`gang`・`gangzimo`・`kaigang`・`hule`・`pingju`（荒牌平局まで）、`reply_zimo`・`reply_dapai`・`reply_fulou`・`reply_gang`・`reply_hule`・`reply_pingju` を、`game.js` のとおりに移す（返答の優先順位、同時ロンの順、`Rule::simultaneous_wins`、カンドラ、`Rule::dealer_continuation`、`neng_rong`、一発、ダブルリーチ）。`hule` は、`HuleParam`・`Win`・`Riichi` を組み立てて、計画1の `hule` を呼ぶ。
 
-- [ ] **Step 1: テストを書く（`tests/game_flow.rs`。テスト用の `Player` は、決めた通りに返す関数）:** `test/game.js` の `kaiju`・`qipai`・`zimo`・`dapai`・`fulou`・`gang`・`gangzimo`・`kaigang`・`hule`・`reply_*` の各 `describe` の流れの `test()` を、山を決めて（テスト用に `Shan` を差し込める `pub(crate)` の口を作る）移す。Review Focus 1・2・4・6 のため、次の4つを足す。
+- [ ] **Step 1: テストを書く（テスト用の `Player` は、決めた通りに返す関数）:** `test/game.js` の `kaiju`・`qipai`・`zimo`・`dapai`・`fulou`・`gang`・`gangzimo`・`kaigang`・`hule`・`reply_*` の各 `describe` の流れの `test()` を、山を決めて移す。山を差し込む口（`Shan::stacked`、`#[cfg(test)]`）は `crate` の中でしか使えないため、山を決めるテストは `game/round.rs` の `mod tests` に置く。`tests/game_flow.rs` は、公開 API だけで書ける、種で走らせるテストと人間の不正な返答のテストにする。Review Focus 1・2・4・6 のため、次の4つを足す。
   - ロンを見逃した席は、同じ打牌の後にロンできない（`neng_rong`）。リーチ後は次の自分の打牌まで同様。
   - リーチ宣言牌にロンされたとき、`Deposits::riichi_sticks` が増えず、リーチ者の持ち点が引かれない。
   - 山が尽きた打牌に、他家のチー・ポン・カンの返答が `InvalidReply`、ロンは通る。
