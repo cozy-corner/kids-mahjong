@@ -1,15 +1,16 @@
 use super::hule::{self, Cause};
-use super::ju::{Ju, OTHERS, dapai_hand};
+use super::ju::{Fengpai, Ju, OTHERS, dapai_hand};
 use super::{Phase, Shared, fulou, pingju, zimo};
 use crate::choice::{
     Diyizimo, NengRong, allow_no_daopai, get_chi_mianzi, get_daiminkan_mianzi, get_peng_mianzi,
 };
 use crate::hand::{Discard, DiscardKind, Hand};
 use crate::hule::RiichiKind;
+use crate::meld::Meld;
 use crate::meld::{Call, Relative};
-use crate::message::{self, Message, Reply};
+use crate::message::{self, Message, PingjuKind, Reply};
 use crate::rule::SimultaneousWins;
-use crate::seat::{PlayerId, Wind};
+use crate::seat::{PlayerId, Seats, Wind};
 use crate::xiangting::{tingpai, xiangting};
 
 /// 打牌を通知して、返答を待つ状態。
@@ -28,6 +29,7 @@ pub(super) fn enter(
     shared: &mut Shared,
 ) -> Phase {
     ju.yifa[lunban] = false;
+    ju.fengpai = ju.fengpai.dapai(ju.diyizimo, discard.tile);
     if !ju.shoupai[lunban].is_riichi() {
         ju.neng_rong[lunban] = NengRong::Yes;
     }
@@ -67,6 +69,22 @@ pub(super) fn enter(
     });
     shared.call_players(&phase, messages);
     phase
+}
+
+fn no_hands() -> Seats<Option<Hand>> {
+    Seats::from([None, None, None, None])
+}
+
+/// 4つ目の槓が出て、4つとも1人の槓ではない（四槓子の可能性がない）か。
+fn is_four_kan_draw(ju: &Ju) -> bool {
+    let kans = |wind| {
+        ju.shoupai[wind]
+            .melds()
+            .iter()
+            .filter(|meld| !matches!(meld, Meld::Chi(_) | Meld::Pon(_)))
+            .count()
+    };
+    ju.n_gang.is_max() && Wind::ALL.iter().all(|&wind| kans(wind) < 4)
 }
 
 impl Dapai {
@@ -111,7 +129,11 @@ impl Dapai {
         } = self;
         let winners = ju.collect_rons(shared, lunban, discard.tile);
         if winners.len() == 3 && shared.rule.simultaneous_wins == SimultaneousWins::Double {
-            unimplemented!("三家和は途中流局（計画2 Task 6）");
+            let mut shoupai = Seats::from([None, None, None, None]);
+            for &wind in &winners {
+                shoupai[wind] = Some(ju.shoupai[wind].clone());
+            }
+            return pingju::abortive(ju, PingjuKind::TripleRon, shoupai, shared);
         }
         if !winners.is_empty() {
             return hule::start(ju, lunban, Cause::Dapai(discard.tile), winners, shared);
@@ -119,9 +141,20 @@ impl Dapai {
         if kind == DiscardKind::Riichi {
             shared.defen[ju.seating.player_id(lunban)] -= 1000;
             shared.round.deposits.riichi_sticks += 1;
+            if shared.rule.abortive_draws && Wind::ALL.iter().all(|&wind| ju.lizhi[wind].is_some())
+            {
+                let shoupai = Seats::from(Wind::ALL.map(|wind| Some(ju.shoupai[wind].clone())));
+                return pingju::abortive(ju, PingjuKind::FourRiichi, shoupai, shared);
+            }
         }
         if ju.diyizimo == Diyizimo::Yes && lunban == Wind::North {
             ju.diyizimo = Diyizimo::No;
+            if matches!(ju.fengpai, Fengpai::Same(_)) {
+                return pingju::abortive(ju, PingjuKind::FourWinds, no_hands(), shared);
+            }
+        }
+        if shared.rule.abortive_draws && is_four_kan_draw(&ju) {
+            return pingju::abortive(ju, PingjuKind::FourKan, no_hands(), shared);
         }
         if ju.shan.paishu().is_empty() {
             return pingju::enter(ju, shared);
