@@ -1160,6 +1160,39 @@ mod tests {
         assert_ne!(pingju_in(&run(&mut game)).kind, PingjuKind::FourKan);
     }
 
+    /// 風牌をツモるたびに暗槓する。
+    fn ankan_of_every_wind() -> Behavior {
+        Box::new(|msg| match msg {
+            Message::Zimo(ZimoMessage {
+                tile: Some(drawn), ..
+            })
+            | Message::Gangzimo(ZimoMessage {
+                tile: Some(drawn), ..
+            }) if (1..=4).any(|n| *drawn == tile(&format!("z{n}"))) => {
+                let ankan = crate::meld::Ankan::new([*drawn; 4]).unwrap();
+                Response::Reply(Reply::Gang(Kan::Ankan(ankan)))
+            }
+            _ => tsumogiri(msg),
+        })
+    }
+
+    /// 四槓子の可能性: 1人が4つの槓をしても、四開槓にならない。
+    #[test]
+    fn four_kans_by_one_seat_do_not_end_the_round() {
+        let wall = wall(
+            ["z111z222z333z444m1", "", "", ""],
+            &[(52, "z1"), (135, "z2"), (134, "z3"), (133, "z4")],
+        );
+        let mut game = game(wall, [ankan_of_every_wind(), cpu(), cpu(), cpu()]);
+        let delivered = run(&mut game);
+        let kans = messages_for(&delivered, EAST)
+            .into_iter()
+            .filter(|m| matches!(m, Message::Gang(gang) if gang.menfeng == Wind::East))
+            .count();
+        assert_eq!(kans, 4);
+        assert_ne!(pingju_in(&delivered).kind, PingjuKind::FourKan);
+    }
+
     /// 三家和: 3人が同じ打牌にロンすると、和了せずに流局する。
     #[test]
     fn triple_ron_ends_the_round_as_no_game() {
