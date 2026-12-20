@@ -52,7 +52,7 @@ crates/core/src/
   shan.rs  he.rs  rng.rs                   Task 2
   choice.rs                                     Task 3
   seating.rs  message.rs  board.rs              Task 4
-  game.rs  game/{ju,kaiju,qipai,zimo,dapai,fulou,gang,hule,pingju}.rs  match_end.rs   Task 5〜7
+  game.rs  game/{ju,kaiju,qipai,zimo,dapai,fulou,gang,hule,pingju}.rs  last.rs   Task 5〜7
   player.rs  player/state.rs  suanpai.rs        Task 8
   cpu.rs  cpu/v0201.rs                          Task 9
 crates/core/tests/
@@ -177,7 +177,7 @@ crates/core/tests/
 ### Task 7: 局から局へ・終局
 
 **Files:**
-- Create: `crates/core/src/game/match_end.rs`
+- Create: `crates/core/src/game/last.rs`
 - Modify: `crates/core/src/game.rs`、`message.rs`、`crates/core/tests/game_flow.rs`
 
 **Interfaces:**

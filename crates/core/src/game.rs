@@ -6,7 +6,7 @@ mod gang;
 mod hule;
 mod ju;
 mod kaiju;
-mod match_end;
+mod last;
 mod pingju;
 mod qipai;
 mod zimo;
@@ -191,7 +191,7 @@ impl Game {
         let mut rng = Rng::new(seed);
         let qijia = rng.choose(PlayerId::ALL);
         let defen = Players::from([rule.starting_points.to_i32(); 4]);
-        let max_jushu = match_end::initial_max_jushu(rule.game_length);
+        let max_jushu = last::initial_max_jushu(rule.game_length);
         Game {
             shared: Shared {
                 rule,

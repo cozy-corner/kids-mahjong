@@ -1,5 +1,5 @@
 use super::ju::Ju;
-use super::match_end;
+use super::last;
 use super::{Phase, Shared};
 use crate::choice::is_tenpai;
 use crate::hand::Hand;
@@ -167,6 +167,6 @@ impl Pingju {
     pub(super) fn next(self, shared: &mut Shared) -> Phase {
         shared.pay(&self.ju.seating, self.fenpei);
         shared.round.deposits.honba += 1;
-        match_end::last(shared, self.lianzhuang, self.no_game)
+        last::last(shared, self.lianzhuang, self.no_game)
     }
 }
