@@ -1266,6 +1266,11 @@ mod tests {
             })
             .collect();
         assert!(east_discards.len() > draws.len() - 1);
+        assert!(
+            messages_for(&delivered, EAST)
+                .iter()
+                .any(|m| matches!(m, Message::Fulou(f) if f.menfeng == Wind::South))
+        );
         assert!(east_discards.iter().all(|t| t.kind().is_yaojiu()));
         assert_ne!(pingju_in(&delivered).kind, PingjuKind::NagashiMangan);
     }
