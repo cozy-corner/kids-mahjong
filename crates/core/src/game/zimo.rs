@@ -1,5 +1,6 @@
 use super::hule::{self, Cause};
 use super::ju::{Ju, zimo_hand};
+use super::pingju::no_hands;
 use super::{Phase, Shared, dapai, gang, pingju};
 use crate::choice::{Diyizimo, allow_lizhi_with, allow_pingju, get_dapai, get_gang_mianzi};
 use crate::hand::DiscardKind;
@@ -90,7 +91,7 @@ impl Zimo {
             Reply::Gang(kan) => gang::enter(ju, lunban, kan, shared),
             Reply::Dapai(discard, kind) => dapai::enter(ju, lunban, discard, kind, shared),
             Reply::Daopai => {
-                let mut shoupai = Seats::from([None, None, None, None]);
+                let mut shoupai = no_hands();
                 shoupai[lunban] = Some(ju.shoupai[lunban].clone());
                 pingju::abortive(ju, PingjuKind::KyuushuKyuuhai, shoupai, shared)
             }
