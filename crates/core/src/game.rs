@@ -940,4 +940,333 @@ mod tests {
             .unwrap();
         assert!(matches!(seen[fulou + 1], Message::Dapai(d) if d.menfeng == Wind::South));
     }
+
+    fn pingju_in(delivered: &[(PlayerId, Message)]) -> crate::message::Pingju {
+        delivered
+            .iter()
+            .find_map(|(_, message)| match message {
+                Message::Pingju(pingju) => Some(pingju.clone()),
+                _ => None,
+            })
+            .unwrap()
+    }
+
+    fn without_abortive_draws() -> Rule {
+        Rule {
+            abortive_draws: false,
+            ..Rule::default()
+        }
+    }
+
+    fn shown_seats(pingju: &crate::message::Pingju) -> Vec<Wind> {
+        Wind::ALL
+            .into_iter()
+            .filter(|&wind| pingju.shoupai[wind].is_some())
+            .collect()
+    }
+
+    /// 九種九牌の配牌。幺九牌が9種類ある。
+    const NINE_KINDS: &str = "m19p19s19z123m2345";
+
+    fn kyuushu_game(rule: Rule, hand: &str) -> Game {
+        game_with(
+            rule,
+            wall([hand, "", "", ""], &[(52, "m7")]),
+            [pending_on_own_zimo(), cpu(), cpu(), cpu()],
+        )
+    }
+
+    /// 九種九牌: 第一ツモで、手牌を倒して流局を宣言する。
+    #[test]
+    fn kyuushu_kyuuhai_ends_the_round_as_no_game() {
+        let mut game = kyuushu_game(Rule::default(), NINE_KINDS);
+        game.step(None).unwrap();
+        let step = game.step(Some((EAST, Reply::Daopai))).unwrap();
+        assert_eq!(step.state, State::Finished);
+        let pingju = pingju_in(&step.delivered);
+        assert_eq!(pingju.kind, PingjuKind::KyuushuKyuuhai);
+        assert_eq!(shown_seats(&pingju), [Wind::East]);
+        assert_eq!(Wind::ALL.map(|w| pingju.fenpei[w]), [0; 4]);
+        assert_eq!(game.shared.round.deposits.honba, 1);
+    }
+
+    /// 幺九牌が8種類以下では、九種九牌を宣言できない。
+    #[test]
+    fn kyuushu_kyuuhai_needs_nine_kinds() {
+        let mut game = kyuushu_game(Rule::default(), "m19p19s19z12m23456");
+        game.step(None).unwrap();
+        assert_eq!(
+            game.step(Some((EAST, Reply::Daopai))),
+            Err(StepError::InvalidReply)
+        );
+    }
+
+    /// 途中流局なしでは、九種九牌を宣言できない。
+    #[test]
+    fn kyuushu_kyuuhai_is_not_allowed_without_abortive_draws() {
+        let mut game = kyuushu_game(without_abortive_draws(), NINE_KINDS);
+        game.step(None).unwrap();
+        assert_eq!(
+            game.step(Some((EAST, Reply::Daopai))),
+            Err(StepError::InvalidReply)
+        );
+    }
+
+    /// 四風連打の山。4人が第一ツモ巡で、東をツモ切りする。
+    fn four_winds_wall() -> Vec<Tile> {
+        wall(
+            ["", "", "", ""],
+            &[(52, "z1"), (53, "z1"), (54, "z1"), (55, "z1")],
+        )
+    }
+
+    /// 四風連打: 第一ツモ巡で、4人が同じ風牌を捨てる。
+    #[test]
+    fn four_winds_ends_the_round_as_no_game() {
+        let mut game = game(four_winds_wall(), [cpu(), cpu(), cpu(), cpu()]);
+        let pingju = pingju_in(&run(&mut game));
+        assert_eq!(pingju.kind, PingjuKind::FourWinds);
+        assert!(shown_seats(&pingju).is_empty());
+        assert_eq!(game.shared.round.deposits.honba, 1);
+    }
+
+    /// 途中流局なしでは、4人が同じ風牌を捨てても、四風連打にならない。
+    #[test]
+    fn four_winds_does_not_happen_without_abortive_draws() {
+        let mut game = game_with(
+            without_abortive_draws(),
+            four_winds_wall(),
+            [cpu(), cpu(), cpu(), cpu()],
+        );
+        assert_ne!(pingju_in(&run(&mut game)).kind, PingjuKind::FourWinds);
+    }
+
+    /// 風牌が揃わなければ、四風連打にならない。
+    #[test]
+    fn four_winds_needs_the_same_wind() {
+        let wall = wall(
+            ["", "", "", ""],
+            &[(52, "z1"), (53, "z1"), (54, "z1"), (55, "z2")],
+        );
+        let mut game = game(wall, [cpu(), cpu(), cpu(), cpu()]);
+        assert_ne!(pingju_in(&run(&mut game)).kind, PingjuKind::FourWinds);
+    }
+
+    /// 最初のツモ番にリーチして、あとはツモ切りする。
+    fn riichi_then_tsumogiri() -> Behavior {
+        let mut declared = false;
+        Box::new(move |msg| match msg {
+            Message::Zimo(ZimoMessage {
+                tile: Some(drawn), ..
+            }) if !declared => {
+                declared = true;
+                Response::Reply(Reply::Dapai(
+                    Discard {
+                        tile: *drawn,
+                        from: DiscardFrom::Drawn,
+                    },
+                    DiscardKind::Riichi,
+                ))
+            }
+            _ => tsumogiri(msg),
+        })
+    }
+
+    const TANKI_Z1: &str = "m123789p123s789z1";
+
+    fn four_riichi_wall() -> Vec<Tile> {
+        wall([TANKI_Z1; 4], &[])
+    }
+
+    fn four_riichi_players() -> [Behavior; 4] {
+        [
+            riichi_then_tsumogiri(),
+            riichi_then_tsumogiri(),
+            riichi_then_tsumogiri(),
+            riichi_then_tsumogiri(),
+        ]
+    }
+
+    /// 四家立直: 4人がリーチして、リーチ棒は出したまま流局する。
+    #[test]
+    fn four_riichi_ends_the_round_as_no_game() {
+        let mut game = game(four_riichi_wall(), four_riichi_players());
+        let pingju = pingju_in(&run(&mut game));
+        assert_eq!(pingju.kind, PingjuKind::FourRiichi);
+        assert_eq!(shown_seats(&pingju), Wind::ALL);
+        assert_eq!(game.shared.round.deposits.riichi_sticks, 4);
+        assert_eq!(game.shared.defen[EAST], 24000);
+    }
+
+    /// 途中流局なしでは、4人がリーチしても、四家立直にならない。
+    #[test]
+    fn four_riichi_does_not_happen_without_abortive_draws() {
+        let mut game = game_with(
+            without_abortive_draws(),
+            four_riichi_wall(),
+            four_riichi_players(),
+        );
+        assert_ne!(pingju_in(&run(&mut game)).kind, PingjuKind::FourRiichi);
+    }
+
+    /// 第一ツモで、その席の4枚目の風牌を暗槓する。
+    fn ankan_of(name: &str) -> Behavior {
+        let kind = tile(name);
+        let ankan = Kan::Ankan(crate::meld::Ankan::new([kind; 4]).unwrap());
+        Box::new(move |msg| match msg {
+            Message::Zimo(ZimoMessage {
+                tile: Some(drawn), ..
+            }) if *drawn == kind => Response::Reply(Reply::Gang(ankan)),
+            _ => tsumogiri(msg),
+        })
+    }
+
+    fn four_kans_wall() -> Vec<Tile> {
+        let hands = [
+            "z111m123789p123s9",
+            "z222m123789p123s9",
+            "z333m123789p123s9",
+            "z444m123789p123s9",
+        ];
+        wall(hands, &[(52, "z1"), (53, "z2"), (54, "z3"), (55, "z4")])
+    }
+
+    fn four_kans_players() -> [Behavior; 4] {
+        [
+            ankan_of("z1"),
+            ankan_of("z2"),
+            ankan_of("z3"),
+            ankan_of("z4"),
+        ]
+    }
+
+    /// 四開槓: 4人が1つずつ槓して、4つ目の槓のあとの打牌で流局する。
+    #[test]
+    fn four_kans_by_different_seats_end_the_round_as_no_game() {
+        let mut game = game(four_kans_wall(), four_kans_players());
+        let pingju = pingju_in(&run(&mut game));
+        assert_eq!(pingju.kind, PingjuKind::FourKan);
+        assert!(shown_seats(&pingju).is_empty());
+    }
+
+    /// 途中流局なしでは、四開槓にならない。
+    #[test]
+    fn four_kans_do_not_happen_without_abortive_draws() {
+        let mut game = game_with(
+            without_abortive_draws(),
+            four_kans_wall(),
+            four_kans_players(),
+        );
+        assert_ne!(pingju_in(&run(&mut game)).kind, PingjuKind::FourKan);
+    }
+
+    /// 三家和: 3人が同じ打牌にロンすると、和了せずに流局する。
+    #[test]
+    fn triple_ron_ends_the_round_as_no_game() {
+        let hands = ["", WAITS_P1_P4, "m123456p23s11z666", "m123456p23z11z777"];
+        let mut game = game(
+            wall(hands, &[(52, "p4")]),
+            [cpu(), wins_on_dapai(), wins_on_dapai(), wins_on_dapai()],
+        );
+        let delivered = run(&mut game);
+        assert!(hules(&delivered).is_empty());
+        let pingju = pingju_in(&delivered);
+        assert_eq!(pingju.kind, PingjuKind::TripleRon);
+        assert_eq!(shown_seats(&pingju), [Wind::South, Wind::West, Wind::North]);
+        assert_eq!(game.shared.defen[EAST], 25000);
+        assert_eq!(game.shared.round.deposits.honba, 1);
+    }
+
+    const YAOJIU_DRAWS: [&str; 18] = [
+        "z5", "z6", "z7", "z5", "z6", "z7", "z5", "z6", "z7", "z5", "z6", "z7", "m1", "m9", "p1",
+        "p9", "s1", "s9",
+    ];
+
+    /// `seat`（配牌後のツモ順の0〜3）の席が、すべてのツモ牌を幺九牌にする山。
+    fn yaojiu_draws_wall(seat: usize) -> Vec<Tile> {
+        let placed: Vec<(usize, &str)> = YAOJIU_DRAWS
+            .iter()
+            .enumerate()
+            .map(|(turn, &name)| (52 + seat + 4 * turn, name))
+            .collect();
+        wall(["", "", "", ""], &placed)
+    }
+
+    /// 流し満貫: 親の捨て牌がすべて幺九牌で、鳴かれなかった。
+    #[test]
+    fn nagashi_mangan_of_the_dealer_pays_twelve_thousand() {
+        let mut game = game(yaojiu_draws_wall(0), [cpu(), cpu(), cpu(), cpu()]);
+        let pingju = pingju_in(&run(&mut game));
+        assert_eq!(pingju.kind, PingjuKind::NagashiMangan);
+        assert_eq!(
+            Wind::ALL.map(|w| pingju.fenpei[w]),
+            [12000, -4000, -4000, -4000]
+        );
+        assert_eq!(game.shared.defen[EAST], 37000);
+    }
+
+    /// 流し満貫: 子は、親から4000、ほかの子から2000ずつ受け取る。
+    #[test]
+    fn nagashi_mangan_of_a_non_dealer_pays_from_the_others() {
+        let mut game = game(yaojiu_draws_wall(1), [cpu(), cpu(), cpu(), cpu()]);
+        let pingju = pingju_in(&run(&mut game));
+        assert_eq!(pingju.kind, PingjuKind::NagashiMangan);
+        assert_eq!(
+            Wind::ALL.map(|w| pingju.fenpei[w]),
+            [-4000, 8000, -2000, -2000]
+        );
+    }
+
+    /// 流し満貫なしでは、幺九牌だけを捨てても、荒牌平局になる。
+    #[test]
+    fn nagashi_mangan_is_not_scored_when_the_rule_is_off() {
+        let rule = Rule {
+            nagashi_mangan: false,
+            ..Rule::default()
+        };
+        let mut game = game_with(rule, yaojiu_draws_wall(0), [cpu(), cpu(), cpu(), cpu()]);
+        assert_eq!(pingju_in(&run(&mut game)).kind, PingjuKind::Exhaustive);
+    }
+
+    /// 捨て牌を鳴かれると、ほかの捨て牌がすべて幺九牌でも、流し満貫にならない。
+    #[test]
+    fn a_called_discard_cancels_nagashi_mangan() {
+        let draws = [
+            "z5", "z6", "z6", "z6", "z7", "z7", "z7", "z7", "m1", "m1", "m1", "m1", "p1", "p1",
+            "p1", "p1", "p9", "p9",
+        ];
+        // 南家がポンして1回ツモを飛ばすので、親の2回目からのツモは、3つ先から4つおきになる。
+        let placed: Vec<(usize, &str)> = draws
+            .iter()
+            .enumerate()
+            .map(|(turn, &name)| (if turn == 0 { 52 } else { 51 + 4 * turn }, name))
+            .collect();
+        let wall = wall(["", "m22p456s789z55m99z6", "", ""], &placed);
+        let pon = Call::Pon(crate::meld::Pon::new([tile("z5"); 3], Relative::Prev).unwrap());
+        let south: Behavior = Box::new(move |msg| match msg {
+            Message::Dapai(dapai) if dapai.discard.tile == tile("z5") => {
+                Response::Reply(Reply::Fulou(pon))
+            }
+            Message::Fulou(_) => Response::Reply(Reply::Dapai(
+                Discard {
+                    tile: tile("z6"),
+                    from: DiscardFrom::Hand,
+                },
+                DiscardKind::Normal,
+            )),
+            _ => tsumogiri(msg),
+        });
+        let mut game = game(wall, [cpu(), south, cpu(), cpu()]);
+        let delivered = run(&mut game);
+        let east_discards: Vec<Tile> = messages_for(&delivered, EAST)
+            .into_iter()
+            .filter_map(|message| match message {
+                Message::Dapai(dapai) if dapai.menfeng == Wind::East => Some(dapai.discard.tile),
+                _ => None,
+            })
+            .collect();
+        assert!(east_discards.len() > draws.len() - 1);
+        assert!(east_discards.iter().all(|t| t.kind().is_yaojiu()));
+        assert_ne!(pingju_in(&delivered).kind, PingjuKind::NagashiMangan);
+    }
 }

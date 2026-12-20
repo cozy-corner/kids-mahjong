@@ -11,7 +11,7 @@ use crate::message::{Kaigang, Message, Reply};
 use crate::seat::{PlayerId, Seats, Wind};
 use crate::seating::Seating;
 use crate::shan::Shan;
-use crate::tile::Tile;
+use crate::tile::{Tile, TileKind};
 use crate::xiangting::xiangting;
 use crate::yaku::Heavenly;
 
@@ -32,6 +32,33 @@ pub(super) fn dapai_hand(hand: Hand, discard: Discard, kind: DiscardKind) -> Han
     }
 }
 
+/// 四風連打になりうるか。第一ツモ巡の打牌が、同じ風牌だけで続いているあいだ `Same`。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Fengpai {
+    /// 四風連打にならない。
+    No,
+    /// まだ誰も打牌していない。
+    Possible,
+    /// ここまでの打牌が、すべてこの風牌。
+    Same(TileKind),
+}
+
+impl Fengpai {
+    /// `tile` が打牌されたあとの状態。
+    pub(super) fn dapai(self, diyizimo: Diyizimo, tile: Tile) -> Fengpai {
+        let kind = tile.kind();
+        let is_wind = matches!(kind, TileKind::Honor(honor) if honor.is_wind());
+        if diyizimo == Diyizimo::No || !is_wind {
+            return Fengpai::No;
+        }
+        match self {
+            Fengpai::Possible => Fengpai::Same(kind),
+            Fengpai::Same(first) if first == kind => Fengpai::Same(kind),
+            Fengpai::No | Fengpai::Same(_) => Fengpai::No,
+        }
+    }
+}
+
 /// 1局の間、どの状態でも持ち続ける、卓と判定用の旗。
 pub(super) struct Ju {
     pub(super) seating: Seating,
@@ -39,6 +66,7 @@ pub(super) struct Ju {
     pub(super) shoupai: Seats<Hand>,
     pub(super) he: Seats<He>,
     pub(super) diyizimo: Diyizimo,
+    pub(super) fengpai: Fengpai,
     pub(super) gang: bool,
     pub(super) lizhi: Seats<Option<RiichiKind>>,
     pub(super) yifa: Seats<bool>,

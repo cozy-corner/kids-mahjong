@@ -1,4 +1,4 @@
-use super::ju::Ju;
+use super::ju::{Fengpai, Ju};
 use super::{Phase, Shared};
 use crate::choice::{Diyizimo, NGang, NengRong};
 use crate::hand::{Hand, WaitingZimo};
@@ -25,6 +25,11 @@ pub(super) fn qipai(shared: &mut Shared) -> Phase {
         shoupai: Seats::from(Wind::ALL.map(|wind| Hand::from(waiting[wind].clone()))),
         he: Seats::from_fn(He::new),
         diyizimo: Diyizimo::Yes,
+        fengpai: if shared.rule.abortive_draws {
+            Fengpai::Possible
+        } else {
+            Fengpai::No
+        },
         gang: false,
         lizhi: Seats::from([None; 4]),
         yifa: Seats::from([false; 4]),

@@ -167,7 +167,7 @@ pub struct Rule {
     pub kuikae: Kuikae,
     /// 対局の長さ。
     pub game_length: GameLength,
-    /// 途中流局（九種九牌・四風連打・四家立直・四開槓・三家和）を認めるか。
+    /// 途中流局（九種九牌・四風連打・四家立直・四開槓）を認めるか。三家和は `simultaneous_wins` で決まる。
     pub abortive_draws: bool,
     /// 流し満貫を認めるか。
     pub nagashi_mangan: bool,

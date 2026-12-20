@@ -1,10 +1,10 @@
 use super::hule::{self, Cause};
 use super::ju::{Ju, zimo_hand};
-use super::{Phase, Shared, dapai, gang};
-use crate::choice::{Diyizimo, allow_lizhi_with, get_dapai, get_gang_mianzi};
+use super::{Phase, Shared, dapai, gang, pingju};
+use crate::choice::{Diyizimo, allow_lizhi_with, allow_pingju, get_dapai, get_gang_mianzi};
 use crate::hand::DiscardKind;
 use crate::meld::Meld;
-use crate::message::{Message, Reply, ZimoAll};
+use crate::message::{Message, PingjuKind, Reply, ZimoAll};
 use crate::seat::{PlayerId, Seats, Wind};
 use std::collections::VecDeque;
 
@@ -78,7 +78,8 @@ impl Zimo {
                             shared.defen[id],
                         ))
             }
-            Reply::None | Reply::Daopai | Reply::Fulou(_) => false,
+            Reply::Daopai => allow_pingju(&shared.rule, hand, self.ju.diyizimo),
+            Reply::None | Reply::Fulou(_) => false,
         }
     }
 
@@ -88,6 +89,11 @@ impl Zimo {
             Reply::Hule => hule::start(ju, lunban, cause, VecDeque::new(), shared),
             Reply::Gang(kan) => gang::enter(ju, lunban, kan, shared),
             Reply::Dapai(discard, kind) => dapai::enter(ju, lunban, discard, kind, shared),
+            Reply::Daopai => {
+                let mut shoupai = Seats::from([None, None, None, None]);
+                shoupai[lunban] = Some(ju.shoupai[lunban].clone());
+                pingju::abortive(ju, PingjuKind::KyuushuKyuuhai, shoupai, shared)
+            }
             reply => unreachable!("検査済みの返答でない: {reply:?}"),
         }
     }
