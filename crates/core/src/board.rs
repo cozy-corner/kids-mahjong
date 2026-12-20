@@ -423,7 +423,8 @@ mod tests {
     use super::*;
     use crate::hand::testing::{after_zimo, waiting_zimo};
     use crate::hule::{Deposits, HuleResult, HuleValue};
-    use crate::rule::Rule;
+    use crate::message::Placing;
+    use crate::rule::{RankPoint, Rule};
     use crate::yaku::{Han, Value, Yaku};
     use crate::{Fu, Meld};
 
@@ -1079,6 +1080,8 @@ mod tests {
         zimo(&mut board, OWN, "m1");
         board.apply(&Message::Jieju(Jieju {
             defen: Players::from([17100, 36900, 36000, 10000]),
+            rank: Players::from([3, 1, 2, 4].map(|n| Placing::new(n).unwrap())),
+            point: Players::from([-13, 17, 6, -20].map(RankPoint::Whole)),
         }));
         assert_eq!(defen(&board), [17100, 36900, 36000, 10000]);
         assert_eq!(board.lunban(), None);
