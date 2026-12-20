@@ -10,6 +10,7 @@ pub mod he;
 pub mod hule;
 pub mod meld;
 pub mod message;
+pub mod player;
 pub mod rng;
 pub mod rule;
 pub mod seat;
@@ -38,6 +39,7 @@ pub use message::{
     Dapai, Fulou, Gang, Hule, Jieju, Kaigang, Kaiju, Message, Pingju, PingjuKind, Placing, Qipai,
     QipaiAll, Reply, Zimo, ZimoAll,
 };
+pub use player::PlayerState;
 pub use rng::{Rng, Seed};
 pub use seat::{PlayerId, Players, Seats, Wind};
 pub use seating::{Jushu, Round, Seating};
