@@ -7,11 +7,11 @@ import json
 import re
 from pathlib import Path
 
-# 字牌 z1〜z7（東南西北白發中）の順に並べた牌文字の番号。数牌は萬子・索子・筒子の順で連番。
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "crates/core/tests/fixtures"
 OUT = ROOT / "target/fixtures-glyphs"
 
+# 字牌 z1〜z7（東南西北白發中）の順に並べた牌文字の番号。数牌は萬子・索子・筒子の順で連番。
 ZIHAI = [0x1F000, 0x1F001, 0x1F002, 0x1F003, 0x1F006, 0x1F005, 0x1F004]
 CHUN = chr(ZIHAI[6])
 SUIT_BASE = {"m": 0x1F007, "s": 0x1F010, "p": 0x1F019}
