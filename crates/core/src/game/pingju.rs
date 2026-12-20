@@ -44,11 +44,26 @@ fn is_nagashi_mangan(ju: &Ju, wind: Wind) -> bool {
     })
 }
 
-/// 荒牌平局（流し満貫を含む）を通知する。
-pub(super) fn enter(ju: Ju, shared: &mut Shared) -> Phase {
+/// 流し満貫の席があれば、その点数の増減。複数の席が成立すれば合算する。
+fn nagashi_mangan(ju: &Ju) -> Option<Seats<i32>> {
+    let mut total = None;
+    for winner in Wind::ALL {
+        if !is_nagashi_mangan(ju, winner) {
+            continue;
+        }
+        let total = total.get_or_insert(Seats::from([0; 4]));
+        let one = nagashi_mangan_fenpei(winner);
+        for wind in Wind::ALL {
+            total[wind] += one[wind];
+        }
+    }
+    total
+}
+
+/// 聴牌して手牌を倒す席と、親の聴牌による連荘か。
+fn tenpai_hands(ju: &Ju, shared: &Shared) -> (Seats<Option<Hand>>, bool) {
     let rule = &shared.rule;
     let mut shoupai = no_hands();
-    let mut n_tingpai = 0;
     let mut lianzhuang = false;
     for wind in Wind::ALL {
         let hand = &ju.shoupai[wind];
@@ -65,27 +80,22 @@ pub(super) fn enter(ju: Ju, shared: &mut Shared) -> Phase {
         if let Hand::WaitingZimo(waiting) = hand
             && is_tenpai(waiting)
         {
-            n_tingpai += 1;
             shoupai[wind] = Some(hand.clone());
-            if rule.dealer_continuation == DealerContinuation::Tenpai && wind == Wind::East {
-                lianzhuang = true;
-            }
+            lianzhuang |=
+                rule.dealer_continuation == DealerContinuation::Tenpai && wind == Wind::East;
         }
     }
-    let mut kind = PingjuKind::Exhaustive;
+    (shoupai, lianzhuang)
+}
+
+/// ノーテン罰符の点数の増減。聴牌の席が3000点を分け合う。
+fn noten_penalty_fenpei(shoupai: &Seats<Option<Hand>>) -> Seats<i32> {
+    let n_tingpai = Wind::ALL
+        .into_iter()
+        .filter(|&wind| shoupai[wind].is_some())
+        .count() as i32;
     let mut fenpei = Seats::from([0; 4]);
-    if rule.nagashi_mangan {
-        for winner in Wind::ALL {
-            if is_nagashi_mangan(&ju, winner) {
-                kind = PingjuKind::NagashiMangan;
-                let one = nagashi_mangan_fenpei(winner);
-                for wind in Wind::ALL {
-                    fenpei[wind] += one[wind];
-                }
-            }
-        }
-    }
-    if kind == PingjuKind::Exhaustive && rule.noten_penalty && 0 < n_tingpai && n_tingpai < 4 {
+    if 0 < n_tingpai && n_tingpai < 4 {
         for wind in Wind::ALL {
             fenpei[wind] = if shoupai[wind].is_some() {
                 3000 / n_tingpai
@@ -94,6 +104,19 @@ pub(super) fn enter(ju: Ju, shared: &mut Shared) -> Phase {
             };
         }
     }
+    fenpei
+}
+
+/// 荒牌平局（流し満貫を含む）を通知する。
+pub(super) fn enter(ju: Ju, shared: &mut Shared) -> Phase {
+    let rule = &shared.rule;
+    let (shoupai, mut lianzhuang) = tenpai_hands(&ju, shared);
+    let nagashi = rule.nagashi_mangan.then(|| nagashi_mangan(&ju)).flatten();
+    let (kind, fenpei) = match nagashi {
+        Some(fenpei) => (PingjuKind::NagashiMangan, fenpei),
+        None if rule.noten_penalty => (PingjuKind::Exhaustive, noten_penalty_fenpei(&shoupai)),
+        None => (PingjuKind::Exhaustive, Seats::from([0; 4])),
+    };
     if rule.dealer_continuation == DealerContinuation::Noten
         || rule.game_length == GameLength::OneRound
     {
