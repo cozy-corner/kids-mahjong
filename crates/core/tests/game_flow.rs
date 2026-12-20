@@ -1,7 +1,7 @@
-use mahjong_core::rule::Rule;
+use mahjong_core::rule::{GameLength, Rule};
 use mahjong_core::{
-    Discard, DiscardFrom, DiscardKind, Game, Message, PingjuKind, Player, PlayerId, Players, Reply,
-    Response, Seed, State, StepError,
+    Discard, DiscardFrom, DiscardKind, Game, Message, Player, PlayerId, Players, Reply, Response,
+    Seed, State, StepError, Wind,
 };
 
 struct Tsumogiri;
@@ -33,36 +33,48 @@ impl Player for Human {
     }
 }
 
-fn cpus(seed: u64) -> Game {
+fn cpus(rule: Rule, seed: u64) -> Game {
     let players = Players::from(PlayerId::ALL.map(|_| Box::new(Tsumogiri) as Box<dyn Player>));
-    Game::new(Rule::default(), Seed(seed), players)
+    Game::new(rule, Seed(seed), players)
 }
 
-fn play(seed: u64) -> Vec<(PlayerId, Message)> {
-    let step = cpus(seed).step(None).unwrap();
+fn play_with(rule: Rule, seed: u64) -> Vec<(PlayerId, Message)> {
+    let step = cpus(rule, seed).step(None).unwrap();
     assert_eq!(step.state, State::Finished);
     step.delivered
 }
 
-/// ツモ切りだけの4人は、どの種でも荒牌平局まで進み、点数の移動の合計は0になる。
+fn play(seed: u64) -> Vec<(PlayerId, Message)> {
+    play_with(Rule::default(), seed)
+}
+
+/// ツモ切りだけの4人は、どの種でも終局まで進む。一局戦は、和了がなければ流局のたびに連荘して終わらないので、含めない。
+/// 流局ごとの点数の移動の合計は0で、終局の持ち点の合計は開始時の持ち点の合計に等しい。
 #[test]
-fn tsumogiri_players_reach_an_exhaustive_draw() {
-    for seed in 0..20 {
-        let delivered = play(seed);
-        let pingju: Vec<_> = delivered
-            .iter()
-            .filter_map(|(id, message)| match message {
-                Message::Pingju(pingju) if id.get() == 0 => Some(pingju),
-                _ => None,
-            })
-            .collect();
-        assert_eq!(pingju.len(), 1, "seed {seed}");
-        assert_eq!(pingju[0].kind, PingjuKind::Exhaustive);
-        let sum: i32 = mahjong_core::Wind::ALL
-            .iter()
-            .map(|&wind| pingju[0].fenpei[wind])
-            .sum();
-        assert_eq!(sum, 0, "seed {seed}");
+fn tsumogiri_players_play_to_the_end_of_the_match() {
+    for game_length in [GameLength::East, GameLength::EastSouth, GameLength::Full] {
+        for seed in 0..20 {
+            let rule = Rule {
+                game_length,
+                ..Rule::default()
+            };
+            let total = rule.starting_points.to_i32() * 4;
+            let delivered = play_with(rule, seed);
+            let mut jieju = Vec::new();
+            for (id, message) in delivered.iter().filter(|(id, _)| id.get() == 0) {
+                match message {
+                    Message::Pingju(pingju) => {
+                        let sum: i32 = Wind::ALL.iter().map(|&wind| pingju.fenpei[wind]).sum();
+                        assert_eq!(sum, 0, "{game_length:?} seed {seed}");
+                    }
+                    Message::Jieju(result) => jieju.push((id, result)),
+                    _ => {}
+                }
+            }
+            assert_eq!(jieju.len(), 1, "{game_length:?} seed {seed}");
+            let sum: i32 = PlayerId::ALL.iter().map(|&id| jieju[0].1.defen[id]).sum();
+            assert_eq!(sum, total, "{game_length:?} seed {seed}");
+        }
     }
 }
 

@@ -1,6 +1,7 @@
 use std::collections::VecDeque;
 
 use super::ju::Ju;
+use super::match_end;
 use super::{Phase, Shared};
 use crate::hand::Hand;
 use crate::hule::{HuleParam, Riichi, Win, hule};
@@ -124,6 +125,6 @@ impl Hule {
         if lianzhuang {
             shared.round.deposits.honba = ju.changbang + 1;
         }
-        Phase::Finished
+        match_end::last(shared, lianzhuang, false)
     }
 }

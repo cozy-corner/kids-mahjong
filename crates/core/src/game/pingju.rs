@@ -1,4 +1,5 @@
 use super::ju::Ju;
+use super::match_end;
 use super::{Phase, Shared};
 use crate::choice::is_tenpai;
 use crate::hand::Hand;
@@ -10,9 +11,7 @@ use crate::seat::{Seats, Wind};
 pub(super) struct Pingju {
     ju: Ju,
     fenpei: Seats<i32>,
-    #[expect(dead_code, reason = "局の移り変わり（Task 7）で使う")]
     lianzhuang: bool,
-    #[expect(dead_code, reason = "局の移り変わり（Task 7）で使う")]
     no_game: bool,
 }
 
@@ -168,6 +167,6 @@ impl Pingju {
     pub(super) fn next(self, shared: &mut Shared) -> Phase {
         shared.pay(&self.ju.seating, self.fenpei);
         shared.round.deposits.honba += 1;
-        Phase::Finished
+        match_end::last(shared, self.lianzhuang, self.no_game)
     }
 }
