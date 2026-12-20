@@ -43,12 +43,12 @@ pub(super) fn last(shared: &mut Shared, lianzhuang: bool, no_game: bool) -> Phas
         sum += 1;
     }
 
-    let mut jieju = false;
+    let mut is_over = false;
     let mut guanjun: Option<PlayerId> = None;
     for id in from_qijia(shared.qijia) {
         let defen = shared.defen[id];
         if defen < 0 && shared.rule.end_on_bust {
-            jieju = true;
+            is_over = true;
         }
         if defen >= RETURN_POINTS && guanjun.is_none_or(|top| defen > shared.defen[top]) {
             guanjun = Some(id);
@@ -57,13 +57,13 @@ pub(super) fn last(shared: &mut Shared, lianzhuang: bool, no_game: bool) -> Phas
 
     let length = changshu(shared.rule.game_length);
     if 15 < sum || (length + 1) * 4 - 1 < sum {
-        jieju = true;
+        is_over = true;
     } else if shared.max_jushu < sum {
         if shared.rule.extension == Extension::None
             || shared.rule.game_length == GameLength::OneRound
             || guanjun.is_some()
         {
-            jieju = true;
+            is_over = true;
         } else {
             shared.max_jushu += match shared.rule.extension {
                 Extension::FixedFourRounds => 4,
@@ -77,11 +77,11 @@ pub(super) fn last(shared: &mut Shared, lianzhuang: bool, no_game: bool) -> Phas
         && lianzhuang
         && !no_game
     {
-        jieju = true;
+        is_over = true;
     }
 
-    if jieju {
-        return self::jieju(shared);
+    if is_over {
+        return jieju(shared);
     }
     shared.round.zhuangfeng = Wind::ALL[usize::from(sum / 4)];
     shared.round.jushu = Jushu::new(sum % 4).expect("局数は0〜3");
@@ -129,9 +129,16 @@ fn points_of(shared: &Shared, paiming: &[PlayerId]) -> Players<RankPoint> {
         rank_points.third,
         rank_points.fourth,
     ];
-    let round = table
+    let whole_only = table
         .iter()
         .all(|point| matches!(point, RankPoint::Whole(_)));
+    let point_of = |value: i32| {
+        if whole_only {
+            RankPoint::Whole(value)
+        } else {
+            RankPoint::Tenths(value)
+        }
+    };
     let mut total = 0;
     let mut point = Players::from([RankPoint::Whole(0); 4]);
     for (&id, rank_point) in paiming.iter().zip(table).skip(1) {
@@ -140,23 +147,15 @@ fn points_of(shared: &Shared, paiming: &[PlayerId]) -> Players<RankPoint> {
             RankPoint::Tenths(n) => n * 100,
         };
         let points = shared.defen[id] - RETURN_POINTS + bonus;
-        let value = if round {
+        let value = if whole_only {
             (points + 500).div_euclid(1000)
         } else {
             (points + 50).div_euclid(100)
         };
         total += value;
-        point[id] = if round {
-            RankPoint::Whole(value)
-        } else {
-            RankPoint::Tenths(value)
-        };
+        point[id] = point_of(value);
     }
-    point[paiming[0]] = if round {
-        RankPoint::Whole(-total)
-    } else {
-        RankPoint::Tenths(-total)
-    };
+    point[paiming[0]] = point_of(-total);
     point
 }
 
@@ -290,6 +289,19 @@ mod tests {
             Wind::South,
             3,
         );
+        assert!(!finished(&mut game, true, false));
+    }
+
+    #[test]
+    fn the_top_tie_goes_to_the_seat_nearest_to_qijia() {
+        // 起家が席2、南四局の親は席1。席1と席3が同点トップで、起家に近いのは席3なので、親はトップではない。
+        let mut game = game_at(
+            Rule::default(),
+            [10000, 40000, 10000, 40000],
+            Wind::South,
+            3,
+        );
+        game.shared.qijia = PlayerId::ALL[2];
         assert!(!finished(&mut game, true, false));
     }
 
