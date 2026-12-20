@@ -1177,6 +1177,18 @@ mod tests {
         assert_eq!(game.shared.round.deposits.honba, 1);
     }
 
+    /// 三家和は、途中流局なしでも、ダブロンまでのルールなら流局になる。
+    #[test]
+    fn triple_ron_ends_the_round_even_without_abortive_draws() {
+        let hands = ["", WAITS_P1_P4, "m123456p23s11z666", "m123456p23z11z777"];
+        let mut game = game_with(
+            without_abortive_draws(),
+            wall(hands, &[(52, "p4")]),
+            [cpu(), wins_on_dapai(), wins_on_dapai(), wins_on_dapai()],
+        );
+        assert_eq!(pingju_in(&run(&mut game)).kind, PingjuKind::TripleRon);
+    }
+
     const YAOJIU_DRAWS: [&str; 18] = [
         "z5", "z6", "z7", "z5", "z6", "z7", "z5", "z6", "z7", "z5", "z6", "z7", "m1", "m9", "p1",
         "p9", "s1", "s9",
