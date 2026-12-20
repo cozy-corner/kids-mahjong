@@ -190,7 +190,7 @@ crates/core/tests/
 ### Task 8: `Player` の土台と牌数の把握
 
 **Files:**
-- Create: `crates/core/src/player.rs`、`player/state.rs`、`suanpai.rs`
+- Create: `crates/core/src/player.rs`、`suanpai.rs`
 - Modify: `crates/core/src/lib.rs`
 
 **Interfaces:**
