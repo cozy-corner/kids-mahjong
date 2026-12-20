@@ -53,7 +53,7 @@ crates/core/src/
   choice.rs                                     Task 3
   seating.rs  message.rs  board.rs              Task 4
   game.rs  game/{ju,kaiju,qipai,zimo,dapai,fulou,gang,hule,pingju}.rs  last.rs   Task 5〜7
-  player.rs  player/state.rs  suanpai.rs        Task 8
+  player.rs  suanpai.rs        Task 8
   cpu.rs  cpu/v0201.rs                          Task 9
 crates/core/tests/
   common/mod.rs           表記の変換（Task 4 から）
