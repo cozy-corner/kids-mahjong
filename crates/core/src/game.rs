@@ -6,6 +6,7 @@ mod gang;
 mod hule;
 mod ju;
 mod kaiju;
+mod match_end;
 mod pingju;
 mod qipai;
 mod zimo;
@@ -23,7 +24,7 @@ use crate::shan::Shan;
 
 /// 通知を受け取って返答する席。CPU は即座に `Response::Reply` を返し、人間は `Response::Pending` を返して `Game::step` の引数で返答する。
 pub trait Player {
-    /// 通知を受け取る。開局・配牌・和了・流局の通知への返答は、`Reply::None` だけが許される。許されない返答を返すと、`Game::step` が panic する。
+    /// 通知を受け取る。開局・配牌・和了・流局の通知への返答は、`Reply::None` だけが許される。終局の通知への返答は使われない。許されない返答を返すと、`Game::step` が panic する。
     fn action(&mut self, msg: &Message) -> Response;
 }
 
@@ -123,6 +124,7 @@ struct Shared {
     rng: Rng,
     players: Players<Box<dyn Player>>,
     qijia: PlayerId,
+    max_jushu: u8,
     defen: Players<i32>,
     round: Round,
     reply: Players<Reply>,
@@ -189,12 +191,14 @@ impl Game {
         let mut rng = Rng::new(seed);
         let qijia = rng.choose(PlayerId::ALL);
         let defen = Players::from([rule.starting_points.to_i32(); 4]);
+        let max_jushu = match_end::initial_max_jushu(rule.game_length);
         Game {
             shared: Shared {
                 rule,
                 rng,
                 players,
                 qijia,
+                max_jushu,
                 defen,
                 round: Round {
                     zhuangfeng: Wind::East,
@@ -248,7 +252,7 @@ mod tests {
     use crate::meld::{Call, Kan, Relative};
     use crate::message::{Hule, PingjuKind, Zimo as ZimoMessage};
     use crate::rng::Seed;
-    use crate::rule::{Rule, SimultaneousWins};
+    use crate::rule::{GameLength, Rule, SimultaneousWins};
     use crate::seat::Players;
     use crate::tile::Tile;
     use crate::yaku::Yaku;
@@ -342,8 +346,29 @@ mod tests {
         game_with(Rule::default(), wall, behaviors)
     }
 
+    /// 1局が終わって次の局の配牌が届いた状態。各席は、次の配牌への返答を保留する。
+    fn is_next_round(state: &State) -> bool {
+        matches!(state, State::Waiting(waiting) if waiting.len() == 4)
+    }
+
+    /// 2回目の配牌（次の局）で止まるように包む。
+    fn stop_at_second_qipai(mut behavior: Behavior) -> Behavior {
+        let mut qipai_count = 0;
+        Box::new(move |msg| {
+            if matches!(msg, Message::Qipai(_)) {
+                qipai_count += 1;
+                if qipai_count == 2 {
+                    return Response::Pending;
+                }
+            }
+            behavior(msg)
+        })
+    }
+
     fn game_with(rule: Rule, wall: Vec<Tile>, behaviors: [Behavior; 4]) -> Game {
-        let players = Players::from(behaviors.map(|b| Box::new(FnPlayer(b)) as Box<dyn Player>));
+        let players = Players::from(
+            behaviors.map(|b| Box::new(FnPlayer(stop_at_second_qipai(b))) as Box<dyn Player>),
+        );
         let mut game = Game::new(rule, Seed(0), players);
         game.shared.qijia = PlayerId::new(0).unwrap();
         game.shared.next_shan = Some(Shan::stacked(&game.shared.rule, wall));
@@ -364,7 +389,7 @@ mod tests {
 
     fn run(game: &mut Game) -> Vec<(PlayerId, Message)> {
         let step = game.step(None).unwrap();
-        assert_eq!(step.state, State::Finished);
+        assert!(is_next_round(&step.state));
         step.delivered
     }
 
@@ -392,6 +417,28 @@ mod tests {
         let fenpei = wins[0].result.fenpei;
         assert_eq!(Wind::ALL.map(|w| fenpei[w]).iter().sum::<i32>(), 0);
         assert_eq!(game.shared.defen[EAST], 25000 + fenpei[Wind::East]);
+    }
+
+    /// 一局戦は、親が和了すると連荘せず、終局する。
+    #[test]
+    fn a_win_ends_a_one_round_match() {
+        let hule_on_zimo: Behavior = Box::new(|msg| match msg {
+            Message::Zimo(zimo) if zimo.tile.is_some() => Response::Reply(Reply::Hule),
+            _ => Response::Reply(Reply::None),
+        });
+        let rule = Rule {
+            game_length: GameLength::OneRound,
+            ..Rule::default()
+        };
+        let mut game = game_with(rule, tenhou_wall(), [hule_on_zimo, cpu(), cpu(), cpu()]);
+        let step = game.step(None).unwrap();
+        assert_eq!(step.state, State::Finished);
+        let jieju: Vec<_> = step
+            .delivered
+            .iter()
+            .filter(|(_, message)| matches!(message, Message::Jieju(_)))
+            .collect();
+        assert_eq!(jieju.len(), 4);
     }
 
     /// 白のポンで聴牌している配牌。p1・p4 を待つ。
@@ -436,7 +483,7 @@ mod tests {
             Err(StepError::InvalidReply)
         );
         let step = game.step(Some((north_id, Reply::None))).unwrap();
-        assert_eq!(step.state, State::Finished);
+        assert!(is_next_round(&step.state));
         assert!(hules(&step.delivered).is_empty());
     }
 
@@ -501,7 +548,7 @@ mod tests {
             Err(StepError::InvalidReply)
         );
         let step = game.step(Some((west, Reply::None))).unwrap();
-        assert_eq!(step.state, State::Finished);
+        assert!(is_next_round(&step.state));
         assert!(hules(&step.delivered).is_empty());
     }
 
@@ -512,7 +559,7 @@ mod tests {
         let west = PlayerId::new(2).unwrap();
         game.step(None).unwrap();
         let step = game.step(Some((west, Reply::Hule))).unwrap();
-        assert_eq!(step.state, State::Finished);
+        assert!(is_next_round(&step.state));
         let wins = hules(&step.delivered);
         assert_eq!(wins.len(), 1);
         assert_eq!(wins[0].menfeng, Wind::West);
@@ -670,7 +717,7 @@ mod tests {
         let step = game
             .step(Some((west, Reply::Dapai(discard, DiscardKind::Normal))))
             .unwrap();
-        assert_eq!(step.state, State::Finished);
+        assert!(is_next_round(&step.state));
     }
 
     /// 荒牌平局: 聴牌の1人が、ノーテンの3人から1000点ずつ受け取る。
@@ -722,7 +769,7 @@ mod tests {
         let step = game.step(None).unwrap();
         assert_eq!(step.state, State::Waiting(vec![SOUTH]));
         let step = game.step(Some((SOUTH, Reply::Daopai))).unwrap();
-        assert_eq!(step.state, State::Finished);
+        assert!(is_next_round(&step.state));
         let pingju = step
             .delivered
             .iter()
@@ -982,7 +1029,7 @@ mod tests {
         let mut game = kyuushu_game(Rule::default(), NINE_KINDS);
         game.step(None).unwrap();
         let step = game.step(Some((EAST, Reply::Daopai))).unwrap();
-        assert_eq!(step.state, State::Finished);
+        assert!(is_next_round(&step.state));
         let pingju = pingju_in(&step.delivered);
         assert_eq!(pingju.kind, PingjuKind::KyuushuKyuuhai);
         assert_eq!(shown_seats(&pingju), [Wind::East]);
