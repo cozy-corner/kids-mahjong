@@ -10,6 +10,10 @@ class Glyphs(unittest.TestCase):
     def test_honors(self):
         self.assertEqual(glyphs("z1234567"), "🀀 🀁 🀂 🀃 🀆 🀅 🀄")
 
+    def test_no_space_after_chun(self):
+        self.assertEqual(glyphs("z771m1"), "🀄🀄🀀 🀇")
+        self.assertEqual(glyphs("m1z7,z777="), "🀇 🀄 , 🀄🀄🀄=")
+
     def test_red_five(self):
         self.assertEqual(glyphs("m0p0s0"), "🀋0 🀝0 🀔0")
 

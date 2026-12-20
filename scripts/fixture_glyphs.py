@@ -13,6 +13,7 @@ FIXTURES = ROOT / "crates/core/tests/fixtures"
 OUT = ROOT / "target/fixtures-glyphs"
 
 ZIHAI = [0x1F000, 0x1F001, 0x1F002, 0x1F003, 0x1F006, 0x1F005, 0x1F004]
+CHUN = chr(ZIHAI[6])
 SUIT_BASE = {"m": 0x1F007, "s": 0x1F010, "p": 0x1F019}
 MARKS = "-+=*"
 NOTATION = re.compile(r"[mpsz][0-9][0-9mpsz,+=*-]*")
@@ -39,7 +40,17 @@ def glyphs(notation):
             out.append(",")
         else:
             out[-1] += c
-    return " ".join(out)
+    return join(out)
+
+
+def join(tokens):
+    # 中だけ全角（2マス）なので、半角の牌と空白（合わせて2マス）に揃えて、空白を入れない
+    s = ""
+    for i, t in enumerate(tokens):
+        s += t
+        if i + 1 < len(tokens) and not (t == CHUN and tokens[i + 1] != ","):
+            s += " "
+    return s
 
 
 def is_notation(v):
