@@ -15,6 +15,7 @@ pub mod rule;
 pub mod seat;
 pub mod seating;
 pub mod shan;
+pub mod suanpai;
 pub mod tile;
 pub mod xiangting;
 pub mod yaku;
@@ -41,6 +42,7 @@ pub use rng::{Rng, Seed};
 pub use seat::{PlayerId, Players, Seats, Wind};
 pub use seating::{Jushu, Round, Seating};
 pub use shan::{Shan, TilesLeft};
+pub use suanpai::SuanPai;
 pub use tile::{Honor, NumberTile, ParseError, Rank, Suit, Tile, TileKind};
 pub use xiangting::{
     Shanten, tingpai, xiangting, xiangting_chiitoi, xiangting_kokushi, xiangting_regular,

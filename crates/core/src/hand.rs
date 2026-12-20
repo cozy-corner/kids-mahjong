@@ -44,7 +44,7 @@ impl TileCounts {
         TileCounts([TileCount::ZERO; KIND_COUNT])
     }
 
-    fn slot(kind: TileKind) -> usize {
+    pub(crate) fn slot(kind: TileKind) -> usize {
         let suit_start = |suit: Suit| match suit {
             Suit::Man => 0,
             Suit::Pin => Rank::ALL.len(),
