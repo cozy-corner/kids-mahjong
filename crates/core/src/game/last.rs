@@ -108,8 +108,9 @@ fn jieju(shared: &mut Shared) -> Phase {
         point,
     });
     let messages = PlayerId::ALL.map(|id| (id, message.clone())).to_vec();
-    shared.notify_players(messages);
-    Phase::Finished
+    let phase = Phase::Jieju;
+    shared.call_players(&phase, messages);
+    phase
 }
 
 fn rank_of(paiming: &[PlayerId]) -> Players<Placing> {
@@ -197,7 +198,7 @@ mod tests {
     const ASCENDING: [i32; 4] = [10000, 20000, 30000, 40000];
 
     fn finished(game: &mut Game, lianzhuang: bool, no_game: bool) -> bool {
-        matches!(last(&mut game.shared, lianzhuang, no_game), Phase::Finished)
+        matches!(last(&mut game.shared, lianzhuang, no_game), Phase::Jieju)
     }
 
     fn round_of(game: &Game) -> (Wind, u8) {
@@ -374,7 +375,7 @@ mod tests {
     }
 
     fn jieju_of(game: &mut Game) -> Jieju {
-        let Phase::Finished = jieju(&mut game.shared) else {
+        let Phase::Jieju = jieju(&mut game.shared) else {
             panic!("終局する");
         };
         let delivered = std::mem::take(&mut game.shared.delivered);

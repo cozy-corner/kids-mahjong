@@ -24,7 +24,7 @@ use crate::shan::Shan;
 
 /// 通知を受け取って返答する席。CPU は即座に `Response::Reply` を返し、人間は `Response::Pending` を返して `Game::step` の引数で返答する。
 pub trait Player {
-    /// 通知を受け取る。開局・配牌・和了・流局の通知への返答は、`Reply::None` だけが許される。終局の通知への返答は使われない。許されない返答を返すと、`Game::step` が panic する。
+    /// 通知を受け取る。開局・配牌・和了・流局・終局の通知への返答は、`Reply::None` だけが許される。許されない返答を返すと、`Game::step` が panic する。
     fn action(&mut self, msg: &Message) -> Response;
 }
 
@@ -83,6 +83,7 @@ enum Phase {
     Gang(gang::Gang),
     Hule(hule::Hule),
     Pingju(pingju::Pingju),
+    Jieju,
     Finished,
 }
 
@@ -91,7 +92,7 @@ impl Phase {
     fn is_valid(&self, shared: &Shared, id: PlayerId, reply: Reply) -> bool {
         match self {
             Phase::Start | Phase::Finished => false,
-            Phase::Kaiju | Phase::Qipai(_) => reply == Reply::None,
+            Phase::Kaiju | Phase::Qipai(_) | Phase::Jieju => reply == Reply::None,
             Phase::Zimo(state) => state.is_valid(shared, id, reply),
             Phase::Dapai(state) => state.is_valid(shared, id, reply),
             Phase::Fulou(state) => state.is_valid(shared, id, reply),
@@ -113,6 +114,7 @@ impl Phase {
             Phase::Gang(state) => state.next(shared),
             Phase::Hule(state) => state.next(shared),
             Phase::Pingju(state) => state.next(shared),
+            Phase::Jieju => Phase::Finished,
             Phase::Finished => Phase::Finished,
         }
     }
@@ -439,6 +441,32 @@ mod tests {
             .filter(|(_, message)| matches!(message, Message::Jieju(_)))
             .collect();
         assert_eq!(jieju.len(), 4);
+    }
+
+    /// 終局の通知にも、全席の返答が揃うまで終局しない。
+    #[test]
+    fn the_match_ends_after_every_seat_replies_to_the_final_notice() {
+        let hule_on_zimo: Behavior = Box::new(|msg| match msg {
+            Message::Zimo(zimo) if zimo.tile.is_some() => Response::Reply(Reply::Hule),
+            _ => Response::Reply(Reply::None),
+        });
+        let south: Behavior = Box::new(|msg| match msg {
+            Message::Jieju(_) => Response::Pending,
+            _ => Response::Reply(Reply::None),
+        });
+        let rule = Rule {
+            game_length: GameLength::OneRound,
+            ..Rule::default()
+        };
+        let mut game = game_with(rule, tenhou_wall(), [hule_on_zimo, south, cpu(), cpu()]);
+        let step = game.step(None).unwrap();
+        assert_eq!(step.state, State::Waiting(vec![SOUTH]));
+        assert_eq!(
+            game.step(Some((SOUTH, Reply::Hule))),
+            Err(StepError::InvalidReply)
+        );
+        let step = game.step(Some((SOUTH, Reply::None))).unwrap();
+        assert_eq!(step.state, State::Finished);
     }
 
     /// 白のポンで聴牌している配牌。p1・p4 を待つ。
