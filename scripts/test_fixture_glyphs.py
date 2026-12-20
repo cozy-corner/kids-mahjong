@@ -18,12 +18,12 @@ class Glyphs(unittest.TestCase):
         self.assertEqual(glyphs("m0p0s0"), "🀋0 🀝0 🀔0")
 
     def test_meld_keeps_mark_position(self):
-        self.assertEqual(glyphs("m123,m34-0"), "🀇 🀈 🀉 , 🀉 🀊- 🀋0")
-        self.assertEqual(glyphs("z111="), "🀀 🀀 🀀=")
-        self.assertEqual(glyphs("m111+1"), "🀇 🀇 🀇+ 🀇")
+        self.assertEqual(glyphs("m123,m34-0"), "🀇 🀈 🀉 , 🀉 🀊 - 🀋0")
+        self.assertEqual(glyphs("z111="), "🀀 🀀 🀀 =")
+        self.assertEqual(glyphs("m111+1"), "🀇 🀇 🀇 + 🀇")
 
     def test_riichi_mark(self):
-        self.assertEqual(glyphs("m1*"), "🀇*")
+        self.assertEqual(glyphs("m1*"), "🀇 *")
 
     def test_invalid_honor(self):
         with self.assertRaises(ValueError):
