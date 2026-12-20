@@ -34,8 +34,8 @@ pub use meld::{
     Ankan, Call, Chi, Daiminkan, Kakan, Kan, Meld, MeldCount, MeldTiles, Pon, Relative,
 };
 pub use message::{
-    Dapai, Fulou, Gang, Hule, Jieju, Kaigang, Kaiju, Message, Pingju, PingjuKind, Qipai, QipaiAll,
-    Reply, Zimo, ZimoAll,
+    Dapai, Fulou, Gang, Hule, Jieju, Kaigang, Kaiju, Message, Pingju, PingjuKind, Placing, Qipai,
+    QipaiAll, Reply, Zimo, ZimoAll,
 };
 pub use rng::{Rng, Seed};
 pub use seat::{PlayerId, Players, Seats, Wind};

@@ -3,7 +3,7 @@
 use crate::hand::{AfterZimo, Discard, DiscardKind, Hand, WaitingZimo};
 use crate::hule::HuleResult;
 use crate::meld::{Call, Kan};
-use crate::rule::Rule;
+use crate::rule::{RankPoint, Rule};
 use crate::seat::{PlayerId, Players, Seats, Wind};
 use crate::seating::Round;
 use crate::tile::Tile;
@@ -144,11 +144,34 @@ pub struct Pingju {
     pub fenpei: Seats<i32>,
 }
 
+/// 順位。1〜4。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Placing(u8);
+
+impl Placing {
+    /// 1位から4位まで。
+    pub const ALL: [Placing; 4] = [Placing(1), Placing(2), Placing(3), Placing(4)];
+
+    /// `n` から順位を作る。1〜4でなければ `None`。
+    pub fn new(n: u8) -> Option<Placing> {
+        (1..=4).contains(&n).then_some(Placing(n))
+    }
+
+    /// 順位を数値で返す。
+    pub fn get(self) -> u8 {
+        self.0
+    }
+}
+
 /// 対局の終了。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Jieju {
-    /// 最終の持ち点。
+    /// 最終の持ち点。終局時に残った供託は1位に加える。
     pub defen: Players<i32>,
+    /// 順位。同点は起家に近い席が上。
+    pub rank: Players<Placing>,
+    /// 順位点を足した最終得点。千点単位。
+    pub point: Players<RankPoint>,
 }
 
 /// 卓の全員に届く通知。
