@@ -20,12 +20,14 @@ pub(super) struct Pingju {
 fn nagashi_mangan_fenpei(winner: Wind) -> Seats<i32> {
     let mut fenpei = Seats::from([0; 4]);
     for wind in Wind::ALL {
-        fenpei[wind] = match (winner == Wind::East, wind == winner, wind == Wind::East) {
-            (true, true, _) => 12000,
-            (true, false, _) => -4000,
-            (false, true, _) => 8000,
-            (false, false, true) => -4000,
-            (false, false, false) => -2000,
+        fenpei[wind] = if winner == Wind::East {
+            if wind == winner { 12000 } else { -4000 }
+        } else if wind == winner {
+            8000
+        } else if wind == Wind::East {
+            -4000
+        } else {
+            -2000
         };
     }
     fenpei
