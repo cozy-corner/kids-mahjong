@@ -15,7 +15,8 @@ OUT = ROOT / "target/fixtures-glyphs"
 ZIHAI = [0x1F000, 0x1F001, 0x1F002, 0x1F003, 0x1F006, 0x1F005, 0x1F004]
 CHUN = chr(ZIHAI[6])
 SUIT_BASE = {"m": 0x1F007, "s": 0x1F010, "p": 0x1F019}
-NOTATION = re.compile(r"[mpsz][0-9][0-9mpsz,+=*-]*")
+DIRECTIONS = {"-": "←", "=": "↑", "+": "→"}
+NOTATION =re.compile(r"[mpsz][0-9][0-9mpsz,+=*-]*")
 
 
 def glyph(suit, digit):
@@ -36,7 +37,7 @@ def glyphs(notation):
         elif c.isdigit():
             out.append(glyph(suit, c))
         else:
-            out.append(c)
+            out.append(DIRECTIONS.get(c, c))
     return join(out)
 
 
