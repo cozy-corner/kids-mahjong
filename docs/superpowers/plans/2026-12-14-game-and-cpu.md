@@ -24,7 +24,7 @@
 
 1. 見逃したロン・自分の打牌が待ち牌のときは、以後ロンできない（フリテン）。リーチ後は、同巡の見逃しも次の自分の打牌まで続く（`neng_rong`）（Task 5、Task 8）。
 2. リーチ宣言牌にロンされたら、リーチ棒は出ない（Task 5）。
-3. 途中流局なし（`abortive_draws = false`）では、九種九牌・四風連打・四家立直・四開槓・三家和のどれも起きない（Task 6）。
+3. 途中流局なし（`abortive_draws = false`）では、九種九牌・四風連打・四家立直・四開槓のどれも起きない。三家和は `abortive_draws` によらず、`simultaneous_wins` が `Double` のときに起きる（電脳麻将の `最大同時和了数`）（Task 6）。
 4. 山が尽きた打牌には、チー・ポン・カンができず、ロンはできる（Task 3、Task 5）。
 5. 赤5と普通の5が手牌にあるとき、打牌・副露の候補に両方が出る。同じ形を2回出さない（Task 1）。
 6. 人間が不正な返答を渡しても、卓の状態が変わらず、続けて正しい返答を渡せる（Task 5）。
@@ -170,7 +170,7 @@ crates/core/tests/
 **Interfaces:**
 - Produces: 流局の種類 `PingjuKind` と `Pingju { kind, shoupai, fenpei }` は Task 4 で定義済み。`Game` が、`Rule::abortive_draws`・`nagashi_mangan`・`noten_declaration`・`noten_penalty`・`dealer_continuation` に従って判定する。
 
-- [ ] **Step 1: テストを書く:** `test/game.js` の `pingju` と、各 `reply_*` の流局に当たる `test()` を移す。Review Focus 3 のため、`abortive_draws = false` のとき、九種九牌の返答（`Reply::Daopai`）が `InvalidReply`、四風連打・四家立直・四開槓・三家和の局面が、続行になること。
+- [ ] **Step 1: テストを書く:** `test/game.js` の `pingju` と、各 `reply_*` の流局に当たる `test()` を移す。Review Focus 3 のため、`abortive_draws = false` のとき、九種九牌の返答（`Reply::Daopai`）が `InvalidReply`、四風連打・四家立直・四開槓の局面が、続行になること。三家和は `simultaneous_wins` が `Double` のとき流局になること。
 - [ ] **Step 2:** 失敗を確認 → **Step 3:** 実装 → **Step 4:** 通ること。
 - [ ] **Step 5: Commit:** `feat(core): add abortive draws and nagashi mangan`。
 
