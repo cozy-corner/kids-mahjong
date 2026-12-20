@@ -31,6 +31,11 @@ fn nagashi_mangan_fenpei(winner: Wind) -> Seats<i32> {
     fenpei
 }
 
+/// 倒牌する席がない。
+pub(super) fn no_hands() -> Seats<Option<Hand>> {
+    Seats::from([None, None, None, None])
+}
+
 fn is_nagashi_mangan(ju: &Ju, wind: Wind) -> bool {
     ju.he[wind].iter().all(|discarded| {
         discarded.called_from.is_none() && discarded.discard.tile.kind().is_yaojiu()
@@ -40,7 +45,7 @@ fn is_nagashi_mangan(ju: &Ju, wind: Wind) -> bool {
 /// 荒牌平局（流し満貫を含む）を通知する。
 pub(super) fn enter(ju: Ju, shared: &mut Shared) -> Phase {
     let rule = &shared.rule;
-    let mut shoupai: Seats<Option<Hand>> = Seats::from([None, None, None, None]);
+    let mut shoupai = no_hands();
     let mut n_tingpai = 0;
     let mut lianzhuang = false;
     for wind in Wind::ALL {

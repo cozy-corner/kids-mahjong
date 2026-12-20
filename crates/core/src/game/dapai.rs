@@ -1,5 +1,6 @@
 use super::hule::{self, Cause};
 use super::ju::{Fengpai, Ju, OTHERS, dapai_hand};
+use super::pingju::no_hands;
 use super::{Phase, Shared, fulou, pingju, zimo};
 use crate::choice::{
     Diyizimo, NengRong, allow_no_daopai, get_chi_mianzi, get_daiminkan_mianzi, get_peng_mianzi,
@@ -71,10 +72,6 @@ pub(super) fn enter(
     phase
 }
 
-fn no_hands() -> Seats<Option<Hand>> {
-    Seats::from([None, None, None, None])
-}
-
 /// 4つ目の槓が出て、4つとも1人の槓ではない（四槓子の可能性がない）か。
 fn is_four_kan_draw(ju: &Ju) -> bool {
     let kans = |wind| {
@@ -129,7 +126,7 @@ impl Dapai {
         } = self;
         let winners = ju.collect_rons(shared, lunban, discard.tile);
         if winners.len() == 3 && shared.rule.simultaneous_wins == SimultaneousWins::Double {
-            let mut shoupai = Seats::from([None, None, None, None]);
+            let mut shoupai = no_hands();
             for &wind in &winners {
                 shoupai[wind] = Some(ju.shoupai[wind].clone());
             }
