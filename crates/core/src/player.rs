@@ -14,7 +14,7 @@ use crate::xiangting::tingpai;
 
 /// 席の判断に要る卓の情報。`Board` に、第一ツモか・卓の槓の数・ロンできるか（フリテン）を足す。
 #[derive(Debug, Clone)]
-pub struct PlayerState {
+pub struct Player {
     id: PlayerId,
     rule: Rule,
     model: Board,
@@ -23,10 +23,10 @@ pub struct PlayerState {
     neng_rong: NengRong,
 }
 
-impl PlayerState {
+impl Player {
     /// 対局の開始から作る。
-    pub fn new(kaiju: &Kaiju) -> PlayerState {
-        PlayerState {
+    pub fn new(kaiju: &Kaiju) -> Player {
+        Player {
             id: kaiju.id,
             rule: kaiju.rule.clone(),
             model: Board::new(kaiju),
@@ -39,7 +39,7 @@ impl PlayerState {
     /// 通知を反映する。
     pub fn on_message(&mut self, message: &Message) {
         match message {
-            Message::Kaiju(kaiju) => *self = PlayerState::new(kaiju),
+            Message::Kaiju(kaiju) => *self = Player::new(kaiju),
             Message::Qipai(_) => {
                 self.model.apply(message);
                 self.diyizimo = Diyizimo::Yes;
@@ -250,16 +250,16 @@ mod tests {
     }
 
     /// 席1が自席。起家も席1で、`jushu` が0なら門風は東。
-    fn player(jushu: u8, own_hand: &str) -> PlayerState {
+    fn player(jushu: u8, own_hand: &str) -> Player {
         let Message::Kaiju(kaiju) = kaiju() else {
             unreachable!()
         };
-        let mut player = PlayerState::new(&kaiju);
+        let mut player = Player::new(&kaiju);
         player.on_message(&qipai(jushu, own_hand));
         player
     }
 
-    fn feed(player: &mut PlayerState, messages: &[Message]) {
+    fn feed(player: &mut Player, messages: &[Message]) {
         for message in messages {
             player.on_message(message);
         }
@@ -270,7 +270,7 @@ mod tests {
         let Message::Kaiju(kaiju) = kaiju() else {
             unreachable!()
         };
-        let mut player = PlayerState::new(&Kaiju {
+        let mut player = Player::new(&Kaiju {
             qijia: id(2),
             ..kaiju
         });
