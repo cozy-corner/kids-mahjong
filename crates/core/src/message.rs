@@ -310,6 +310,15 @@ pub(crate) mod testing {
         Tile::parse(s).unwrap()
     }
 
+    /// 席0が自席、起家も席0の開局。
+    pub(crate) fn kaiju(rule: Rule) -> Message {
+        Message::Kaiju(Kaiju {
+            id: PlayerId::ALL[0],
+            rule,
+            qijia: PlayerId::ALL[0],
+        })
+    }
+
     pub(crate) fn call(s: &str) -> Call {
         match Meld::parse(s).unwrap() {
             Meld::Chi(m) => Call::Chi(m),
