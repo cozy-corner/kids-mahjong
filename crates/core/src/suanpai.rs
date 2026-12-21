@@ -1,19 +1,11 @@
 //! 牌数の把握。見えている牌から、残りの枚数・牌の価値・捨て牌の危険度を数える。
 
-use crate::hand::{DiscardKind, TileCounts};
+use crate::hand::{DiscardKind, RedCounts, TileCounts};
 use crate::meld::{Call, Kan};
 use crate::message::{Dapai, Fulou, Gang, Message, Qipai, Zimo};
 use crate::rule::Rule;
 use crate::seat::{Seats, Wind};
 use crate::tile::{KIND_COUNT, Rank, Suit, Tile, TileCount, TileKind};
-
-fn suit_index(suit: Suit) -> usize {
-    match suit {
-        Suit::Man => 0,
-        Suit::Pin => 1,
-        Suit::Sou => 2,
-    }
-}
 
 fn number(suit: Suit, n: i32) -> Option<TileKind> {
     let rank = u8::try_from(n).ok().and_then(Rank::new)?;
@@ -23,9 +15,9 @@ fn number(suit: Suit, n: i32) -> Option<TileKind> {
 /// 牌数の把握。自席から見えた牌を数えて、牌の残り枚数・価値・捨て牌の危険度を求める。
 #[derive(Debug, Clone)]
 pub struct SuanPai {
-    hongpai: [TileCount; 3],
+    hongpai: RedCounts,
     paishu: TileCounts,
-    reds: [TileCount; 3],
+    reds: RedCounts,
     zhuangfeng: Wind,
     menfeng: Wind,
     baopai: Vec<TileKind>,
@@ -38,10 +30,14 @@ impl SuanPai {
     /// 牌が1枚も見えていない状態で作る。赤5の枚数は `rule` に従う。
     pub fn new(rule: &Rule) -> SuanPai {
         let red_tiles = rule.red_tiles;
-        SuanPai::from_hongpai([red_tiles.man(), red_tiles.pin(), red_tiles.sou()])
+        SuanPai::from_hongpai(RedCounts::new(
+            red_tiles.man(),
+            red_tiles.pin(),
+            red_tiles.sou(),
+        ))
     }
 
-    fn from_hongpai(hongpai: [TileCount; 3]) -> SuanPai {
+    fn from_hongpai(hongpai: RedCounts) -> SuanPai {
         let mut paishu = TileCounts::new();
         for kind in TileKind::all() {
             paishu[kind] = TileCount::new(4).expect("4枚");
@@ -82,10 +78,7 @@ impl SuanPai {
             .checked_sub(TileCount::ONE)
             .expect("見えた牌は4枚まで");
         if let (true, TileKind::Number(suit, _)) = (tile.is_red(), kind) {
-            let reds = &mut self.reds[suit_index(suit)];
-            *reds = reds
-                .checked_sub(TileCount::ONE)
-                .expect("見えた赤牌は牌山の枚数まで");
+            assert!(self.reds.take(suit), "見えた赤牌は牌山の枚数まで");
         }
     }
 
@@ -225,7 +218,7 @@ impl SuanPai {
         let n_pai = [left, left.max(center), count(n), center.max(right), right];
         let weight = |i: i32| self.weight(number(suit, i));
         let mut value: u32 = (0..5).map(|i| n_pai[i] * weight(n - 2 + i as i32)).sum();
-        let red = u32::from(self.reds[suit_index(suit)].get());
+        let red = u32::from(self.reds[suit].get());
         if (3..=7).contains(&n) {
             value += red.min(n_pai[(7 - n) as usize]) * weight(5);
         }
@@ -314,7 +307,7 @@ mod tests {
         };
         let mut counts = [0; 10];
         if suit != 'z' {
-            counts[0] = suanpai.reds[suit_index(suit_of(suit))].get();
+            counts[0] = suanpai.reds[suit_of(suit)].get();
         }
         for n in 1..=9u8 {
             counts[usize::from(n)] = suanpai.paishu(tile(&format!("{suit}{n}")).kind());

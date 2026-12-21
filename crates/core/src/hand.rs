@@ -81,13 +81,17 @@ impl TileCounts {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-struct RedCounts {
+pub(crate) struct RedCounts {
     man: TileCount,
     pin: TileCount,
     sou: TileCount,
 }
 
 impl RedCounts {
+    pub(crate) fn new(man: TileCount, pin: TileCount, sou: TileCount) -> RedCounts {
+        RedCounts { man, pin, sou }
+    }
+
     fn add(&mut self, suit: Suit) -> Result<(), ParseError> {
         self[suit] = self[suit]
             .checked_add(TileCount::ONE)
@@ -95,7 +99,7 @@ impl RedCounts {
         Ok(())
     }
 
-    fn take(&mut self, suit: Suit) -> bool {
+    pub(crate) fn take(&mut self, suit: Suit) -> bool {
         match self[suit].checked_sub(TileCount::ONE) {
             Some(rest) => {
                 self[suit] = rest;
