@@ -254,14 +254,20 @@ pub fn xiangting_chiitoi(hand: &HandBody) -> Option<Shanten> {
 
 /// 一般形・国士無双・七対子のうち、最も小さい向聴数を返す。
 pub fn xiangting(hand: &HandBody) -> Shanten {
-    [xiangting_kokushi(hand), xiangting_chiitoi(hand)]
-        .into_iter()
-        .flatten()
-        .fold(xiangting_regular(hand), Shanten::min)
+    xiangting_counts(
+        hand.kind_counts(),
+        hand.meld_count(),
+        hand.drawn_from_meld(),
+    )
 }
 
-fn best(counts: &TileCounts, melds: MeldCount) -> Shanten {
-    let mut min = regular(counts, melds, false);
+/// 手の内の牌の枚数と副露の数から、一般形・国士無双・七対子のうち最も小さい向聴数を返す。手牌から牌を抜き差しした形の向聴数を求めるときに使う。
+pub(crate) fn xiangting_counts(
+    counts: &TileCounts,
+    melds: MeldCount,
+    drawn_from_meld: bool,
+) -> Shanten {
+    let mut min = regular(counts, melds, drawn_from_meld);
     if melds.get() == 0 {
         min = min.min(kokushi(counts)).min(chiitoi(counts));
     }
@@ -272,7 +278,7 @@ fn best(counts: &TileCounts, melds: MeldCount) -> Shanten {
 pub fn tingpai(hand: &WaitingZimo) -> Vec<Tile> {
     let melds = hand.meld_count();
     let counts = *hand.kind_counts();
-    let current = best(&counts, melds);
+    let current = xiangting_counts(&counts, melds, false);
     let mut waits = Vec::new();
     for kind in TileKind::all() {
         let mut with = counts;
@@ -280,7 +286,7 @@ pub fn tingpai(hand: &WaitingZimo) -> Vec<Tile> {
             continue;
         };
         with[kind] = more;
-        if best(&with, melds) < current {
+        if xiangting_counts(&with, melds, false) < current {
             waits.push(Tile::plain(kind));
         }
     }
