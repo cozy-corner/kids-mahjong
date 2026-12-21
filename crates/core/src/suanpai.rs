@@ -261,34 +261,10 @@ impl SuanPai {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hand::testing::waiting_zimo;
-    use crate::hand::{Discard, DiscardFrom};
-    use crate::hule::Deposits;
-    use crate::meld::Meld;
-    use crate::message::Kaigang;
+    use crate::hand::DiscardFrom;
+    use crate::message::testing;
+    use crate::message::testing::{fulou, gang, kaigang, tile, zimo};
     use crate::rule::RedTiles;
-    use crate::seating::{Jushu, Round};
-
-    fn tile(s: &str) -> Tile {
-        Tile::parse(s).unwrap()
-    }
-
-    fn call(s: &str) -> Call {
-        match Meld::parse(s).unwrap() {
-            Meld::Chi(m) => Call::Chi(m),
-            Meld::Pon(m) => Call::Pon(m),
-            Meld::Daiminkan(m) => Call::Daiminkan(m),
-            m => panic!("副露ではない: {m}"),
-        }
-    }
-
-    fn kan(s: &str) -> Kan {
-        match Meld::parse(s).unwrap() {
-            Meld::Kakan(m) => Kan::Kakan(m),
-            Meld::Ankan(m) => Kan::Ankan(m),
-            m => panic!("カンではない: {m}"),
-        }
-    }
 
     fn reds(m: u8, p: u8, s: u8) -> Rule {
         let count = |n| TileCount::new(n).unwrap();
@@ -324,54 +300,11 @@ mod tests {
     }
 
     fn qipai(zhuangfeng: Wind, baopai: &str, own_hand: &str) -> Message {
-        Message::Qipai(Qipai {
-            round: Round {
-                zhuangfeng,
-                jushu: Jushu::ALL[0],
-                deposits: Deposits::default(),
-            },
-            defen: Seats::from([25000; 4]),
-            baopai: tile(baopai),
-            shoupai: waiting_zimo(own_hand),
-        })
-    }
-
-    fn zimo(menfeng: Wind, drawn: Option<&str>) -> Message {
-        Message::Zimo(Zimo {
-            menfeng,
-            tile: drawn.map(tile),
-        })
+        testing::qipai(zhuangfeng, 0, baopai, own_hand)
     }
 
     fn dapai(menfeng: Wind, s: &str, kind: DiscardKind) -> Message {
-        Message::Dapai(Dapai {
-            menfeng,
-            discard: Discard {
-                tile: tile(s),
-                from: DiscardFrom::Hand,
-            },
-            kind,
-        })
-    }
-
-    fn fulou(menfeng: Wind, meld: &str) -> Message {
-        Message::Fulou(Fulou {
-            menfeng,
-            meld: call(meld),
-        })
-    }
-
-    fn gang(menfeng: Wind, meld: &str) -> Message {
-        Message::Gang(Gang {
-            menfeng,
-            meld: kan(meld),
-        })
-    }
-
-    fn kaigang(baopai: &str) -> Message {
-        Message::Kaigang(Kaigang {
-            baopai: tile(baopai),
-        })
+        testing::dapai(menfeng, s, DiscardFrom::Hand, kind)
     }
 
     const OWN: Wind = Wind::East;
