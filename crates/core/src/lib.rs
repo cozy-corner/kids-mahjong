@@ -4,6 +4,7 @@
 
 pub mod board;
 pub mod choice;
+pub mod cpu;
 pub mod game;
 pub mod hand;
 pub mod he;
@@ -23,6 +24,7 @@ pub mod yaku;
 
 pub use board::{Board, OpenHand};
 pub use choice::{Diyizimo, NGang, NengRong};
+pub use cpu::{Cpu0201, Strategy};
 pub use game::{Game, Player, Response, State, Step, StepError};
 pub use hand::{
     AfterFulou, AfterZimo, Discard, DiscardFrom, DiscardKind, Hand, HandBody, WaitingZimo,
