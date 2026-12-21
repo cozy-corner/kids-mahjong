@@ -221,38 +221,17 @@ impl PlayerState {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hand::testing::waiting_zimo;
     use crate::hand::{DiscardFrom, DiscardKind};
-    use crate::hule::{Deposits, Ron};
-    use crate::meld::Call;
-    use crate::meld::Meld;
-    use crate::message::{Fulou, Kaigang, Qipai, Zimo};
-    use crate::seat::Seats;
-    use crate::seating::{Jushu, Round};
+    use crate::hule::Ron;
+    use crate::message::testing;
+    use crate::message::testing::{dapai, fulou, gang, kaigang, tile, zimo};
 
     fn id(n: u8) -> PlayerId {
         PlayerId::new(n).unwrap()
     }
 
-    fn tile(s: &str) -> Tile {
-        Tile::parse(s).unwrap()
-    }
-
-    fn call(s: &str) -> Call {
-        match Meld::parse(s).unwrap() {
-            Meld::Chi(m) => Call::Chi(m),
-            Meld::Pon(m) => Call::Pon(m),
-            Meld::Daiminkan(m) => Call::Daiminkan(m),
-            m => panic!("副露ではない: {m}"),
-        }
-    }
-
-    fn kan(s: &str) -> Kan {
-        match Meld::parse(s).unwrap() {
-            Meld::Kakan(m) => Kan::Kakan(m),
-            Meld::Ankan(m) => Kan::Ankan(m),
-            m => panic!("カンではない: {m}"),
-        }
+    fn qipai(jushu: u8, own_hand: &str) -> Message {
+        testing::qipai(Wind::East, jushu, "m1", own_hand)
     }
 
     const OWN: Wind = Wind::East;
@@ -266,53 +245,8 @@ mod tests {
         })
     }
 
-    fn qipai(jushu: u8, own_hand: &str) -> Message {
-        Message::Qipai(Qipai {
-            round: Round {
-                zhuangfeng: Wind::East,
-                jushu: Jushu::new(jushu).unwrap(),
-                deposits: Deposits::default(),
-            },
-            defen: Seats::from([25000; 4]),
-            baopai: tile("m1"),
-            shoupai: waiting_zimo(own_hand),
-        })
-    }
-
-    fn zimo(menfeng: Wind, drawn: Option<&str>) -> Message {
-        Message::Zimo(Zimo {
-            menfeng,
-            tile: drawn.map(tile),
-        })
-    }
-
-    fn dapai(menfeng: Wind, s: &str, from: DiscardFrom, kind: DiscardKind) -> Message {
-        Message::Dapai(Dapai {
-            menfeng,
-            discard: Discard {
-                tile: tile(s),
-                from,
-            },
-            kind,
-        })
-    }
-
     fn discard(menfeng: Wind, s: &str) -> Message {
         dapai(menfeng, s, DiscardFrom::Hand, DiscardKind::Normal)
-    }
-
-    fn fulou(menfeng: Wind, meld: &str) -> Message {
-        Message::Fulou(Fulou {
-            menfeng,
-            meld: call(meld),
-        })
-    }
-
-    fn gang(menfeng: Wind, meld: &str) -> Message {
-        Message::Gang(Gang {
-            menfeng,
-            meld: kan(meld),
-        })
     }
 
     /// 席1が自席。起家も席1で、`jushu` が0なら門風は東。
@@ -508,7 +442,7 @@ mod tests {
     #[test]
     fn a_new_indicator_is_added_to_the_board() {
         let mut player = player(0, "m123p456s789z1234");
-        player.on_message(&Message::Kaigang(Kaigang { baopai: tile("p1") }));
+        player.on_message(&kaigang("p1"));
         assert_eq!(player.model().baopai().last(), Some(&tile("p1")));
     }
 

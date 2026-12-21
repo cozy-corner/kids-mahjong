@@ -295,3 +295,86 @@ mod tests {
         }
     }
 }
+
+/// 他のモジュールのテストが、表記から通知を作るための関数。
+#[cfg(test)]
+pub(crate) mod testing {
+    use super::*;
+    use crate::hand::testing::waiting_zimo;
+    use crate::hand::{Discard, DiscardFrom, DiscardKind};
+    use crate::hule::Deposits;
+    use crate::meld::Meld;
+    use crate::seating::{Jushu, Round};
+
+    pub(crate) fn tile(s: &str) -> Tile {
+        Tile::parse(s).unwrap()
+    }
+
+    pub(crate) fn call(s: &str) -> Call {
+        match Meld::parse(s).unwrap() {
+            Meld::Chi(m) => Call::Chi(m),
+            Meld::Pon(m) => Call::Pon(m),
+            Meld::Daiminkan(m) => Call::Daiminkan(m),
+            m => panic!("副露ではない: {m}"),
+        }
+    }
+
+    pub(crate) fn kan(s: &str) -> Kan {
+        match Meld::parse(s).unwrap() {
+            Meld::Kakan(m) => Kan::Kakan(m),
+            Meld::Ankan(m) => Kan::Ankan(m),
+            m => panic!("カンではない: {m}"),
+        }
+    }
+
+    pub(crate) fn qipai(zhuangfeng: Wind, jushu: u8, baopai: &str, own_hand: &str) -> Message {
+        Message::Qipai(Qipai {
+            round: Round {
+                zhuangfeng,
+                jushu: Jushu::new(jushu).unwrap(),
+                deposits: Deposits::default(),
+            },
+            defen: Seats::from([25000; 4]),
+            baopai: tile(baopai),
+            shoupai: waiting_zimo(own_hand),
+        })
+    }
+
+    pub(crate) fn zimo(menfeng: Wind, drawn: Option<&str>) -> Message {
+        Message::Zimo(Zimo {
+            menfeng,
+            tile: drawn.map(tile),
+        })
+    }
+
+    pub(crate) fn dapai(menfeng: Wind, s: &str, from: DiscardFrom, kind: DiscardKind) -> Message {
+        Message::Dapai(Dapai {
+            menfeng,
+            discard: Discard {
+                tile: tile(s),
+                from,
+            },
+            kind,
+        })
+    }
+
+    pub(crate) fn fulou(menfeng: Wind, meld: &str) -> Message {
+        Message::Fulou(Fulou {
+            menfeng,
+            meld: call(meld),
+        })
+    }
+
+    pub(crate) fn gang(menfeng: Wind, meld: &str) -> Message {
+        Message::Gang(Gang {
+            menfeng,
+            meld: kan(meld),
+        })
+    }
+
+    pub(crate) fn kaigang(baopai: &str) -> Message {
+        Message::Kaigang(Kaigang {
+            baopai: tile(baopai),
+        })
+    }
+}
