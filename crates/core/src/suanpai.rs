@@ -55,11 +55,28 @@ impl SuanPai {
         }
     }
 
-    /// 通知を反映する。`seat` は自席の門風。配牌は、それまでに数えた牌を捨てて数え直す。
-    pub fn on_message(&mut self, message: &Message, seat: Wind) {
-        self.menfeng = seat;
+    /// 配牌を反映する。`menfeng` は自席の門風。それまでに数えた牌は捨てて数え直す。
+    pub fn qipai(&mut self, qipai: &Qipai, menfeng: Wind) {
+        let mut fresh = SuanPai::from_hongpai(self.hongpai);
+        fresh.zhuangfeng = qipai.round.zhuangfeng;
+        fresh.menfeng = menfeng;
+        fresh.baopai = vec![qipai.baopai.kind()];
+        *self = fresh;
+        self.decrease(qipai.baopai);
+        for tile in qipai.shoupai.concealed_tiles() {
+            self.decrease(tile);
+        }
+        for meld in qipai.shoupai.melds() {
+            for &tile in meld.tiles().as_slice() {
+                self.decrease(tile);
+            }
+        }
+    }
+
+    /// 配牌以外の通知を反映する。配牌は自席の門風が要るので、`qipai` で渡す。
+    pub fn on_message(&mut self, message: &Message) {
         match message {
-            Message::Qipai(qipai) => self.qipai(qipai),
+            Message::Qipai(_) => panic!("配牌は qipai で渡す"),
             Message::Zimo(zimo) | Message::Gangzimo(zimo) => self.zimo(zimo),
             Message::Dapai(dapai) => self.dapai(dapai),
             Message::Fulou(fulou) => self.fulou(fulou),
@@ -79,23 +96,6 @@ impl SuanPai {
             .expect("見えた牌は4枚まで");
         if let (true, TileKind::Number(suit, _)) = (tile.is_red(), kind) {
             assert!(self.reds.take(suit), "見えた赤牌は牌山の枚数まで");
-        }
-    }
-
-    fn qipai(&mut self, qipai: &Qipai) {
-        let mut fresh = SuanPai::from_hongpai(self.hongpai);
-        fresh.zhuangfeng = qipai.round.zhuangfeng;
-        fresh.menfeng = self.menfeng;
-        fresh.baopai = vec![qipai.baopai.kind()];
-        *self = fresh;
-        self.decrease(qipai.baopai);
-        for tile in qipai.shoupai.concealed_tiles() {
-            self.decrease(tile);
-        }
-        for meld in qipai.shoupai.melds() {
-            for &tile in meld.tiles().as_slice() {
-                self.decrease(tile);
-            }
         }
     }
 
@@ -299,8 +299,11 @@ mod tests {
         counts
     }
 
-    fn qipai(zhuangfeng: Wind, baopai: &str, own_hand: &str) -> Message {
-        testing::qipai(zhuangfeng, 0, baopai, own_hand)
+    fn deal(suanpai: &mut SuanPai, menfeng: Wind, zhuangfeng: Wind, baopai: &str, own_hand: &str) {
+        let Message::Qipai(qipai) = testing::qipai(zhuangfeng, 0, baopai, own_hand) else {
+            unreachable!()
+        };
+        suanpai.qipai(&qipai, menfeng);
     }
 
     fn dapai(menfeng: Wind, s: &str, kind: DiscardKind) -> Message {
@@ -313,7 +316,7 @@ mod tests {
     /// ドラ表示牌 `z1` だけが見えている卓。
     fn table() -> SuanPai {
         let mut suanpai = SuanPai::new(&Rule::default());
-        suanpai.on_message(&kaigang("z1"), OWN);
+        suanpai.on_message(&kaigang("z1"));
         suanpai
     }
 
@@ -329,7 +332,13 @@ mod tests {
     #[test]
     fn qipai_counts_the_indicator_and_the_own_hand() {
         let mut suanpai = SuanPai::new(&Rule::default());
-        suanpai.on_message(&qipai(Wind::South, "m1", "m123p406s789z1122"), Wind::West);
+        deal(
+            &mut suanpai,
+            Wind::West,
+            Wind::South,
+            "m1",
+            "m123p406s789z1122",
+        );
         assert_eq!(suanpai.zhuangfeng, Wind::South);
         assert_eq!(suanpai.menfeng, Wind::West);
         assert_eq!(suanpai.baopai, [tile("m1").kind()]);
@@ -342,7 +351,13 @@ mod tests {
     #[test]
     fn qipai_counts_a_hand_with_melds() {
         let mut suanpai = SuanPai::new(&Rule::default());
-        suanpai.on_message(&qipai(Wind::South, "m1", "p406s789z1122,m12-3"), Wind::West);
+        deal(
+            &mut suanpai,
+            Wind::West,
+            Wind::South,
+            "m1",
+            "p406s789z1122,m12-3",
+        );
         assert_eq!(counts(&suanpai, 'm'), [1, 2, 3, 3, 4, 4, 4, 4, 4, 4]);
         assert_eq!(counts(&suanpai, 'p'), [0, 4, 4, 4, 3, 3, 3, 4, 4, 4]);
         assert_eq!(counts(&suanpai, 's'), [1, 4, 4, 4, 4, 4, 4, 3, 3, 3]);
@@ -350,10 +365,17 @@ mod tests {
     }
 
     #[test]
+    #[should_panic(expected = "配牌は qipai で渡す")]
+    fn on_message_rejects_the_deal() {
+        let mut suanpai = SuanPai::new(&Rule::default());
+        suanpai.on_message(&testing::qipai(Wind::East, 0, "z1", "m123p456s789z1234"));
+    }
+
+    #[test]
     fn a_new_deal_starts_the_count_over() {
         let mut suanpai = table();
-        suanpai.on_message(&dapai(OTHER, "m1", DiscardKind::Riichi), OWN);
-        suanpai.on_message(&qipai(Wind::East, "z2", "m123p456s789z1234"), OWN);
+        suanpai.on_message(&dapai(OTHER, "m1", DiscardKind::Riichi));
+        deal(&mut suanpai, OWN, Wind::East, "z2", "m123p456s789z1234");
         assert_eq!(counts(&suanpai, 'm'), [1, 3, 3, 3, 4, 4, 4, 4, 4, 4]);
         assert_eq!(suanpai.suan_weixian(tile("m1"), OTHER), 6);
     }
@@ -361,11 +383,11 @@ mod tests {
     #[test]
     fn the_own_draw_is_counted_and_another_seats_is_not() {
         let mut suanpai = table();
-        suanpai.on_message(&zimo(OWN, Some("m0")), OWN);
+        suanpai.on_message(&zimo(OWN, Some("m0")));
         assert_eq!(counts(&suanpai, 'm'), [0, 4, 4, 4, 4, 3, 4, 4, 4, 4]);
 
         let mut suanpai = table();
-        suanpai.on_message(&zimo(OTHER, None), OWN);
+        suanpai.on_message(&zimo(OTHER, None));
         assert_eq!(counts(&suanpai, 'm'), [1, 4, 4, 4, 4, 4, 4, 4, 4, 4]);
     }
 
@@ -375,67 +397,67 @@ mod tests {
         let Message::Zimo(drawn) = zimo(OWN, Some("m0")) else {
             unreachable!()
         };
-        suanpai.on_message(&Message::Gangzimo(drawn), OWN);
+        suanpai.on_message(&Message::Gangzimo(drawn));
         assert_eq!(counts(&suanpai, 'm'), [0, 4, 4, 4, 4, 3, 4, 4, 4, 4]);
     }
 
     #[test]
     fn only_another_seats_discard_is_counted() {
         let mut suanpai = table();
-        suanpai.on_message(&dapai(OWN, "m0", DiscardKind::Normal), OWN);
+        suanpai.on_message(&dapai(OWN, "m0", DiscardKind::Normal));
         assert_eq!(counts(&suanpai, 'm'), [1, 4, 4, 4, 4, 4, 4, 4, 4, 4]);
 
         let mut suanpai = table();
-        suanpai.on_message(&dapai(OTHER, "m0", DiscardKind::Normal), OWN);
+        suanpai.on_message(&dapai(OTHER, "m0", DiscardKind::Normal));
         assert_eq!(counts(&suanpai, 'm'), [0, 4, 4, 4, 4, 3, 4, 4, 4, 4]);
     }
 
     #[test]
     fn another_seats_chi_counts_the_tiles_from_its_hand() {
         let mut suanpai = table();
-        suanpai.on_message(&fulou(OWN, "p34-0"), OWN);
+        suanpai.on_message(&fulou(OWN, "p34-0"));
         assert_eq!(counts(&suanpai, 'p'), [1, 4, 4, 4, 4, 4, 4, 4, 4, 4]);
 
         let mut suanpai = table();
-        suanpai.on_message(&fulou(OTHER, "p34-0"), OWN);
+        suanpai.on_message(&fulou(OTHER, "p34-0"));
         assert_eq!(counts(&suanpai, 'p'), [0, 4, 4, 3, 4, 3, 4, 4, 4, 4]);
     }
 
     #[test]
     fn another_seats_pon_counts_the_two_tiles_besides_the_discard() {
         let mut suanpai = table();
-        suanpai.on_message(&dapai(Wind::West, "p0", DiscardKind::Normal), OWN);
-        suanpai.on_message(&fulou(OTHER, "p505="), OWN);
+        suanpai.on_message(&dapai(Wind::West, "p0", DiscardKind::Normal));
+        suanpai.on_message(&fulou(OTHER, "p505="));
         assert_eq!(counts(&suanpai, 'p'), [0, 4, 4, 4, 4, 1, 4, 4, 4, 4]);
     }
 
     #[test]
     fn another_seats_daiminkan_counts_the_three_tiles_from_its_hand() {
         let mut suanpai = table();
-        suanpai.on_message(&dapai(Wind::West, "s5", DiscardKind::Normal), OWN);
-        suanpai.on_message(&fulou(OTHER, "s5505="), OWN);
+        suanpai.on_message(&dapai(Wind::West, "s5", DiscardKind::Normal));
+        suanpai.on_message(&fulou(OTHER, "s5505="));
         assert_eq!(counts(&suanpai, 's'), [0, 4, 4, 4, 4, 0, 4, 4, 4, 4]);
     }
 
     #[test]
     fn another_seats_kan_counts_what_is_new_to_us() {
         let mut suanpai = table();
-        suanpai.on_message(&gang(OWN, "s5550"), OWN);
+        suanpai.on_message(&gang(OWN, "s5550"));
         assert_eq!(counts(&suanpai, 's'), [1, 4, 4, 4, 4, 4, 4, 4, 4, 4]);
 
         let mut suanpai = table();
-        suanpai.on_message(&gang(OTHER, "s5550"), OWN);
+        suanpai.on_message(&gang(OTHER, "s5550"));
         assert_eq!(counts(&suanpai, 's'), [0, 4, 4, 4, 4, 0, 4, 4, 4, 4]);
 
         let mut suanpai = table();
-        suanpai.on_message(&gang(OTHER, "s555+0"), OWN);
+        suanpai.on_message(&gang(OTHER, "s555+0"));
         assert_eq!(counts(&suanpai, 's'), [0, 4, 4, 4, 4, 3, 4, 4, 4, 4]);
     }
 
     #[test]
     fn a_new_indicator_is_added_and_counted() {
         let mut suanpai = table();
-        suanpai.on_message(&kaigang("s0"), OWN);
+        suanpai.on_message(&kaigang("s0"));
         assert_eq!(suanpai.baopai, [tile("z1").kind(), tile("s0").kind()]);
         assert_eq!(counts(&suanpai, 's'), [0, 4, 4, 4, 4, 3, 4, 4, 4, 4]);
     }
@@ -468,8 +490,8 @@ mod tests {
     #[test]
     fn paijia_after_the_deal() {
         let mut suanpai = SuanPai::new(&Rule::default());
-        suanpai.on_message(&qipai(Wind::East, "z1", "m233p055s778z1123"), OWN);
-        suanpai.on_message(&kaigang("z1"), OWN);
+        deal(&mut suanpai, OWN, Wind::East, "z1", "m233p055s778z1123");
+        suanpai.on_message(&kaigang("z1"));
         assert_eq!(
             paijia_all(&suanpai, 'm'),
             [38, 8, 9, 17, 17, 19, 21, 21, 16, 12]
@@ -495,18 +517,18 @@ mod tests {
     #[test]
     fn a_tile_the_seat_has_discarded_is_safe() {
         let mut suanpai = table();
-        suanpai.on_message(&dapai(OTHER, "z1", DiscardKind::Normal), OWN);
+        suanpai.on_message(&dapai(OTHER, "z1", DiscardKind::Normal));
         assert_eq!(danger(&suanpai, "z1"), 0);
     }
 
     #[test]
     fn an_honor_gets_safer_as_it_is_seen() {
         let mut suanpai = table();
-        suanpai.on_message(&dapai(OTHER, "z1", DiscardKind::Normal), OWN);
+        suanpai.on_message(&dapai(OTHER, "z1", DiscardKind::Normal));
         let mut seen = Vec::new();
         for _ in 0..4 {
             seen.push(danger(&suanpai, "z2"));
-            suanpai.on_message(&dapai(Wind::West, "z2", DiscardKind::Normal), OWN);
+            suanpai.on_message(&dapai(Wind::West, "z2", DiscardKind::Normal));
         }
         assert_eq!(seen, [3, 3, 2, 1]);
         assert_eq!(danger(&suanpai, "z2"), 0);
@@ -539,7 +561,7 @@ mod tests {
             ("m5", vec![("m2", 4), ("m8", 4)]),
             ("m6", vec![("m3", 5), ("m7", 5)]),
         ] {
-            suanpai.on_message(&dapai(OTHER, discard, DiscardKind::Normal), OWN);
+            suanpai.on_message(&dapai(OTHER, discard, DiscardKind::Normal));
             for (s, expected) in checks {
                 assert_eq!(danger(&suanpai, s), expected, "{s} after {discard}");
             }
@@ -557,7 +579,7 @@ mod tests {
             ("p8", "p0", 4),
             ("p9", "p6", 4),
         ] {
-            suanpai.on_message(&dapai(OTHER, discard, DiscardKind::Normal), OWN);
+            suanpai.on_message(&dapai(OTHER, discard, DiscardKind::Normal));
             assert_eq!(danger(&suanpai, s), expected, "{s} after {discard}");
         }
     }
@@ -565,8 +587,8 @@ mod tests {
     #[test]
     fn a_riichi_seat_is_safe_on_every_tile_discarded_after_the_declaration() {
         let mut suanpai = table();
-        suanpai.on_message(&dapai(OTHER, "m1", DiscardKind::Riichi), OWN);
-        suanpai.on_message(&dapai(Wind::West, "p5", DiscardKind::Normal), OWN);
+        suanpai.on_message(&dapai(OTHER, "m1", DiscardKind::Riichi));
+        suanpai.on_message(&dapai(Wind::West, "p5", DiscardKind::Normal));
         assert_eq!(danger(&suanpai, "p0"), 0);
         assert_eq!(suanpai.suan_weixian(tile("p5"), Wind::North), 12);
     }

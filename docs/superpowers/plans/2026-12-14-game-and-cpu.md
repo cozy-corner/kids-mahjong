@@ -197,7 +197,7 @@ crates/core/tests/
 - Consumes: `Board`・`Message`・`Reply`（Task 4）、`choice`（Task 3）、`Player`・`Response`（Task 5）。
 - Produces:
   - `pub struct Player`（`player.rs`。`majiang-core` の `Player` の土台で、`crate::Player` の trait とは別。`Board`（`model`）に、`diyizimo`・`n_gang`・`neng_rong` を足す）。`player::Player::new(&Kaiju)`、`on_message(&mut self, &Message)`、`model()`・`id()`・`menfeng()`・`rule()`・`shoupai()`・`he()`・`hulepai()`・`diyizimo()`・`n_gang()`・`neng_rong()`、`get_dapai`・`get_chi_mianzi`・`get_peng_mianzi`・`get_daiminkan_mianzi`・`get_gang_mianzi`・`allow_lizhi`・`allow_lizhi_with`・`allow_hule`・`allow_pingju`・`allow_no_daopai`（`Player` の同名の関数。手牌を引数に取り、`Board` と `Rule` を渡して `choice` を呼ぶ）。人間の席（計画3）も、これを使う。
-  - `pub struct SuanPai`（`suanpai-0101.js`）。`SuanPai::new(&Rule)`、`on_message(&mut self, &Message, seat: Wind)`（`seat` は自席の門風。配牌で数え直す）、`paijia(Tile) -> u32`（`paijia`）、`suan_weixian(Tile, Wind) -> u32`、`paishu(TileKind) -> u8`。`paijia` は、`TileKind::zhenbaopai`（Task 2）を使う。
+  - `pub struct SuanPai`（`suanpai-0101.js`）。`SuanPai::new(&Rule)`、`qipai(&mut self, &Qipai, menfeng: Wind)`（`menfeng` は自席の門風。配牌で数え直す）、`on_message(&mut self, &Message)`（配牌以外の通知）、`paijia(Tile) -> u32`（`paijia`）、`suan_weixian(Tile, Wind) -> u32`、`paishu(TileKind) -> u8`。`paijia` は、`TileKind::zhenbaopai`（Task 2）を使う。
 
 - [ ] **Step 1: テストを書く:** `test/player.js`（`majiang-core`）の `qipai`・`zimo`・`dapai`・`fulou`・`gang` の `neng_rong`・`diyizimo`・`n_gang` に関する `test()`、`majiang-ai` commit `8c7b67d` の `test/suanpai.js` の `test()` を移す。Review Focus 1 のため、自分の捨て牌が待ち牌だったとき、`neng_rong` が `false` になり、`allow_hule`（ロン）が `false` を返すこと。
 - [ ] **Step 2:** 失敗を確認 → **Step 3:** 実装 → **Step 4:** 通ること。
