@@ -234,14 +234,13 @@ fn placeholder_indicator() -> Tile {
 }
 
 /// 和了できるか。和了形で、役があること。ロンは `neng_rong` が `NengRong::Yes` のときだけ。
-/// `riichi` は、手牌のリーチと同じ種類を渡す。ロンはツモ待ちの手牌でする。`win` と `riichi` が手牌に合わなければ panic する。
+/// ロンはツモ待ちの手牌でする。`win` が手牌に合わなければ panic する。
 pub fn allow_hule(
     rule: &Rule,
     hand: &Hand,
     win: Win,
     zhuangfeng: Wind,
     menfeng: Wind,
-    riichi: Option<RiichiKind>,
     neng_rong: NengRong,
 ) -> bool {
     let ron = win.ron();
@@ -256,8 +255,8 @@ pub fn allow_hule(
     if xiangting(&complete).get() != -1 {
         return false;
     }
-    let riichi = riichi.map(|kind| Riichi {
-        kind,
+    let riichi = hand.is_riichi().then(|| Riichi {
+        kind: RiichiKind::Single,
         ippatsu: false,
         ura_dora: if rule.ura_dora {
             vec![placeholder_indicator()]
@@ -638,15 +637,7 @@ mod tests {
         menfeng: Wind,
         neng_rong: NengRong,
     ) -> bool {
-        allow_hule(
-            rule,
-            &hand(notation),
-            win,
-            Wind::East,
-            menfeng,
-            None,
-            neng_rong,
-        )
+        allow_hule(rule, &hand(notation), win, Wind::East, menfeng, neng_rong)
     }
 
     /// フリテンの場合、ロン和了できない
@@ -763,14 +754,13 @@ mod tests {
         ));
     }
 
-    fn riichi_hule_allowed(rule: &Rule, notation: &str, win: Win, riichi: RiichiKind) -> bool {
+    fn riichi_hule_allowed(rule: &Rule, notation: &str, win: Win) -> bool {
         allow_hule(
             rule,
             &hand(notation),
             win,
             Wind::East,
             Wind::South,
-            Some(riichi),
             NengRong::Yes,
         )
     }
@@ -781,9 +771,7 @@ mod tests {
         let win = ron("z3", Relative::Next);
         let no_ura_dora = rule_with(|r| r.ura_dora = false);
         for rule in [Rule::default(), no_ura_dora] {
-            for kind in [RiichiKind::Single, RiichiKind::Double] {
-                assert!(riichi_hule_allowed(&rule, "m123p456s789z3377*", win, kind));
-            }
+            assert!(riichi_hule_allowed(&rule, "m123p456s789z3377*", win));
         }
     }
 

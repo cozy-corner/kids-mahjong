@@ -4,7 +4,7 @@ use crate::board::Board;
 use crate::choice::{self, Diyizimo, NGang, NengRong};
 use crate::hand::{Discard, Hand};
 use crate::he::He;
-use crate::hule::{RiichiKind, Win};
+use crate::hule::Win;
 use crate::meld::{Chi, Daiminkan, Kan, Pon, Relative};
 use crate::message::{Dapai, Gang, Kaiju, Message};
 use crate::rule::Rule;
@@ -191,14 +191,13 @@ impl Player {
     }
 
     /// 和了できるか。ロンは、フリテンでないときだけ。
-    pub fn allow_hule(&self, hand: &Hand, win: Win, riichi: Option<RiichiKind>) -> bool {
+    pub fn allow_hule(&self, hand: &Hand, win: Win) -> bool {
         choice::allow_hule(
             &self.rule,
             hand,
             win,
             self.model.round().zhuangfeng,
             self.menfeng(),
-            riichi,
             self.neng_rong,
         )
     }
@@ -465,7 +464,7 @@ mod tests {
     #[test]
     fn a_furiten_player_cannot_win_by_ron() {
         let clean = player(0, "m123p46s789z11122");
-        assert!(clean.allow_hule(clean.shoupai(), ron("p5"), None));
+        assert!(clean.allow_hule(clean.shoupai(), ron("p5")));
 
         let mut furiten = player(0, "m123p46s789z11122");
         feed(
@@ -476,7 +475,7 @@ mod tests {
             ],
         );
         assert_eq!(furiten.neng_rong(), NengRong::Furiten);
-        assert!(!furiten.allow_hule(furiten.shoupai(), ron("p5"), None));
+        assert!(!furiten.allow_hule(furiten.shoupai(), ron("p5")));
     }
 
     #[test]

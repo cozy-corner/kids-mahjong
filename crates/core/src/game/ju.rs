@@ -135,7 +135,6 @@ impl Ju {
             self.win_for(menfeng, lunban, cause),
             shared.round.zhuangfeng,
             menfeng,
-            self.lizhi[menfeng],
             self.neng_rong[menfeng],
         )
     }
