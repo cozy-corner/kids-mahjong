@@ -17,7 +17,7 @@ use crate::yaku::Heavenly;
 
 /// CPU の判断。
 pub trait Strategy {
-    /// 和了するか。`win` は和了の種類で、ツモもロンも含む。ロンは、その打牌（加槓）を反映する前の `player` で呼ぶ。見逃しのフリテンは、返答のあとに決まるため。
+    /// 和了するか。`win` は和了の種類で、ツモもロンも含む。
     fn select_hule(&self, player: &player::Player, win: Win) -> bool;
 
     /// 九種九牌で流局にするか。
