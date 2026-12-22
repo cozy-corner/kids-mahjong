@@ -78,6 +78,72 @@ fn riichi_seats(player: &Player) -> Vec<Wind> {
         .collect()
 }
 
+fn xiangting_menqian(shape: &Shape) -> YakuShanten {
+    if shape.is_menqian() {
+        YakuShanten::Finite(shape.shanten())
+    } else {
+        YakuShanten::Infinity
+    }
+}
+
+fn xiangting_duanyao(player: &Player, shape: &Shape) -> YakuShanten {
+    if !player.rule().open_tanyao && !shape.is_menqian() {
+        return YakuShanten::Infinity;
+    }
+    if shape
+        .melds
+        .iter()
+        .any(|meld| meld_kinds(meld).any(TileKind::is_yaojiu))
+    {
+        return YakuShanten::Infinity;
+    }
+    let tanyao = shape.with(|counts| {
+        for kind in TileKind::all().filter(|kind| kind.is_yaojiu()) {
+            counts[kind] = TileCount::ZERO;
+        }
+    });
+    YakuShanten::Finite(tanyao.shanten())
+}
+
+fn xiangting_duidui(shape: &Shape) -> YakuShanten {
+    if shape.melds.iter().any(|meld| matches!(meld, Meld::Chi(_))) {
+        return YakuShanten::Infinity;
+    }
+    let mut n_kezi = i8::try_from(shape.melds.len()).expect("副露は4つまで");
+    let mut n_duizi = 0;
+    for (_, count) in shape.counts.iter() {
+        match count.get() {
+            3.. => n_kezi += 1,
+            2 => n_duizi += 1,
+            _ => {}
+        }
+    }
+    if n_kezi + n_duizi > 5 {
+        n_duizi = 5 - n_kezi;
+    }
+    YakuShanten::finite(8 - n_kezi * 2 - n_duizi)
+}
+
+fn xiangting_yise(shape: &Shape, suit: Suit) -> YakuShanten {
+    let in_suit = |kind: TileKind| match kind {
+        TileKind::Number(s, _) => s == suit,
+        TileKind::Honor(_) => true,
+    };
+    if shape
+        .melds
+        .iter()
+        .any(|meld| !meld_kinds(meld).all(in_suit))
+    {
+        return YakuShanten::Infinity;
+    }
+    let yise = shape.with(|counts| {
+        for kind in TileKind::all().filter(|&kind| !in_suit(kind)) {
+            counts[kind] = TileCount::ZERO;
+        }
+    });
+    YakuShanten::Finite(yise.shanten())
+}
+
 /// 思考ルーチン 0201。
 #[derive(Debug, Clone, Default)]
 pub struct Player0201 {
@@ -98,24 +164,16 @@ impl Player0201 {
         let zhuangfeng = player.model().round().zhuangfeng;
         let menfeng = player.menfeng();
         [
-            self.xiangting_menqian(shape),
+            xiangting_menqian(shape),
             self.xiangting_fanpai(shape, zhuangfeng, menfeng),
-            self.xiangting_duanyao(player, shape),
-            self.xiangting_duidui(shape),
-            self.xiangting_yise(shape, Suit::Man),
-            self.xiangting_yise(shape, Suit::Pin),
-            self.xiangting_yise(shape, Suit::Sou),
+            xiangting_duanyao(player, shape),
+            xiangting_duidui(shape),
+            xiangting_yise(shape, Suit::Man),
+            xiangting_yise(shape, Suit::Pin),
+            xiangting_yise(shape, Suit::Sou),
         ]
         .into_iter()
         .fold(YakuShanten::Infinity, YakuShanten::min)
-    }
-
-    fn xiangting_menqian(&self, shape: &Shape) -> YakuShanten {
-        if shape.is_menqian() {
-            YakuShanten::Finite(shape.shanten())
-        } else {
-            YakuShanten::Infinity
-        }
     }
 
     fn xiangting_fanpai(&self, shape: &Shape, zhuangfeng: Wind, menfeng: Wind) -> YakuShanten {
@@ -154,64 +212,6 @@ impl Player0201 {
             }
             None => YakuShanten::Infinity,
         }
-    }
-
-    fn xiangting_duanyao(&self, player: &Player, shape: &Shape) -> YakuShanten {
-        if !player.rule().open_tanyao && !shape.is_menqian() {
-            return YakuShanten::Infinity;
-        }
-        if shape
-            .melds
-            .iter()
-            .any(|meld| meld_kinds(meld).any(TileKind::is_yaojiu))
-        {
-            return YakuShanten::Infinity;
-        }
-        let tanyao = shape.with(|counts| {
-            for kind in TileKind::all().filter(|kind| kind.is_yaojiu()) {
-                counts[kind] = TileCount::ZERO;
-            }
-        });
-        YakuShanten::Finite(tanyao.shanten())
-    }
-
-    fn xiangting_duidui(&self, shape: &Shape) -> YakuShanten {
-        if shape.melds.iter().any(|meld| matches!(meld, Meld::Chi(_))) {
-            return YakuShanten::Infinity;
-        }
-        let mut n_kezi = i8::try_from(shape.melds.len()).expect("副露は4つまで");
-        let mut n_duizi = 0;
-        for (_, count) in shape.counts.iter() {
-            match count.get() {
-                3.. => n_kezi += 1,
-                2 => n_duizi += 1,
-                _ => {}
-            }
-        }
-        if n_kezi + n_duizi > 5 {
-            n_duizi = 5 - n_kezi;
-        }
-        YakuShanten::finite(8 - n_kezi * 2 - n_duizi)
-    }
-
-    fn xiangting_yise(&self, shape: &Shape, suit: Suit) -> YakuShanten {
-        let in_suit = |kind: TileKind| match kind {
-            TileKind::Number(s, _) => s == suit,
-            TileKind::Honor(_) => true,
-        };
-        if shape
-            .melds
-            .iter()
-            .any(|meld| !meld_kinds(meld).all(in_suit))
-        {
-            return YakuShanten::Infinity;
-        }
-        let yise = shape.with(|counts| {
-            for kind in TileKind::all().filter(|&kind| !in_suit(kind)) {
-                counts[kind] = TileCount::ZERO;
-            }
-        });
-        YakuShanten::Finite(yise.shanten())
     }
 
     fn tingpai(&self, player: &Player, hand: &WaitingZimo) -> Vec<TileKind> {
