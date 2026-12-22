@@ -1,7 +1,7 @@
 use super::hule::{self, Cause};
 use super::ju::{Ju, zimo_hand};
 use super::pingju::no_hands;
-use super::{Phase, Say, Shared, dapai, gang, pingju};
+use super::{Phase, Shared, Utterance, dapai, gang, pingju};
 use crate::choice::{Diyizimo, allow_lizhi_with, allow_pingju, get_dapai, get_gang_mianzi};
 use crate::hand::DiscardKind;
 use crate::meld::Meld;
@@ -88,16 +88,16 @@ impl Zimo {
         let Zimo { ju, lunban, cause } = self;
         match ju.reply(shared, lunban) {
             Reply::Hule => {
-                shared.say(lunban, Say::Zimo);
+                shared.say(lunban, Utterance::Zimo);
                 hule::start(ju, lunban, cause, VecDeque::new(), shared)
             }
             Reply::Gang(kan) => {
-                shared.say(lunban, Say::Gang);
+                shared.say(lunban, Utterance::Gang);
                 gang::enter(ju, lunban, kan, shared)
             }
             Reply::Dapai(discard, kind) => {
                 if kind == DiscardKind::Riichi {
-                    shared.say(lunban, Say::Lizhi);
+                    shared.say(lunban, Utterance::Lizhi);
                 }
                 dapai::enter(ju, lunban, discard, kind, shared)
             }

@@ -25,7 +25,7 @@ pub mod yaku;
 pub use board::{Board, OpenHand};
 pub use choice::{Diyizimo, NGang, NengRong};
 pub use cpu::{Player0201, Strategy};
-pub use game::{Game, Player, Response, Say, State, Step, StepError};
+pub use game::{Game, Player, Response, State, Step, StepError, Utterance};
 pub use hand::{
     AfterFulou, AfterZimo, Discard, DiscardFrom, DiscardKind, Hand, HandBody, WaitingZimo,
 };
