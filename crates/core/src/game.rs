@@ -60,6 +60,7 @@ pub struct Step {
     /// 前の `step` の後に各席へ届けた通知を、届けた順に全席ぶん並べたもの。
     pub delivered: Vec<(PlayerId, Message)>,
     /// 前の `step` の後の発声を、発した順に並べたもの。`delivered` の、その手の通知より先に発する。
+    /// 複数の手が進んだ `step` では、どの通知の前かは分からない。
     pub say: Vec<(Wind, Say)>,
     /// 進行の状態。
     pub state: State,
