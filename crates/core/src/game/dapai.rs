@@ -125,6 +125,9 @@ impl Dapai {
             kind,
         } = self;
         let winners = ju.collect_rons(shared, lunban, discard.tile);
+        for &wind in &winners {
+            shared.say(wind, Say::Rong);
+        }
         if winners.len() == 3 && shared.rule.simultaneous_wins == SimultaneousWins::Double {
             let mut shoupai = no_hands();
             for &wind in &winners {
