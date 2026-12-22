@@ -119,7 +119,7 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; say: Say[];
 ### Task 1: `Game` が発声を返す
 
 **Files:**
-- Modify: `crates/core/src/game.rs`、`crates/core/src/game/{zimo,dapai,gang}.rs`、`crates/core/src/lib.rs`
+- Modify: `crates/core/src/game.rs`、`crates/core/src/game/{zimo,dapai,ju}.rs`、`crates/core/src/lib.rs`
 
 **Interfaces:**
 - Produces: `pub enum Say { Chi, Peng, Gang, Lizhi, Rong, Zimo }`、`Step { delivered, say: Vec<(Wind, Say)>, state }`。`majiang-core` の `game.js` が `this.say(name, l)` を呼ぶ箇所と同じ条件・順で積む。
