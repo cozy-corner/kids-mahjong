@@ -122,9 +122,9 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; say: Say[];
 - Modify: `crates/core/src/game.rs`、`crates/core/src/game/{zimo,dapai,gang}.rs`、`crates/core/src/lib.rs`
 
 **Interfaces:**
-- Produces: `pub enum Say { Chi, Pon, Kan, Riichi, Ron, Zimo }`、`Step { delivered, say: Vec<(Wind, Say)>, state }`。`majiang-core` の `game.js` が `this.say(name, l)` を呼ぶ箇所と同じ条件・順で積む。
+- Produces: `pub enum Say { Chi, Peng, Gang, Lizhi, Rong, Zimo }`、`Step { delivered, say: Vec<(Wind, Say)>, state }`。`majiang-core` の `game.js` が `this.say(name, l)` を呼ぶ箇所と同じ条件・順で積む。
 
-- [ ] **Step 1: テストを書く（`game.rs` の `mod tests`、既存の `wall` を使う）:** ツモ和了の `step` は `say == [(East, Zimo)]`、同じ `delivered` に `Hule`。リーチ宣言は `[(menfeng, Riichi)]`。ダブロンは、最初の `Hule` が届く `step` の `say` が `Ron` 2件（打牌者から近い順）で、2件目の `Hule` の `step` は空。三家和は `Ron` 3件で、`Pingju`。チー・ポン・大明槓・暗槓・加槓・槍槓。発声のない打牌・ツモは空。
+- [ ] **Step 1: テストを書く（`game.rs` の `mod tests`、既存の `wall` を使う）:** ツモ和了の `step` は `say == [(East, Zimo)]`、同じ `delivered` に `Hule`。リーチ宣言は `[(menfeng, Lizhi)]`。ダブロンは、最初の `Hule` が届く `step` の `say` が `Rong` 2件（打牌者から近い順）で、2件目の `Hule` の `step` は空。三家和は `Rong` 3件で、`Pingju`。チー・ポン・大明槓・暗槓・加槓・槍槓。発声のない打牌・ツモは空。
 - [ ] **Step 2:** `cargo test --locked` が失敗することを確認する。
 - [ ] **Step 3: 実装する。** `Shared` に `say` を足し、`delivered` と同じく `step` で取り出す。
 - [ ] **Step 4:** Global Constraints の Rust の確認を通す。
