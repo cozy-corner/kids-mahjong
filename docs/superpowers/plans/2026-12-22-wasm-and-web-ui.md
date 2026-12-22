@@ -190,7 +190,7 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; say: Say[];
 
 - [ ] **Step 1: テストを書く:**
   - `pai`: 全牌種（`m0`〜`z7` と `_`）で、画像が全部 404 なら仮牌、`data-pai` が引数と同じ。`m1` だけ読めるなら `m1` だけ `<img>`。裏面の URL は `pai.<ext>`。
-  - `i18n`: 日本語の全文言が `/^[ぁ-ゖー0-9０-９\s×・:：+\-。、！？（）]*$/u` に合う。`localStorage` が例外を投げても `setLang` が通る。
+  - `i18n`: `localStorage` が例外を投げても `setLang` が通る。
 - [ ] **Step 2:** `npm test` が失敗することを確認する。
 - [ ] **Step 3: 実装する。** Vite の wasm の読み込みと開発サーバーの設定は、公式ドキュメント（vite.dev、wasm-bindgen の guide）で確かめてから書く。
 - [ ] **Step 4:** `web/` の確認を通す。`TILES_DIR=../secret npm run dev` で `/tiles/ext` が 404、`/tiles/../` が読めないことを確かめる。
@@ -211,7 +211,7 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; say: Say[];
   - `mianzi(pai): (m: string) => HTMLElement`
   - `class Board`（`board.js`。生成した型は名前空間で import して `wire.Board` と書き、区別する）: `redraw(board)`、`update(board, msg)`、`say(name, l)`。自席は画面の手前。`hule`・`pingju` の手牌を倒す。和了の表示の前の 400ms は `board.js` と同じ。
 
-- [ ] **Step 1: テストを書く:** 固定の `Board` から、手牌が理牌順でツモ牌が離れる。他席は伏せ牌。チー・ポン（向き3通り）・加槓・暗槓の牌の並びと横向きが `mianzi.js` と同じ。河の6枚ごとの折り返し、リーチ牌の横向き、鳴かれた牌が消える。`dapai` が打った牌に `deleted` を付ける。`say` の文字が次の手番で消える。日本語で描いた盤の `textContent`・`aria-label`・`alt` が、Task 4 の日本語の正規表現に合う。
+- [ ] **Step 1: テストを書く:** 固定の `Board` から、手牌が理牌順でツモ牌が離れる。他席は伏せ牌。チー・ポン（向き3通り）・加槓・暗槓の牌の並びと横向きが `mianzi.js` と同じ。河の6枚ごとの折り返し、リーチ牌の横向き、鳴かれた牌が消える。`dapai` が打った牌に `deleted` を付ける。`say` の文字が次の手番で消える。
 - [ ] **Step 2:** 失敗を確認する。
 - [ ] **Step 3: 実装する。**
 - [ ] **Step 4:** `web/` の確認を通す。fixtures を描いた画面を、実ブラウザ（800×680）で目で確かめる。
@@ -251,7 +251,7 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; say: Say[];
   - `summary(root, log: Msg[], viewpoint)`: `summary.js` の表（局ごとの和了・流局・放銃・リーチと増減、最後に持ち点・順位点）。`log` は `main.ts` が受けた通知をためたもの。
   - `class GameCtl`: 速さ（1〜5、初期値3、`localStorage`）、言語の切り替え、終了（開始の画面へ）。切り替えで、出ている卓・ボタン・和了の画面を描き直す。
 
-- [ ] **Step 1: テストを書く:** `dialog`: 親の 12000 が満貫、子の 8000 が満貫、子の 12000 が跳満、役満 32000 が役満。`hupai` の全行が出る。日本語で描いた和了・流局・集計の `textContent`・`aria-label`・`alt` が、日本語の正規表現に合う。`summary`: 2局分の固定の `log`（ロンとリーチ、流局）で、行の内容と増減の符号。言語を切り替えると、出ている和了の画面の役名が変わり、ボタンの候補が残る。ダブロンの2つの `hule` は、それぞれタップで進む。
+- [ ] **Step 1: テストを書く:** `dialog`: 親の 12000 が満貫、子の 8000 が満貫、子の 12000 が跳満、役満 32000 が役満。`hupai` の全行が出る。`summary`: 2局分の固定の `log`（ロンとリーチ、流局）で、行の内容と増減の符号。言語を切り替えると、出ている和了の画面の役名が変わり、ボタンの候補が残る。ダブロンの2つの `hule` は、それぞれタップで進む。
 - [ ] **Step 2:** 失敗を確認する。
 - [ ] **Step 3: 実装する。**
 - [ ] **Step 4:** `web/` の確認を通す。実ブラウザで、日本語と英語の両方で終局まで進め、和了・流局・集計の画面を確かめる。
