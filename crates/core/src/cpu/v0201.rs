@@ -90,7 +90,7 @@ impl Cpu0201 {
         Cpu0201::default()
     }
 
-    fn suanpai(&self) -> &SuanPai {
+    pub(super) fn suanpai(&self) -> &SuanPai {
         self.suanpai.as_ref().expect("開局の通知のあと")
     }
 
