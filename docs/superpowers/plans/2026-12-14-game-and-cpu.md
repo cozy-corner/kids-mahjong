@@ -54,7 +54,7 @@ crates/core/src/
   seating.rs  message.rs  board.rs              Task 4
   game.rs  game/{ju,kaiju,qipai,zimo,dapai,fulou,gang,hule,pingju}.rs  last.rs   Task 5〜7
   player.rs  suanpai.rs        Task 8
-  cpu.rs  cpu/v0201.rs                          Task 9
+  cpu.rs  cpu/player_0201.rs                          Task 9
 crates/core/tests/
   common/mod.rs           表記の変換（Task 4 から）
   game_flow.rs            Task 5〜7、Task 9 の結合テスト
@@ -196,7 +196,7 @@ crates/core/tests/
 **Interfaces:**
 - Consumes: `Board`・`Message`・`Reply`（Task 4）、`choice`（Task 3）、`Player`・`Response`（Task 5）。
 - Produces:
-  - `pub struct Player`（`player.rs`。`majiang-core` の `Player` の土台で、`crate::Player` の trait とは別。`Board`（`model`）に、`diyizimo`・`n_gang`・`neng_rong` を足す）。`player::Player::new(&Kaiju)`、`on_message(&mut self, &Message)`、`model()`・`id()`・`menfeng()`・`rule()`・`shoupai()`・`he()`・`hulepai()`・`diyizimo()`・`n_gang()`・`neng_rong()`、`get_dapai`・`get_chi_mianzi`・`get_peng_mianzi`・`get_daiminkan_mianzi`・`get_gang_mianzi`・`allow_lizhi`・`allow_lizhi_with`・`allow_hule`・`allow_pingju`・`allow_no_daopai`（`Player` の同名の関数。手牌を引数に取り、`Board` と `Rule` を渡して `choice` を呼ぶ）。人間の席（計画3）も、これを使う。
+  - `pub struct Player`（`player.rs`。`majiang-core` の `Player` の土台で、`crate::Player` の trait とは別。`Board`（`model`）に、`diyizimo`・`n_gang`・`neng_rong` を足す）。`player::Player::new(&Kaiju)`、`on_message(&mut self, &Message)`、`action(&mut self, &Message, respond)`（返答を決める `respond` を呼んでから、フリテンと第一ツモを更新する）、`model()`・`id()`・`menfeng()`・`rule()`・`shoupai()`・`he()`・`hulepai()`・`diyizimo()`・`n_gang()`・`neng_rong()`、`get_dapai`・`get_chi_mianzi`・`get_peng_mianzi`・`get_daiminkan_mianzi`・`get_gang_mianzi`・`allow_lizhi`・`allow_lizhi_with`・`allow_hule`・`allow_pingju`・`allow_no_daopai`（`Player` の同名の関数。手牌を引数に取り、`Board` と `Rule` を渡して `choice` を呼ぶ）。人間の席（計画3）も、これを使う。
   - `pub struct SuanPai`（`suanpai-0101.js`）。`SuanPai::new(&Rule)`、`qipai(&mut self, &Qipai, menfeng: Wind)`（`menfeng` は自席の門風。配牌で数え直す）、`on_message(&mut self, &Message)`（配牌以外の通知）、`paijia(Tile) -> u32`（`paijia`）、`suan_weixian(Tile, Wind) -> u32`、`paishu(TileKind) -> u8`。`paijia` は、`TileKind::zhenbaopai`（Task 2）を使う。
 
 - [ ] **Step 1: テストを書く:** `test/player.js`（`majiang-core`）の `qipai`・`zimo`・`dapai`・`fulou`・`gang` の `neng_rong`・`diyizimo`・`n_gang` に関する `test()`、`majiang-ai` commit `8c7b67d` の `test/suanpai.js` の `test()` を移す。Review Focus 1 のため、自分の捨て牌が待ち牌だったとき、`neng_rong` が `false` になり、`allow_hule`（ロン）が `false` を返すこと。
@@ -206,17 +206,17 @@ crates/core/tests/
 ### Task 9: CPU（0201）
 
 **Files:**
-- Create: `crates/core/src/cpu.rs`、`cpu/v0201.rs`
+- Create: `crates/core/src/cpu.rs`、`cpu/player_0201.rs`
 - Modify: `crates/core/src/lib.rs`、`crates/core/tests/game_flow.rs`
 
 **Interfaces:**
 - Consumes: `player::Player`・`SuanPai`（Task 8）、`Player`・`Response`（Task 5）、`xiangting`・`tingpai`（計画1）。
 - Produces:
-  - `pub trait Strategy`（判断の6関数）。`select_hule(&self, &player::Player, ron: Option<...>) -> bool`、`select_pingju(&self, &player::Player) -> bool`、`select_fulou(&self, &player::Player, Discard の相手と牌) -> Option<Meld>`、`select_gang(&self, &player::Player) -> Option<Meld>`、`select_dapai(&self, &player::Player) -> (Discard, DiscardKind)`、`select_daopai(&self, &player::Player) -> bool`。`fn on_message(&mut self, &player::Player, &Message)`（既定は何もしない）。
-  - `pub struct Cpu<S: Strategy>`。`Player` を実装する。`player-0201.js` の `action_*`（どの通知にどの `select_*` を呼ぶか）を移す。版の違いは `S` だけ。
-  - `pub struct Cpu0201`（`Strategy`）。`xiangting`（役ありのシャンテン数。`menqian`・役牌・断幺・対々・染め手の最小値）、`tingpai`（役あり）、`select_fulou`・`select_gang`・`select_dapai`・`select_hule`・`select_pingju`・`select_daopai` を、`player-0201.js` に倣う。
+  - `pub trait Strategy`（判断の6関数）。`select_hule(&self, &player::Player, win: Win) -> bool`、`select_pingju(&self, &player::Player) -> bool`、`select_fulou(&self, &player::Player, Tile, Relative) -> Option<Call>`、`select_gang(&self, &player::Player) -> Option<Kan>`、`select_dapai(&self, &player::Player) -> (Discard, DiscardKind)`、`select_daopai(&self, &player::Player) -> bool`。`fn on_message(&mut self, &player::Player, &Message)`（既定は何もしない）。
+  - `pub struct cpu::Player<S: Strategy>`（`majiang-ai` の `Player`）。`crate::Player` を実装する。`player-0201.js` の `action_zimo`・`action_dapai`・`action_fulou`・`action_gang`（どの通知にどの `select_*` を呼ぶか）を移す。版の違いは `S` だけ。
+  - `pub struct Player0201`（`Strategy`）。`xiangting`（役ありのシャンテン数。`menqian`・役牌・断幺・対々・染め手の最小値）、`tingpai`（役あり）、`select_fulou`・`select_gang`・`select_dapai`・`select_hule`・`select_pingju`・`select_daopai` を、`player-0201.js` に倣う。
 
-- [ ] **Step 1: テストを書く:** `majiang-ai` commit `8c7b67d` の `test/player.js`（0201 の `select_*` と `xiangting`・`tingpai` の `test()` すべて）を移す。加えて `tests/game_flow.rs` に、`Cpu<Cpu0201>` 4人の対局を、種 0〜99 で走らせるテスト。毎回 `State::Finished` になり、`Jieju.defen` の合計と供託の合計が `starting_points × 4` に等しく、同じ種で2回走らせると `delivered` の列が同じこと。
+- [ ] **Step 1: テストを書く:** `majiang-ai` commit `8c7b67d` の `test/player.js`（0201 の `select_*` と `xiangting`・`tingpai` の `test()` すべて）を移す。加えて `tests/game_flow.rs` に、`cpu::Player<Player0201>` 4人の対局を、種 0〜99 で走らせるテスト。毎回 `State::Finished` になり、`Jieju.defen` の合計と供託の合計が `starting_points × 4` に等しく、同じ種で2回走らせると `delivered` の列が同じこと。
 - [ ] **Step 2:** 失敗を確認 → **Step 3:** 実装 → **Step 4:** 通ること。`cargo fmt --check`・`cargo test --locked`・`cargo clippy --locked --all-targets -- -D warnings`。
 - [ ] **Step 5: Commit:** `feat(core): add cpu player 0201`。
 
