@@ -80,14 +80,14 @@ fn riichi_seats(player: &Player) -> Vec<Wind> {
 
 /// 思考ルーチン 0201。
 #[derive(Debug, Clone, Default)]
-pub struct Cpu0201 {
+pub struct Player0201 {
     suanpai: Option<SuanPai>,
 }
 
-impl Cpu0201 {
+impl Player0201 {
     /// 作る。
-    pub fn new() -> Cpu0201 {
-        Cpu0201::default()
+    pub fn new() -> Player0201 {
+        Player0201::default()
     }
 
     pub(super) fn suanpai(&self) -> &SuanPai {
@@ -230,7 +230,7 @@ impl Cpu0201 {
     }
 }
 
-impl Strategy for Cpu0201 {
+impl Strategy for Player0201 {
     fn select_hule(&self, player: &Player, win: Win) -> bool {
         player.allow_hule(player.shoupai(), win)
     }
@@ -376,7 +376,7 @@ mod tests {
 
     struct Table {
         player: Player,
-        cpu: Cpu0201,
+        cpu: Player0201,
     }
 
     impl Table {
@@ -390,7 +390,7 @@ mod tests {
             };
             let mut table = Table {
                 player: Player::new(&kaiju),
-                cpu: Cpu0201::new(),
+                cpu: Player0201::new(),
             };
             table.cpu.on_message(&table.player, &Message::Kaiju(kaiju));
             table.feed(&testing::qipai(Wind::East, 0, baopai, own_hand));

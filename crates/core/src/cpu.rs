@@ -1,15 +1,15 @@
 //! CPU の席。
 
-mod v0201;
+mod player_0201;
 
-pub use v0201::Cpu0201;
+pub use player_0201::Player0201;
 
 use crate::choice::Diyizimo;
 use crate::game::{self, Response};
 use crate::hand::{Discard, DiscardKind};
 use crate::hule::{Ron, Win};
 use crate::meld::{Call, Kan, Relative};
-use crate::message::{Message, Reply, Zimo};
+use crate::message::{Dapai, Fulou, Gang, Message, Reply, Zimo};
 use crate::player;
 use crate::seat::Wind;
 use crate::tile::Tile;
@@ -66,57 +66,27 @@ impl<S: Strategy> game::Player for Player<S> {
         let strategy = &mut self.strategy;
         Response::Reply(player.action(msg, |player| {
             strategy.on_message(player, msg);
-            reply(strategy, player, msg)
+            match msg {
+                Message::Zimo(zimo) => action_zimo(strategy, player, zimo, false),
+                Message::Gangzimo(zimo) => action_zimo(strategy, player, zimo, true),
+                Message::Dapai(dapai) => action_dapai(strategy, player, dapai, msg),
+                Message::Fulou(fulou) => action_fulou(strategy, player, fulou),
+                Message::Gang(gang) => action_gang(strategy, player, gang, msg),
+                _ => Reply::None,
+            }
         }))
     }
 }
 
-fn reply(strategy: &impl Strategy, player: &player::Player, msg: &Message) -> Reply {
-    let own = player.menfeng();
-    match msg {
-        Message::Zimo(zimo) | Message::Gangzimo(zimo) if zimo.menfeng == own => {
-            reply_to_zimo(strategy, player, zimo, matches!(msg, Message::Gangzimo(_)))
-        }
-        Message::Dapai(dapai) if dapai.menfeng == own => {
-            if declares_daopai(strategy, player) {
-                Reply::Daopai
-            } else {
-                Reply::None
-            }
-        }
-        Message::Dapai(dapai) => {
-            let from = relative(own, dapai.menfeng);
-            if wins_by_ron(strategy, player, msg) {
-                Reply::Hule
-            } else if let Some(call) = strategy.select_fulou(player, dapai.discard.tile, from) {
-                Reply::Fulou(call)
-            } else if declares_daopai(strategy, player) {
-                Reply::Daopai
-            } else {
-                Reply::None
-            }
-        }
-        Message::Fulou(fulou)
-            if fulou.menfeng == own && !matches!(fulou.meld, Call::Daiminkan(_)) =>
-        {
-            let (discard, kind) = strategy.select_dapai(player);
-            Reply::Dapai(discard, kind)
-        }
-        Message::Gang(gang) if gang.menfeng != own && wins_by_ron(strategy, player, msg) => {
-            Reply::Hule
-        }
-        _ => Reply::None,
-    }
-}
-
-fn reply_to_zimo(
+fn action_zimo(
     strategy: &impl Strategy,
     player: &player::Player,
     zimo: &Zimo,
     gangzimo: bool,
 ) -> Reply {
-    debug_assert_eq!(zimo.menfeng, player.menfeng());
-    if strategy.select_hule(player, zimo_win(player, gangzimo)) {
+    if zimo.menfeng != player.menfeng() {
+        Reply::None
+    } else if strategy.select_hule(player, zimo_win(player, gangzimo)) {
         Reply::Hule
     } else if strategy.select_pingju(player) {
         Reply::Daopai
@@ -125,6 +95,54 @@ fn reply_to_zimo(
     } else {
         let (discard, kind) = strategy.select_dapai(player);
         Reply::Dapai(discard, kind)
+    }
+}
+
+fn action_dapai(
+    strategy: &impl Strategy,
+    player: &player::Player,
+    dapai: &Dapai,
+    msg: &Message,
+) -> Reply {
+    let own = player.menfeng();
+    if dapai.menfeng == own {
+        return if declares_daopai(strategy, player) {
+            Reply::Daopai
+        } else {
+            Reply::None
+        };
+    }
+    let from = relative(own, dapai.menfeng);
+    if wins_by_ron(strategy, player, msg) {
+        Reply::Hule
+    } else if let Some(call) = strategy.select_fulou(player, dapai.discard.tile, from) {
+        Reply::Fulou(call)
+    } else if declares_daopai(strategy, player) {
+        Reply::Daopai
+    } else {
+        Reply::None
+    }
+}
+
+fn action_fulou(strategy: &impl Strategy, player: &player::Player, fulou: &Fulou) -> Reply {
+    if fulou.menfeng != player.menfeng() || matches!(fulou.meld, Call::Daiminkan(_)) {
+        Reply::None
+    } else {
+        let (discard, kind) = strategy.select_dapai(player);
+        Reply::Dapai(discard, kind)
+    }
+}
+
+fn action_gang(
+    strategy: &impl Strategy,
+    player: &player::Player,
+    gang: &Gang,
+    msg: &Message,
+) -> Reply {
+    if gang.menfeng != player.menfeng() && wins_by_ron(strategy, player, msg) {
+        Reply::Hule
+    } else {
+        Reply::None
     }
 }
 
@@ -192,19 +210,19 @@ mod tests {
     const SOUTH: Wind = Wind::South;
     const WEST: Wind = Wind::West;
 
-    fn cpu(own_hand: &str) -> Player<Cpu0201> {
+    fn cpu(own_hand: &str) -> Player<Player0201> {
         cpu_with(Rule::default(), own_hand)
     }
 
-    fn cpu_with(rule: Rule, own_hand: &str) -> Player<Cpu0201> {
-        let mut cpu = Player::new(Cpu0201::new());
+    fn cpu_with(rule: Rule, own_hand: &str) -> Player<Player0201> {
+        let mut cpu = Player::new(Player0201::new());
         assert_eq!(act(&mut cpu, testing::kaiju(rule)), Reply::None);
         let qipai = testing::qipai(Wind::East, 0, "m1", own_hand);
         assert_eq!(act(&mut cpu, qipai), Reply::None);
         cpu
     }
 
-    fn act(cpu: &mut Player<Cpu0201>, message: Message) -> Reply {
+    fn act(cpu: &mut Player<Player0201>, message: Message) -> Reply {
         match cpu.action(&message) {
             Response::Reply(reply) => reply,
             Response::Pending => panic!("CPU は返答を待たない"),
@@ -225,18 +243,18 @@ mod tests {
         )
     }
 
-    fn remaining(cpu: &Player<Cpu0201>, s: &str) -> u8 {
+    fn remaining(cpu: &Player<Player0201>, s: &str) -> u8 {
         cpu.strategy.suanpai().paishu(tile(s).kind())
     }
 
-    fn own_n_gang(cpu: &Player<Cpu0201>) -> NGang {
+    fn own_n_gang(cpu: &Player<Player0201>) -> NGang {
         cpu.player.as_ref().unwrap().n_gang()
     }
 
     #[test]
     fn a_message_before_the_start_of_the_match_panics() {
         let result = std::panic::catch_unwind(|| {
-            let mut cpu = Player::new(Cpu0201::new());
+            let mut cpu = Player::new(Player0201::new());
             cpu.action(&zimo(OWN, None));
         });
         assert!(result.is_err());
@@ -341,13 +359,13 @@ mod tests {
         );
     }
 
-    fn at_the_end_of_the_wall(cpu: &mut Player<Cpu0201>, draws: u8) {
+    fn at_the_end_of_the_wall(cpu: &mut Player<Player0201>, draws: u8) {
         for _ in 0..draws {
             act(cpu, zimo(SOUTH, None));
         }
     }
 
-    fn declaring(own_hand: &str) -> Player<Cpu0201> {
+    fn declaring(own_hand: &str) -> Player<Player0201> {
         let rule = Rule {
             noten_declaration: true,
             ..Rule::default()
