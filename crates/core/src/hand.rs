@@ -291,14 +291,16 @@ impl HandBody {
         self.drawn == Some(Drawn::Meld)
     }
 
-    pub(crate) fn drawn_tile(&self) -> Option<Tile> {
+    /// ツモった牌。ツモ牌がない手牌と、副露直後の手牌は `None`。
+    pub fn drawn_tile(&self) -> Option<Tile> {
         match self.drawn {
             Some(Drawn::Tile(tile)) => Some(tile),
             _ => None,
         }
     }
 
-    pub(crate) fn concealed_tiles(&self) -> Vec<Tile> {
+    /// 副露していない牌。理牌順で、ツモ牌も含む。
+    pub fn concealed_tiles(&self) -> Vec<Tile> {
         let mut tiles = Vec::new();
         let mut reds = self.reds;
         for (kind, n) in self.counts.iter() {
