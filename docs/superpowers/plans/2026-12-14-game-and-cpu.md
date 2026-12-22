@@ -54,7 +54,7 @@ crates/core/src/
   seating.rs  message.rs  board.rs              Task 4
   game.rs  game/{ju,kaiju,qipai,zimo,dapai,fulou,gang,hule,pingju}.rs  last.rs   Task 5〜7
   player.rs  suanpai.rs        Task 8
-  cpu.rs  cpu/player_0201.rs                          Task 9
+  cpu.rs  cpu/player_0201.rs                    Task 9
 crates/core/tests/
   common/mod.rs           表記の変換（Task 4 から）
   game_flow.rs            Task 5〜7、Task 9 の結合テスト
