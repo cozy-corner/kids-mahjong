@@ -792,7 +792,8 @@ mod tests {
         let noten = "m1379p1379s1379z1";
         let wall = wall(["m123456p123s789z1", noten, noten, noten], &[]);
         let mut game = game(wall, [cpu(), cpu(), cpu(), cpu()]);
-        let delivered = run(&mut game).delivered;
+        let Step { delivered, say, .. } = run(&mut game);
+        assert!(say.is_empty());
         let pingju = delivered
             .iter()
             .find_map(|(_, message)| match message {
