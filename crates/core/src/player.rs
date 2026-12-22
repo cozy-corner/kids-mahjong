@@ -1,4 +1,4 @@
-//! 席の判断に要る卓の情報。電脳麻将の `Player` の土台に当たる。`Player` の名前は、`game` の `Player`（通知への返答）が使っている。
+//! 席の判断に要る卓の情報。`Player` の名前は、`game` の `Player`（通知への返答）が使っている。
 
 use crate::board::Board;
 use crate::choice::{self, Diyizimo, NGang, NengRong};

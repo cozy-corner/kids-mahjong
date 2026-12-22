@@ -1,7 +1,7 @@
 use mahjong_core::cpu;
 use mahjong_core::rule::{GameLength, Rule};
 use mahjong_core::{
-    Cpu0201, Discard, DiscardFrom, DiscardKind, Game, Message, Player, PlayerId, Players, Reply,
+    Discard, DiscardFrom, DiscardKind, Game, Message, Player, Player0201, PlayerId, Players, Reply,
     Response, Seed, State, StepError, Wind,
 };
 
@@ -79,21 +79,24 @@ fn tsumogiri_players_play_to_the_end_of_the_match() {
     }
 }
 
+fn play_cpu_0201(rule: &Rule, seed: u64) -> Vec<(PlayerId, Message)> {
+    let players = Players::from(
+        PlayerId::ALL.map(|_| Box::new(cpu::Player::new(Player0201::new())) as Box<dyn Player>),
+    );
+    let step = Game::new(rule.clone(), Seed(seed), players)
+        .step(None)
+        .unwrap();
+    assert_eq!(step.state, State::Finished, "seed {seed}");
+    step.delivered
+}
+
 /// 0201 の4人は、どの種でも終局まで進み、終局の持ち点の合計は開始時の持ち点の合計に等しい。
 #[test]
 fn cpu_0201_players_play_to_the_end_of_the_match() {
     let rule = Rule::default();
     let total = rule.starting_points.to_i32() * 4;
     for seed in 0..100 {
-        let players = Players::from(
-            PlayerId::ALL.map(|_| Box::new(cpu::Player::new(Cpu0201::new())) as Box<dyn Player>),
-        );
-        let step = Game::new(rule.clone(), Seed(seed), players)
-            .step(None)
-            .unwrap();
-        assert_eq!(step.state, State::Finished, "seed {seed}");
-        let sums: Vec<i32> = step
-            .delivered
+        let sums: Vec<i32> = play_cpu_0201(&rule, seed)
             .iter()
             .filter(|(id, _)| id.get() == 0)
             .filter_map(|(_, message)| match message {
@@ -105,6 +108,13 @@ fn cpu_0201_players_play_to_the_end_of_the_match() {
             .collect();
         assert_eq!(sums, [total], "seed {seed}");
     }
+}
+
+/// 0201 の4人も、同じ種は同じ対局になる。
+#[test]
+fn cpu_0201_players_play_the_same_game_for_the_same_seed() {
+    let rule = Rule::default();
+    assert_eq!(play_cpu_0201(&rule, 7), play_cpu_0201(&rule, 7));
 }
 
 /// 同じ種は同じ対局になり、違う種は違う対局になる。
