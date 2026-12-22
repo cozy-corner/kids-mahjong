@@ -1,7 +1,7 @@
 use super::hule::{self, Cause};
 use super::ju::{Ju, zimo_hand};
 use super::pingju::no_hands;
-use super::{Phase, Shared, dapai, gang, pingju};
+use super::{Phase, Say, Shared, dapai, gang, pingju};
 use crate::choice::{Diyizimo, allow_lizhi_with, allow_pingju, get_dapai, get_gang_mianzi};
 use crate::hand::DiscardKind;
 use crate::meld::Meld;
@@ -87,9 +87,20 @@ impl Zimo {
     pub(super) fn next(self, shared: &mut Shared) -> Phase {
         let Zimo { ju, lunban, cause } = self;
         match ju.reply(shared, lunban) {
-            Reply::Hule => hule::start(ju, lunban, cause, VecDeque::new(), shared),
-            Reply::Gang(kan) => gang::enter(ju, lunban, kan, shared),
-            Reply::Dapai(discard, kind) => dapai::enter(ju, lunban, discard, kind, shared),
+            Reply::Hule => {
+                shared.say(lunban, Say::Zimo);
+                hule::start(ju, lunban, cause, VecDeque::new(), shared)
+            }
+            Reply::Gang(kan) => {
+                shared.say(lunban, Say::Gang);
+                gang::enter(ju, lunban, kan, shared)
+            }
+            Reply::Dapai(discard, kind) => {
+                if kind == DiscardKind::Riichi {
+                    shared.say(lunban, Say::Lizhi);
+                }
+                dapai::enter(ju, lunban, discard, kind, shared)
+            }
             Reply::Daopai => {
                 let mut shoupai = no_hands();
                 shoupai[lunban] = Some(ju.shoupai[lunban].clone());

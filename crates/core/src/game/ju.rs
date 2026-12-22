@@ -1,7 +1,7 @@
 use std::collections::VecDeque;
 
-use super::Shared;
 use super::hule::Cause;
+use super::{Say, Shared};
 use crate::choice::{Diyizimo, NGang, NengRong, allow_hule};
 use crate::hand::{Discard, DiscardKind, Hand};
 use crate::he::He;
@@ -162,7 +162,7 @@ impl Ju {
     /// `lunban` の席が出した `tile` に、和了を返答した席を、和了の順に集める。和了しなかった席は、和了できたならフリテンにする。
     pub(super) fn collect_rons(
         &mut self,
-        shared: &Shared,
+        shared: &mut Shared,
         lunban: Wind,
         tile: Tile,
     ) -> VecDeque<Wind> {
@@ -175,6 +175,7 @@ impl Ju {
                 {
                     continue;
                 }
+                shared.say(menfeng, Say::Rong);
                 winners.push_back(menfeng);
             } else {
                 self.miss_ron(menfeng, tile);

@@ -1,7 +1,7 @@
 use super::hule::{self, Cause};
 use super::ju::{Fengpai, Ju, OTHERS, dapai_hand};
 use super::pingju::no_hands;
-use super::{Phase, Shared, fulou, pingju, zimo};
+use super::{Phase, Say, Shared, fulou, pingju, zimo};
 use crate::choice::{
     Diyizimo, NengRong, allow_no_daopai, get_chi_mianzi, get_daiminkan_mianzi, get_peng_mianzi,
 };
@@ -161,11 +161,17 @@ impl Dapai {
             if let Reply::Fulou(call @ (Call::Pon(_) | Call::Daiminkan(_))) =
                 ju.reply(shared, menfeng)
             {
+                let say = match call {
+                    Call::Pon(_) => Say::Peng,
+                    _ => Say::Gang,
+                };
+                shared.say(menfeng, say);
                 return fulou::enter(ju, menfeng, lunban, call, shared);
             }
         }
         let next = lunban.shift(Relative::Next);
         if let Reply::Fulou(call @ Call::Chi(_)) = ju.reply(shared, next) {
+            shared.say(next, Say::Chi);
             return fulou::enter(ju, next, lunban, call, shared);
         }
         zimo::zimo(ju, next, shared)
