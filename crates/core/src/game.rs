@@ -39,7 +39,7 @@ pub enum Response {
 
 /// 発声。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Say {
+pub enum Utterance {
     /// チー。
     Chi,
     /// ポン。
@@ -61,7 +61,7 @@ pub struct Step {
     pub delivered: Vec<(PlayerId, Message)>,
     /// 前の `step` の後の発声を、発した順に並べたもの。`delivered` の、その手の通知より先に発する。
     /// 複数の手が進んだ `step` では、どの通知の前かは分からない。
-    pub say: Vec<(Wind, Say)>,
+    pub utterances: Vec<(Wind, Utterance)>,
     /// 進行の状態。
     pub state: State,
 }
@@ -152,7 +152,7 @@ struct Shared {
     reply: Players<Reply>,
     waiting: Vec<PlayerId>,
     delivered: Vec<(PlayerId, Message)>,
-    say: Vec<(Wind, Say)>,
+    utterances: Vec<(Wind, Utterance)>,
     #[cfg(test)]
     next_shan: Option<Shan>,
 }
@@ -195,8 +195,8 @@ impl Shared {
         }
     }
 
-    fn say(&mut self, wind: Wind, say: Say) {
-        self.say.push((wind, say));
+    fn say(&mut self, wind: Wind, utterance: Utterance) {
+        self.utterances.push((wind, utterance));
     }
 
     fn pay(&mut self, seating: &Seating, fenpei: Seats<i32>) {
@@ -235,7 +235,7 @@ impl Game {
                 reply: Players::from([Reply::None; 4]),
                 waiting: Vec::new(),
                 delivered: Vec::new(),
-                say: Vec::new(),
+                utterances: Vec::new(),
                 #[cfg(test)]
                 next_shan: None,
             },
@@ -264,7 +264,7 @@ impl Game {
         };
         Ok(Step {
             delivered: std::mem::take(&mut self.shared.delivered),
-            say: mem::take(&mut self.shared.say),
+            utterances: mem::take(&mut self.shared.utterances),
             state,
         })
     }
@@ -273,7 +273,7 @@ impl Game {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game::{Player, Response, Say, State, Step, StepError};
+    use crate::game::{Player, Response, State, Step, StepError, Utterance};
     use crate::hand::Discard;
     use crate::hand::DiscardFrom;
     use crate::hand::DiscardKind;
@@ -438,8 +438,12 @@ mod tests {
             _ => Response::Reply(Reply::None),
         });
         let mut game = game(tenhou_wall(), [hule_on_zimo, cpu(), cpu(), cpu()]);
-        let Step { delivered, say, .. } = run(&mut game);
-        assert_eq!(say, [(Wind::East, Say::Zimo)]);
+        let Step {
+            delivered,
+            utterances,
+            ..
+        } = run(&mut game);
+        assert_eq!(utterances, [(Wind::East, Utterance::Zimo)]);
         let wins = hules(&delivered);
         assert_eq!(wins.len(), 1);
         assert_eq!(wins[0].menfeng, Wind::East);
@@ -561,8 +565,18 @@ mod tests {
         let hands = ["m123456p123s789z1", "m123456p123z555z2", "", ""];
         let wall = wall(hands, &[(52, "z2")]);
         let mut game = game(wall, [east, wins_on_dapai(), cpu(), cpu()]);
-        let Step { delivered, say, .. } = run(&mut game);
-        assert_eq!(say, [(Wind::East, Say::Lizhi), (Wind::South, Say::Rong)]);
+        let Step {
+            delivered,
+            utterances,
+            ..
+        } = run(&mut game);
+        assert_eq!(
+            utterances,
+            [
+                (Wind::East, Utterance::Lizhi),
+                (Wind::South, Utterance::Rong)
+            ]
+        );
         let wins = hules(&delivered);
         assert_eq!(wins.len(), 1);
         assert_eq!(wins[0].menfeng, Wind::South);
@@ -650,8 +664,12 @@ mod tests {
             _ => tsumogiri(msg),
         });
         let mut game = game(wall, [cpu(), south, cpu(), cpu()]);
-        let Step { delivered, say, .. } = run(&mut game);
-        assert_eq!(say, [(Wind::South, Say::Peng)]);
+        let Step {
+            delivered,
+            utterances,
+            ..
+        } = run(&mut game);
+        assert_eq!(utterances, [(Wind::South, Utterance::Peng)]);
         let seen = messages_for(&delivered, EAST);
         let fulou = seen
             .iter()
@@ -674,8 +692,12 @@ mod tests {
             _ => tsumogiri(msg),
         });
         let mut game = game(wall, [east, cpu(), cpu(), cpu()]);
-        let Step { delivered, say, .. } = run(&mut game);
-        assert_eq!(say, [(Wind::East, Say::Gang)]);
+        let Step {
+            delivered,
+            utterances,
+            ..
+        } = run(&mut game);
+        assert_eq!(utterances, [(Wind::East, Utterance::Gang)]);
         let seen = messages_for(&delivered, EAST);
         let gang = seen
             .iter()
@@ -721,13 +743,17 @@ mod tests {
             _ => tsumogiri(msg),
         });
         let mut game = game(wall, [cpu(), south, cpu(), north]);
-        let Step { delivered, say, .. } = run(&mut game);
+        let Step {
+            delivered,
+            utterances,
+            ..
+        } = run(&mut game);
         assert_eq!(
-            say,
+            utterances,
             [
-                (Wind::South, Say::Peng),
-                (Wind::South, Say::Gang),
-                (Wind::North, Say::Rong)
+                (Wind::South, Utterance::Peng),
+                (Wind::South, Utterance::Gang),
+                (Wind::North, Utterance::Rong)
             ]
         );
         let seen = messages_for(&delivered, EAST);
@@ -793,8 +819,12 @@ mod tests {
         let noten = "m1379p1379s1379z1";
         let wall = wall(["m123456p123s789z1", noten, noten, noten], &[]);
         let mut game = game(wall, [cpu(), cpu(), cpu(), cpu()]);
-        let Step { delivered, say, .. } = run(&mut game);
-        assert!(say.is_empty());
+        let Step {
+            delivered,
+            utterances,
+            ..
+        } = run(&mut game);
+        assert!(utterances.is_empty());
         let pingju = delivered
             .iter()
             .find_map(|(_, message)| match message {
@@ -871,8 +901,18 @@ mod tests {
             two_winners_wall(),
             [cpu(), wins_on_dapai(), wins_on_dapai(), cpu()],
         ));
-        let Step { delivered, say, .. } = run(&mut game);
-        assert_eq!(say, [(Wind::South, Say::Rong), (Wind::West, Say::Rong)]);
+        let Step {
+            delivered,
+            utterances,
+            ..
+        } = run(&mut game);
+        assert_eq!(
+            utterances,
+            [
+                (Wind::South, Utterance::Rong),
+                (Wind::West, Utterance::Rong)
+            ]
+        );
         let wins = hules(&delivered);
         assert_eq!(wins.len(), 2);
         assert_eq!(wins[0].menfeng, Wind::South);
@@ -897,12 +937,15 @@ mod tests {
         let step = game.step(None).unwrap();
         assert_eq!(hules(&step.delivered).len(), 1);
         assert_eq!(
-            step.say,
-            [(Wind::South, Say::Rong), (Wind::West, Say::Rong)]
+            step.utterances,
+            [
+                (Wind::South, Utterance::Rong),
+                (Wind::West, Utterance::Rong)
+            ]
         );
         let step = game.step(Some((EAST, Reply::None))).unwrap();
         assert_eq!(hules(&step.delivered).len(), 1);
-        assert!(step.say.is_empty());
+        assert!(step.utterances.is_empty());
     }
 
     /// 頭ハネ: 同時にロンが重なっても、打牌した席に近い1人だけが和了する。
@@ -917,8 +960,12 @@ mod tests {
             two_winners_wall(),
             [cpu(), wins_on_dapai(), wins_on_dapai(), cpu()],
         );
-        let Step { delivered, say, .. } = run(&mut game);
-        assert_eq!(say, [(Wind::South, Say::Rong)]);
+        let Step {
+            delivered,
+            utterances,
+            ..
+        } = run(&mut game);
+        assert_eq!(utterances, [(Wind::South, Utterance::Rong)]);
         let wins = hules(&delivered);
         assert_eq!(wins.len(), 1);
         assert_eq!(wins[0].menfeng, Wind::South);
@@ -1011,8 +1058,12 @@ mod tests {
             _ => tsumogiri(msg),
         });
         let mut game = game_with(rule, wall, [cpu(), south, cpu(), cpu()]);
-        let Step { delivered, say, .. } = run(&mut game);
-        assert_eq!(say, [(Wind::South, Say::Gang)]);
+        let Step {
+            delivered,
+            utterances,
+            ..
+        } = run(&mut game);
+        assert_eq!(utterances, [(Wind::South, Utterance::Gang)]);
         let seen = messages_for(&delivered, EAST);
         let start = seen
             .iter()
@@ -1074,8 +1125,12 @@ mod tests {
             _ => tsumogiri(msg),
         });
         let mut game = game(wall, [cpu(), south, cpu(), cpu()]);
-        let Step { delivered, say, .. } = run(&mut game);
-        assert_eq!(say, [(Wind::South, Say::Chi)]);
+        let Step {
+            delivered,
+            utterances,
+            ..
+        } = run(&mut game);
+        assert_eq!(utterances, [(Wind::South, Utterance::Chi)]);
         let seen = messages_for(&delivered, EAST);
         let fulou = seen
             .iter()
@@ -1356,10 +1411,14 @@ mod tests {
             wall(hands, &[(52, "p4")]),
             [cpu(), wins_on_dapai(), wins_on_dapai(), wins_on_dapai()],
         );
-        let Step { delivered, say, .. } = run(&mut game);
+        let Step {
+            delivered,
+            utterances,
+            ..
+        } = run(&mut game);
         assert_eq!(
-            say,
-            [Wind::South, Wind::West, Wind::North].map(|w| (w, Say::Rong))
+            utterances,
+            [Wind::South, Wind::West, Wind::North].map(|w| (w, Utterance::Rong))
         );
         assert!(hules(&delivered).is_empty());
         let pingju = pingju_in(&delivered);

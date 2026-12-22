@@ -1,7 +1,7 @@
 use super::hule::{self, Cause};
 use super::ju::{Fengpai, Ju, OTHERS, dapai_hand};
 use super::pingju::no_hands;
-use super::{Phase, Say, Shared, fulou, pingju, zimo};
+use super::{Phase, Shared, Utterance, fulou, pingju, zimo};
 use crate::choice::{
     Diyizimo, NengRong, allow_no_daopai, get_chi_mianzi, get_daiminkan_mianzi, get_peng_mianzi,
 };
@@ -126,7 +126,7 @@ impl Dapai {
         } = self;
         let winners = ju.collect_rons(shared, lunban, discard.tile);
         for &wind in &winners {
-            shared.say(wind, Say::Rong);
+            shared.say(wind, Utterance::Rong);
         }
         if winners.len() == 3 && shared.rule.simultaneous_wins == SimultaneousWins::Double {
             let mut shoupai = no_hands();
@@ -164,17 +164,17 @@ impl Dapai {
             if let Reply::Fulou(call @ (Call::Pon(_) | Call::Daiminkan(_))) =
                 ju.reply(shared, menfeng)
             {
-                let say = match call {
-                    Call::Pon(_) => Say::Peng,
-                    _ => Say::Gang,
+                let utterance = match call {
+                    Call::Pon(_) => Utterance::Peng,
+                    _ => Utterance::Gang,
                 };
-                shared.say(menfeng, say);
+                shared.say(menfeng, utterance);
                 return fulou::enter(ju, menfeng, lunban, call, shared);
             }
         }
         let next = lunban.shift(Relative::Next);
         if let Reply::Fulou(call @ Call::Chi(_)) = ju.reply(shared, next) {
-            shared.say(next, Say::Chi);
+            shared.say(next, Utterance::Chi);
             return fulou::enter(ju, next, lunban, call, shared);
         }
         zimo::zimo(ju, next, shared)

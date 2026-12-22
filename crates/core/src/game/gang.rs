@@ -1,6 +1,6 @@
 use super::hule::{self, Cause};
 use super::ju::Ju;
-use super::{Phase, Say, Shared, zimo};
+use super::{Phase, Shared, Utterance, zimo};
 use crate::hand::Hand;
 use crate::meld::Kan;
 use crate::message::{self, Message, Reply};
@@ -60,7 +60,7 @@ impl Gang {
         };
         let winners = ju.collect_rons(shared, lunban, kakan.added());
         for &wind in &winners {
-            shared.say(wind, Say::Rong);
+            shared.say(wind, Utterance::Rong);
         }
         if winners.is_empty() {
             zimo::gangzimo(ju, lunban, kan.into(), shared)

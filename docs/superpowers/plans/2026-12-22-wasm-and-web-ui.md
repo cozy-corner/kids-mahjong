@@ -31,7 +31,7 @@
 |---|---|
 | `Game` は WASM の中にあり、`step` で返答を受けて次の通知を返す | 設計書「コアの公開口」。`netplay.js` のソケットに当たる |
 | 進行の間（`delay`・`dwell`・`speed`）を、`Game` ではなく `web/src/game.ts` が持つ | こちらの `Game` は時間を持たない同期の処理 |
-| `say` を、`view.say` の呼び出しではなく `Step` の値で返す | `Game` が画面を持たない |
+| 発声を、`view.say` の呼び出しではなく `Step` の値で返す | `Game` が画面を持たない |
 | `Player` が作る卓は、Rust の側にある。画面へは通知ごとに卓の写しを渡す | ルール判定と卓の組み立ては `core` にある。1回の呼び出しで複数の通知が届くので、通知ごとの卓が要る |
 | `UI.Player` の `action_*` の判断は Rust、ボタンとタップは `player.ts` | 画面にルールを持たせない |
 | jQuery・pug・Stylus・webpack を使わず、TypeScript・HTML・CSS・Vite | 設計書は TypeScript。画面の依存を減らす |
@@ -107,8 +107,8 @@ type Buttons = {                                   // 名前は player-button �
   lizhi: string[]; dapai: string[];          // どちらも打牌の表記
   cancel: Reply | null;                      // × で送る返答。null は、ボタンを消して打牌を選ぶ
 };
-type Say = { name: 'chi' | 'peng' | 'gang' | 'lizhi' | 'rong' | 'zimo'; l: number };
-type StepOutput = { events: { msg: Msg; board: Board }[]; say: Say[];
+type Utterance = { name: 'chi' | 'peng' | 'gang' | 'lizhi' | 'rong' | 'zimo'; l: number };
+type StepOutput = { events: { msg: Msg; board: Board }[]; utterances: Utterance[];
                     buttons: Buttons | null; finished: boolean };
 ```
 
@@ -122,11 +122,11 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; say: Say[];
 - Modify: `crates/core/src/game.rs`、`crates/core/src/game/{zimo,dapai,ju}.rs`、`crates/core/src/lib.rs`
 
 **Interfaces:**
-- Produces: `pub enum Say { Chi, Peng, Gang, Lizhi, Rong, Zimo }`、`Step { delivered, say: Vec<(Wind, Say)>, state }`。`majiang-core` の `game.js` が `this.say(name, l)` を呼ぶ箇所と同じ条件・順で積む。
+- Produces: `pub enum Utterance { Chi, Peng, Gang, Lizhi, Rong, Zimo }`、`Step { delivered, utterances: Vec<(Wind, Utterance)>, state }`。`majiang-core` の `game.js` が `this.say(name, l)` を呼ぶ箇所と同じ条件・順で積む。
 
-- [ ] **Step 1: テストを書く（`game.rs` の `mod tests`、既存の `wall` を使う）:** ツモ和了の `step` は `say == [(East, Zimo)]`、同じ `delivered` に `Hule`。リーチ宣言は `[(menfeng, Lizhi)]`。ダブロンは、最初の `Hule` が届く `step` の `say` が `Rong` 2件（打牌者から近い順）で、2件目の `Hule` の `step` は空。三家和は `Rong` 3件で、`Pingju`。チー・ポン・大明槓・暗槓・加槓・槍槓。発声のない打牌・ツモは空。
+- [ ] **Step 1: テストを書く（`game.rs` の `mod tests`、既存の `wall` を使う）:** ツモ和了の `step` は `utterances == [(East, Zimo)]`、同じ `delivered` に `Hule`。リーチ宣言は `[(menfeng, Lizhi)]`。ダブロンは、最初の `Hule` が届く `step` の `utterances` が `Rong` 2件（打牌者から近い順）で、2件目の `Hule` の `step` は空。三家和は `Rong` 3件で、`Pingju`。チー・ポン・大明槓・暗槓・加槓・槍槓。発声のない打牌・ツモは空。
 - [ ] **Step 2:** `cargo test --locked` が失敗することを確認する。
-- [ ] **Step 3: 実装する。** `Shared` に `say` を足し、`delivered` と同じく `step` で取り出す。
+- [ ] **Step 3: 実装する。** `Shared` に `utterances` を足し、`delivered` と同じく `step` で取り出す。
 - [ ] **Step 4:** Global Constraints の Rust の確認を通す。
 - [ ] **Step 5: Commit:** `feat(core): report the calls of each step`
 
@@ -159,7 +159,7 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; say: Say[];
 - Modify: `crates/wasm/src/lib.rs`、`.gitignore`（`web/src/generated/`）
 
 **Interfaces:**
-- Consumes: Task 1 の `Step::say`、Task 2 の変換、`player::Player::action`・`get_dapai`・`allow_lizhi`・`get_*_mianzi`・`allow_hule`・`allow_pingju`・`allow_no_daopai`、`cpu::Player<Player0201>`。
+- Consumes: Task 1 の `Step::utterances`、Task 2 の変換、`player::Player::action`・`get_dapai`・`allow_lizhi`・`get_*_mianzi`・`allow_hule`・`allow_pingju`・`allow_no_daopai`、`cpu::Player<Player0201>`。
 - Produces:
   - `player::buttons(&mahjong_core::player::Player, &Message) -> Buttons`。`majiang-ui` の `lib/player.js` の `action_zimo`・`action_dapai`・`action_fulou`・`action_gang` の条件を移す。`Player::action` の `respond` の中で呼ぶ（フリテンと第一ツモは、返答の後に変わる）。開局・配牌・開槓・和了・流局・終局は、全部空で `cancel: {}`。
   - `game::Table::new(seed: Seed) -> Table`、`Table::step(Option<notation::Reply>) -> Result<StepOutput, TableError>`。席 id 0 が人間（`game::Player` を実装して常に `Response::Pending` を返す型）、残り3席が CPU。`delivered` から id 0 の分だけを取り、`player::Player` に順に適用して `events` を作る。`buttons` は、返答を待つ最後の通知の分。
@@ -203,7 +203,7 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; say: Say[];
 - Modify: `web/index.html`
 
 **Interfaces:**
-- Consumes: `Board`・`Msg`・`Say` の型、`Pai`、`t()`。
+- Consumes: `Board`・`Msg`・`Utterance` の型、`Pai`、`t()`。
 - Produces（DOM とクラス名は `Majiang` の `src/html/inc/{board,score,player}.pug`、配置は `src/css/{board,desktop,shoupai,he,pai}.styl` に倣う）:
   - `new Shoupai(root, pai, shoupai).redraw().adjust()`・`.dapai(p)`
   - `new He(root, pai, he).redraw()`・`.dapai(p)`
@@ -228,12 +228,12 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; say: Say[];
 - Produces:
   - `class Player`: `action(msg: Msg, buttons: Buttons): Promise<Reply>`。`player.js` の `set_button`・`show_button`・`select_mianzi`・`select_dapai`・`callback`。ボタンは `buttons` にあるものだけ出す。ボタンが出ているときは、盤のどこをタップしても × と同じ。**ボタンが1つもなければ、× も出さず、すぐに `cancel` を返す。`cancel` が `null` なら、打牌を選ぶ。**候補が2つ以上なら面子を選ぶ。リーチは `lizhi` の牌だけが選べ、返答に `*` を付ける。1つの呼び出しは1回だけ返し、返した後はタップを受けない。開局・配牌はすぐ `{}`。和了・流局・終局は、ボタンがなくても、表示のタップを待つ。
   - 速さの操作は Task 7 で足す。ここでは固定の 3。
-  - `game.ts`: `run(game, board, player, {speed}): Promise<void>`。`game.js` の間を移す。`dwell = speed * 200`。返答を待つ通知の後は、返答と `dwell`（和了・流局・終局・開局は 0）の両方を待って `step`。`say` があれば、発声してから `max(500, dwell)` 待って、通知を反映する。
+  - `game.ts`: `run(game, board, player, {speed}): Promise<void>`。`game.js` の間を移す。`dwell = speed * 200`。返答を待つ通知の後は、返答と `dwell`（和了・流局・終局・開局は 0）の両方を待って `step`。`utterances` があれば、発声してから `max(500, dwell)` 待って、通知を反映する。
   - `main.ts`: 開始の画面（「はじめる」と言語の切り替え）。種は `crypto.getRandomValues` で作る64ビット。終局のタップで開始の画面に戻る。
 
 - [ ] **Step 1: テストを書く（`vi.useFakeTimers`）:**
   - `player`: ボタンを2回タップしても解決は1回。全部空で `cancel: {}` の打牌の通知は、ボタンを出さずに解決する。ボタンが出ているときの盤の余白のタップは、× と同じ結果になる。`lizhi` を選ぶと、ほかの牌をタップしても返らない。`cancel: null` の × はボタンが消えるだけで、続く打牌のタップで返る。解決した後の牌のタップは何も起こさない。候補が2つの `chi` で面子の選択が出る。
-  - `game`: 偽の `Game` で、`say` のある出力は、発声の 600ms 後まで卓が変わらない。返答が先でも `dwell` まで `step` しない。`finished` で解決する。
+  - `game`: 偽の `Game` で、`utterances` のある出力は、発声の 600ms 後まで卓が変わらない。返答が先でも `dwell` まで `step` しない。`finished` で解決する。
 - [ ] **Step 2:** 失敗を確認する。
 - [ ] **Step 3: 実装する。**
 - [ ] **Step 4:** `web/` の確認を通す。Task 3 の手順で WASM を作り、実ブラウザで開始から終局まで遊ぶ。和了・流局は、この時点では文字なしでタップで進めばよい。チー・ポン・リーチ・ロンのボタンが出る局を通す。
