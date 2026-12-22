@@ -170,7 +170,7 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; say: Say[];
   - `game.rs`: 種 0〜99 で、`cancel` があれば `cancel`、なければ `dapai` の末尾を返し続けると `finished` になる。`events` に他席の手牌の牌が現れない。不正な返答は `Err` で、続けて正しい返答が通る。同じ種と返答なら同じ出力。
 - [ ] **Step 2:** 失敗を確認する。
 - [ ] **Step 3: 実装する。** `Option<Ts<T>>` を引数にできること、`u64` が JS の `BigInt` になることは、先に `tsify`（docs.rs）と `wasm-bindgen` の guide で確かめる。`Option<Ts<T>>` が使えなければ、返答なしの `start()` と `step(reply)` に分ける。
-- [ ] **Step 4: ビルドする。** `rustup target add wasm32-unknown-unknown`、`Cargo.lock` の `wasm-bindgen` と同じ版の `wasm-bindgen-cli` を入れる。`cargo build -p mahjong-wasm --target wasm32-unknown-unknown --release` の後、`wasm-bindgen --target web --out-dir web/src/generated` で、`.wasm` と `.d.ts` ができる。`.d.ts` に `Msg`・`Board`・`Buttons`・`YakuName` が型として出ていることを読んで確かめる。手順を `crates/wasm/README.md` に書く。
+- [ ] **Step 4: ビルドする。** `rustup target add wasm32-unknown-unknown`、`Cargo.lock` の `wasm-bindgen` と同じ版の `wasm-bindgen-cli` を入れる。`cargo build -p mahjong-wasm --target wasm32-unknown-unknown --release` の後、`wasm-bindgen --target web --out-dir web/src/generated target/wasm32-unknown-unknown/release/mahjong_wasm.wasm` で、`.wasm` と `.d.ts` ができる。`.d.ts` に `Msg`・`Board`・`Buttons`・`YakuName` が型として出ていることを読んで確かめる。手順を `crates/wasm/README.md` に書く。
 - [ ] **Step 5:** Rust の確認を通す。
 - [ ] **Step 6: Commit:** `feat(wasm): expose the game to javascript`
 
