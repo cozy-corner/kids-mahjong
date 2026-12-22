@@ -58,28 +58,20 @@ impl<S: Strategy> Player<S> {
 
 impl<S: Strategy> game::Player for Player<S> {
     fn action(&mut self, msg: &Message) -> Response {
-        let wins_by_ron = self.player.as_ref().is_some_and(|player| {
-            ron_win(player, msg).is_some_and(|win| self.strategy.select_hule(player, win))
-        });
         let player = match (&mut self.player, msg) {
             (slot, Message::Kaiju(kaiju)) => slot.insert(player::Player::new(kaiju)),
-            (Some(player), _) => {
-                player.on_message(msg);
-                player
-            }
+            (Some(player), _) => player,
             (None, _) => panic!("開局の通知の前に通知が届いた"),
         };
-        self.strategy.on_message(player, msg);
-        Response::Reply(reply(&self.strategy, player, msg, wins_by_ron))
+        let strategy = &mut self.strategy;
+        Response::Reply(player.action(msg, |player| {
+            strategy.on_message(player, msg);
+            reply(strategy, player, msg)
+        }))
     }
 }
 
-fn reply(
-    strategy: &impl Strategy,
-    player: &player::Player,
-    msg: &Message,
-    wins_by_ron: bool,
-) -> Reply {
+fn reply(strategy: &impl Strategy, player: &player::Player, msg: &Message) -> Reply {
     let own = player.menfeng();
     match msg {
         Message::Zimo(zimo) | Message::Gangzimo(zimo) if zimo.menfeng == own => {
@@ -94,7 +86,7 @@ fn reply(
         }
         Message::Dapai(dapai) => {
             let from = relative(own, dapai.menfeng);
-            if wins_by_ron {
+            if wins_by_ron(strategy, player, msg) {
                 Reply::Hule
             } else if let Some(call) = strategy.select_fulou(player, dapai.discard.tile, from) {
                 Reply::Fulou(call)
@@ -110,7 +102,9 @@ fn reply(
             let (discard, kind) = strategy.select_dapai(player);
             Reply::Dapai(discard, kind)
         }
-        Message::Gang(gang) if gang.menfeng != own && wins_by_ron => Reply::Hule,
+        Message::Gang(gang) if gang.menfeng != own && wins_by_ron(strategy, player, msg) => {
+            Reply::Hule
+        }
         _ => Reply::None,
     }
 }
@@ -132,6 +126,10 @@ fn reply_to_zimo(
         let (discard, kind) = strategy.select_dapai(player);
         Reply::Dapai(discard, kind)
     }
+}
+
+fn wins_by_ron(strategy: &impl Strategy, player: &player::Player, msg: &Message) -> bool {
+    ron_win(player, msg).is_some_and(|win| strategy.select_hule(player, win))
 }
 
 fn ron_win(player: &player::Player, msg: &Message) -> Option<Win> {
