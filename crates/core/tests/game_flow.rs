@@ -1,7 +1,8 @@
+use mahjong_core::cpu;
 use mahjong_core::rule::{GameLength, Rule};
 use mahjong_core::{
-    Discard, DiscardFrom, DiscardKind, Game, Message, Player, PlayerId, Players, Reply, Response,
-    Seed, State, StepError, Wind,
+    Cpu0201, Discard, DiscardFrom, DiscardKind, Game, Message, Player, PlayerId, Players, Reply,
+    Response, Seed, State, StepError, Wind,
 };
 
 struct Tsumogiri;
@@ -75,6 +76,34 @@ fn tsumogiri_players_play_to_the_end_of_the_match() {
             let sum: i32 = PlayerId::ALL.iter().map(|&id| jieju[0].1.defen[id]).sum();
             assert_eq!(sum, total, "{game_length:?} seed {seed}");
         }
+    }
+}
+
+/// 0201 の4人は、どの種でも終局まで進み、終局の持ち点の合計は開始時の持ち点の合計に等しい。
+#[test]
+fn cpu_0201_players_play_to_the_end_of_the_match() {
+    let rule = Rule::default();
+    let total = rule.starting_points.to_i32() * 4;
+    for seed in 0..100 {
+        let players = Players::from(
+            PlayerId::ALL.map(|_| Box::new(cpu::Player::new(Cpu0201::new())) as Box<dyn Player>),
+        );
+        let step = Game::new(rule.clone(), Seed(seed), players)
+            .step(None)
+            .unwrap();
+        assert_eq!(step.state, State::Finished, "seed {seed}");
+        let sums: Vec<i32> = step
+            .delivered
+            .iter()
+            .filter(|(id, _)| id.get() == 0)
+            .filter_map(|(_, message)| match message {
+                Message::Jieju(result) => {
+                    Some(PlayerId::ALL.iter().map(|&id| result.defen[id]).sum())
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(sums, [total], "seed {seed}");
     }
 }
 
