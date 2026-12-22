@@ -246,7 +246,7 @@ pub(crate) fn discarded(discarded: &Discarded) -> String {
     p
 }
 
-/// 席 `own` に届いた通知を変換する。
+/// 席 `own` に届いた通知を変換する。`own` はその通知の局の門風で、配牌では卓に反映した後の値。
 pub fn msg(message: &Message, own: Wind) -> Msg {
     match message {
         Message::Kaiju(kaiju) => Msg::Kaiju {
