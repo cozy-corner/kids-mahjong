@@ -16,7 +16,8 @@ pub enum Relative {
 }
 
 impl Relative {
-    fn symbol(self) -> char {
+    /// 副露の表記で、取った相手を表す記号。
+    pub fn symbol(self) -> char {
         match self {
             Relative::Next => '+',
             Relative::Across => '=',

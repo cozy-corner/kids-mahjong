@@ -133,6 +133,16 @@ impl Board {
         self.deal.as_mut().expect("配牌の前")
     }
 
+    /// この卓を持つ席。
+    pub fn id(&self) -> PlayerId {
+        self.id
+    }
+
+    /// 配牌が済んでいるか。
+    pub fn is_dealt(&self) -> bool {
+        self.deal.is_some()
+    }
+
     /// 席 `id` のその局の門風。配牌の前は局数を0として数える。
     pub fn menfeng(&self, id: PlayerId) -> Wind {
         self.seating().menfeng(id)
@@ -462,6 +472,13 @@ mod tests {
             tile: tile(s),
             from,
         }
+    }
+
+    #[test]
+    fn board_knows_its_seat_and_whether_it_is_dealt() {
+        let board = Board::new(&kaiju());
+        assert_eq!(board.id(), id(3));
+        assert!(!board.is_dealt());
     }
 
     fn kaiju() -> Kaiju {
