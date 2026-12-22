@@ -78,7 +78,7 @@ fn reply(strategy: &impl Strategy, player: &player::Player, msg: &Message) -> Re
             reply_to_zimo(strategy, player, zimo, matches!(msg, Message::Gangzimo(_)))
         }
         Message::Dapai(dapai) if dapai.menfeng == own => {
-            if strategy.select_daopai(player) {
+            if declares_daopai(strategy, player) {
                 Reply::Daopai
             } else {
                 Reply::None
@@ -90,7 +90,7 @@ fn reply(strategy: &impl Strategy, player: &player::Player, msg: &Message) -> Re
                 Reply::Hule
             } else if let Some(call) = strategy.select_fulou(player, dapai.discard.tile, from) {
                 Reply::Fulou(call)
-            } else if strategy.select_daopai(player) {
+            } else if declares_daopai(strategy, player) {
                 Reply::Daopai
             } else {
                 Reply::None
@@ -126,6 +126,10 @@ fn reply_to_zimo(
         let (discard, kind) = strategy.select_dapai(player);
         Reply::Dapai(discard, kind)
     }
+}
+
+fn declares_daopai(strategy: &impl Strategy, player: &player::Player) -> bool {
+    strategy.select_daopai(player) && player.allow_no_daopai(player.shoupai())
 }
 
 fn wins_by_ron(strategy: &impl Strategy, player: &player::Player, msg: &Message) -> bool {
@@ -189,8 +193,12 @@ mod tests {
     const WEST: Wind = Wind::West;
 
     fn cpu(own_hand: &str) -> Player<Cpu0201> {
+        cpu_with(Rule::default(), own_hand)
+    }
+
+    fn cpu_with(rule: Rule, own_hand: &str) -> Player<Cpu0201> {
         let mut cpu = Player::new(Cpu0201::new());
-        assert_eq!(act(&mut cpu, testing::kaiju(Rule::default())), Reply::None);
+        assert_eq!(act(&mut cpu, testing::kaiju(rule)), Reply::None);
         let qipai = testing::qipai(Wind::East, 0, "m1", own_hand);
         assert_eq!(act(&mut cpu, qipai), Reply::None);
         cpu
@@ -339,9 +347,17 @@ mod tests {
         }
     }
 
+    fn declaring(own_hand: &str) -> Player<Cpu0201> {
+        let rule = Rule {
+            noten_declaration: true,
+            ..Rule::default()
+        };
+        cpu_with(rule, own_hand)
+    }
+
     #[test]
     fn it_declares_tenpai_at_the_end_on_its_own_discard() {
-        let mut cpu = cpu("m123p456s789z1122");
+        let mut cpu = declaring("m123p456s789z1122");
         at_the_end_of_the_wall(&mut cpu, 69);
         act(&mut cpu, zimo(OWN, Some("z3")));
         assert_eq!(act(&mut cpu, discard(OWN, "z3")), Reply::Daopai);
@@ -349,9 +365,16 @@ mod tests {
 
     #[test]
     fn it_declares_tenpai_at_the_end_on_another_seats_discard() {
-        let mut cpu = cpu("m123p456s789z1122");
+        let mut cpu = declaring("m123p456s789z1122");
         at_the_end_of_the_wall(&mut cpu, 70);
         assert_eq!(act(&mut cpu, discard(SOUTH, "z3")), Reply::Daopai);
+    }
+
+    #[test]
+    fn it_does_not_declare_tenpai_when_the_rule_does_not_allow_it() {
+        let mut cpu = cpu("m123p456s789z1122");
+        at_the_end_of_the_wall(&mut cpu, 70);
+        assert_eq!(act(&mut cpu, discard(SOUTH, "z3")), Reply::None);
     }
 
     #[test]
