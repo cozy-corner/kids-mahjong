@@ -17,7 +17,7 @@ use crate::yaku::Heavenly;
 
 /// CPU の判断。
 pub trait Strategy {
-    /// 和了するか。`win` は和了の種類で、ツモもロンも含む。
+    /// 和了するか。`win` は和了の種類で、ツモもロンも含む。ロンは、その打牌（加槓）を反映する前の `player` で呼ぶ。見逃しのフリテンは、返答のあとに決まるため。
     fn select_hule(&self, player: &player::Player, win: Win) -> bool;
 
     /// 九種九牌で流局にするか。
@@ -58,6 +58,9 @@ impl<S: Strategy> Player<S> {
 
 impl<S: Strategy> game::Player for Player<S> {
     fn action(&mut self, msg: &Message) -> Response {
+        let wins_by_ron = self.player.as_ref().is_some_and(|player| {
+            ron_win(player, msg).is_some_and(|win| self.strategy.select_hule(player, win))
+        });
         let player = match (&mut self.player, msg) {
             (slot, Message::Kaiju(kaiju)) => slot.insert(player::Player::new(kaiju)),
             (Some(player), _) => {
@@ -67,11 +70,16 @@ impl<S: Strategy> game::Player for Player<S> {
             (None, _) => panic!("開局の通知の前に通知が届いた"),
         };
         self.strategy.on_message(player, msg);
-        Response::Reply(reply(&self.strategy, player, msg))
+        Response::Reply(reply(&self.strategy, player, msg, wins_by_ron))
     }
 }
 
-fn reply(strategy: &impl Strategy, player: &player::Player, msg: &Message) -> Reply {
+fn reply(
+    strategy: &impl Strategy,
+    player: &player::Player,
+    msg: &Message,
+    wins_by_ron: bool,
+) -> Reply {
     let own = player.menfeng();
     match msg {
         Message::Zimo(zimo) | Message::Gangzimo(zimo) if zimo.menfeng == own => {
@@ -85,17 +93,10 @@ fn reply(strategy: &impl Strategy, player: &player::Player, msg: &Message) -> Re
             }
         }
         Message::Dapai(dapai) => {
-            let tile = dapai.discard.tile;
             let from = relative(own, dapai.menfeng);
-            let ron = Ron { tile, from };
-            let win = if player.model().paishu().is_empty() {
-                Win::Houtei(ron)
-            } else {
-                Win::Ron(ron)
-            };
-            if strategy.select_hule(player, win) {
+            if wins_by_ron {
                 Reply::Hule
-            } else if let Some(call) = strategy.select_fulou(player, tile, from) {
+            } else if let Some(call) = strategy.select_fulou(player, dapai.discard.tile, from) {
                 Reply::Fulou(call)
             } else if strategy.select_daopai(player) {
                 Reply::Daopai
@@ -109,20 +110,7 @@ fn reply(strategy: &impl Strategy, player: &player::Player, msg: &Message) -> Re
             let (discard, kind) = strategy.select_dapai(player);
             Reply::Dapai(discard, kind)
         }
-        Message::Gang(gang) if gang.menfeng != own => match gang.meld {
-            Kan::Kakan(kakan) => {
-                let ron = Ron {
-                    tile: kakan.added(),
-                    from: relative(own, gang.menfeng),
-                };
-                if strategy.select_hule(player, Win::Chankan(ron)) {
-                    Reply::Hule
-                } else {
-                    Reply::None
-                }
-            }
-            Kan::Ankan(_) => Reply::None,
-        },
+        Message::Gang(gang) if gang.menfeng != own && wins_by_ron => Reply::Hule,
         _ => Reply::None,
     }
 }
@@ -146,6 +134,29 @@ fn reply_to_zimo(
     }
 }
 
+fn ron_win(player: &player::Player, msg: &Message) -> Option<Win> {
+    let own = player.menfeng();
+    let ron = |tile, menfeng| Ron {
+        tile,
+        from: relative(own, menfeng),
+    };
+    match msg {
+        Message::Dapai(dapai) if dapai.menfeng != own => {
+            let ron = ron(dapai.discard.tile, dapai.menfeng);
+            Some(if player.model().paishu().is_empty() {
+                Win::Houtei(ron)
+            } else {
+                Win::Ron(ron)
+            })
+        }
+        Message::Gang(gang) if gang.menfeng != own => match gang.meld {
+            Kan::Kakan(kakan) => Some(Win::Chankan(ron(kakan.added(), gang.menfeng))),
+            Kan::Ankan(_) => None,
+        },
+        _ => None,
+    }
+}
+
 fn zimo_win(player: &player::Player, gangzimo: bool) -> Win {
     if gangzimo {
         Win::Rinshan
@@ -164,4 +175,247 @@ fn zimo_win(player: &player::Player, gangzimo: bool) -> Win {
 
 fn relative(own: Wind, other: Wind) -> Relative {
     own.relative_to(other).expect("他家")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::choice::NGang;
+    use crate::game::Player as _;
+    use crate::hand::DiscardFrom;
+    use crate::message::testing::{self, call, fulou, gang, kaigang, kan, tile, zimo};
+    use crate::rule::Rule;
+
+    const OWN: Wind = Wind::East;
+    const SOUTH: Wind = Wind::South;
+    const WEST: Wind = Wind::West;
+
+    fn cpu(own_hand: &str) -> Player<Cpu0201> {
+        let mut cpu = Player::new(Cpu0201::new());
+        assert_eq!(act(&mut cpu, testing::kaiju(Rule::default())), Reply::None);
+        let qipai = testing::qipai(Wind::East, 0, "m1", own_hand);
+        assert_eq!(act(&mut cpu, qipai), Reply::None);
+        cpu
+    }
+
+    fn act(cpu: &mut Player<Cpu0201>, message: Message) -> Reply {
+        match cpu.action(&message) {
+            Response::Reply(reply) => reply,
+            Response::Pending => panic!("CPU は返答を待たない"),
+        }
+    }
+
+    fn discard(menfeng: Wind, s: &str) -> Message {
+        testing::dapai(menfeng, s, DiscardFrom::Drawn, DiscardKind::Normal)
+    }
+
+    fn hand_discard(s: &str) -> Reply {
+        Reply::Dapai(
+            Discard {
+                tile: tile(s),
+                from: DiscardFrom::Hand,
+            },
+            DiscardKind::Normal,
+        )
+    }
+
+    fn remaining(cpu: &Player<Cpu0201>, s: &str) -> u8 {
+        cpu.strategy.suanpai().paishu(tile(s).kind())
+    }
+
+    fn own_n_gang(cpu: &Player<Cpu0201>) -> NGang {
+        cpu.player.as_ref().unwrap().n_gang()
+    }
+
+    #[test]
+    fn a_message_before_the_start_of_the_match_panics() {
+        let result = std::panic::catch_unwind(|| {
+            let mut cpu = Player::new(Cpu0201::new());
+            cpu.action(&zimo(OWN, None));
+        });
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn the_start_and_the_deal_count_the_visible_tiles() {
+        let cpu = cpu("m123p456s789z1123");
+        assert_eq!(remaining(&cpu, "m1"), 2);
+        assert_eq!(remaining(&cpu, "z1"), 2);
+        assert_eq!(remaining(&cpu, "z2"), 3);
+    }
+
+    #[test]
+    fn another_seats_draw_gets_no_reply() {
+        let mut cpu = cpu("m123p456s789z1123");
+        assert_eq!(act(&mut cpu, zimo(SOUTH, None)), Reply::None);
+    }
+
+    #[test]
+    fn the_own_draw_is_counted_and_replied() {
+        let mut cpu = cpu("m123p456s789z1123");
+        assert_ne!(act(&mut cpu, zimo(OWN, Some("z1"))), Reply::None);
+        assert_eq!(remaining(&cpu, "z1"), 1);
+    }
+
+    #[test]
+    fn a_rinshan_draw_counts_a_kan_and_is_replied() {
+        let mut cpu = cpu("m123p456s789z2,z1111");
+        let rinshan = Message::Gangzimo(Zimo {
+            menfeng: OWN,
+            tile: Some(tile("z3")),
+        });
+        assert!(matches!(act(&mut cpu, rinshan), Reply::Dapai(..)));
+        assert_eq!(own_n_gang(&cpu), NGang::ZERO.increment());
+    }
+
+    #[test]
+    fn it_wins_by_tsumo() {
+        let mut cpu = cpu("m123p456s789z1122");
+        assert_eq!(act(&mut cpu, zimo(OWN, Some("z2"))), Reply::Hule);
+    }
+
+    #[test]
+    fn it_wins_by_rinshan() {
+        let mut cpu = cpu("m123p456s789z1,z222=2");
+        let rinshan = Message::Gangzimo(Zimo {
+            menfeng: OWN,
+            tile: Some(tile("z1")),
+        });
+        assert_eq!(act(&mut cpu, rinshan), Reply::Hule);
+    }
+
+    #[test]
+    fn it_aborts_with_nine_kinds() {
+        let mut cpu = cpu("m19p234s56z123456");
+        assert_eq!(act(&mut cpu, zimo(OWN, Some("z7"))), Reply::Daopai);
+    }
+
+    #[test]
+    fn it_declares_a_kan() {
+        let mut cpu = cpu("m123p456s789z1222");
+        assert_eq!(
+            act(&mut cpu, zimo(OWN, Some("z2"))),
+            Reply::Gang(kan("z2222"))
+        );
+    }
+
+    #[test]
+    fn it_discards() {
+        let mut cpu = cpu("m26789p24s2449z57");
+        assert_eq!(act(&mut cpu, zimo(OWN, Some("m4"))), hand_discard("z7"));
+    }
+
+    #[test]
+    fn the_own_discard_gets_no_reply() {
+        let mut cpu = cpu("m123p456s789z1123");
+        act(&mut cpu, zimo(OWN, Some("z1")));
+        assert_eq!(act(&mut cpu, discard(OWN, "z1")), Reply::None);
+    }
+
+    #[test]
+    fn another_seats_discard_is_counted() {
+        let mut cpu = cpu("m123p456s789z1123");
+        act(&mut cpu, zimo(SOUTH, None));
+        act(&mut cpu, discard(SOUTH, "z1"));
+        assert_eq!(remaining(&cpu, "z1"), 1);
+    }
+
+    #[test]
+    fn it_wins_by_ron() {
+        let mut cpu = cpu("m123p456s789z1122");
+        assert_eq!(act(&mut cpu, discard(SOUTH, "z1")), Reply::Hule);
+    }
+
+    #[test]
+    fn it_calls_a_discard() {
+        let mut cpu = cpu("m123p456s578z1122");
+        assert_eq!(
+            act(&mut cpu, discard(SOUTH, "z1")),
+            Reply::Fulou(call("z111+"))
+        );
+    }
+
+    fn at_the_end_of_the_wall(cpu: &mut Player<Cpu0201>, draws: u8) {
+        for _ in 0..draws {
+            act(cpu, zimo(SOUTH, None));
+        }
+    }
+
+    #[test]
+    fn it_declares_tenpai_at_the_end_on_its_own_discard() {
+        let mut cpu = cpu("m123p456s789z1122");
+        at_the_end_of_the_wall(&mut cpu, 69);
+        act(&mut cpu, zimo(OWN, Some("z3")));
+        assert_eq!(act(&mut cpu, discard(OWN, "z3")), Reply::Daopai);
+    }
+
+    #[test]
+    fn it_declares_tenpai_at_the_end_on_another_seats_discard() {
+        let mut cpu = cpu("m123p456s789z1122");
+        at_the_end_of_the_wall(&mut cpu, 70);
+        assert_eq!(act(&mut cpu, discard(SOUTH, "z3")), Reply::Daopai);
+    }
+
+    #[test]
+    fn it_discards_after_its_own_call() {
+        let mut cpu = cpu("m123p456s789z1123");
+        act(&mut cpu, discard(SOUTH, "z1"));
+        assert_eq!(act(&mut cpu, fulou(OWN, "z111+")), hand_discard("z3"));
+        assert_eq!(remaining(&cpu, "z1"), 1);
+    }
+
+    #[test]
+    fn it_does_not_discard_after_its_own_daiminkan() {
+        let mut cpu = cpu("m123p456s789z1112");
+        act(&mut cpu, discard(SOUTH, "z1"));
+        assert_eq!(act(&mut cpu, fulou(OWN, "z1111+")), Reply::None);
+    }
+
+    #[test]
+    fn another_seats_call_is_counted() {
+        let mut cpu = cpu("m123p456s789z1123");
+        act(&mut cpu, discard(WEST, "z3"));
+        assert_eq!(act(&mut cpu, fulou(SOUTH, "z333+")), Reply::None);
+        assert_eq!(remaining(&cpu, "z3"), 0);
+    }
+
+    #[test]
+    fn the_own_kan_gets_no_reply() {
+        let mut cpu = cpu("m123p456s789z1112");
+        act(&mut cpu, zimo(OWN, Some("z1")));
+        assert_eq!(act(&mut cpu, gang(OWN, "z1111")), Reply::None);
+    }
+
+    #[test]
+    fn another_seats_kan_is_counted() {
+        let mut cpu = cpu("m123p456s789z1112");
+        act(&mut cpu, zimo(SOUTH, None));
+        assert_eq!(act(&mut cpu, gang(SOUTH, "z3333")), Reply::None);
+        assert_eq!(remaining(&cpu, "z3"), 0);
+    }
+
+    #[test]
+    fn it_wins_by_chankan() {
+        let mut cpu = cpu("m13p456s789z12,z222=");
+        act(&mut cpu, discard(WEST, "m2"));
+        act(&mut cpu, fulou(SOUTH, "m222+"));
+        act(&mut cpu, zimo(OWN, Some("z1")));
+        let tenpai = testing::dapai(OWN, "z2", DiscardFrom::Hand, DiscardKind::Normal);
+        act(&mut cpu, tenpai);
+        assert_eq!(act(&mut cpu, gang(SOUTH, "m222+2")), Reply::Hule);
+    }
+
+    #[test]
+    fn it_does_not_win_by_chankan_on_an_ankan() {
+        let mut cpu = cpu("m13p456s789z11,z222=");
+        act(&mut cpu, zimo(SOUTH, None));
+        assert_eq!(act(&mut cpu, gang(SOUTH, "m2222")), Reply::None);
+    }
+
+    #[test]
+    fn the_new_dora_indicator_is_counted_and_gets_no_reply() {
+        let mut cpu = cpu("m123p456s789z1123");
+        assert_eq!(act(&mut cpu, kaigang("z1")), Reply::None);
+        assert_eq!(remaining(&cpu, "z1"), 1);
+    }
 }
