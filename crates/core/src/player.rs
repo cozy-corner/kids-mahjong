@@ -38,39 +38,62 @@ impl Player {
 
     /// 通知を反映する。
     pub fn on_message(&mut self, message: &Message) {
+        self.action(message, |_| ());
+    }
+
+    /// 通知を反映し、`respond` で返答を決める。第一ツモの解除とフリテンは、返答を決めたあとに更新する。
+    pub fn action<R>(&mut self, message: &Message, respond: impl FnOnce(&Player) -> R) -> R {
         match message {
-            Message::Kaiju(kaiju) => *self = Player::new(kaiju),
+            Message::Kaiju(kaiju) => {
+                *self = Player::new(kaiju);
+                respond(self)
+            }
             Message::Qipai(_) => {
                 self.model.apply(message);
                 self.diyizimo = Diyizimo::Yes;
                 self.n_gang = NGang::ZERO;
                 self.neng_rong = NengRong::Yes;
+                respond(self)
             }
             Message::Gangzimo(_) => {
                 self.model.apply(message);
                 self.n_gang = self.n_gang.increment();
+                respond(self)
             }
-            Message::Dapai(dapai) => self.dapai(message, dapai),
+            Message::Dapai(dapai) => {
+                if dapai.menfeng == self.menfeng() && !self.shoupai().is_riichi() {
+                    self.neng_rong = NengRong::Yes;
+                }
+                self.model.apply(message);
+                let reply = respond(self);
+                self.after_dapai(dapai);
+                reply
+            }
             Message::Fulou(_) => {
                 self.model.apply(message);
+                let reply = respond(self);
                 self.diyizimo = Diyizimo::No;
+                reply
             }
-            Message::Gang(gang) => self.gang(message, gang),
+            Message::Gang(gang) => {
+                self.model.apply(message);
+                let reply = respond(self);
+                self.after_gang(gang);
+                reply
+            }
             Message::Zimo(_)
             | Message::Kaigang(_)
             | Message::Hule(_)
             | Message::Pingju(_)
-            | Message::Jieju(_) => self.model.apply(message),
+            | Message::Jieju(_) => {
+                self.model.apply(message);
+                respond(self)
+            }
         }
     }
 
-    fn dapai(&mut self, message: &Message, dapai: &Dapai) {
-        let own = dapai.menfeng == self.menfeng();
-        if own && !self.shoupai().is_riichi() {
-            self.neng_rong = NengRong::Yes;
-        }
-        self.model.apply(message);
-        if own {
+    fn after_dapai(&mut self, dapai: &Dapai) {
+        if dapai.menfeng == self.menfeng() {
             self.diyizimo = Diyizimo::No;
             let he = self.he();
             if self.hulepai().into_iter().any(|tile| he.find(tile)) {
@@ -81,8 +104,7 @@ impl Player {
         }
     }
 
-    fn gang(&mut self, message: &Message, gang: &Gang) {
-        self.model.apply(message);
+    fn after_gang(&mut self, gang: &Gang) {
         self.diyizimo = Diyizimo::No;
         if let (true, Kan::Kakan(kakan)) = (gang.menfeng != self.menfeng(), gang.meld)
             && self.is_waiting_on(kakan.added())
@@ -386,6 +408,23 @@ mod tests {
         let mut player = player(0, "m123p46s789z11122");
         player.on_message(&discard(OTHER, "p0"));
         assert_eq!(player.neng_rong(), NengRong::Furiten);
+    }
+
+    #[test]
+    fn the_furiten_of_a_missed_tile_is_decided_after_the_response() {
+        let mut player = player(0, "m123p46s789z11122");
+        let during = player.action(&discard(OTHER, "p0"), |player| player.neng_rong());
+        assert_eq!(during, NengRong::Yes);
+        assert_eq!(player.neng_rong(), NengRong::Furiten);
+    }
+
+    #[test]
+    fn the_first_round_of_draws_ends_after_the_response_to_a_meld() {
+        let mut player = player(1, "m123p456s789z1234");
+        feed(&mut player, &[discard(OWN, "z3")]);
+        let during = player.action(&fulou(Wind::West, "z333="), |player| player.diyizimo());
+        assert_eq!(during, Diyizimo::Yes);
+        assert_eq!(player.diyizimo(), Diyizimo::No);
     }
 
     #[test]
