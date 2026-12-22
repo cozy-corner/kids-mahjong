@@ -228,7 +228,8 @@ pub(crate) fn shoupai(hand: &HandBody) -> Shoupai {
 }
 
 /// 伏せた手牌。
-pub(crate) fn hidden(hand: &OpenHand, drawn: bool) -> Shoupai {
+pub(crate) fn hidden(hand: &OpenHand) -> Shoupai {
+    let drawn = hand.has_drawn();
     let concealed = usize::from(hand.concealed()) - usize::from(drawn);
     Shoupai {
         bingpai: vec!["_".to_string(); concealed],

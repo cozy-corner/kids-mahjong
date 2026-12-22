@@ -40,8 +40,8 @@ pub struct Board {
     pub he: Vec<Vec<String>>,
 }
 
-/// 席が持つ卓を変換する。`drawn` は直前の通知でツモった席。
-pub fn board(board: &mahjong_core::Board, drawn: Option<Wind>) -> Board {
+/// 席が持つ卓を変換する。
+pub fn board(board: &mahjong_core::Board) -> Board {
     let defen = PlayerId::ALL.map(|id| board.defen()[id]);
     if !board.is_dealt() {
         return Board {
@@ -80,7 +80,7 @@ pub fn board(board: &mahjong_core::Board, drawn: Option<Wind>) -> Board {
             .map(|wind| match board.revealed(wind) {
                 Some(hand) => notation::shoupai(hand),
                 None if wind == own => notation::shoupai(board.shoupai()),
-                None => notation::hidden(board.open_hand(wind), drawn == Some(wind)),
+                None => notation::hidden(board.open_hand(wind)),
             })
             .into(),
         he: Wind::ALL
@@ -95,8 +95,8 @@ mod tests {
     use mahjong_core::rule::Rule;
     use mahjong_core::{
         Dapai, Deposits, Discard, DiscardFrom, DiscardKind, Fu, Fulou, Han, Hand, Hule, HuleResult,
-        HuleValue, Jushu, Kaiju, Meld, Message, Pingju, PingjuKind, PlayerId, Qipai, Round, Seats,
-        Tile, Zimo,
+        HuleValue, Jushu, Kaigang, Kaiju, Meld, Message, Pingju, PingjuKind, PlayerId, Qipai,
+        Round, Seats, Tile, Zimo,
     };
 
     fn tile(s: &str) -> Tile {
@@ -151,7 +151,7 @@ mod tests {
             rule: Rule::default(),
             qijia: PlayerId::ALL[1],
         });
-        let seen = board(&core, None);
+        let seen = board(&core);
         assert_eq!(seen.shan, None);
         assert_eq!(seen.defen, [25000; 4]);
         assert_eq!(seen.player_id, [0, 1, 2, 3]);
@@ -163,7 +163,7 @@ mod tests {
     fn own_hand_is_sorted_and_keeps_the_drawn_tile_apart() {
         let mut core = dealt();
         core.apply(&zimo(Wind::East, Some("m2")));
-        let seen = board(&core, Some(Wind::East));
+        let seen = board(&core);
         let own = &seen.shoupai[0];
         assert_eq!(
             own.bingpai,
@@ -184,7 +184,7 @@ mod tests {
         core.apply(&zimo(Wind::East, Some("m2")));
         core.apply(&dapai(Wind::East, "m2"));
         core.apply(&zimo(Wind::South, None));
-        let seen = board(&core, Some(Wind::South));
+        let seen = board(&core);
         assert_eq!(seen.shoupai[1].bingpai.len(), 13);
         assert_eq!(seen.shoupai[1].zimo.as_deref(), Some("_"));
 
@@ -199,7 +199,7 @@ mod tests {
         core.apply(&dapai(Wind::East, "z5"));
         core.apply(&zimo(Wind::South, None));
         core.apply(&dapai(Wind::South, "p9"));
-        let seen = board(&core, None);
+        let seen = board(&core);
         assert_eq!(seen.he[0], ["m2_", "z5_"]);
         assert_eq!(seen.he[1], ["z1_+", "p9_"]);
         assert_eq!(seen.shoupai[0].fulou, ["z111+"]);
@@ -218,11 +218,33 @@ mod tests {
             menfeng: Wind::South,
             meld: pon.into(),
         }));
-        let seen = board(&core, None);
+        let seen = board(&core);
         assert_eq!(seen.shoupai[1].bingpai, vec!["_"; 11]);
         assert_eq!(seen.shoupai[1].zimo, None);
         assert_eq!(seen.shoupai[1].fulou, ["m222-"]);
         assert_eq!(seen.he[0], ["m2_-"]);
+    }
+
+    #[test]
+    fn the_replacement_tile_stays_apart_after_the_new_dora() {
+        let mut core = dealt();
+        core.apply(&zimo(Wind::East, Some("m2")));
+        core.apply(&dapai(Wind::East, "m2"));
+        let Meld::Daiminkan(kan) = Meld::parse("m2222-").unwrap() else {
+            panic!("大明槓でない");
+        };
+        core.apply(&Message::Fulou(Fulou {
+            menfeng: Wind::South,
+            meld: kan.into(),
+        }));
+        core.apply(&Message::Gangzimo(Zimo {
+            menfeng: Wind::South,
+            tile: None,
+        }));
+        core.apply(&Message::Kaigang(Kaigang { baopai: tile("p1") }));
+        let seen = board(&core);
+        assert_eq!(seen.shoupai[1].bingpai, vec!["_"; 10]);
+        assert_eq!(seen.shoupai[1].zimo.as_deref(), Some("_"));
     }
 
     #[test]
@@ -248,7 +270,7 @@ mod tests {
                     fenpei: Seats::from([-1300, 1300, 0, 0]),
                 },
             }));
-            let seen = board(&core, None);
+            let seen = board(&core);
             assert_eq!(seen.shoupai[1].bingpai.len(), 13);
             assert_eq!(seen.shoupai[1].zimo.as_deref(), winning);
         }
@@ -267,7 +289,7 @@ mod tests {
             ]),
             fenpei: Seats::from([-1000, -1000, 3000, -1000]),
         }));
-        let seen = board(&core, None);
+        let seen = board(&core);
         assert_eq!(seen.shoupai[2].bingpai[12], "z2");
         assert_eq!(seen.shoupai[3].bingpai, vec!["_"; 13]);
     }
