@@ -40,7 +40,7 @@ class Score {
   }
 
   update(model: wire.Board): this {
-    const lunban = model.lunban < 0 ? 0 : model.lunban;
+    const lunban = Math.max(model.lunban, 0);
     this._defen.forEach((el, l) => el.classList.toggle('lunban', l === lunban));
     return this;
   }
