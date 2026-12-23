@@ -134,14 +134,14 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; utterances: Utterance[
 
 **Files:**
 - Create: `crates/wasm/Cargo.toml`、`crates/wasm/src/{lib,notation,board}.rs`
-- Modify: `crates/core/src/hand.rs`（`HandBody::concealed_tiles`・`drawn_tile` を `pub` にする）、`crates/core/src/board.rs`（`Board::id`・`is_dealt`・`OpenHand::has_drawn` を足す）、`crates/core/src/meld.rs`（`Relative::symbol` を `pub` にする）、`Cargo.toml`（member）、`AGENTS.md`（「型」の変換の置き場所に、WASM の境界は `crates/wasm/src/notation.rs` を足す）
+- Modify: `crates/core/src/hand.rs`（`HandBody::concealed_tiles`・`drawn_tile` を `pub` にする）、`crates/core/src/board.rs`（`Board::id`・`is_dealt`・`OpenHand::has_zimo` を足す）、`crates/core/src/meld.rs`（`Relative::symbol` を `pub` にする）、`Cargo.toml`（member）、`AGENTS.md`（「型」の変換の置き場所に、WASM の境界は `crates/wasm/src/notation.rs` を足す）
 
 **Interfaces:**
 - Consumes: `mahjong_core` の `Message`・`Reply`・`Board`。
 - Produces（crate 名 `mahjong-wasm`、`crate-type = ["cdylib", "rlib"]`。型は「境界の型」の節、Rust の型名は同じ）:
   - `notation::msg(&Message, own: Wind) -> Msg`。`own` は通知を受ける席の門風。
   - `notation::reply(&Reply) -> Result<mahjong_core::Reply, ParseError>`（境界の `Reply` は `notation::Reply` として受ける）
-  - `board::board(&mahjong_core::Board) -> board::Board`。他席の `zimo` は、ツモ牌を持つ席（`OpenHand::has_drawn`）だけ `'_'`。配牌の前は `shan: null`、`shoupai`・`he` は空。
+  - `board::board(&mahjong_core::Board) -> board::Board`。他席の `zimo` は、ツモ牌を持つ席（`OpenHand::has_zimo`）だけ `'_'`。配牌の前は `shan: null`、`shoupai`・`he` は空。
 
 - [ ] **Step 1: テストを書く（各ファイルの `mod tests`）:**
   - `reply`: `{dapai:"m0_*"}` が、赤5のツモ切りのリーチ。`{gang:"m5550"}`・`{fulou:"z111="}` が、対応する `Kan`・`Call`。`{}` が `Reply::None`。`{dapai:"z8"}`・`{fulou:"m124-"}`・`{gang:"m123-"}` は `Err`。

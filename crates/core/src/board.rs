@@ -18,7 +18,7 @@ const HAND_SIZE: u8 = 13;
 pub struct OpenHand {
     melds: Vec<Meld>,
     concealed: u8,
-    drawn: bool,
+    zimo: bool,
     riichi: bool,
 }
 
@@ -27,7 +27,7 @@ impl OpenHand {
         OpenHand {
             melds: Vec::new(),
             concealed: HAND_SIZE,
-            drawn: false,
+            zimo: false,
             riichi: false,
         }
     }
@@ -43,8 +43,8 @@ impl OpenHand {
     }
 
     /// 伏せた牌に、ツモ牌があるか。
-    pub fn has_drawn(&self) -> bool {
-        self.drawn
+    pub fn has_zimo(&self) -> bool {
+        self.zimo
     }
 
     /// リーチをかけているか。
@@ -58,12 +58,12 @@ impl OpenHand {
 
     fn zimo(&mut self) {
         self.concealed += 1;
-        self.drawn = true;
+        self.zimo = true;
     }
 
     fn dapai(&mut self, kind: DiscardKind) {
         self.conceal_less(1);
-        self.drawn = false;
+        self.zimo = false;
         self.riichi |= kind == DiscardKind::Riichi;
     }
 
@@ -73,11 +73,11 @@ impl OpenHand {
             Call::Daiminkan(_) => 3,
         });
         self.melds.push(call.into());
-        self.drawn = false;
+        self.zimo = false;
     }
 
     fn gang(&mut self, kan: Kan) {
-        self.drawn = false;
+        self.zimo = false;
         match kan {
             Kan::Ankan(_) => {
                 self.conceal_less(4);
@@ -496,9 +496,9 @@ mod tests {
     fn open_hand_holds_a_drawn_tile_until_it_is_discarded() {
         let mut hand = OpenHand::new();
         hand.zimo();
-        assert!(hand.has_drawn());
+        assert!(hand.has_zimo());
         hand.dapai(DiscardKind::Normal);
-        assert!(!hand.has_drawn());
+        assert!(!hand.has_zimo());
     }
 
     fn kaiju() -> Kaiju {
