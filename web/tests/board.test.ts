@@ -137,6 +137,11 @@ describe('Board', () => {
     expect(document.querySelectorAll('.defen .lunban')).toHaveLength(0);
   });
 
+  it('labels the riichi stick', () => {
+    new He($('.he.main'), pai, ['m1_*']).redraw();
+    expect($('.he.main .chouma').getAttribute('aria-label')).toBe(t().say_text.lizhi);
+  });
+
   it('marks the discarded tile and adds it to the river', () => {
     const view = new Board(root, pai);
     view.redraw(board());
