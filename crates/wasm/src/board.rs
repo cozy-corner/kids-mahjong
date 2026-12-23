@@ -7,6 +7,7 @@ use tsify::Tsify;
 
 /// 山のうち、画面に見える分。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
+#[tsify(missing_as_null)]
 pub struct Shan {
     /// 残り枚数。
     pub paishu: u8,
@@ -18,6 +19,7 @@ pub struct Shan {
 
 /// 卓。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
+#[tsify(missing_as_null)]
 pub struct Board {
     /// 場風。
     pub zhuangfeng: u8,

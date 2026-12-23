@@ -11,6 +11,7 @@ use tsify::Tsify;
 
 /// 手牌。伏せた牌は `_`。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
+#[tsify(missing_as_null)]
 pub struct Shoupai {
     /// ツモ牌を除く手の内の牌。理牌順。
     pub bingpai: Vec<String>,
@@ -133,6 +134,7 @@ pub struct Utterance {
 /// 通知。
 #[allow(missing_docs)]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
+#[tsify(missing_as_null)]
 #[serde(rename_all = "lowercase")]
 pub enum Msg {
     Kaiju {
