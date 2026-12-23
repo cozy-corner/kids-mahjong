@@ -33,7 +33,7 @@ export type Dictionary = {
   sanbaiman: string;
   damanguan: [string, string, string, string, string, string];
   no_hule: string;
-  player: [string, string, string, string];
+  dummy_name: [string, string, string, string];
   summary: Record<'hule' | 'pingju' | 'baojia' | 'lizhi' | 'defen' | 'point', string>;
 };
 

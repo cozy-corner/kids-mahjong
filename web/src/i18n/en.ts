@@ -136,7 +136,7 @@ export const en: Dictionary = {
   sanbaiman: 'Sanbaiman',
   damanguan: ['Yakuman', 'Double yakuman', 'Triple yakuman', '4x yakuman', '5x yakuman', '6x yakuman'],
   no_hule: 'No yaku',
-  player: ['You', 'Right', 'Across', 'Left'],
+  dummy_name: ['You', 'Right', 'Across', 'Left'],
   summary: {
     hule: 'Win',
     pingju: 'Draw',
