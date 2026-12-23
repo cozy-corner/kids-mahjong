@@ -12,7 +12,7 @@ const say_text = {
 export const en: Dictionary = {
   lang: 'English',
   title: 'Mahjong',
-  kaiju: 'Start',
+  start: 'Start',
   pai: {
     m0: 'Red 5 man',
     m1: '1 man',

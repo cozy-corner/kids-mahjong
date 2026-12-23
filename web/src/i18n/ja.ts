@@ -12,7 +12,7 @@ const say_text = {
 export const ja: Dictionary = {
   lang: 'にほんご',
   title: 'まーじゃん',
-  kaiju: 'はじめる',
+  start: 'はじめる',
   pai: {
     m0: 'あか うーわん',
     m1: 'いーわん',
