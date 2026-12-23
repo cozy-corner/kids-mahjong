@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import html from '../index.html?raw';
 import { Board } from '../src/board';
 import type * as wire from '../src/generated/mahjong_wasm';
@@ -149,9 +149,7 @@ describe('Board', () => {
   });
 
   it('takes only a seat number as the viewpoint', () => {
-    const view = new Board(root, pai);
-    // @ts-expect-error 席は 0〜3 だけ
-    view.viewpoint = 4;
+    expectTypeOf<Board['viewpoint']>().toEqualTypeOf<0 | 1 | 2 | 3>();
   });
 
   it('marks the discarded tile and adds it to the river', () => {
