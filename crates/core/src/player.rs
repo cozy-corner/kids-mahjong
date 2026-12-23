@@ -4,13 +4,14 @@ use crate::board::Board;
 use crate::choice::{self, Diyizimo, NGang, NengRong};
 use crate::hand::{Discard, Hand};
 use crate::he::He;
-use crate::hule::Win;
+use crate::hule::{Ron, Win};
 use crate::meld::{Chi, Daiminkan, Kan, Pon, Relative};
 use crate::message::{Dapai, Gang, Kaiju, Message};
 use crate::rule::Rule;
 use crate::seat::{PlayerId, Wind};
 use crate::tile::Tile;
 use crate::xiangting::tingpai;
+use crate::yaku::Heavenly;
 
 /// 席の判断に要る卓の情報。`Board` に、第一ツモか・卓の槓の数・ロンできるか（フリテン）を足す。
 #[derive(Debug, Clone)]
@@ -170,6 +171,47 @@ impl Player {
     /// ロンできるか。フリテンならできない。
     pub fn neng_rong(&self) -> NengRong {
         self.neng_rong
+    }
+
+    /// 自席のツモでの和了の種類。`gangzimo` は、嶺上牌のツモか。
+    pub fn zimo_win(&self, gangzimo: bool) -> Win {
+        if gangzimo {
+            Win::Rinshan
+        } else if self.diyizimo == Diyizimo::Yes {
+            Win::Heavenly(if self.menfeng() == Wind::East {
+                Heavenly::Tenhou
+            } else {
+                Heavenly::Chiihou
+            })
+        } else if self.model.paishu().is_empty() {
+            Win::Haitei
+        } else {
+            Win::Tsumo
+        }
+    }
+
+    /// 他家の打牌か加槓でのロンの種類。ロンできる通知でなければ `None`。
+    pub fn ron_win(&self, message: &Message) -> Option<Win> {
+        let own = self.menfeng();
+        let ron = |tile, menfeng| Ron {
+            tile,
+            from: own.relative_to(menfeng).expect("他家"),
+        };
+        match message {
+            Message::Dapai(dapai) if dapai.menfeng != own => {
+                let ron = ron(dapai.discard.tile, dapai.menfeng);
+                Some(if self.model.paishu().is_empty() {
+                    Win::Houtei(ron)
+                } else {
+                    Win::Ron(ron)
+                })
+            }
+            Message::Gang(gang) if gang.menfeng != own => match gang.meld {
+                Kan::Kakan(kakan) => Some(Win::Chankan(ron(kakan.added(), gang.menfeng))),
+                Kan::Ankan(_) => None,
+            },
+            _ => None,
+        }
     }
 
     /// 打牌の候補。
