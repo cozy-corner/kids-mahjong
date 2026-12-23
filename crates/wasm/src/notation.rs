@@ -229,11 +229,11 @@ pub(crate) fn shoupai(hand: &HandBody) -> Shoupai {
 
 /// 伏せた手牌。
 pub(crate) fn hidden(hand: &OpenHand) -> Shoupai {
-    let drawn = hand.has_drawn();
-    let concealed = usize::from(hand.concealed()) - usize::from(drawn);
+    let zimo = hand.has_zimo();
+    let concealed = usize::from(hand.concealed()) - usize::from(zimo);
     Shoupai {
         bingpai: vec!["_".to_string(); concealed],
-        zimo: drawn.then(|| "_".to_string()),
+        zimo: zimo.then(|| "_".to_string()),
         fulou: hand.melds().iter().map(ToString::to_string).collect(),
         lizhi: hand.is_riichi(),
     }
