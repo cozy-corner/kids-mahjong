@@ -23,6 +23,7 @@ pub struct Event {
 
 /// `Table::step` の結果。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
+#[tsify(missing_as_null)]
 pub struct StepOutput {
     /// 届いた順の通知。
     pub events: Vec<Event>,
