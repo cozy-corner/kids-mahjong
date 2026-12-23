@@ -4,16 +4,14 @@ mod player_0201;
 
 pub use player_0201::Player0201;
 
-use crate::choice::Diyizimo;
 use crate::game::{self, Response};
 use crate::hand::{Discard, DiscardKind};
-use crate::hule::{Ron, Win};
+use crate::hule::Win;
 use crate::meld::{Call, Kan, Relative};
 use crate::message::{Dapai, Fulou, Gang, Message, Reply, Zimo};
 use crate::player;
 use crate::seat::Wind;
 use crate::tile::Tile;
-use crate::yaku::Heavenly;
 
 /// CPU の判断。
 pub trait Strategy {
@@ -86,7 +84,7 @@ fn action_zimo(
 ) -> Reply {
     if zimo.menfeng != player.menfeng() {
         Reply::None
-    } else if strategy.select_hule(player, zimo_win(player, gangzimo)) {
+    } else if strategy.select_hule(player, player.zimo_win(gangzimo)) {
         Reply::Hule
     } else if strategy.select_pingju(player) {
         Reply::Daopai
@@ -151,46 +149,9 @@ fn declares_daopai(strategy: &impl Strategy, player: &player::Player) -> bool {
 }
 
 fn wins_by_ron(strategy: &impl Strategy, player: &player::Player, msg: &Message) -> bool {
-    ron_win(player, msg).is_some_and(|win| strategy.select_hule(player, win))
-}
-
-fn ron_win(player: &player::Player, msg: &Message) -> Option<Win> {
-    let own = player.menfeng();
-    let ron = |tile, menfeng| Ron {
-        tile,
-        from: relative(own, menfeng),
-    };
-    match msg {
-        Message::Dapai(dapai) if dapai.menfeng != own => {
-            let ron = ron(dapai.discard.tile, dapai.menfeng);
-            Some(if player.model().paishu().is_empty() {
-                Win::Houtei(ron)
-            } else {
-                Win::Ron(ron)
-            })
-        }
-        Message::Gang(gang) if gang.menfeng != own => match gang.meld {
-            Kan::Kakan(kakan) => Some(Win::Chankan(ron(kakan.added(), gang.menfeng))),
-            Kan::Ankan(_) => None,
-        },
-        _ => None,
-    }
-}
-
-fn zimo_win(player: &player::Player, gangzimo: bool) -> Win {
-    if gangzimo {
-        Win::Rinshan
-    } else if player.diyizimo() == Diyizimo::Yes {
-        Win::Heavenly(if player.menfeng() == Wind::East {
-            Heavenly::Tenhou
-        } else {
-            Heavenly::Chiihou
-        })
-    } else if player.model().paishu().is_empty() {
-        Win::Haitei
-    } else {
-        Win::Tsumo
-    }
+    player
+        .ron_win(msg)
+        .is_some_and(|win| strategy.select_hule(player, win))
 }
 
 fn relative(own: Wind, other: Wind) -> Relative {
