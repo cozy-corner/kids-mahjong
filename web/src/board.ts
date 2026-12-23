@@ -99,7 +99,6 @@ export class Board {
     if ('qipai' in msg) return this.redraw(model);
 
     this._model = model;
-    // 配牌の前の卓には、描くものがない
     if (!model.shan) return this;
 
     if (this._lunban >= 0 && this._lunban !== model.lunban) {
