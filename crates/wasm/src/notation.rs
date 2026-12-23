@@ -7,9 +7,10 @@ use mahjong_core::{
     PingjuKind, PlayerId, Relative, SiankeWait, Tile, Value, Wind, Yaku, YakumanCount,
 };
 use serde::{Deserialize, Serialize};
+use tsify::Tsify;
 
 /// 手牌。伏せた牌は `_`。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 pub struct Shoupai {
     /// ツモ牌を除く手の内の牌。理牌順。
     pub bingpai: Vec<String>,
@@ -23,7 +24,7 @@ pub struct Shoupai {
 
 /// 役の名前。値を持つ役は、値ごとに1つの名前にする。
 #[allow(missing_docs)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Tsify)]
 pub enum YakuName {
     Lizhi,
     DoubleLizhi,
@@ -83,7 +84,7 @@ pub enum YakuName {
 
 /// 流局の名前。
 #[allow(missing_docs)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Tsify)]
 pub enum PingjuName {
     Exhaustive,
     NagashiMangan,
@@ -95,7 +96,7 @@ pub enum PingjuName {
 }
 
 /// 成立した役1つ。`fanshu` と `damanguan` はどちらか一方。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 pub struct Hupai {
     /// 役の名前。
     pub name: YakuName,
@@ -107,9 +108,31 @@ pub struct Hupai {
     pub damanguan: Option<u8>,
 }
 
+/// 発声の名前。
+#[allow(missing_docs)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Tsify)]
+#[serde(rename_all = "lowercase")]
+pub enum UtteranceName {
+    Chi,
+    Peng,
+    Gang,
+    Lizhi,
+    Rong,
+    Zimo,
+}
+
+/// 発声。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Tsify)]
+pub struct Utterance {
+    /// 名前。
+    pub name: UtteranceName,
+    /// 発した席の門風。
+    pub l: u8,
+}
+
 /// 通知。
 #[allow(missing_docs)]
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 #[serde(rename_all = "lowercase")]
 pub enum Msg {
     Kaiju {
@@ -176,7 +199,7 @@ pub enum Msg {
 }
 
 /// `"-"` だけを表す値。
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Tsify)]
 pub enum Dash {
     /// `"-"`。
     #[serde(rename = "-")]
@@ -185,7 +208,7 @@ pub enum Dash {
 
 /// 画面から受ける返答。
 #[allow(missing_docs)]
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Tsify)]
 #[serde(untagged, deny_unknown_fields)]
 pub enum Reply {
     Hule { hule: Dash },
@@ -419,6 +442,23 @@ fn pingju_name(kind: PingjuKind) -> PingjuName {
         PingjuKind::FourKan => PingjuName::FourKan,
         PingjuKind::FourRiichi => PingjuName::FourRiichi,
         PingjuKind::TripleRon => PingjuName::TripleRon,
+    }
+}
+
+/// 発声を変換する。
+pub(crate) fn utterance(menfeng: Wind, utterance: mahjong_core::Utterance) -> Utterance {
+    use mahjong_core::Utterance as Core;
+    let name = match utterance {
+        Core::Chi => UtteranceName::Chi,
+        Core::Peng => UtteranceName::Peng,
+        Core::Gang => UtteranceName::Gang,
+        Core::Lizhi => UtteranceName::Lizhi,
+        Core::Rong => UtteranceName::Rong,
+        Core::Zimo => UtteranceName::Zimo,
+    };
+    Utterance {
+        name,
+        l: l(menfeng),
     }
 }
 

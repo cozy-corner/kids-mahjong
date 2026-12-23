@@ -2,3 +2,4 @@ target/
 tiles/
 .worktrees/
 .superpowers/
+web/src/generated/
