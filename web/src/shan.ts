@@ -5,9 +5,9 @@ import type { Pai } from './pai';
 
 export class Shan {
   constructor(
-    private _root: HTMLElement,
-    private _pai: Pai,
-    private _shan: wire.Shan,
+    private readonly _root: HTMLElement,
+    private readonly _pai: Pai,
+    private readonly _shan: wire.Shan,
   ) {}
 
   redraw(): this {

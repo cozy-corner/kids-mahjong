@@ -11,9 +11,9 @@ const class_name = ['main', 'xiajia', 'duimian', 'shangjia'];
 
 class Score {
   private _viewpoint = 0;
-  private _defen: HTMLElement[] = [];
+  private readonly _defen: HTMLElement[] = [];
 
-  constructor(private _root: HTMLElement) {
+  constructor(private readonly _root: HTMLElement) {
     hide(_root);
   }
 
@@ -51,15 +51,15 @@ export class Board {
   viewpoint: 0 | 1 | 2 | 3 = 0;
 
   private _model!: wire.Board;
-  private _score: Score;
-  private _say: (wire.UtteranceName | null)[] = [];
+  private readonly _score: Score;
+  private readonly _say: (wire.UtteranceName | null)[] = [];
   private _lunban = -1;
   private _lizhi = false;
   private _timeout_id?: ReturnType<typeof setTimeout>;
 
   constructor(
-    private _root: HTMLElement,
-    private _pai: Pai,
+    private readonly _root: HTMLElement,
+    private readonly _pai: Pai,
   ) {
     this._score = new Score(this._find('.score'));
     window.addEventListener('resize', () => this._adjust());

@@ -11,13 +11,13 @@ function lizhi(pai: HTMLElement): HTMLElement {
 }
 
 export class He {
-  private _chouma: HTMLElement;
-  private _dapai: HTMLElement;
+  private readonly _chouma: HTMLElement;
+  private readonly _dapai: HTMLElement;
 
   constructor(
     root: HTMLElement,
-    private _pai: Pai,
-    private _he: string[],
+    private readonly _pai: Pai,
+    private readonly _he: string[],
   ) {
     this._chouma = root.querySelector('.chouma')!;
     this._dapai = root.querySelector('.dapai')!;
