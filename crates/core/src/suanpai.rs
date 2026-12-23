@@ -23,7 +23,6 @@ pub struct SuanPai {
     baopai: Vec<TileKind>,
     dapai: Seats<[bool; KIND_COUNT]>,
     lizhi: Seats<bool>,
-    last_dapai: Option<Tile>,
 }
 
 impl SuanPai {
@@ -51,7 +50,6 @@ impl SuanPai {
             baopai: Vec::new(),
             dapai: Seats::from_fn(|| [false; KIND_COUNT]),
             lizhi: Seats::from_fn(|| false),
-            last_dapai: None,
         }
     }
 
@@ -113,7 +111,6 @@ impl SuanPai {
                 self.lizhi[dapai.menfeng] = true;
             }
         }
-        self.last_dapai = Some(tile);
         let slot = TileCounts::slot(tile.kind());
         self.dapai[dapai.menfeng][slot] = true;
         for wind in Wind::ALL {
@@ -134,14 +131,7 @@ impl SuanPai {
                 }
             }
             Call::Pon(pon) => {
-                let called = self.last_dapai.expect("副露の前に打牌がある");
-                let mut tiles = pon.tiles().to_vec();
-                let index = tiles
-                    .iter()
-                    .position(|&tile| tile == called)
-                    .expect("鳴かれた牌が副露に含まれる");
-                tiles.remove(index);
-                for tile in tiles {
+                for tile in pon.own() {
                     self.decrease(tile);
                 }
             }
@@ -427,7 +417,7 @@ mod tests {
     fn another_seats_pon_counts_the_two_tiles_besides_the_discard() {
         let mut suanpai = table();
         suanpai.on_message(&dapai(Wind::West, "p0", DiscardKind::Normal));
-        suanpai.on_message(&fulou(OTHER, "p505="));
+        suanpai.on_message(&fulou(OTHER, "p550="));
         assert_eq!(counts(&suanpai, 'p'), [0, 4, 4, 4, 4, 1, 4, 4, 4, 4]);
     }
 
