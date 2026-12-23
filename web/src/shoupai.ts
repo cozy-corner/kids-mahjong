@@ -46,7 +46,7 @@ export class Shoupai {
     if (!dapai) {
       if (this._shoupai.bingpai.includes('_')) {
         const all = this._bingpai.querySelectorAll('.pai');
-        dapai = all[(Math.random() * (all.length - 1)) | 0];
+        dapai = all[Math.trunc(Math.random() * (all.length - 1))];
       } else {
         dapai = find(`.pai[data-pai="${p.slice(0, 2)}"]`);
       }
