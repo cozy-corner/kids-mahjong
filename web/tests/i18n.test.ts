@@ -34,6 +34,16 @@ describe('i18n', () => {
     expect((await load()).t().lang).toBe('English');
   });
 
+  it('tells the page which language it shows', async () => {
+    const { setLang } = await load();
+    expect(document.documentElement.lang).toBe('ja');
+    setLang('en');
+    expect(document.documentElement.lang).toBe('en');
+    document.documentElement.lang = '';
+    await load();
+    expect(document.documentElement.lang).toBe('en');
+  });
+
   it('writes Japanese with hiragana, digits and symbols only', async () => {
     const { t } = await load();
     for (const text of strings(t())) expect(text).toMatch(/^[ぁ-ゖー0-9 ×・]*$/);
