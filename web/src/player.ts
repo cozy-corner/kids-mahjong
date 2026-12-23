@@ -22,6 +22,7 @@ export class Player {
   private readonly _node: { button: HTMLElement; mianzi: HTMLElement; dapai: HTMLElement };
   private readonly _mianzi: (m: string) => HTMLElement;
   private _show_button = false;
+  private _discarded = false;
   private _callback?: (reply: wire.Reply) => void;
   /** 盤のどこかがタップされたときの処理。 */
   private _tap?: () => void;
@@ -57,6 +58,7 @@ export class Player {
 
   callback(reply: wire.Reply): void {
     this.clear_handler();
+    this._discarded = 'dapai' in reply;
     const callback = this._callback;
     this._callback = undefined;
     callback?.(reply);
@@ -186,6 +188,8 @@ export class Player {
         fulou.filter((r) => button_of(mianzi_of(r)) === type),
       );
     }
-    this.show_button(() => this.callback(daopai ?? none));
+    const show_button = () => this.show_button(() => this.callback(daopai ?? none));
+    if (this._discarded) setTimeout(show_button, 500);
+    else show_button();
   }
 }
