@@ -1,0 +1,57 @@
+/* Copyright (c) 2017, 2021 Satoshi Kobayashi. MIT License: web/LICENSE-majiang */
+
+/* 手牌の高さは 60px。--bingpai-height は自分の手牌だけ大きい */
+.shoupai {
+  --bingpai-height: 42px;
+  --fulou-height: 42px;
+  display: table;
+  width: 560px;
+  height: 60px;
+}
+
+.shoupai.main {
+  --bingpai-height: 56px;
+  width: 680px;
+}
+
+.shoupai.duimian {
+  width: 680px;
+}
+
+.shoupai .bingpai {
+  --pai-height: var(--bingpai-height);
+  float: left;
+  margin-top: calc(60px - var(--bingpai-height));
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.shoupai .zimo {
+  margin-left: calc(var(--bingpai-height) / 7 * 5 * 0.1);
+}
+
+.shoupai .fulou {
+  --pai-height: var(--fulou-height);
+  float: right;
+  margin-top: calc(60px - var(--fulou-height));
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.mianzi {
+  display: inline-block;
+}
+
+.fulou .mianzi {
+  float: right;
+  margin-left: calc(var(--bingpai-height) / 7 * 5 * 0.1);
+}
+
+.mianzi .rotate {
+  display: inline-block;
+  width: var(--pai-height);
+  text-align: left;
+  white-space: nowrap;
+  transform-origin: 0% 0%;
+  transform: rotate(270deg) translate(calc(var(--pai-height) * -1), 0);
+}
