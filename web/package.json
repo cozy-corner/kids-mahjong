@@ -10,7 +10,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "pretest": "npm run wasm",
-    "test": "vitest run"
+    "test": "vitest run",
+    "pretypecheck": "npm run wasm",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
