@@ -142,6 +142,12 @@ describe('Board', () => {
     expect($('.he.main .chouma').getAttribute('aria-label')).toBe(t().say_text.lizhi);
   });
 
+  it('draws nothing from the board before the deal', () => {
+    const view = new Board(root, pai);
+    view.redraw(undealt);
+    expect(tiles($('.shoupai.main'))).toEqual([]);
+  });
+
   it('marks the discarded tile and adds it to the river', () => {
     const view = new Board(root, pai);
     view.redraw(board());
