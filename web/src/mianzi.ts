@@ -15,10 +15,10 @@ export function mianzi(pai: Pai): (m: string) => HTMLElement {
     const nn = m.match(/\d/g)!;
     const p = (n: string) => pai(s + n);
     const el = span('mianzi');
-    if (m.replace(/0/g, '5').match(/^[mpsz](\d)\1\1\1$/)) {
+    if (m.replaceAll('0', '5').match(/^[mpsz](\d)\1\1\1$/)) {
       el.setAttribute('aria-label', t().say_text.gang);
       el.append(pai('_'), p(nn[2]), p(nn[3]), pai('_'));
-    } else if (m.replace(/0/g, '5').match(/^[mpsz](\d)\1\1/)) {
+    } else if (m.replaceAll('0', '5').match(/^[mpsz](\d)\1\1/)) {
       const jiagang = /[+=-]\d$/.test(m);
       const d = m.match(/[+=-]/)![0];
       const pai_s = p(nn[0]);
