@@ -6,6 +6,8 @@ pub mod board;
 pub mod game;
 pub mod notation;
 pub mod player;
+#[cfg(test)]
+mod testing;
 
 use crate::game::{StepOutput, Table};
 use mahjong_core::Seed;

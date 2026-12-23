@@ -95,11 +95,12 @@ pub fn board(board: &mahjong_core::Board) -> Board {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::{daiminkan, pon};
     use mahjong_core::rule::Rule;
     use mahjong_core::{
         Dapai, Deposits, Discard, DiscardFrom, DiscardKind, Fu, Fulou, Han, Hand, Hule, HuleResult,
-        HuleValue, Jushu, Kaigang, Kaiju, Meld, Message, Pingju, PingjuKind, PlayerId, Qipai,
-        Round, Seats, Tile, Zimo,
+        HuleValue, Jushu, Kaigang, Kaiju, Message, Pingju, PingjuKind, PlayerId, Qipai, Round,
+        Seats, Tile, Zimo,
     };
 
     fn tile(s: &str) -> Tile {
@@ -192,9 +193,7 @@ mod tests {
         assert_eq!(seen.shoupai[1].zimo.as_deref(), Some("_"));
 
         core.apply(&dapai(Wind::South, "z1"));
-        let Meld::Pon(pon) = Meld::parse("z111+").unwrap() else {
-            panic!("ポンでない");
-        };
+        let pon = pon("z111+");
         core.apply(&Message::Fulou(Fulou {
             menfeng: Wind::East,
             meld: pon.into(),
@@ -214,9 +213,7 @@ mod tests {
         let mut core = dealt();
         core.apply(&zimo(Wind::East, Some("m2")));
         core.apply(&dapai(Wind::East, "m2"));
-        let Meld::Pon(pon) = Meld::parse("m222-").unwrap() else {
-            panic!("ポンでない");
-        };
+        let pon = pon("m222-");
         core.apply(&Message::Fulou(Fulou {
             menfeng: Wind::South,
             meld: pon.into(),
@@ -233,9 +230,7 @@ mod tests {
         let mut core = dealt();
         core.apply(&zimo(Wind::East, Some("m2")));
         core.apply(&dapai(Wind::East, "m2"));
-        let Meld::Daiminkan(kan) = Meld::parse("m2222-").unwrap() else {
-            panic!("大明槓でない");
-        };
+        let kan = daiminkan("m2222-");
         core.apply(&Message::Fulou(Fulou {
             menfeng: Wind::South,
             meld: kan.into(),
