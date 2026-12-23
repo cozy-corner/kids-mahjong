@@ -456,7 +456,7 @@ impl HandBody {
         };
         pairs
             .into_iter()
-            .filter_map(|[a, b]| Pon::new([a, b, tile], from).ok())
+            .filter_map(|own| Pon::new(own, tile, from).ok())
             .collect()
     }
 
@@ -622,14 +622,6 @@ impl HandBody {
         }
         true
     }
-
-    // 取った牌は `Pon` から決まらない。赤を複数持つルールでは、手牌から取り除く牌が実際とずれることがある。今は扱わない。
-    fn decrease_pon(&mut self, tiles: [Tile; 3]) -> bool {
-        let [a, b, c] = tiles;
-        [[a, b], [a, c], [b, c]]
-            .into_iter()
-            .any(|own| self.decrease_all(&own))
-    }
 }
 
 impl HandBody {
@@ -649,7 +641,7 @@ impl HandBody {
                 Some(Drawn::Meld)
             }
             Call::Pon(pon) => {
-                assert!(self.decrease_pon(pon.tiles()), "手の内にない牌");
+                assert!(self.decrease_all(&pon.own()), "手の内にない牌");
                 Some(Drawn::Meld)
             }
             Call::Daiminkan(kan) => {
@@ -1323,18 +1315,21 @@ mod tests {
             ("m123p456s789z2,z111=", "z333="),
             ("m123p40s789z22,z111=", "p456-"),
             ("m123p45s789z22,z111=", "p406-"),
+            ("m123p05s789z12345", "p550="),
         ] {
             assert!(panics(start, |h| h.fulou(call(called))), "{start} {called}");
         }
     }
 
-    /// 手牌に合うほうの2枚を、ポンで手牌から取り除く
+    /// 取った牌を除く2枚を、ポンで手牌から取り除く
     #[test]
-    fn pon_takes_the_own_tiles_that_the_hand_has() {
+    fn pon_takes_the_tiles_besides_the_called_one() {
+        let h = after("m123p055s789z1234", |h| h.fulou(call("p505=")));
+        assert_eq!(h, hand("m123p5s789z1234,p505=,"));
         let h = after("m123p055s789z1234", |h| h.fulou(call("p550=")));
         assert_eq!(h, hand("m123p0s789z1234,p550=,"));
-        let h = after("m123p05s789z12345", |h| h.fulou(call("p550=")));
-        assert_eq!(h, hand("m123s789z12345,p550=,"));
+        let h = after("m123p05s789z12345", |h| h.fulou(call("p505=")));
+        assert_eq!(h, hand("m123s789z12345,p505=,"));
     }
 
     /// 萬子・筒子・索子・字牌・赤牌で暗槓・加槓できること

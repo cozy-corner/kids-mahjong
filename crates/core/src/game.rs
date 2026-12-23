@@ -611,9 +611,8 @@ mod tests {
         let west = PlayerId::new(2).unwrap();
         let step = game.step(None).unwrap();
         assert_eq!(step.state, State::Waiting(vec![west]));
-        let pon = Call::Pon(
-            crate::meld::Pon::new([tile("z5"), tile("z5"), tile("z5")], Relative::Prev).unwrap(),
-        );
+        let pon =
+            Call::Pon(crate::meld::Pon::new([tile("z5"); 2], tile("z5"), Relative::Prev).unwrap());
         assert_eq!(
             game.step(Some((west, Reply::Fulou(pon)))),
             Err(StepError::InvalidReply)
@@ -649,7 +648,8 @@ mod tests {
     #[test]
     fn pon_passes_the_turn_to_the_caller_who_discards() {
         let wall = wall(["", "m22p456s789z55m99z6", "", ""], &[(52, "m2")]);
-        let pon = Call::Pon(crate::meld::Pon::new([tile("m2"); 3], Relative::Prev).unwrap());
+        let pon =
+            Call::Pon(crate::meld::Pon::new([tile("m2"); 2], tile("m2"), Relative::Prev).unwrap());
         let south: Behavior = Box::new(move |msg| match msg {
             Message::Dapai(dapai) if dapai.discard.tile == tile("m2") => {
                 Response::Reply(Reply::Fulou(pon))
@@ -714,10 +714,11 @@ mod tests {
             ["", "m22p456s789z55m99z6", "", "m13p456s789z666z22"],
             &[(52, "m2"), (56, "m2")],
         );
-        let pon = Call::Pon(crate::meld::Pon::new([tile("m2"); 3], Relative::Prev).unwrap());
+        let pon =
+            Call::Pon(crate::meld::Pon::new([tile("m2"); 2], tile("m2"), Relative::Prev).unwrap());
         let kakan = Kan::Kakan(
             crate::meld::Kakan::new(
-                crate::meld::Pon::new([tile("m2"); 3], Relative::Prev).unwrap(),
+                crate::meld::Pon::new([tile("m2"); 2], tile("m2"), Relative::Prev).unwrap(),
                 tile("m2"),
             )
             .unwrap(),
@@ -1511,7 +1512,8 @@ mod tests {
             .map(|(turn, &name)| (if turn == 0 { 52 } else { 51 + 4 * turn }, name))
             .collect();
         let wall = wall(["", "m22p456s789z55m99z6", "", ""], &placed);
-        let pon = Call::Pon(crate::meld::Pon::new([tile("z5"); 3], Relative::Prev).unwrap());
+        let pon =
+            Call::Pon(crate::meld::Pon::new([tile("z5"); 2], tile("z5"), Relative::Prev).unwrap());
         let south: Behavior = Box::new(move |msg| match msg {
             Message::Dapai(dapai) if dapai.discard.tile == tile("z5") => {
                 Response::Reply(Reply::Fulou(pon))
