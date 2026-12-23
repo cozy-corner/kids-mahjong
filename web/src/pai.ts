@@ -49,7 +49,7 @@ function placeholder(name: PaiName): HTMLElement {
     if (red) el.classList.add('hongpai');
     el.append(span('num', red ? '5' : name[1]), span(`suit ${suit}`, t().suit[suit]));
   } else if (suit === 'z') {
-    el.append(span('zi', t().pai[name]));
+    el.append(span('z', t().pai[name]));
   } else {
     el.classList.add('ura');
   }
