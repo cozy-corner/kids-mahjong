@@ -52,6 +52,10 @@
   width: 0;
 }
 
+.pai.kari.deleted {
+  border-width: 0;
+}
+
 .pai.mopai {
   opacity: 0.8;
 }
