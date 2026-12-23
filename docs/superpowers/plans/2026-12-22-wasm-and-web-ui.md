@@ -220,7 +220,7 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; utterances: Utterance[
 **Interfaces:**
 - Consumes: WASM の `Game`、`Board`、`Reply`。
 - Produces:
-  - `class Player`: `action(msg: Msg, replies: Reply[]): Promise<Reply>`。`player.js` の `set_button`・`show_button`・`select_mianzi`・`select_dapai`・`callback`。ボタンは `replies` にあるものだけ出す。`hule` は自分のツモならツモ、他家の打牌・槓ならロン。`fulou` は面子の表記でチー・ポン・カンに分ける。`daopai` は自分のツモなら九種九牌、打牌なら `{}` と並ぶときに `{}` をノーテン宣言のボタンにし、× で `daopai` を送る。ボタンが出ているときは、盤のどこをタップしても × と同じ。× は、`{}` があれば `{}` を返し、なければボタンを消して打牌を選ぶ。**返答が `{}` だけなら、× も出さず、すぐに返す。打牌が1つで、ほかに返答がなければ、そのまま返す。**候補が2つ以上なら面子を選ぶ。リーチは `*` の打牌の牌だけが選べる。1つの呼び出しは1回だけ返し、返した後はタップを受けない。和了・流局・終局は、表示のタップを待つ。
+  - `class Player`: `action(msg: Msg, replies: Reply[]): Promise<Reply>`。`player.js` の `set_button`・`show_button`・`select_mianzi`・`select_dapai`・`callback`。ボタンは `replies` にあるものだけ出す。`hule` は自分のツモならツモ、他家の打牌・槓ならロン。`fulou` は面子の表記でチー・ポン・カンに分ける。`daopai` は自分のツモなら九種九牌、打牌なら `{}` と並ぶときに `{}` をノーテン宣言のボタンにし、× で `daopai` を送る。ボタンが出ているときは、盤のどこをタップしても × と同じ。× は、ノーテン宣言の場面を除き、`{}` があれば `{}` を返し、なければボタンを消して打牌を選ぶ。**返答が `{}` だけなら、× も出さず、すぐに返す。打牌が1つで、ほかに返答がなければ、そのまま返す。**候補が2つ以上なら面子を選ぶ。リーチは `*` の打牌の牌だけが選べる。1つの呼び出しは1回だけ返し、返した後はタップを受けない。和了・流局・終局は、表示のタップを待つ。
   - 速さの操作は Task 7 で足す。ここでは固定の 3。
   - `game.ts`: `run(game, board, player, {speed}): Promise<void>`。`game.js` の間を移す。`dwell = speed * 200`。返答を待つ通知の後は、返答と `dwell`（和了・流局・終局・開局は 0）の両方を待って `step`。`utterances` があれば、発声してから `max(500, dwell)` 待って、通知を反映する。
   - `main.ts`: 開始の画面（「はじめる」と言語の切り替え）。種は `crypto.getRandomValues` で作る64ビット。終局のタップで開始の画面に戻る。
