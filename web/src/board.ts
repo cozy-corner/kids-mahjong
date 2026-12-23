@@ -68,6 +68,8 @@ export class Board {
   redraw(model: wire.Board): this {
     clearTimeout(this._timeout_id);
     this._model = model;
+    if (!model.shan) return this;
+
     this._score.redraw(model, this.viewpoint).update(model);
     this._shan().redraw();
 
