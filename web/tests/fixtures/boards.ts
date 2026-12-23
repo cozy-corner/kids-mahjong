@@ -1,7 +1,7 @@
 import type * as wire from '../../src/generated/mahjong_wasm';
 
 export function hidden(concealed: number, fulou: string[] = []): wire.Shoupai {
-  return { bingpai: Array(concealed).fill('_'), zimo: null, fulou, lizhi: false };
+  return { bingpai: new Array(concealed).fill('_'), zimo: null, fulou, lizhi: false };
 }
 
 export function open(bingpai: string[], zimo: string | null = null, fulou: string[] = []): wire.Shoupai {
