@@ -52,9 +52,21 @@ describe('run', () => {
     const { game } = start(output(dapai), finished);
     await vi.advanceTimersByTimeAsync(599);
     expect(game.step).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(2);
     expect(game.step).toHaveBeenCalledTimes(2);
     expect(game.step).toHaveBeenLastCalledWith({});
+  });
+
+  it('steps in a later task than the reply, so one tap answers one question', async () => {
+    const { game, player } = start(output(dapai, { utterances: [{ name: 'rong', l: 1 }] }), finished);
+    let answer!: (reply: wire.Reply) => void;
+    player.action.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await vi.advanceTimersByTimeAsync(1200);
+    answer({});
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    expect(game.step).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(game.step).toHaveBeenCalledTimes(2);
   });
 
   it('adds no dwell after the start and the end of a hand', async () => {
@@ -69,7 +81,7 @@ describe('run', () => {
     const zimo: wire.Msg = { gangzimo: { l: 0, p: 'm1' } };
     const two = output(null, { events: [{ msg: { kaigang: { baopai: 'm1' } }, board: model() }, { msg: zimo, board: model() }] });
     const { player, log, state } = start(two, finished);
-    await vi.advanceTimersByTimeAsync(600);
+    await vi.advanceTimersByTimeAsync(601);
     expect(log).toEqual(['kaigang', 'gangzimo']);
     expect(player.action).toHaveBeenCalledExactlyOnceWith(zimo, [{}]);
     expect(state.done).toBe(true);
