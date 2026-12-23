@@ -118,21 +118,32 @@ impl fmt::Display for Chi {
 /// ポン。他家の打牌と、手の内の2枚で作る同じ牌3枚の刻子。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Pon {
-    tiles: [Tile; 3],
+    own: [Tile; 2],
+    called: Tile,
     from: Relative,
 }
 
 impl Pon {
-    /// ポンを作る。`from` は牌を取った相手。3枚が同じ牌種でなければ `ParseError::InvalidMeld`。
-    pub fn new(mut tiles: [Tile; 3], from: Relative) -> Result<Pon, ParseError> {
-        same_kind(&tiles)?;
-        tiles.sort_unstable();
-        Ok(Pon { tiles, from })
+    /// ポンを作る。`own` は手の内から出した2枚、`called` は取った牌、`from` はその相手。3枚が同じ牌種でなければ `ParseError::InvalidMeld`。
+    pub fn new(mut own: [Tile; 2], called: Tile, from: Relative) -> Result<Pon, ParseError> {
+        same_kind(&[own[0], own[1], called])?;
+        own.sort_unstable();
+        Ok(Pon { own, called, from })
+    }
+
+    /// 手の内から出した2枚。
+    pub fn own(&self) -> [Tile; 2] {
+        self.own
+    }
+
+    /// 他家から取った牌。
+    pub fn called(&self) -> Tile {
+        self.called
     }
 
     /// 副露した3枚を返す。
     pub fn tiles(&self) -> [Tile; 3] {
-        self.tiles
+        [self.own[0], self.own[1], self.called]
     }
 
     /// 牌を取った相手を返す。
@@ -143,9 +154,9 @@ impl Pon {
 
 impl fmt::Display for Pon {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.tiles[0].kind().suit_letter())?;
-        write_tiles(f, &self.tiles)?;
-        write!(f, "{}", self.from.symbol())
+        write!(f, "{}", self.called.kind().suit_letter())?;
+        write_tiles(f, &self.own)?;
+        write!(f, "{}{}", self.called.digit(), self.from.symbol())
     }
 }
 
@@ -200,7 +211,7 @@ pub struct Kakan {
 impl Kakan {
     /// 加槓を作る。`added` がポンの牌と同じ牌種でなければ `ParseError::InvalidMeld`。
     pub fn new(pon: Pon, added: Tile) -> Result<Kakan, ParseError> {
-        if added.kind() != pon.tiles[0].kind() {
+        if added.kind() != pon.called.kind() {
             return Err(ParseError::InvalidMeld);
         }
         Ok(Kakan { pon, added })
@@ -294,7 +305,7 @@ impl Meld {
                 Ok(Meld::Daiminkan(Daiminkan::new([a, b, c], d, from)?))
             }
             (Some(from), &[a, b, c], rest @ ([] | [_])) if same_kind(&[a, b, c]).is_ok() => {
-                let pon = Pon::new([a, b, c], from)?;
+                let pon = Pon::new([a, b], c, from)?;
                 match rest {
                     [added] => Ok(Meld::Kakan(Kakan::new(pon, *added)?)),
                     _ => Ok(Meld::Pon(pon)),
@@ -326,10 +337,11 @@ impl Meld {
     pub fn tiles(&self) -> MeldTiles {
         match self {
             Meld::Chi(m) => MeldTiles::Three([m.called, m.own[0], m.own[1]].map(Tile::from)),
-            Meld::Pon(m) => MeldTiles::Three(m.tiles),
+            Meld::Pon(m) => MeldTiles::Three(m.tiles()),
             Meld::Daiminkan(m) => MeldTiles::Four([m.own[0], m.own[1], m.own[2], m.called]),
             Meld::Kakan(m) => {
-                MeldTiles::Four([m.pon.tiles[0], m.pon.tiles[1], m.pon.tiles[2], m.added])
+                let [a, b, c] = m.pon.tiles();
+                MeldTiles::Four([a, b, c, m.added])
             }
             Meld::Ankan(m) => MeldTiles::Four(m.tiles),
         }
@@ -496,11 +508,12 @@ mod tests {
     }
 
     #[test]
-    fn pon_notation_does_not_mark_the_called_tile() {
-        let a = Meld::parse("m055=").unwrap();
-        assert_eq!(a, Meld::parse("m505=").unwrap());
-        assert_eq!(a, Meld::parse("m550=").unwrap());
-        assert_eq!(a.to_string(), "m550=");
+    fn pon_keeps_the_called_tile_last() {
+        let called_plain = Meld::parse("m055=").unwrap();
+        assert_eq!(called_plain, Meld::parse("m505=").unwrap());
+        assert_eq!(called_plain.to_string(), "m505=");
+        assert_ne!(called_plain, Meld::parse("m550=").unwrap());
+        assert_eq!(Meld::parse("m550=").unwrap().to_string(), "m550=");
     }
 
     #[test]
@@ -555,9 +568,9 @@ mod tests {
         assert!(Chi::new(n("m1"), [n("m2"), n("p3")]).is_err());
         assert!(Chi::new(n("m1"), [n("m2"), n("m4")]).is_err());
         assert!(Chi::new(n("m3"), [n("m1"), n("m2")]).is_ok());
-        assert!(Pon::new([t("m1"), t("m1"), t("m2")], Relative::Next).is_err());
+        assert!(Pon::new([t("m1"), t("m1")], t("m2"), Relative::Next).is_err());
         assert!(Ankan::new([t("z1"), t("z1"), t("z1"), t("z2")]).is_err());
-        let pon = Pon::new([t("m1"), t("m1"), t("m1")], Relative::Next).unwrap();
+        let pon = Pon::new([t("m1"), t("m1")], t("m1"), Relative::Next).unwrap();
         assert!(Kakan::new(pon, t("m2")).is_err());
     }
 }
