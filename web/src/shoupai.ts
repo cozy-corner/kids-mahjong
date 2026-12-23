@@ -5,13 +5,13 @@ import { mianzi } from './mianzi';
 import type { Pai } from './pai';
 
 export class Shoupai {
-  private _bingpai: HTMLElement;
-  private _fulou: HTMLElement;
+  private readonly _bingpai: HTMLElement;
+  private readonly _fulou: HTMLElement;
 
   constructor(
-    private _root: HTMLElement,
-    private _pai: Pai,
-    private _shoupai: wire.Shoupai,
+    private readonly _root: HTMLElement,
+    private readonly _pai: Pai,
+    private readonly _shoupai: wire.Shoupai,
   ) {
     this._bingpai = _root.querySelector('.bingpai')!;
     this._fulou = _root.querySelector('.fulou')!;
