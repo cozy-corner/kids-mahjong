@@ -15,7 +15,7 @@
 ## Global Constraints
 
 - 画面は、人間の席に届く通知と、その席の `Board` だけを受け取る。他家の手牌と山は渡さない。
-- 画面にルールを持たせない。ボタンの候補と、× で送る返答は Rust が決める。
+- 画面にルールを持たせない。返せる返答は Rust が決める。ボタン・× などの見せ方と操作は画面が決め、`crates/` には持ち込まない。
 - `core` は文字を持たず、依存を増やさず、時間を持たない。`serde`・`tsify` は `crates/wasm` だけに入れる。
 - JS から来る値（返答）は、`Tile::parse`・`Meld::parse` など、検査する構築手段を通す。不正なら `Err`。
 - 牌画像は、リポジトリ・git 履歴・公開用ビルドに入れない。置き場所は環境変数 `TILES_DIR`。ファイル名は `<牌>.<拡張子>`（裏面は `pai.<拡張子>`）。拡張子は `TILES_DIR` の `m1.*` から検出する。素材の情報（ファイル名・サイズ・枚数）と元の作品名を書かない。
@@ -33,9 +33,9 @@
 | 進行の間（`delay`・`dwell`・`speed`）を、`Game` ではなく `web/src/game.ts` が持つ | こちらの `Game` は時間を持たない同期の処理 |
 | 発声を、`view.say` の呼び出しではなく `Step` の値で返す | `Game` が画面を持たない |
 | `Player` が作る卓は、Rust の側にある。画面へは通知ごとに卓の写しを渡す | ルール判定と卓の組み立ては `core` にある。1回の呼び出しで複数の通知が届くので、通知ごとの卓が要る |
-| `UI.Player` の `action_*` の判断は Rust、ボタンとタップは `player.ts` | 画面にルールを持たせない |
+| `UI.Player` の `action_*` の「何ができるか」は Rust、ボタンとタップは `player.ts` | 画面にルールを持たせない |
 | jQuery・pug・Stylus・webpack を使わず、TypeScript・HTML・CSS・Vite | 設計書は TypeScript。画面の依存を減らす |
-| ボタンの候補を作る型（`Buttons`）は `core` ではなく `crates/wasm` に置く。人間の席の型は `core` に足さない | 画面のボタンのための値で、`core` は画面を持たない。人間の席は、常に `Pending` を返すだけになる |
+| 返せる返答の一覧は `core` ではなく `crates/wasm` で作る。人間の席の型は `core` に足さない | 一覧は画面に渡すためだけの値。人間の席は、常に `Pending` を返すだけになる |
 | ボタンは `tablet.styl`・`desktop.styl` より大きくする（幅800の盤で高さ64px以上） | 設計書「大きなひらがなのボタン」 |
 | 牌は、画像が読めなければ仮牌。棒（点棒）とアイコンは文字と CSS | 設計書「牌画像」。リポジトリに画像を置かない |
 | 音・`timer` は作らない | 音は別の計画（音源のライセンスを決めてから）。持ち時間はネット対戦の機能 |
@@ -59,7 +59,7 @@ crates/wasm/src/
   lib.rs        WASM に出す型と関数      Task 3
   notation.rs   電脳麻将の表記との変換    Task 2
   board.rs      画面に渡す卓             Task 2
-  player.rs     ボタンの候補（action_*） Task 3
+  player.rs     返せる返答（action_*）   Task 3
   game.rs       Game と人間の席          Task 3
 web/src/        （右は majiang-ui などの対応）
   i18n/{ja,en,index}.ts                  Task 4
@@ -101,15 +101,9 @@ type Board = {
 };
 type Reply = { hule: '-' } | { daopai: '-' } | { gang: string } | { fulou: string }
            | { dapai: string } | Record<string, never>;
-type Buttons = {                                   // 名前は player-button のクラス名。値は、押すと送る返答
-  zimo: Reply | null; rong: Reply | null; pingju: Reply | null; daopai: Reply | null;
-  gang: Reply[]; peng: Reply[]; chi: Reply[];
-  lizhi: string[]; dapai: string[];          // どちらも打牌の表記
-  cancel: Reply | null;                      // × で送る返答。null は、ボタンを消して打牌を選ぶ
-};
 type Utterance = { name: 'chi' | 'peng' | 'gang' | 'lizhi' | 'rong' | 'zimo'; l: number };
 type StepOutput = { events: { msg: Msg; board: Board }[]; utterances: Utterance[];
-                    buttons: Buttons | null; finished: boolean };
+                    replies: Reply[]; finished: boolean };   // replies は、返答を待っていなければ空
 ```
 
 `YakuName`・`PingjuName` は、`crates/wasm` に定義する単位だけの enum（`tsify` で文字列の合併型になる）。`core` の `Yaku`・`PingjuKind` から、網羅する `match` で変換する。値を持つ役（役牌・海底/河底など）は、値ごとに1つの名前にする。
@@ -152,7 +146,7 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; utterances: Utterance[
 - [ ] **Step 4:** Rust の確認を通す。
 - [ ] **Step 5: Commit:** `feat(wasm): convert messages and boards to majiang notation`
 
-### Task 3: ボタンの候補と WASM の公開口
+### Task 3: 返せる返答と WASM の公開口
 
 **Files:**
 - Create: `crates/wasm/src/{player,game}.rs`、`crates/wasm/README.md`
@@ -161,16 +155,16 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; utterances: Utterance[
 **Interfaces:**
 - Consumes: Task 1 の `Step::utterances`、Task 2 の変換、`player::Player::action`・`get_dapai`・`allow_lizhi`・`get_*_mianzi`・`allow_hule`・`allow_pingju`・`allow_no_daopai`、`cpu::Player<Player0201>`。
 - Produces:
-  - `player::buttons(&mahjong_core::player::Player, &Message) -> Buttons`。`majiang-ui` の `lib/player.js` の `action_zimo`・`action_dapai`・`action_fulou`・`action_gang` の条件を移す。`Player::action` の `respond` の中で呼ぶ（フリテンと第一ツモは、返答の後に変わる）。開局・配牌・開槓・和了・流局・終局は、全部空で `cancel: {}`。
-  - `game::Table::new(seed: Seed) -> Table`、`Table::step(Option<notation::Reply>) -> Result<StepOutput, TableError>`。席 id 0 が人間（`game::Player` を実装して常に `Response::Pending` を返す型）、残り3席が CPU。`delivered` から id 0 の分だけを取り、`player::Player` に順に適用して `events` を作る。`buttons` は、返答を待つ最後の通知の分。
+  - `player::replies(&mahjong_core::player::Player, &Message) -> Vec<Reply>`。`majiang-ui` の `lib/player.js` の `action_zimo`・`action_dapai`・`action_fulou`・`action_gang` の条件を移し、`core` が受け付ける返答を並べる。リーチは `*` の付いた打牌。`Player::action` の `respond` の中で呼ぶ（フリテンと第一ツモは、返答の後に変わる）。開局・配牌・開槓・和了・流局・終局は `{}` だけ。
+  - `game::Table::new(seed: Seed) -> Table`、`Table::step(Option<notation::Reply>) -> Result<StepOutput, TableError>`。席 id 0 が人間（`game::Player` を実装して常に `Response::Pending` を返す型）、残り3席が CPU。`delivered` から id 0 の分だけを取り、`player::Player` に順に適用して `events` を作る。`replies` は、返答を待つ最後の通知の分。
   - `lib.rs`: `#[wasm_bindgen] pub struct Game`、`new(seed: u64)`、`step(reply: Option<Ts<notation::Reply>>) -> Result<Ts<StepOutput>, JsError>`。
 
 - [ ] **Step 1: テストを書く。**
-  - `player.rs`（通知を `Message` で組み立てる）: リーチ後のツモで和了も槓もできないとき、`dapai: []`・`cancel: {dapai: <ツモ牌>_}`。第一ツモの九種九牌で `pingju: {daopai:"-"}`。フリテンなら `rong: null`。上家の打牌でだけ `chi` が出る。ポンの組が2つなら `peng` が2件。他家の打牌の `cancel` は、`allow_no_daopai` が真なら `{daopai:"-"}`、ほかは `{}`（`player.js` は、残り0枚の聴牌なら常に `daopai` を送るが、こちらの `Game` はノーテン宣言なしのルールとリーチ中の `daopai` を `Err` にする）。このとき `daopai: {}`。自分のチーの直後は `dapai` に喰い替えの牌がない。
-  - `game.rs`: 種 0〜99 で、`cancel` があれば `cancel`、なければ `dapai` の末尾を返し続けると `finished` になる。`events` に他席の手牌の牌が現れない。不正な返答は `Err` で、続けて正しい返答が通る。同じ種と返答なら同じ出力。
+  - `player.rs`（通知を `Message` で組み立てる）: リーチ後のツモで和了も槓もできないとき、ツモ切りだけ。第一ツモの九種九牌で `{daopai:"-"}`。フリテンなら `hule` がない。上家の打牌でだけチーがある。ポンの組が2つなら面子が2件。他家の打牌には `{}` があり、`allow_no_daopai` が真なら `{daopai:"-"}` もある（`player.js` は、残り0枚の聴牌なら常に `daopai` を送るが、こちらの `Game` はノーテン宣言なしのルールとリーチ中の `daopai` を `Err` にする）。自分のチーの直後は、喰い替えの打牌がない。
+  - `game.rs`: 種 0〜99 で、`{}` があれば `{}`、なければ最後の打牌を返し続けると `finished` になる。一覧のどれを返しても `Err` にならない。`events` に他席の手牌の牌が現れない。不正な返答は `Err` で、続けて正しい返答が通る。同じ種と返答なら同じ出力。
 - [ ] **Step 2:** 失敗を確認する。
 - [ ] **Step 3: 実装する。** `Option<Ts<T>>` を引数にできること、`u64` が JS の `BigInt` になることは、先に `tsify`（docs.rs）と `wasm-bindgen` の guide で確かめる。`Option<Ts<T>>` が使えなければ、返答なしの `start()` と `step(reply)` に分ける。
-- [ ] **Step 4: ビルドする。** `rustup target add wasm32-unknown-unknown`、`Cargo.lock` の `wasm-bindgen` と同じ版の `wasm-bindgen-cli` を入れる。`cargo build -p mahjong-wasm --target wasm32-unknown-unknown --release` の後、`wasm-bindgen --target web --out-dir web/src/generated target/wasm32-unknown-unknown/release/mahjong_wasm.wasm` で、`.wasm` と `.d.ts` ができる。`.d.ts` に `Msg`・`Board`・`Buttons`・`YakuName` が型として出ていることを読んで確かめる。手順を `crates/wasm/README.md` に書く。
+- [ ] **Step 4: ビルドする。** `rustup target add wasm32-unknown-unknown`、`Cargo.lock` の `wasm-bindgen` と同じ版の `wasm-bindgen-cli` を入れる。`cargo build -p mahjong-wasm --target wasm32-unknown-unknown --release` の後、`wasm-bindgen --target web --out-dir web/src/generated target/wasm32-unknown-unknown/release/mahjong_wasm.wasm` で、`.wasm` と `.d.ts` ができる。`.d.ts` に `Msg`・`Board`・`Reply`・`YakuName` が型として出ていることを読んで確かめる。手順を `crates/wasm/README.md` に書く。
 - [ ] **Step 5:** Rust の確認を通す。
 - [ ] **Step 6: Commit:** `feat(wasm): expose the game to javascript`
 
@@ -224,15 +218,15 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; utterances: Utterance[
 - Modify: `web/index.html`（`.player-button`・`.select-mianzi` は `button.pug` に倣う）、`web/src/style/board.css`
 
 **Interfaces:**
-- Consumes: WASM の `Game`、`Board`、`Buttons`。
+- Consumes: WASM の `Game`、`Board`、`Reply`。
 - Produces:
-  - `class Player`: `action(msg: Msg, buttons: Buttons): Promise<Reply>`。`player.js` の `set_button`・`show_button`・`select_mianzi`・`select_dapai`・`callback`。ボタンは `buttons` にあるものだけ出す。ボタンが出ているときは、盤のどこをタップしても × と同じ。**ボタンが1つもなければ、× も出さず、すぐに `cancel` を返す。`cancel` が `null` なら、打牌を選ぶ。**候補が2つ以上なら面子を選ぶ。リーチは `lizhi` の牌だけが選べ、返答に `*` を付ける。1つの呼び出しは1回だけ返し、返した後はタップを受けない。開局・配牌はすぐ `{}`。和了・流局・終局は、ボタンがなくても、表示のタップを待つ。
+  - `class Player`: `action(msg: Msg, replies: Reply[]): Promise<Reply>`。`player.js` の `set_button`・`show_button`・`select_mianzi`・`select_dapai`・`callback`。ボタンは `replies` にあるものだけ出す。`hule` は自分のツモならツモ、他家の打牌・槓ならロン。`fulou` は面子の表記でチー・ポン・カンに分ける。`daopai` は自分のツモなら九種九牌、打牌なら `{}` と並ぶときに `{}` をノーテン宣言のボタンにし、× で `daopai` を送る。ボタンが出ているときは、盤のどこをタップしても × と同じ。× は、`{}` があれば `{}` を返し、なければボタンを消して打牌を選ぶ。**返答が `{}` だけなら、× も出さず、すぐに返す。打牌が1つで、ほかに返答がなければ、そのまま返す。**候補が2つ以上なら面子を選ぶ。リーチは `*` の打牌の牌だけが選べる。1つの呼び出しは1回だけ返し、返した後はタップを受けない。和了・流局・終局は、表示のタップを待つ。
   - 速さの操作は Task 7 で足す。ここでは固定の 3。
   - `game.ts`: `run(game, board, player, {speed}): Promise<void>`。`game.js` の間を移す。`dwell = speed * 200`。返答を待つ通知の後は、返答と `dwell`（和了・流局・終局・開局は 0）の両方を待って `step`。`utterances` があれば、発声してから `max(500, dwell)` 待って、通知を反映する。
   - `main.ts`: 開始の画面（「はじめる」と言語の切り替え）。種は `crypto.getRandomValues` で作る64ビット。終局のタップで開始の画面に戻る。
 
 - [ ] **Step 1: テストを書く（`vi.useFakeTimers`）:**
-  - `player`: ボタンを2回タップしても解決は1回。全部空で `cancel: {}` の打牌の通知は、ボタンを出さずに解決する。ボタンが出ているときの盤の余白のタップは、× と同じ結果になる。`lizhi` を選ぶと、ほかの牌をタップしても返らない。`cancel: null` の × はボタンが消えるだけで、続く打牌のタップで返る。解決した後の牌のタップは何も起こさない。候補が2つの `chi` で面子の選択が出る。
+  - `player`: ボタンを2回タップしても解決は1回。返答が `{}` だけの打牌の通知は、ボタンを出さずに解決する。ボタンが出ているときの盤の余白のタップは、× と同じ結果になる。`lizhi` を選ぶと、ほかの牌をタップしても返らない。`{}` がないときの × はボタンが消えるだけで、続く打牌のタップで返る。解決した後の牌のタップは何も起こさない。候補が2つの `chi` で面子の選択が出る。
   - `game`: 偽の `Game` で、`utterances` のある出力は、発声の 600ms 後まで卓が変わらない。返答が先でも `dwell` まで `step` しない。`finished` で解決する。
 - [ ] **Step 2:** 失敗を確認する。
 - [ ] **Step 3: 実装する。**
@@ -251,7 +245,7 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; utterances: Utterance[
   - `summary(root, log: Msg[], viewpoint)`: `summary.js` の表（局ごとの和了・流局・放銃・リーチと増減、最後に持ち点・順位点）。`log` は `main.ts` が受けた通知をためたもの。
   - `class GameCtl`: 速さ（1〜5、初期値3、`localStorage`）、言語の切り替え、終了（開始の画面へ）。切り替えで、出ている卓・ボタン・和了の画面を描き直す。
 
-- [ ] **Step 1: テストを書く:** `dialog`: 親の 12000 が満貫、子の 8000 が満貫、子の 12000 が跳満、役満 32000 が役満。`hupai` の全行が出る。`summary`: 2局分の固定の `log`（ロンとリーチ、流局）で、行の内容と増減の符号。言語を切り替えると、出ている和了の画面の役名が変わり、ボタンの候補が残る。ダブロンの2つの `hule` は、それぞれタップで進む。
+- [ ] **Step 1: テストを書く:** `dialog`: 親の 12000 が満貫、子の 8000 が満貫、子の 12000 が跳満、役満 32000 が役満。`hupai` の全行が出る。`summary`: 2局分の固定の `log`（ロンとリーチ、流局）で、行の内容と増減の符号。言語を切り替えると、出ている和了の画面の役名が変わり、返答の候補が残る。ダブロンの2つの `hule` は、それぞれタップで進む。
 - [ ] **Step 2:** 失敗を確認する。
 - [ ] **Step 3: 実装する。**
 - [ ] **Step 4:** `web/` の確認を通す。実ブラウザで、日本語と英語の両方で終局まで進め、和了・流局・集計の画面を確かめる。
