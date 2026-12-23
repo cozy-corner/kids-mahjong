@@ -48,7 +48,7 @@ class Score {
 
 export class Board {
   /** 画面の手前に置く席の番号。 */
-  viewpoint = 0;
+  viewpoint: 0 | 1 | 2 | 3 = 0;
 
   private _model!: wire.Board;
   private _score: Score;
