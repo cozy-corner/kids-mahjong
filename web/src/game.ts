@@ -32,5 +32,7 @@ export async function run(
     const { msg } = events.at(-1)!;
     const ends = ['kaiju', 'hule', 'pingju', 'jieju'].some((key) => key in msg);
     [reply] = await Promise.all([player.action(msg, replies), delay(ends ? 0 : dwell)]);
+    // タップの配送の途中で次の問いを出すと、同じタップがその問いにも答える
+    await delay(0);
   }
 }
