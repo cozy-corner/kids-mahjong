@@ -239,6 +239,10 @@ pub(crate) fn discard(discard: Discard, kind: DiscardKind) -> String {
     p
 }
 
+pub(crate) fn mianzi(meld: impl Into<Meld>) -> String {
+    meld.into().to_string()
+}
+
 pub(crate) fn tiles(tiles: &[Tile]) -> Vec<String> {
     tiles.iter().map(Tile::to_string).collect()
 }
@@ -307,11 +311,11 @@ pub fn msg(message: &Message, own: Wind) -> Msg {
         },
         Message::Fulou(fulou) => Msg::Fulou {
             l: l(fulou.menfeng),
-            m: Meld::from(fulou.meld).to_string(),
+            m: mianzi(fulou.meld),
         },
         Message::Gang(gang) => Msg::Gang {
             l: l(gang.menfeng),
-            m: Meld::from(gang.meld).to_string(),
+            m: mianzi(gang.meld),
         },
         Message::Kaigang(kaigang) => Msg::Kaigang {
             baopai: kaigang.baopai.to_string(),
