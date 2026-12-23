@@ -45,3 +45,17 @@
 .pai.kari.ura {
   background: #e8a33d;
 }
+
+.pai.deleted {
+  transition: width 0.3s ease-out 0.1s;
+  opacity: 0;
+  width: 0;
+}
+
+.pai.mopai {
+  opacity: 0.8;
+}
+
+.pai.dapai.mopai {
+  opacity: 0.6;
+}

@@ -1,0 +1,59 @@
+/* Copyright (c) 2017, 2021 Satoshi Kobayashi. MIT License: web/LICENSE-majiang */
+
+.he {
+  width: 300px;
+}
+
+.he > .lizhi {
+  width: 180px;
+  height: 12px;
+  line-height: 0;
+  text-align: center;
+}
+
+/* リーチ棒 */
+.he .chouma {
+  display: inline-block;
+  position: relative;
+  width: 108px;
+  height: 8px;
+  border-radius: 4px;
+  background: white;
+}
+
+.he .chouma::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 51px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d00;
+}
+
+.he > .dapai {
+  --pai-height: 42px;
+  height: 126px;
+  line-height: 0;
+}
+
+.he > .dapai .pai.dapai {
+  transform: translate(4.5px, 2.25px);
+}
+
+.he > .dapai .lizhi {
+  display: inline-block;
+  width: 42px;
+  text-align: left;
+  transform: rotate(270deg);
+}
+
+.he > .dapai .lizhi .pai.dapai {
+  transform: translate(-2.25px, 4.5px);
+}
+
+.he .break {
+  display: block;
+  width: 3px;
+}

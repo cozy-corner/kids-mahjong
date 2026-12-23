@@ -1,0 +1,218 @@
+// Copyright (c) 2017, 2021 Satoshi Kobayashi. MIT License: web/LICENSE-majiang
+import { fadeOut, hide, show } from './fadein';
+import type * as wire from './generated/mahjong_wasm';
+import { He } from './he';
+import { t } from './i18n';
+import type { Pai } from './pai';
+import { Shan } from './shan';
+import { Shoupai } from './shoupai';
+
+const class_name = ['main', 'xiajia', 'duimian', 'shangjia'];
+
+class Score {
+  private _viewpoint = 0;
+  private _defen: HTMLElement[] = [];
+
+  constructor(private _root: HTMLElement) {
+    hide(_root);
+  }
+
+  redraw(model: wire.Board, viewpoint: number): this {
+    this._viewpoint = viewpoint;
+    show(this._root);
+    const text = (selector: string, value: string) => {
+      this._root.querySelector(selector)!.textContent = value;
+    };
+    const { feng, shu, jushu } = t();
+    text('.jushu', [feng[model.zhuangfeng], shu[model.jushu], jushu].filter(Boolean).join(' '));
+    text('.changbang', `${t().changbang}: ${model.changbang}`);
+    text('.lizhibang', `${t().lizhibang}: ${model.lizhibang}`);
+
+    for (let l = 0; l < 4; l++) {
+      const id = model.player_id[l];
+      const defen = String(model.defen[id]).replace(/(\d)(\d{3})$/, '$1,$2');
+      const c = class_name[(id + 4 - this._viewpoint) % 4];
+      this._defen[l] = this._root.querySelector(`.defen .${c}`)!;
+      this._defen[l].textContent = `${feng[l]}: ${defen}`;
+    }
+    return this.update(model);
+  }
+
+  update(model: wire.Board): this {
+    const lunban = model.lunban < 0 ? 0 : model.lunban;
+    this._defen.forEach((el, l) => el.classList.toggle('lunban', l === lunban));
+    return this;
+  }
+}
+
+export class Board {
+  /** 画面の手前に置く席の番号。 */
+  viewpoint = 0;
+
+  private _model!: wire.Board;
+  private _score: Score;
+  private _say: (wire.UtteranceName | null)[] = [];
+  private _lunban = -1;
+  private _lizhi = false;
+  private _timeout_id?: ReturnType<typeof setTimeout>;
+
+  constructor(
+    private _root: HTMLElement,
+    private _pai: Pai,
+  ) {
+    this._score = new Score(this._find('.score'));
+    window.addEventListener('resize', () => this._adjust());
+  }
+
+  redraw(model: wire.Board): this {
+    clearTimeout(this._timeout_id);
+    this._model = model;
+    this._score.redraw(model, this.viewpoint);
+    this._shan().redraw();
+
+    for (let l = 0; l < 4; l++) {
+      const id = model.player_id[l];
+      const player = this._seat('.player', l);
+      player.textContent = t().dummy_name[(id + 4 - this.viewpoint) % 4];
+      show(player);
+
+      show(this._seat('.shoupai', l));
+      this._shoupai(l).redraw().adjust();
+      show(this._seat('.he', l));
+      this._he(l).redraw();
+
+      const say = this._seat('.say', l);
+      say.textContent = '';
+      hide(say);
+      this._say[l] = null;
+    }
+
+    this._lunban = model.lunban;
+    this._lizhi = false;
+    return this;
+  }
+
+  update(model: wire.Board, msg: wire.Msg): this {
+    if ('qipai' in msg) return this.redraw(model);
+
+    this._model = model;
+    // 配牌の前の卓には、描くものがない
+    if (!model.shan) return this;
+
+    if (this._lunban >= 0 && this._lunban !== model.lunban) {
+      const say = this._seat('.say', this._lunban);
+      if (this._say[this._lunban]) {
+        fadeOut(say);
+        this._say[this._lunban] = null;
+      } else {
+        say.textContent = '';
+        hide(say);
+      }
+      if (this._lizhi) {
+        this._score.redraw(model, this.viewpoint);
+        this._lizhi = false;
+      }
+      this._he(this._lunban).redraw();
+      this._shoupai(this._lunban).redraw();
+    }
+
+    const said = this._say[this._lunban];
+    if (
+      said === 'lizhi' ||
+      (said === 'chi' && !('fulou' in msg)) ||
+      (said === 'peng' && !('fulou' in msg)) ||
+      (said === 'gang' && !('fulou' in msg || 'gang' in msg || 'kaigang' in msg))
+    ) {
+      fadeOut(this._seat('.say', this._lunban));
+      this._say[this._lunban] = null;
+    }
+
+    if ('zimo' in msg) {
+      this._shan().update();
+      this._shoupai(msg.zimo.l).redraw().adjust();
+    } else if ('dapai' in msg) {
+      this._shoupai(msg.dapai.l).dapai(msg.dapai.p);
+      this._he(msg.dapai.l).dapai(msg.dapai.p);
+      this._lizhi = msg.dapai.p.endsWith('*');
+    } else if ('fulou' in msg) {
+      this._shoupai(msg.fulou.l).redraw().adjust();
+    } else if ('gang' in msg) {
+      this._shoupai(msg.gang.l).redraw().adjust();
+    } else if ('gangzimo' in msg) {
+      this._shan().update();
+      this._shoupai(msg.gangzimo.l).redraw().adjust();
+    } else if ('kaigang' in msg) {
+      this._shan().redraw();
+    } else if ('hule' in msg) {
+      this._hule(msg.hule.l);
+    } else if ('pingju' in msg) {
+      this._pingju(msg.pingju.name);
+    } else {
+      this._score.redraw(model, this.viewpoint);
+    }
+
+    this._lunban = model.lunban;
+    if (this._lunban >= 0) this._score.update(model);
+    return this;
+  }
+
+  say(name: wire.UtteranceName, l: number): void {
+    const el = this._seat('.say', l);
+    el.textContent = t().say_text[name];
+    show(el);
+    this._say[l] = name;
+  }
+
+  private _hule(l: number): void {
+    this._fadeSay();
+    this._timeout_id = setTimeout(() => this._shoupai(l).redraw().adjust(), 400);
+  }
+
+  private _pingju(name: wire.PingjuName): void {
+    this._fadeSay();
+    let duration = 0;
+    if (name === 'TripleRon') {
+      duration = 400;
+    } else if (this._lunban >= 0) {
+      this._he(this._lunban).redraw();
+      this._shoupai(this._lunban).redraw();
+    }
+    this._timeout_id = setTimeout(() => {
+      for (let l = 0; l < 4; l++) this._shoupai(l).redraw();
+      this._adjust();
+    }, duration);
+  }
+
+  private _fadeSay(): void {
+    for (let l = 0; l < 4; l++) {
+      fadeOut(this._seat('.say', l));
+      this._say[l] = null;
+    }
+  }
+
+  private _adjust(): void {
+    if (!this._model?.shan) return;
+    for (let l = 0; l < 4; l++) this._shoupai(l).adjust();
+  }
+
+  private _find(selector: string): HTMLElement {
+    return this._root.querySelector(selector)!;
+  }
+
+  private _seat(selector: string, l: number): HTMLElement {
+    const c = class_name[(this._model.player_id[l] + 4 - this.viewpoint) % 4];
+    return this._find(`:scope > ${selector}.${c}`);
+  }
+
+  private _shan(): Shan {
+    return new Shan(this._find('.score .shan'), this._pai, this._model.shan!);
+  }
+
+  private _shoupai(l: number): Shoupai {
+    return new Shoupai(this._seat('.shoupai', l), this._pai, this._model.shoupai[l]);
+  }
+
+  private _he(l: number): He {
+    return new He(this._seat('.he', l), this._pai, this._model.he[l]);
+  }
+}

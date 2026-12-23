@@ -27,6 +27,10 @@ export type Dictionary = {
   fanshu: string;
   fu: string;
   defen: string;
+  shoupai: string;
+  he: string;
+  baopai: string;
+  fubaopai: string;
   manguan: string;
   haneman: string;
   baiman: string;

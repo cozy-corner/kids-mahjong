@@ -1,0 +1,33 @@
+/* Copyright (c) 2017, 2021 Satoshi Kobayashi. MIT License: web/LICENSE-majiang */
+
+body {
+  -webkit-text-size-adjust: 100%;
+  margin: 0;
+  color: white;
+  background: black;
+  font-family: sans-serif;
+}
+
+.hide {
+  display: none !important;
+}
+
+.fadeout {
+  opacity: 0 !important;
+}
+
+#space {
+  display: none;
+}
+
+@media screen and (max-height: 679px) {
+  body {
+    height: 100dvh;
+  }
+
+  #space {
+    display: block;
+    height: 100px;
+    background: #666;
+  }
+}
