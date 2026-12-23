@@ -2,7 +2,7 @@
 
 use crate::notation::{self, Dash, Empty, Reply};
 use mahjong_core::player::Player;
-use mahjong_core::{Call, Dapai, Discard, DiscardKind, Fulou, Meld, Message};
+use mahjong_core::{Call, Dapai, Discard, DiscardKind, Fulou, Message};
 
 const HULE: Reply = Reply::Hule { hule: Dash::Dash };
 const DAOPAI: Reply = Reply::Daopai { daopai: Dash::Dash };
@@ -35,7 +35,7 @@ fn action_zimo(player: &Player, gangzimo: bool) -> Vec<Reply> {
             .unwrap_or_default()
             .into_iter()
             .map(|kan| Reply::Gang {
-                gang: Meld::from(kan).to_string(),
+                gang: notation::mianzi(kan),
             }),
     );
     let drawn = player.get_dapai(hand).unwrap_or_default();
@@ -109,7 +109,7 @@ fn fulou<M>(mianzi: Option<Vec<M>>, call: fn(M) -> Call) -> impl Iterator<Item =
         .unwrap_or_default()
         .into_iter()
         .map(move |m| Reply::Fulou {
-            fulou: Meld::from(call(m)).to_string(),
+            fulou: notation::mianzi(call(m)),
         })
 }
 
