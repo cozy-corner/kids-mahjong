@@ -24,6 +24,7 @@ export class He {
   }
 
   redraw(): this {
+    this._chouma.setAttribute('aria-label', t().say_text.lizhi);
     this._dapai.setAttribute('aria-label', t().he);
     this._dapai.replaceChildren();
     this._chouma.classList.add('hide');
