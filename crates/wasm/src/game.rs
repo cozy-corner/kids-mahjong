@@ -2,7 +2,6 @@
 
 use crate::board::{self, Board};
 use crate::notation::{self, Msg, Reply, Utterance};
-use crate::player as offer;
 use mahjong_core::rule::Rule;
 use mahjong_core::{
     Game, Message, ParseError, Player0201, PlayerId, Players, Response, Seed, State, StepError,
@@ -127,7 +126,7 @@ impl Table {
             self.player = Some(player::Player::new(kaiju));
         }
         let player = self.player.as_mut().expect("開局の通知の前");
-        let replies = player.action(message, |player| offer::replies(player, message));
+        let replies = player.action(message, |player| crate::player::replies(player, message));
         let board = board::board(player.model());
         let msg = notation::msg(message, player.model().menfeng(HUMAN));
         (Event { msg, board }, replies)
