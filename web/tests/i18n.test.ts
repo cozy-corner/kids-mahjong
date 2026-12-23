@@ -21,11 +21,11 @@ describe('i18n', () => {
     };
     vi.stubGlobal('localStorage', { getItem: fail, setItem: fail });
     const { setLang, t, onLangChange } = await load();
-    const japanese = t().kaiju;
+    const japanese = t().start;
     const listener = vi.fn();
     onLangChange(listener);
     setLang('en');
-    expect(t().kaiju).not.toBe(japanese);
+    expect(t().start).not.toBe(japanese);
     expect(listener).toHaveBeenCalledOnce();
   });
 
