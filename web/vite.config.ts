@@ -25,7 +25,7 @@ function tiles(dir = process.env.TILES_DIR) {
     if (!ext) return notFound();
     const name = (req.url ?? '').split('?')[0].slice(1);
     if (name === 'ext') return void res.end(ext);
-    const match = /^([mps][0-9]|z[1-7]|pai)\.([a-z]+)$/.exec(name);
+    const match = /^([mps]\d|z[1-7]|pai)\.([a-z]+)$/.exec(name);
     if (match?.[2] !== ext) return notFound();
     readFile(join(dir, name), (error, data) => {
       if (error) return notFound();
