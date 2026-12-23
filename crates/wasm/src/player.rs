@@ -298,6 +298,38 @@ mod tests {
     }
 
     #[test]
+    fn tenpai_can_be_shown_or_not_on_the_own_last_discard_where_noten_is_allowed() {
+        let mut player = dealt(noten_rule(), "m123p456s789z1112");
+        for _ in 0..69 {
+            player.on_message(&zimo(Wind::South, None));
+        }
+        act(&mut player, zimo(Wind::East, Some("m9")));
+        let seen = act(&mut player, dapai(Wind::East, "m9"));
+        assert_eq!(seen, [DAOPAI, NONE]);
+    }
+
+    #[test]
+    fn the_last_discard_cannot_be_called() {
+        let mut player = dealt(Rule::default(), "m550p456s789z1112");
+        exhaust(&mut player, Wind::South);
+        let seen = act(&mut player, dapai(Wind::South, "m5"));
+        assert_eq!(seen, [NONE]);
+    }
+
+    #[test]
+    fn no_kan_is_offered_after_four_kans() {
+        let mut player = dealt(Rule::default(), "m123p456s789z1112");
+        for _ in 0..4 {
+            player.on_message(&Message::Gangzimo(Zimo {
+                menfeng: Wind::South,
+                tile: None,
+            }));
+        }
+        let seen = act(&mut player, zimo(Wind::East, Some("z1")));
+        assert!(!seen.iter().any(|r| matches!(r, Reply::Gang { .. })));
+    }
+
+    #[test]
     fn after_a_chi_the_swap_tiles_cannot_be_discarded() {
         let mut player = dealt(Rule::default(), "m1234p456s789z111");
         let Meld::Chi(chi) = Meld::parse("m1-23").unwrap() else {
