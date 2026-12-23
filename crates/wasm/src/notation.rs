@@ -500,11 +500,11 @@ pub fn reply(reply: &Reply) -> Result<mahjong_core::Reply, ParseError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::{ankan, chi, pon};
     use mahjong_core::rule::Rule;
     use mahjong_core::{
         Deposits, Fu, Gang, Han, Hand, Hule, HuleResult, HuleValue, Jieju, Jushu, Kaigang, Kaiju,
-        Meld, Pingju, Placing, PlayerId, Players, QipaiAll, Round, Seats, Value, WaitingZimo,
-        ZimoAll,
+        Pingju, Placing, PlayerId, Players, QipaiAll, Round, Seats, Value, WaitingZimo, ZimoAll,
     };
     use serde_json::{Value as Json, json};
 
@@ -531,12 +531,8 @@ mod tests {
 
     #[test]
     fn reply_reads_each_notation() {
-        let Meld::Ankan(ankan) = Meld::parse("m5550").unwrap() else {
-            panic!("暗槓でない");
-        };
-        let Meld::Pon(pon) = Meld::parse("z111=").unwrap() else {
-            panic!("ポンでない");
-        };
+        let ankan = ankan("m5550");
+        let pon = pon("z111=");
         assert_eq!(
             core_reply(json!({"dapai": "m0_*"})),
             Some(Ok(mahjong_core::Reply::Dapai(
@@ -660,17 +656,13 @@ mod tests {
             kind: DiscardKind::Riichi,
         });
         assert_eq!(json_of(dapai), json!({"dapai": {"l": 2, "p": "s1_*"}}));
-        let Meld::Chi(chi) = Meld::parse("m1-23").unwrap() else {
-            panic!("チーでない");
-        };
+        let chi = chi("m1-23");
         let fulou = Message::Fulou(mahjong_core::Fulou {
             menfeng: Wind::North,
             meld: chi.into(),
         });
         assert_eq!(json_of(fulou), json!({"fulou": {"l": 3, "m": "m1-23"}}));
-        let Meld::Ankan(ankan) = Meld::parse("z1111").unwrap() else {
-            panic!("暗槓でない");
-        };
+        let ankan = ankan("z1111");
         let gang = Message::Gang(Gang {
             menfeng: Wind::East,
             meld: ankan.into(),

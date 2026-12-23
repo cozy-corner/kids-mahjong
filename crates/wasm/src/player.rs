@@ -122,6 +122,7 @@ fn dapai_reply(discard: Discard, kind: DiscardKind) -> Reply {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::{chi, kakan, pon};
     use mahjong_core::rule::Rule;
     use mahjong_core::{
         Deposits, DiscardFrom, Hand, Jushu, Kaiju, PlayerId, Qipai, Round, Seats, Tile, Wind, Zimo,
@@ -332,9 +333,7 @@ mod tests {
     #[test]
     fn after_a_chi_the_swap_tiles_cannot_be_discarded() {
         let mut player = dealt(Rule::default(), "m1234p456s789z111");
-        let Meld::Chi(chi) = Meld::parse("m1-23").unwrap() else {
-            panic!("チーでない");
-        };
+        let chi = chi("m1-23");
         let message = Message::Fulou(Fulou {
             menfeng: Wind::East,
             meld: Call::Chi(chi),
@@ -359,12 +358,8 @@ mod tests {
     #[test]
     fn an_added_kan_can_be_robbed() {
         let mut player = dealt(Rule::default(), "m23p456s789z11122");
-        let Meld::Pon(pon) = Meld::parse("m444=").unwrap() else {
-            panic!("ポンでない");
-        };
-        let Meld::Kakan(kakan) = Meld::parse("m444=4").unwrap() else {
-            panic!("加槓でない");
-        };
+        let pon = pon("m444=");
+        let kakan = kakan("m444=4");
         act(&mut player, zimo(Wind::North, None));
         act(&mut player, dapai(Wind::North, "m4"));
         act(
