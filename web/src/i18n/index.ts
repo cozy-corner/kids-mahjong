@@ -38,12 +38,12 @@ export type Dictionary = {
 };
 
 const dictionaries: Record<Lang, Dictionary> = { ja, en };
-const KEY = 'lang';
+const STORAGE = 'lang';
 const listeners: (() => void)[] = [];
 
 function saved(): Lang {
   try {
-    return localStorage.getItem(KEY) === 'en' ? 'en' : 'ja';
+    return localStorage.getItem(STORAGE) === 'en' ? 'en' : 'ja';
   } catch {
     return 'ja';
   }
@@ -58,7 +58,7 @@ export function t(): Dictionary {
 export function setLang(next: Lang): void {
   lang = next;
   try {
-    localStorage.setItem(KEY, next);
+    localStorage.setItem(STORAGE, next);
   } catch {
     // 保存できない環境でも、この回の表示は切り替える
   }
