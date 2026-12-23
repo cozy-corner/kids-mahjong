@@ -49,7 +49,7 @@
 2. ダブロンは、両方の「ろん」が出てから、和了の画面が1つずつ出て、それぞれタップで進む（Task 1・7）。
 3. 牌画像が一部だけある・裏面だけない。読めない牌だけが仮牌になる（Task 4）。
 4. スマホを途中で縦にする・戻す。対局は続き、大きさが合い直る（Task 8）。
-5. 対局の途中で言語を切り替える。卓・ボタン・和了の画面の文言が入れ替わり、返答の候補は残る。`localStorage` が使えなくても起動する（Task 6・7）。
+5. 言語は開始の画面で選ぶ。`localStorage` が使えなくても起動する（Task 6）。
 
 ## ファイル構成
 
@@ -243,9 +243,9 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; utterances: Utterance[
 - Produces:
   - `class HuleDialog`: `hule(msg.hule, board)`・`pingju(msg.pingju, board)`・`hide()`。満貫などの呼び名は `dialog.js` の式（`defen / (l == 0 ? 6 : 4) / 2000`）。役・符・翻・点・本場・供託・各席の増減を出す。
   - `summary(root, log: Msg[], viewpoint)`: `summary.js` の表（局ごとの和了・流局・放銃・リーチと増減、最後に持ち点・順位点）。`log` は `main.ts` が受けた通知をためたもの。
-  - `class GameCtl`: 速さ（1〜5、初期値3、`localStorage`）、言語の切り替え、終了（開始の画面へ）。切り替えで、出ている卓・ボタン・和了の画面を描き直す。
+  - `class GameCtl`: 速さ（1〜5、初期値3、`localStorage`）、終了（開始の画面へ）。
 
-- [ ] **Step 1: テストを書く:** `dialog`: 親の 12000 が満貫、子の 8000 が満貫、子の 12000 が跳満、役満 32000 が役満。`hupai` の全行が出る。`summary`: 2局分の固定の `log`（ロンとリーチ、流局）で、行の内容と増減の符号。言語を切り替えると、出ている和了の画面の役名が変わり、返答の候補が残る。ダブロンの2つの `hule` は、それぞれタップで進む。
+- [ ] **Step 1: テストを書く:** `dialog`: 親の 12000 が満貫、子の 8000 が満貫、子の 12000 が跳満、役満 32000 が役満。`hupai` の全行が出る。`summary`: 2局分の固定の `log`（ロンとリーチ、流局）で、行の内容と増減の符号。ダブロンの2つの `hule` は、それぞれタップで進む。
 - [ ] **Step 2:** 失敗を確認する。
 - [ ] **Step 3: 実装する。**
 - [ ] **Step 4:** `web/` の確認を通す。実ブラウザで、日本語と英語の両方で終局まで進め、和了・流局・集計の画面を確かめる。
@@ -258,7 +258,7 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; utterances: Utterance[
 - Modify: `web/index.html`、`web/src/scale.ts`、`web/src/main.ts`、`README.md`
 
 **Interfaces:**
-- Produces: `Majiang` と同じ方式。`viewport` は `width=800`。盤は幅 800、高さ 680、`max-height: 450px` では `tablet.styl` に倣う高さ 450 の配置。`scale.js` の `scale()` で高さに合わせて縮める。`.player-button` と `.select-mianzi` の高さは、どちらの配置でも 64px 以上（盤の座標）。縦向きは、横向きにする案内（i18n）を重ねる。対局は止めない。
+- Produces: `Majiang` と同じ方式。`viewport` は `width=800`。盤は幅 800、高さ 680、`max-height: 450px` では `tablet.styl` に倣う高さ 450 の配置。`scale.js` の `scale()` で高さに合わせて縮める。`.player-button` と `.select-mianzi` の高さは、どちらの配置でも 64px 以上（盤の座標）。縦向きでも対局は止めない。
 
 - [ ] **Step 1: 確かめる画面を決める:** 844×390、667×375、390×844、1024×768、1280×800。
 - [ ] **Step 2: 実装する。**
@@ -283,5 +283,5 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; utterances: Utterance[
 
 ## Self-Review
 
-- **設計書との対応:** 人間の席・進行・公開口 = Task 2・3・6。表示（ひらがなの大きなボタン、横向き）= Task 4・6・8。牌画像 = Task 4・9。日本語・英語 = Task 4・7。音は別の計画。
+- **設計書との対応:** 人間の席・進行・公開口 = Task 2・3・6。表示（ひらがなの大きなボタン、横向き）= Task 4・6・8。牌画像 = Task 4・9。日本語・英語 = Task 4・6。音は別の計画。
 - **型の整合:** 「境界の型」の節を Task 2・3 が作り、Task 4〜7 が同じ名前で使う。
