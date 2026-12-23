@@ -12,6 +12,7 @@ export type Dictionary = {
   lang: string;
   title: string;
   start: string;
+  cansel_label: string;
   pai: Record<PaiName, string>;
   suit: Record<Suit, string>;
   hupai: Record<YakuName, string>;
