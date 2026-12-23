@@ -3,9 +3,10 @@
 use crate::notation::{self, Shoupai};
 use mahjong_core::{PlayerId, Wind};
 use serde::Serialize;
+use tsify::Tsify;
 
 /// 山のうち、画面に見える分。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 pub struct Shan {
     /// 残り枚数。
     pub paishu: u8,
@@ -16,7 +17,7 @@ pub struct Shan {
 }
 
 /// 卓。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 pub struct Board {
     /// 場風。
     pub zhuangfeng: u8,
