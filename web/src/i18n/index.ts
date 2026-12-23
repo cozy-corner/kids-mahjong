@@ -50,6 +50,7 @@ function saved(): Lang {
 }
 
 let lang = saved();
+document.documentElement.lang = lang;
 
 export function t(): Dictionary {
   return dictionaries[lang];
@@ -57,6 +58,7 @@ export function t(): Dictionary {
 
 export function setLang(next: Lang): void {
   lang = next;
+  document.documentElement.lang = next;
   try {
     localStorage.setItem(STORAGE, next);
   } catch {
