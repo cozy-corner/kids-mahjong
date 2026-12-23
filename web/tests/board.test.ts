@@ -148,6 +148,12 @@ describe('Board', () => {
     expect(tiles($('.shoupai.main'))).toEqual([]);
   });
 
+  it('takes only a seat number as the viewpoint', () => {
+    const view = new Board(root, pai);
+    // @ts-expect-error 席は 0〜3 だけ
+    view.viewpoint = 4;
+  });
+
   it('marks the discarded tile and adds it to the river', () => {
     const view = new Board(root, pai);
     view.redraw(board());
