@@ -71,6 +71,8 @@ pub struct Table {
     game: Game,
     /// 人間の席が判断に使う卓。開局の通知で作る。
     player: Option<player::Player>,
+    /// 人間の返答を待っているか。
+    waiting: bool,
 }
 
 impl Table {
@@ -81,11 +83,15 @@ impl Table {
         Table {
             game: Game::new(Rule::default(), seed, Players::from(players)),
             player: None,
+            waiting: false,
         }
     }
 
-    /// 次の返答が要るところか、終局まで進める。許されない返答なら `Err` を返し、状態を変えない。
+    /// 次の返答が要るところか、終局まで進める。返答を待っているのに返答がないか、許されない返答なら `Err` を返し、状態を変えない。
     pub fn step(&mut self, reply: Option<Reply>) -> Result<StepOutput, TableError> {
+        if self.waiting && reply.is_none() {
+            return Err(TableError::Step(StepError::InvalidReply));
+        }
         let reply = reply
             .map(|reply| notation::reply(&reply).map_err(TableError::Parse))
             .transpose()?;
@@ -103,6 +109,7 @@ impl Table {
             }
         }
         let finished = step.state == State::Finished;
+        self.waiting = !finished;
         Ok(StepOutput {
             events,
             utterances: step
@@ -212,6 +219,17 @@ mod tests {
         ));
         assert_eq!(
             table.step(Some(Reply::Hule { hule: Dash::Dash })),
+            Err(TableError::Step(StepError::InvalidReply))
+        );
+        assert!(table.step(Some(pass(&first.replies))).is_ok());
+    }
+
+    #[test]
+    fn a_step_without_the_awaited_reply_is_an_error() {
+        let mut table = Table::new(Seed(0));
+        let first = table.step(None).unwrap();
+        assert_eq!(
+            table.step(None),
             Err(TableError::Step(StepError::InvalidReply))
         );
         assert!(table.step(Some(pass(&first.replies))).is_ok());
