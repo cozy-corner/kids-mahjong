@@ -181,3 +181,92 @@
   transform: translate(0, 290px);
   text-align: right;
 }
+
+#title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  height: 100dvh;
+  background: #154;
+}
+
+#title h1 {
+  margin: 0;
+  font-size: 64px;
+}
+
+#title button {
+  cursor: pointer;
+  border: 2px solid white;
+  border-radius: 8px;
+  color: white;
+  background: black;
+  font-size: 24px;
+  padding: 16px 32px;
+}
+
+#title .start {
+  font-size: 48px;
+}
+
+#title .lang {
+  display: flex;
+  gap: 16px;
+}
+
+.board > .player-button,
+.board > .select-mianzi {
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  width: 560px;
+}
+
+.board > .player-button {
+  gap: 4px;
+  transform: translate(120px, 546px);
+}
+
+.player-button .button {
+  cursor: pointer;
+  min-width: 88px;
+  height: 64px;
+  padding: 0 8px;
+  border: 2px solid white;
+  border-radius: 8px;
+  color: white;
+  background: black;
+  font-size: 24px;
+  white-space: nowrap;
+}
+
+.board > .select-mianzi {
+  gap: 8px;
+  transform: translate(120px, 540px);
+  --pai-height: 48px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.select-mianzi .mianzi {
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 8px;
+  background: black;
+}
+
+.shoupai.main .pai[role='button'] {
+  cursor: pointer;
+}
+
+.pai.blink {
+  animation: blink 0.5s infinite;
+}
+
+@keyframes blink {
+  100% {
+    opacity: 0.7;
+  }
+}
