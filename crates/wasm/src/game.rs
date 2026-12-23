@@ -136,13 +136,13 @@ impl Table {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::notation::Dash;
+    use crate::notation::{Dash, Empty};
 
     /// 何もしない。できなければ、リーチせずに最後の打牌をする。
     fn pass(replies: &[Reply]) -> Reply {
         replies
             .iter()
-            .find(|reply| **reply == Reply::None {})
+            .find(|reply| **reply == Reply::None(Empty {}))
             .or_else(|| {
                 replies
                     .iter()

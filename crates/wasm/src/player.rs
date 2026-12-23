@@ -1,12 +1,12 @@
 //! 席が返せる返答。
 
-use crate::notation::{self, Dash, Reply};
+use crate::notation::{self, Dash, Empty, Reply};
 use mahjong_core::player::Player;
 use mahjong_core::{Call, Dapai, Discard, DiscardKind, Fulou, Meld, Message};
 
 const HULE: Reply = Reply::Hule { hule: Dash::Dash };
 const DAOPAI: Reply = Reply::Daopai { daopai: Dash::Dash };
-const NONE: Reply = Reply::None {};
+const NONE: Reply = Reply::None(Empty {});
 
 /// 通知 `message` に返せる返答。`player` には、この通知が反映ずみ。
 pub fn replies(player: &Player, message: &Message) -> Vec<Reply> {

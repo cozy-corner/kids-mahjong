@@ -208,6 +208,11 @@ pub enum Dash {
     Dash,
 }
 
+/// 何も持たない返答の中身。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Tsify)]
+#[serde(deny_unknown_fields)]
+pub struct Empty {}
+
 /// 画面から受ける返答。
 #[allow(missing_docs)]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Tsify)]
@@ -218,7 +223,8 @@ pub enum Reply {
     Gang { gang: String },
     Fulou { fulou: String },
     Dapai { dapai: String },
-    None {},
+    // TypeScript の `{}` はどんな値も受けるので、型を指定する。
+    None(#[tsify(type = "Record<string, never>")] Empty),
 }
 
 /// 打牌の表記。ツモ切りは `_`、リーチは `*`。
@@ -493,7 +499,7 @@ pub fn reply(reply: &Reply) -> Result<mahjong_core::Reply, ParseError> {
             let tile = Tile::parse(p)?;
             Core::Dapai(Discard { tile, from }, kind)
         }
-        Reply::None {} => Core::None,
+        Reply::None(Empty {}) => Core::None,
     })
 }
 
@@ -527,6 +533,15 @@ mod tests {
         serde_json::from_value::<Reply>(json)
             .ok()
             .map(|r| reply(&r))
+    }
+
+    #[test]
+    fn reply_type_does_not_accept_any_value() {
+        assert!(
+            Reply::DECL.ends_with("| Record<string, never>;"),
+            "{}",
+            Reply::DECL
+        );
     }
 
     #[test]
