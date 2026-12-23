@@ -136,7 +136,7 @@ export const ja: Dictionary = {
   sanbaiman: 'さんばいまん',
   damanguan: ['やくまん', 'だぶる やくまん', 'とりぷる やくまん', '4ばい やくまん', '5ばい やくまん', '6ばい やくまん'],
   no_hule: 'やくなし',
-  player: ['じぶん', 'みぎ', 'まえ', 'ひだり'],
+  dummy_name: ['じぶん', 'みぎ', 'まえ', 'ひだり'],
   summary: {
     hule: 'あがり',
     pingju: 'りゅうきょく',
