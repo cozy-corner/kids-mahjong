@@ -3,3 +3,5 @@ tiles/
 .worktrees/
 .superpowers/
 web/src/generated/
+web/node_modules/
+web/dist/
