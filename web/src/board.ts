@@ -34,8 +34,9 @@ class Score {
       const c = class_name[(id + 4 - this._viewpoint) % 4];
       this._defen[l] = this._root.querySelector(`.defen .${c}`)!;
       this._defen[l].textContent = `${feng[l]}: ${defen}`;
+      this._defen[l].classList.toggle('lunban', l === model.lunban);
     }
-    return this.update(model);
+    return this;
   }
 
   update(model: wire.Board): this {
@@ -67,7 +68,7 @@ export class Board {
   redraw(model: wire.Board): this {
     clearTimeout(this._timeout_id);
     this._model = model;
-    this._score.redraw(model, this.viewpoint);
+    this._score.redraw(model, this.viewpoint).update(model);
     this._shan().redraw();
 
     for (let l = 0; l < 4; l++) {

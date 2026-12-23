@@ -130,6 +130,13 @@ describe('Board', () => {
     expect(tiles($('.shoupai.main'))).toEqual([]);
   });
 
+  it('lights no seat after the game ends', () => {
+    const view = new Board(root, pai);
+    view.redraw(board());
+    view.update(board({ lunban: -1 }), { jieju: {} } as wire.Msg);
+    expect(document.querySelectorAll('.defen .lunban')).toHaveLength(0);
+  });
+
   it('marks the discarded tile and adds it to the river', () => {
     const view = new Board(root, pai);
     view.redraw(board());
