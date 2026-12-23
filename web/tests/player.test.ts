@@ -114,6 +114,18 @@ describe('Player', () => {
     expect(answer.reply).toEqual(reply);
   });
 
+  it('holds the buttons back for 500ms after the own discard', async () => {
+    ask(zimo, [{ dapai: 'm9_' }]);
+    await settle();
+    const answer = ask(dapai, [{ daopai: '-' }, none]);
+    tap('#board > .board');
+    await vi.advanceTimersByTimeAsync(499);
+    expect(shown()).toEqual([]);
+    expect(answer.reply).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(shown()).toEqual(['cansel', 'daopai']);
+  });
+
   it('lets only the riichi tiles be tapped after riichi', async () => {
     const answer = ask(zimo, [...discards, { dapai: 'z5*' }]);
     tap('.button.lizhi');
