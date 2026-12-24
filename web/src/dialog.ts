@@ -42,8 +42,8 @@ export class HuleDialog {
     this._hupai(hule);
     this._find('.hule .jicun .changbang').textContent = String(model.changbang);
     this._find('.hule .jicun .lizhibang').textContent = String(model.lizhibang);
-    this._find('.hule .jicun .b100').setAttribute('alt', t().changbang);
-    this._find('.hule .jicun .b1000').setAttribute('alt', t().lizhibang);
+    this._find('.hule .jicun .b100').setAttribute('aria-label', t().changbang);
+    this._find('.hule .jicun .b1000').setAttribute('aria-label', t().lizhibang);
 
     this._fenpei(hule.fenpei, model);
     return this;

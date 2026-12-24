@@ -81,7 +81,7 @@ describe('HuleDialog', () => {
     const names = [...document.querySelectorAll('.hupai .name')].map((e) => e.textContent);
     expect(names).toEqual([t().hupai.Lizhi, t().hupai.Pinghu]);
     expect(text('.hule .jicun .changbang')).toBe('2');
-    expect(document.querySelector('.hule .jicun .chouma.b100')!.getAttribute('alt')).toBe('ほんば');
+    expect(document.querySelector('.hule .jicun .chouma.b100')!.getAttribute('aria-label')).toBe('ほんば');
     expect(shown('.hule .shan .fubaopai')).toBe(false);
     expect(text('.fenpei .main .feng')).toBe('とん');
     expect(text('.fenpei .main .defen')).toBe('25,000');

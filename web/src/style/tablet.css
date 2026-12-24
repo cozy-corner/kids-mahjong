@@ -38,6 +38,18 @@
     height: 6px;
   }
 
+  .score .jicun .b100::after {
+    top: 0.5px;
+    width: 10px;
+    height: 5px;
+    background: radial-gradient(circle, black 0.8px, transparent 1.1px) 0 0 / 2.5px 2.5px;
+  }
+
+  .score .jicun .b1000::after {
+    width: 4px;
+    height: 4px;
+  }
+
   .score .shan {
     padding: 3px 4px;
     font-size: 11px;
@@ -413,6 +425,18 @@
   .score .jicun .chouma {
     width: 60px;
     height: 8px;
+  }
+
+  .score .jicun .b100::after {
+    top: 1px;
+    width: 16px;
+    height: 6px;
+    background: radial-gradient(circle, black 1px, transparent 1.3px) 0 0 / 4px 3px;
+  }
+
+  .score .jicun .b1000::after {
+    width: 6px;
+    height: 6px;
   }
 
   .score .baopai .pai {
