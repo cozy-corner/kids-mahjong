@@ -84,10 +84,10 @@ describe('HuleDialog', () => {
     expect(document.querySelector('.hule .jicun .chouma.b100')!.getAttribute('aria-label')).toBe('ほんば');
     expect(shown('.hule .shan .fubaopai')).toBe(false);
     expect(text('.fenpei .main .feng')).toBe('とん');
-    expect(text('.fenpei .main .defen')).toBe('25,000');
-    expect(text('.fenpei .main .diff')).toBe('-8,000');
+    expect(text('.fenpei .main .defen')).toBe('25000');
+    expect(text('.fenpei .main .diff')).toBe('-8000');
     expect($('.fenpei .main .diff').classList.contains('minus')).toBe(true);
-    expect(text('.fenpei .xiajia .diff')).toBe('+9,000');
+    expect(text('.fenpei .xiajia .diff')).toBe('+9000');
     expect(text('.fenpei .duimian .diff')).toBe('');
   });
 
@@ -101,7 +101,7 @@ describe('HuleDialog', () => {
     view.pingju({ name: 'Exhaustive', shoupai: [null, null, null, null], fenpei: [1500, -1500, 0, 0] }, board());
     expect(text('.hule-dialog .pingju')).toBe(t().pingju.Exhaustive);
     expect(shown('.hule-dialog .hule')).toBe(false);
-    expect(text('.fenpei .main .diff')).toBe('+1,500');
+    expect(text('.fenpei .main .diff')).toBe('+1500');
     view.hide();
     expect(shown('.hule-dialog .pingju')).toBe(false);
   });

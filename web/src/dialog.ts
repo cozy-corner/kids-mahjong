@@ -1,6 +1,6 @@
 // Copyright (c) 2017, 2021 Satoshi Kobayashi. MIT License: web/LICENSE-majiang
 import type { Viewpoint } from './board';
-import { comma, diff_text } from './comma';
+import { diff_text } from './diff_text';
 import { hide, show } from './fadein';
 import type * as wire from './generated/mahjong_wasm';
 import { t } from './i18n';
@@ -102,7 +102,7 @@ export class HuleDialog {
       const id = model.player_id[l];
       const c = class_name[(id + 4 - this._viewpoint) % 4];
       this._find(`.fenpei .${c} .feng`).textContent = t().feng[l];
-      this._find(`.fenpei .${c} .defen`).textContent = comma(model.defen[id]);
+      this._find(`.fenpei .${c} .defen`).textContent = String(model.defen[id]);
       const diff = this._find(`.fenpei .${c} .diff`);
       diff.classList.toggle('plus', fenpei[l] > 0);
       diff.classList.toggle('minus', fenpei[l] < 0);

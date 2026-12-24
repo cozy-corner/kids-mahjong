@@ -37,7 +37,7 @@ describe('summary', () => {
     expect(texts('.r_diff .changbang')).toEqual(['0 ほんば', '1 ほんば']);
     expect(texts('.r_diff .last')).toEqual([t().say_text.rong, t().summary.pingju]);
     // 1局は席の番号が門風。2局は席1が親なので、席0は北家
-    expect(texts('.r_diff .diff')).toEqual(['', '+9,000', '', '-8,000', '-1,000', '+3,000', '-1,000', '-1,000']);
+    expect(texts('.r_diff .diff')).toEqual(['', '+9000', '', '-8000', '-1000', '+3000', '-1000', '-1000']);
     expect(classes('.r_diff .diff').slice(0, 4)).toEqual(['diff', 'diff hule', 'diff', 'diff baojia']);
     expect(texts('.r_diff .lizhi')).toEqual(['', '', '*', '', '', '', '', '']);
     expect(classes('.r_diff .back').slice(4)).toEqual(['back', 'back zhuangjia', 'back', 'back']);
@@ -45,7 +45,7 @@ describe('summary', () => {
 
   it('ends with the scores and the ranking points', () => {
     summary(document.querySelector('.summary')!, log, 0);
-    expect(texts('.r_defen .defen')).toEqual(['-100', '34,100', '24,000', '17,000']);
+    expect(texts('.r_defen .defen')).toEqual(['-100', '34100', '24000', '17000']);
     expect(classes('.r_defen .defen')).toEqual(['defen minus', 'defen plus', 'defen', 'defen']);
     expect(texts('.r_point .point')).toEqual(['-50', '+44', '+4', '-13']);
   });
