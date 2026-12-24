@@ -54,7 +54,6 @@ export class HuleDialog {
   }
 
   hide(): this {
-    this._root.scrollTop = 0;
     hide(this._root);
     return this;
   }
@@ -64,6 +63,7 @@ export class HuleDialog {
     show(this._find(shown));
     this._root.setAttribute('aria-label', label);
     show(this._root);
+    this._root.scrollTop = 0;
   }
 
   private _hupai(hule: Hule): void {
