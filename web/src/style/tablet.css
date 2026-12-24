@@ -389,8 +389,8 @@
   .score .baopai,
   .score .jicun {
     position: absolute;
-    left: -270px;
-    width: 100px;
+    left: -276px;
+    width: 150px;
     padding: 2px 4px;
     background: #111;
     text-align: left;
@@ -401,7 +401,12 @@
   }
 
   .score .jicun {
-    top: -89.5px;
+    width: 126px;
+    top: -71.5px;
+  }
+
+  .score .baopai .pai {
+    --pai-height: 42px;
   }
 
   /* 点数と風はその席に向け、風は席の左手の隅に置く */
