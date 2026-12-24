@@ -14,6 +14,7 @@ export const ja: Dictionary = {
   title: 'まーじゃん',
   start: 'はじめる',
   cansel_label: 'やめる',
+  speed: 'はやさ',
   pai: {
     m0: 'あか うーわん',
     m1: 'いーわん',

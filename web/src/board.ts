@@ -1,4 +1,5 @@
 // Copyright (c) 2017, 2021 Satoshi Kobayashi. MIT License: web/LICENSE-majiang
+import { HuleDialog } from './dialog';
 import { fadeOut, hide, show } from './fadein';
 import type * as wire from './generated/mahjong_wasm';
 import { He } from './he';
@@ -6,6 +7,7 @@ import { t } from './i18n';
 import type { Pai } from './pai';
 import { Shan } from './shan';
 import { Shoupai } from './shoupai';
+import { summary } from './summary';
 
 const class_name = ['main', 'xiajia', 'duimian', 'shangjia'];
 
@@ -52,6 +54,7 @@ export class Board {
 
   private _model!: wire.Board;
   private readonly _score: Score;
+  private _dialog!: HuleDialog;
   private readonly _say: (wire.UtteranceName | null)[] = [];
   private _lunban = -1;
   private _lizhi = false;
@@ -68,8 +71,11 @@ export class Board {
   redraw(model: wire.Board): this {
     clearTimeout(this._timeout_id);
     this._model = model;
+    hide(this._find(':scope > .summary'));
+    hide(this._find(':scope > .hule-dialog'));
     if (!model.shan) return this;
 
+    this._dialog = new HuleDialog(this._find(':scope > .hule-dialog'), this._pai, this.viewpoint);
     this._score.redraw(model, this.viewpoint).update(model);
     this._shan().redraw();
 
@@ -96,7 +102,7 @@ export class Board {
   }
 
   update(model: wire.Board, msg: wire.Msg): this {
-    if ('qipai' in msg) return this.redraw(model);
+    if ('kaiju' in msg || 'qipai' in msg) return this.redraw(model);
 
     this._model = model;
     if (!model.shan) return this;
@@ -146,9 +152,9 @@ export class Board {
     } else if ('kaigang' in msg) {
       this._shan().redraw();
     } else if ('hule' in msg) {
-      this._hule(msg.hule.l);
+      this._hule(msg.hule);
     } else if ('pingju' in msg) {
-      this._pingju(msg.pingju.name);
+      this._pingju(msg.pingju);
     } else {
       this._score.redraw(model, this.viewpoint);
     }
@@ -158,6 +164,14 @@ export class Board {
     return this;
   }
 
+  summary(log: wire.Msg[]): void {
+    const root = this._find(':scope > .summary');
+    this._dialog.hide();
+    root.scrollTop = 0;
+    summary(root, log, this.viewpoint);
+    show(root);
+  }
+
   say(name: wire.UtteranceName, l: number): void {
     const el = this._seat('.say', l);
     el.textContent = t().say_text[name];
@@ -165,15 +179,18 @@ export class Board {
     this._say[l] = name;
   }
 
-  private _hule(l: number): void {
+  private _hule(hule: Extract<wire.Msg, { hule: object }>['hule']): void {
     this._fadeSay();
-    this._timeout_id = setTimeout(() => this._shoupai(l).redraw().adjust(), 400);
+    this._timeout_id = setTimeout(() => {
+      this._shoupai(hule.l).redraw().adjust();
+      this._dialog.hule(hule, this._model);
+    }, 400);
   }
 
-  private _pingju(name: wire.PingjuName): void {
+  private _pingju(pingju: Extract<wire.Msg, { pingju: object }>['pingju']): void {
     this._fadeSay();
     let duration = 0;
-    if (name === 'TripleRon') {
+    if (pingju.name === 'TripleRon') {
       duration = 400;
     } else if (this._lunban >= 0) {
       this._he(this._lunban).redraw();
@@ -182,6 +199,7 @@ export class Board {
     this._timeout_id = setTimeout(() => {
       for (let l = 0; l < 4; l++) this._shoupai(l).redraw();
       this._adjust();
+      this._dialog.pingju(pingju, this._model);
     }, duration);
   }
 

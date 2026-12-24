@@ -38,3 +38,9 @@ export const undealt: wire.Board = board({
   shoupai: [],
   he: [],
 });
+
+/** index.html の body を置いて、盤の要素を返す。 */
+export function mount(html: string): HTMLElement {
+  document.body.innerHTML = /<body>([\s\S]*)<\/body>/.exec(html)![1];
+  return document.querySelector<HTMLElement>('#board > .board')!;
+}

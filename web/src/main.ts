@@ -2,7 +2,9 @@
 import { Board } from './board';
 import { hide, show } from './fadein';
 import { run } from './game';
+import { GameCtl } from './gamectl';
 import init, { Game } from './generated/mahjong_wasm';
+import type * as wire from './generated/mahjong_wasm';
 import { onLangChange, setLang, t } from './i18n';
 import { en } from './i18n/en';
 import { ja } from './i18n/ja';
@@ -20,6 +22,7 @@ const view = new Board($('#board > .board'), pai);
 const player = new Player($('#board > .board'), pai);
 
 const resize = () => scale($('#board'), $('#space'));
+const ctl = new GameCtl($('#board > .controller'), 'Majiang.pref');
 
 function label(): void {
   document.title = t().title;
@@ -32,9 +35,19 @@ async function start(): Promise<void> {
   show($('#board'));
   show($('#space'));
   resize();
+  ctl.redraw();
+  const log: wire.Msg[] = [];
+  const board = {
+    update(model: wire.Board, msg: wire.Msg) {
+      log.push(msg);
+      view.update(model, msg);
+      if ('jieju' in msg) view.summary(log);
+    },
+    say: (name: wire.UtteranceName, l: number) => view.say(name, l),
+  };
   const game = new Game(crypto.getRandomValues(new BigUint64Array(1))[0]);
   try {
-    await run(game, view, player, { speed: 3 });
+    await run(game, board, player, ctl);
   } finally {
     game.free();
     hide($('#board'));

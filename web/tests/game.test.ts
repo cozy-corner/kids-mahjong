@@ -77,6 +77,23 @@ describe('run', () => {
     expect(state.done).toBe(true);
   });
 
+  it('reads the speed at each notice', async () => {
+    const pref = { speed: 1 };
+    const queue = [output(dapai), output(dapai), finished];
+    const game = { step: vi.fn(() => queue.shift()!) };
+    const view = { update: () => {}, say: () => {} };
+    const done = run(game, view, { action: async () => ({}) }, pref);
+    await vi.advanceTimersByTimeAsync(100);
+    pref.speed = 5;
+    await vi.advanceTimersByTimeAsync(102);
+    expect(game.step).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(game.step).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(600);
+    expect(game.step).toHaveBeenCalledTimes(3);
+    await done;
+  });
+
   it('asks about the last notice and resolves when the game is over', async () => {
     const zimo: wire.Msg = { gangzimo: { l: 0, p: 'm1' } };
     const two = output(null, { events: [{ msg: { kaigang: { baopai: 'm1' } }, board: model() }, { msg: zimo, board: model() }] });

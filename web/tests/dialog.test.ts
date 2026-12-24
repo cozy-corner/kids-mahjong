@@ -1,0 +1,136 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import html from '../index.html?raw';
+import { Board } from '../src/board';
+import { HuleDialog } from '../src/dialog';
+import type * as wire from '../src/generated/mahjong_wasm';
+import { setLang, t } from '../src/i18n';
+import { loadPai, type Pai } from '../src/pai';
+import { board, hidden, mount, open } from './fixtures/boards';
+
+type Hule = Extract<wire.Msg, { hule: object }>['hule'];
+
+let pai: Pai;
+let root: HTMLElement;
+
+beforeEach(async () => {
+  vi.stubGlobal('fetch', async () => new Response('', { status: 404 }));
+  setLang('ja');
+  pai = await loadPai();
+  root = mount(html);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const $ = (selector: string) => document.querySelector<HTMLElement>(selector)!;
+const text = (selector: string) => $(selector).textContent;
+// #board は対局の外では隠れているので、盤の中だけを見る
+const shown = (selector: string) => !$(selector).closest('.board .hide');
+
+function hule(change: Partial<Hule> = {}): Hule {
+  return {
+    l: 1,
+    shoupai: open(['m4', 'm5', 'm6'], 'm7'),
+    baojia: 0,
+    fubaopai: null,
+    fu: 30,
+    fanshu: 4,
+    defen: 8000,
+    hupai: [
+      { name: 'Lizhi', fanshu: 1 },
+      { name: 'Pinghu', fanshu: 1 },
+    ],
+    fenpei: [-8000, 9000, 0, 0],
+    ...change,
+  };
+}
+
+const dialog = () => new HuleDialog($('.hule-dialog'), pai);
+
+describe('HuleDialog', () => {
+  it.each([
+    [0, 12000, 'manguan'],
+    [1, 8000, 'manguan'],
+    [1, 12000, 'haneman'],
+    [1, 16000, 'baiman'],
+    [1, 24000, 'sanbaiman'],
+  ] as const)('names the hand of seat %i worth %i', (l, defen, name) => {
+    dialog().hule(hule({ l, defen }), board());
+    expect(text('.hupai .defen')).toBe(`30 ふ 4 はん ${t()[name]} ${defen} てん`);
+  });
+
+  it.each([
+    [32000, 1, 0],
+    [64000, 2, 1],
+  ])('names a %i hand by its yakuman count', (defen, damanguan, i) => {
+    const hupai: Hule['hupai'] = [{ name: 'Dasanyuan', damanguan }];
+    dialog().hule(hule({ defen, hupai, damanguan, fu: undefined, fanshu: undefined }), board());
+    expect(text('.hupai .defen')).toBe(`${t().damanguan[i]} ${defen} てん`);
+    expect(text('.hupai .fanshu')).toBe('*'.repeat(damanguan));
+  });
+
+  it('shows the hand, every yaku, the sticks and what each seat gains', () => {
+    dialog().hule(hule(), board({ changbang: 2 }));
+    expect(shown('.hule-dialog .hule')).toBe(true);
+    expect(shown('.hule-dialog .pingju')).toBe(false);
+    expect($('.hule .bingpai').querySelectorAll('.pai')).toHaveLength(4);
+    const names = [...document.querySelectorAll('.hupai .name')].map((e) => e.textContent);
+    expect(names).toEqual([t().hupai.Lizhi, t().hupai.Pinghu]);
+    expect(text('.hule .jicun .changbang')).toBe('ほんば: 2');
+    expect(shown('.hule .shan .fubaopai')).toBe(false);
+    expect(text('.fenpei .main .feng')).toBe('とん');
+    expect(text('.fenpei .main .defen')).toBe('25,000');
+    expect(text('.fenpei .main .diff')).toBe('-8,000');
+    expect($('.fenpei .main .diff').classList.contains('minus')).toBe(true);
+    expect(text('.fenpei .xiajia .diff')).toBe('+9,000');
+    expect(text('.fenpei .duimian .diff')).toBe('');
+  });
+
+  it('shows the hidden dora of a riichi win', () => {
+    dialog().hule(hule({ fubaopai: ['p1'] }), board({ shan: { paishu: 0, baopai: ['m1'], fubaopai: ['p1'] } }));
+    expect(shown('.hule .shan .fubaopai')).toBe(true);
+  });
+
+  it('shows the kind of a draw', () => {
+    const view = dialog();
+    view.pingju({ name: 'Exhaustive', shoupai: [null, null, null, null], fenpei: [1500, -1500, 0, 0] }, board());
+    expect(text('.hule-dialog .pingju')).toBe(t().pingju.Exhaustive);
+    expect(shown('.hule-dialog .hule')).toBe(false);
+    expect(text('.fenpei .main .diff')).toBe('+1,500');
+    view.hide();
+    expect(shown('.hule-dialog .pingju')).toBe(false);
+  });
+});
+
+describe('Board', () => {
+  it('drops the last result when a new game starts', () => {
+    vi.useFakeTimers();
+    const view = new Board(root, pai);
+    view.redraw(board({ lunban: 1 }));
+    view.summary([]);
+    view.update(board({ lunban: 1, shoupai: [board().shoupai[0], hidden(13), hidden(13), hidden(13)] }), { hule: hule() });
+    view.update(board({ shan: null }), { kaiju: { id: 0, qijia: 0 } });
+    vi.advanceTimersByTime(400);
+    expect(shown('.summary')).toBe(false);
+    expect(shown('.hule-dialog')).toBe(false);
+  });
+
+  it('shows the dialog 400ms after each win and hides it at the next deal', () => {
+    vi.useFakeTimers();
+    const view = new Board(root, pai);
+    view.redraw(board({ lunban: 1 }));
+    const model = board({ lunban: 1, shoupai: [board().shoupai[0], hidden(13), hidden(13), hidden(13)] });
+    view.update(model, { hule: hule() });
+    vi.advanceTimersByTime(399);
+    expect(shown('.hule-dialog')).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(shown('.hule-dialog')).toBe(true);
+    view.update(model, { hule: hule({ l: 2, hupai: [{ name: 'Yifa', fanshu: 1 }] }) });
+    vi.advanceTimersByTime(400);
+    expect(text('.hupai .name')).toBe(t().hupai.Yifa);
+    view.redraw(board());
+    expect(shown('.hule-dialog')).toBe(false);
+  });
+});

@@ -13,6 +13,7 @@ export type Dictionary = {
   title: string;
   start: string;
   cansel_label: string;
+  speed: string;
   pai: Record<PaiName, string>;
   suit: Record<Suit, string>;
   hupai: Record<YakuName, string>;

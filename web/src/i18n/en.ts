@@ -14,6 +14,7 @@ export const en: Dictionary = {
   title: 'Mahjong',
   start: 'Start',
   cansel_label: 'Cancel',
+  speed: 'Speed',
   pai: {
     m0: 'Red 5 man',
     m1: '1 man',
