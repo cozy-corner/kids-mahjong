@@ -37,7 +37,7 @@
 | jQuery・pug・Stylus・webpack を使わず、TypeScript・HTML・CSS・Vite | 設計書は TypeScript。画面の依存を減らす |
 | 返せる返答の一覧は `core` ではなく `crates/wasm` で作る。人間の席の型は `core` に足さない | 一覧は画面に渡すためだけの値。人間の席は、常に `Pending` を返すだけになる |
 | ボタンは `tablet.styl`・`desktop.styl` より大きくする（幅800の盤で高さ64px以上） | 設計書「大きなひらがなのボタン」 |
-| 牌は、画像が読めなければ仮牌。牌画像はリポジトリに置かない。本場・供託の点棒は、電脳麻将の画像（`web/public/img/100.gif`・`1000.gif`、MIT）を使う。アイコンは文字と CSS | 設計書「牌画像」 |
+| 牌は、画像が読めなければ仮牌。リポジトリに画像を置かない。本場・供託は、点棒（CSS で描く）と数で出す。アイコンは文字と CSS | 設計書「牌画像」 |
 | 音・`timer` は作らない | 音は別の計画（音源のライセンスを決めてから）。持ち時間はネット対戦の機能 |
 | 牌譜・解析・成績・エディタ・ルール設定の画面、手牌公開の切り替え、キー操作（`selector.js`）は作らない | 設計書のノンゴールか、子供が使わない |
 | 終局の集計表は、画面が受けた通知の列から作る | 牌譜を保存しないが、`summary.js` と同じ表は出す |
@@ -273,7 +273,7 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; utterances: Utterance[
 - Modify: `.github/workflows/ci.yml`、`README.md`、`AGENTS.md`（`web/` の確認コマンド）
 
 **Interfaces:**
-- Produces: `check_dist.py <dir>` は、拡張子か先頭のバイトが画像のファイル（点棒の `img/100.gif`・`img/1000.gif` を除く）、または `tiles/` 以下のファイルがあれば、終了コード1。CI は、`cargo` の3つ、wasm のビルド、`npm ci`、`npm test`、`npx tsc --noEmit`、`vite build`、`check_dist.py web/dist` を実行する。
+- Produces: `check_dist.py <dir>` は、拡張子か先頭のバイトが画像のファイル、または `tiles/` 以下のファイルがあれば、終了コード1。CI は、`cargo` の3つ、wasm のビルド、`npm ci`、`npm test`、`npx tsc --noEmit`、`vite build`、`check_dist.py web/dist` を実行する。
 
 - [ ] **Step 1: テストを書く:** `.png` を含む偽の `dist`、拡張子を変えた PNG を含む `dist` は1、`.html`・`.js`・`.css`・`.wasm` だけなら0。
 - [ ] **Step 2:** 失敗を確認する。
