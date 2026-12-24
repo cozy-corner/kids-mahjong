@@ -97,12 +97,12 @@ function totals(root: HTMLElement, jieju: Extract<wire.Msg, { jieju: object }>['
   }
 }
 
-export function summary(root: HTMLElement, log: wire.Msg[], viewpoint: number): void {
+export function summary(root: HTMLElement, paipu: wire.Msg[], viewpoint: number): void {
   root.querySelectorAll('.r_player .player').forEach((el, i) => (el.textContent = t().dummy_name[i]));
 
   let qijia = 0;
-  for (const msg of log) if ('kaiju' in msg) qijia = msg.kaiju.qijia;
-  root.querySelector('.body')!.replaceChildren(...split(log).map((l) => r_diff(l, qijia, viewpoint)));
+  for (const msg of paipu) if ('kaiju' in msg) qijia = msg.kaiju.qijia;
+  root.querySelector('.body')!.replaceChildren(...split(paipu).map((l) => r_diff(l, qijia, viewpoint)));
 
-  for (const msg of log) if ('jieju' in msg) totals(root, msg.jieju, viewpoint);
+  for (const msg of paipu) if ('jieju' in msg) totals(root, msg.jieju, viewpoint);
 }
