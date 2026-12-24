@@ -27,8 +27,10 @@ class Score {
     };
     const { feng, shu, jushu } = t();
     text('.jushu', [feng[model.zhuangfeng], shu[model.jushu], jushu].filter(Boolean).join(' '));
-    text('.changbang', `${t().changbang}: ${model.changbang}`);
-    text('.lizhibang', `${t().lizhibang}: ${model.lizhibang}`);
+    text('.changbang', String(model.changbang));
+    text('.lizhibang', String(model.lizhibang));
+    this._root.querySelector<HTMLImageElement>('.b100')!.alt = t().changbang;
+    this._root.querySelector<HTMLImageElement>('.b1000')!.alt = t().lizhibang;
 
     for (let l = 0; l < 4; l++) {
       const id = model.player_id[l];

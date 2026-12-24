@@ -40,8 +40,10 @@ export class HuleDialog {
     new Shan(shan, this._pai, model.shan!).redraw();
     new Shoupai(this._find('.hule .shoupai'), this._pai, hule.shoupai).redraw();
     this._hupai(hule);
-    this._find('.hule .jicun .changbang').textContent = `${t().changbang}: ${model.changbang}`;
-    this._find('.hule .jicun .lizhibang').textContent = `${t().lizhibang}: ${model.lizhibang}`;
+    this._find('.hule .jicun .changbang').textContent = String(model.changbang);
+    this._find('.hule .jicun .lizhibang').textContent = String(model.lizhibang);
+    this._find('.hule .jicun .b100').setAttribute('alt', t().changbang);
+    this._find('.hule .jicun .b1000').setAttribute('alt', t().lizhibang);
 
     this._fenpei(hule.fenpei, model);
     return this;

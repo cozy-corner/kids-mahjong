@@ -92,8 +92,12 @@ describe('Board', () => {
   it('shows the round, the sticks, the wall and the dora', () => {
     new Board(root, pai).redraw(board({ jushu: 2, changbang: 1, lizhibang: 2 }));
     expect($('.score .jushu').textContent).toBe('とん 3 きょく');
-    expect($('.score .changbang').textContent).toBe(`${t().changbang}: 1`);
-    expect($('.score .lizhibang').textContent).toBe(`${t().lizhibang}: 2`);
+    expect($('.score .changbang').textContent).toBe('1');
+    expect($('.score .lizhibang').textContent).toBe('2');
+    expect($('.score .chouma.b100').getAttribute('alt')).toBe(t().changbang);
+    expect($('.score .chouma.b100').getAttribute('src')).toBe('/img/100.gif');
+    expect($('.score .chouma.b1000').getAttribute('src')).toBe('/img/1000.gif');
+    expect($('.score .chouma.b1000').getAttribute('alt')).toBe(t().lizhibang);
     expect($('.score .paishu').textContent).toBe(`${t().paishu}: 69`);
     expect(tiles($('.score .baopai'))).toEqual(['m1', '_', '_', '_', '_']);
     expect($('.defen .main').textContent).toBe('とん: 25000');
