@@ -94,10 +94,8 @@ describe('Board', () => {
     expect($('.score .jushu').textContent).toBe('とん 3 きょく');
     expect($('.score .changbang').textContent).toBe('1');
     expect($('.score .lizhibang').textContent).toBe('2');
-    expect($('.score .chouma.b100').getAttribute('alt')).toBe(t().changbang);
-    expect($('.score .chouma.b100').getAttribute('src')).toBe('/img/100.gif');
-    expect($('.score .chouma.b1000').getAttribute('src')).toBe('/img/1000.gif');
-    expect($('.score .chouma.b1000').getAttribute('alt')).toBe(t().lizhibang);
+    expect($('.score .chouma.b100').getAttribute('aria-label')).toBe(t().changbang);
+    expect($('.score .chouma.b1000').getAttribute('aria-label')).toBe(t().lizhibang);
     expect($('.score .paishu').textContent).toBe(`${t().paishu}: 69`);
     expect(tiles($('.score .baopai'))).toEqual(['m1', '_', '_', '_', '_']);
     expect($('.defen .main').textContent).toBe('とん: 25000');

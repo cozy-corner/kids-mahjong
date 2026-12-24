@@ -51,8 +51,35 @@
 }
 
 .jicun .chouma {
+  display: inline-block;
+  position: relative;
   width: 60px;
   height: 8px;
+  border-radius: 4px;
+  background: white;
+}
+
+.jicun .chouma::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+}
+
+.jicun .b100::after {
+  top: 1px;
+  width: 16px;
+  height: 6px;
+  background: radial-gradient(circle, black 1px, transparent 1.3px) 0 0 / 4px 3px;
+}
+
+.jicun .b1000::after {
+  top: 1px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d00;
 }
 
 .score .shan {
