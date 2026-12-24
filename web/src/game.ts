@@ -16,12 +16,12 @@ export async function run(
   game: Game,
   board: View,
   player: Pick<Player, 'action'>,
-  { speed }: { speed: number },
+  pref: { readonly speed: number },
 ): Promise<void> {
-  const dwell = speed * 200;
   let reply: wire.Reply | undefined;
   for (;;) {
     const { events, utterances, replies, finished } = game.step(reply);
+    const dwell = pref.speed * 200;
     if (utterances.length) {
       for (const { name, l } of utterances) board.say(name, l);
       await delay(Math.max(500, dwell));
