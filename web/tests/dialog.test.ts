@@ -2,9 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import html from '../index.html?raw';
 import { Board } from '../src/board';
 import { HuleDialog } from '../src/dialog';
+import { run } from '../src/game';
 import type * as wire from '../src/generated/mahjong_wasm';
 import { setLang, t } from '../src/i18n';
 import { loadPai, type Pai } from '../src/pai';
+import { Player } from '../src/player';
 import { board, hidden, mount, open } from './fixtures/boards';
 
 type Hule = Extract<wire.Msg, { hule: object }>['hule'];
@@ -105,6 +107,33 @@ describe('HuleDialog', () => {
 });
 
 describe('Board', () => {
+  it('moves through two wins on one discard with a tap on the dialog for each', async () => {
+    vi.useFakeTimers();
+    const view = new Board(root, pai);
+    view.redraw(board({ lunban: 1 }));
+    const model = board({ lunban: 1, shoupai: [board().shoupai[0], hidden(13), hidden(13), hidden(13)] });
+    const step = (msg: wire.Msg | null, finished = false): wire.StepOutput => ({
+      events: msg ? [{ msg, board: model }] : [],
+      utterances: [],
+      replies: finished ? [] : [{}],
+      finished,
+    });
+    const queue = [step({ hule: hule() }), step({ hule: hule({ l: 2, hupai: [{ name: 'Yifa', fanshu: 1 }] }) }), step(null, true)];
+    const game = { step: vi.fn(() => queue.shift()!) };
+    const done = run(game, view, new Player(root, pai), { speed: 3 });
+
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(text('.hupai .name')).toBe(t().hupai.Lizhi);
+    expect(game.step).toHaveBeenCalledTimes(1);
+    $('.hule-dialog .fenpei').click();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(text('.hupai .name')).toBe(t().hupai.Yifa);
+    expect(game.step).toHaveBeenCalledTimes(2);
+    $('.hule-dialog .fenpei').click();
+    await vi.advanceTimersByTimeAsync(2000);
+    await done;
+  });
+
   it('drops the last result when a new game starts', () => {
     vi.useFakeTimers();
     const view = new Board(root, pai);
