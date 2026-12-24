@@ -24,7 +24,6 @@ export class Player {
   private _show_button = false;
   private _discarded = false;
   private _callback?: (reply: wire.Reply) => void;
-  /** 盤のどこかがタップされたときの処理。 */
   private _tap?: () => void;
 
   constructor(root: HTMLElement, pai: Pai) {
