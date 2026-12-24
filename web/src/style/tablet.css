@@ -355,8 +355,8 @@
   /* 中央は局・残りの数・点数だけにして、空いた高さを河に回す */
   .board > .score {
     width: 200px;
-    height: 72px;
-    transform: translate(300px, 175.5px);
+    height: 60px;
+    transform: translate(300px, 181.5px);
   }
 
   .score .juchang,
@@ -372,18 +372,18 @@
     position: absolute;
     left: 56px;
     width: 88px;
-    line-height: 17px;
+    line-height: 14px;
     text-align: center;
     white-space: nowrap;
   }
 
   .score .jushu {
-    top: 19px;
+    top: 16px;
     font-size: 13px;
   }
 
   .score .paishu {
-    top: 36px;
+    top: 30px;
   }
 
   .score .baopai,
@@ -397,36 +397,36 @@
   }
 
   .score .baopai {
-    top: -173.5px;
+    top: -179.5px;
   }
 
   .score .jicun {
-    top: -137px;
+    top: -143px;
   }
 
   /* 点数はその席に向け、風は各席の左手の隅に正面向きで置く */
   .score .defen div {
     width: 60px;
-    height: 17px;
+    height: 15px;
     font-size: 15px;
-    line-height: 17px;
+    line-height: 15px;
     text-align: center;
   }
 
   .score .defen .duimian {
-    transform: translate(70px, 2px) rotate(180deg);
+    transform: translate(70px, 1px) rotate(180deg);
   }
 
   .score .defen .shangjia {
-    transform: translate(-20px, 27.5px) rotate(90deg);
+    transform: translate(-20px, 22.5px) rotate(90deg);
   }
 
   .score .defen .xiajia {
-    transform: translate(160px, 27.5px) rotate(-90deg);
+    transform: translate(160px, 22.5px) rotate(-90deg);
   }
 
   .score .defen .main {
-    transform: translate(70px, 53px);
+    transform: translate(70px, 44px);
   }
 
   .score .defen .sep {
@@ -452,24 +452,24 @@
   }
 
   .score .defen .shangjia .feng {
-    top: -28px;
+    top: -27px;
     left: -13.5px;
     transform: rotate(-90deg);
   }
 
   .score .defen .xiajia .feng {
-    top: -28px;
+    top: -27px;
     left: -13.5px;
     transform: rotate(90deg);
   }
 
   .board > .he {
-    width: 280px;
+    width: 300px;
   }
 
   .board > .he > .dapai {
-    --pai-height: 39px;
-    height: 117px;
+    --pai-height: 41px;
+    height: 123px;
   }
 
   .board > .he > .dapai .pai.dapai {
@@ -477,7 +477,7 @@
   }
 
   .board > .he > .dapai .lizhi {
-    width: 39px;
+    width: 41px;
   }
 
   .board > .he > .dapai .lizhi .pai.dapai {
@@ -485,27 +485,37 @@
   }
 
   .board > .he.main {
-    transform: translate(311px, 248px);
+    transform: translate(310px, 242px);
   }
 
   .board > .he.duimian {
-    transform: translate(489px, 175px) rotate(180deg);
+    transform: translate(490px, 181px) rotate(180deg);
   }
 
   .board > .he.shangjia {
-    transform: translate(300px, 128px) rotate(90deg);
+    transform: translate(300px, 121px) rotate(90deg);
   }
 
   .board > .he.xiajia {
-    transform: translate(500px, 296px) rotate(270deg);
+    transform: translate(500px, 301px) rotate(270deg);
+  }
+
+  .board > .player.main,
+  .board > .player.shangjia,
+  .board > .player.duimian {
+    width: 80px;
   }
 
   .board > .player.duimian {
-    transform: translate(590px, 54px);
+    transform: translate(628px, 60px);
+  }
+
+  .board > .player.main {
+    transform: translate(30px, 346px);
   }
 
   .board > .player.shangjia {
-    transform: translate(125px, 100px);
+    transform: translate(30px, 150px);
   }
 
   .board > .player.xiajia {
