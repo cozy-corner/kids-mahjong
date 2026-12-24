@@ -50,6 +50,11 @@
   padding: 0 8px;
 }
 
+.jicun .chouma {
+  width: 60px;
+  height: 8px;
+}
+
 .score .shan {
   float: right;
   padding: 6px;

@@ -33,6 +33,11 @@
     padding: 0 4px;
   }
 
+  .score .jicun .chouma {
+    width: 30px;
+    height: 6px;
+  }
+
   .score .shan {
     padding: 3px 4px;
     font-size: 11px;
@@ -403,6 +408,11 @@
   .score .jicun {
     width: 126px;
     top: -71.5px;
+  }
+
+  .score .jicun .chouma {
+    width: 60px;
+    height: 8px;
   }
 
   .score .baopai .pai {
