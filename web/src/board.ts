@@ -167,9 +167,9 @@ export class Board {
   summary(paipu: wire.Msg[]): void {
     const root = this._find(':scope > .summary');
     this._dialog.hide();
-    root.scrollTop = 0;
     summary(root, paipu, this.viewpoint);
     show(root);
+    root.scrollTop = 0;
   }
 
   say(name: wire.UtteranceName, l: number): void {

@@ -107,6 +107,26 @@ describe('HuleDialog', () => {
 });
 
 describe('Board', () => {
+  it('scrolls a result back to the top only once it is on the screen', () => {
+    vi.useFakeTimers();
+    const view = new Board(root, pai);
+    view.redraw(board({ lunban: 1 }));
+    const resetWhileShown = (selector: string) => {
+      const el = $(selector);
+      const seen: boolean[] = [];
+      Object.defineProperty(el, 'scrollTop', { set: () => seen.push(!el.classList.contains('hide')), configurable: true });
+      return seen;
+    };
+    const dialogResets = resetWhileShown('.hule-dialog');
+    const summaryResets = resetWhileShown('.summary');
+    const model = board({ lunban: 1, shoupai: [board().shoupai[0], hidden(13), hidden(13), hidden(13)] });
+    view.update(model, { hule: hule() });
+    vi.advanceTimersByTime(400);
+    expect(dialogResets.at(-1)).toBe(true);
+    view.summary([]);
+    expect(summaryResets.at(-1)).toBe(true);
+  });
+
   it('moves through two wins on one discard with a tap on the dialog for each', async () => {
     vi.useFakeTimers();
     const view = new Board(root, pai);
