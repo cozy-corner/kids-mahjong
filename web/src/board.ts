@@ -164,11 +164,11 @@ export class Board {
     return this;
   }
 
-  summary(log: wire.Msg[]): void {
+  summary(paipu: wire.Msg[]): void {
     const root = this._find(':scope > .summary');
     this._dialog.hide();
     root.scrollTop = 0;
-    summary(root, log, this.viewpoint);
+    summary(root, paipu, this.viewpoint);
     show(root);
   }
 

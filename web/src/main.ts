@@ -36,12 +36,12 @@ async function start(): Promise<void> {
   show($('#space'));
   resize();
   ctl.redraw();
-  const log: wire.Msg[] = [];
+  const paipu: wire.Msg[] = [];
   const board = {
     update(model: wire.Board, msg: wire.Msg) {
-      log.push(msg);
+      paipu.push(msg);
       view.update(model, msg);
-      if ('jieju' in msg) view.summary(log);
+      if ('jieju' in msg) view.summary(paipu);
     },
     say: (name: wire.UtteranceName, l: number) => view.say(name, l),
   };
