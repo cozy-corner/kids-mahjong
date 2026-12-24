@@ -6,7 +6,7 @@
 
 ## 状態
 
-開発中。遊べるゲームはまだない。
+開発中。起動して CPU 3人と対局できる。
 
 設計は [`docs/superpowers/specs/2026-12-13-mahjong-design.md`](docs/superpowers/specs/2026-12-13-mahjong-design.md)、実装の計画は [`docs/superpowers/plans/`](docs/superpowers/plans/) にある。
 
