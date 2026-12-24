@@ -180,7 +180,7 @@ describe('Player', () => {
     expect($('.select-mianzi').classList.contains('hide')).toBe(true);
   });
 
-  it.each(['hule', 'pingju'])('ignores a tap on %s until the hands are open', async (kind) => {
+  it.each(['hule', 'pingju', 'jieju'])('ignores a tap on %s until the result is open', async (kind) => {
     const answer = ask({ [kind]: {} } as unknown as wire.Msg, [none]);
     await vi.advanceTimersByTimeAsync(399);
     tap('#board > .board');
@@ -194,7 +194,7 @@ describe('Player', () => {
 
   it('waits for a tap on jieju', async () => {
     const answer = ask({ jieju: {} } as unknown as wire.Msg, [none]);
-    await settle();
+    await vi.advanceTimersByTimeAsync(400);
     expect(answer.reply).toBeUndefined();
     tap('#board > .board');
     await settle();
