@@ -257,6 +257,7 @@ describe('scale', () => {
     const el = root;
     Object.defineProperty(el, 'offsetHeight', { value: 680, configurable: true });
     Object.defineProperty(document.body, 'clientHeight', { value: height, configurable: true });
+    Object.defineProperty($('#space'), 'offsetHeight', { value: height < 680 ? 100 : 0, configurable: true });
     scale(el, $('#space'));
     expect(el.style.transform).toBe(transform);
   });

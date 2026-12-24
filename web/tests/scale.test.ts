@@ -7,10 +7,10 @@ function element(height: number): HTMLElement {
   return el;
 }
 
-function fit(screen: number, board: number) {
+function fit(screen: number, board: number, space = 100) {
   Object.defineProperty(document.body, 'clientHeight', { value: screen, configurable: true });
   const el = element(board);
-  scale(el, element(100));
+  scale(el, element(space));
   return el.style.transform;
 }
 
@@ -29,9 +29,10 @@ describe('scale', () => {
     expect(scrollTo).toHaveBeenCalledWith(0, 100);
   });
 
-  it('leaves a shorter board alone', () => {
+  it('leaves the board alone when there is no space above it', () => {
     const scrollTo = vi.spyOn(window, 'scrollTo');
-    expect(fit(800, 680)).toBe('');
+    // 高い画面では body の高さが盤の高さになる
+    expect(fit(680, 680, 0)).toBe('');
     expect(scrollTo).not.toHaveBeenCalled();
   });
 });
