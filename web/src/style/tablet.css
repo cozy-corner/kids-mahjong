@@ -351,4 +351,128 @@
   #board > .controller {
     transform: translate(732px, 4px);
   }
+
+  /* 中央は局・残りの数・点数だけにして、空いた高さを河に回す */
+  .board > .score {
+    width: 312px;
+    height: 72px;
+    transform: translate(244px, 175.5px);
+  }
+
+  .score .juchang,
+  .score .shan {
+    float: none;
+    width: 0;
+    height: 0;
+    padding: 0;
+  }
+
+  .score .jushu,
+  .score .paishu {
+    position: absolute;
+    left: 112px;
+    width: 88px;
+    line-height: 17px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .score .jushu {
+    top: 19px;
+    font-size: 13px;
+  }
+
+  .score .paishu {
+    top: 36px;
+  }
+
+  .score .baopai,
+  .score .jicun {
+    position: absolute;
+    left: -214px;
+    width: 100px;
+    padding: 2px 4px;
+    background: #111;
+    text-align: left;
+  }
+
+  .score .baopai {
+    top: -173.5px;
+  }
+
+  .score .jicun {
+    top: -137px;
+  }
+
+  .score .defen div {
+    width: 112px;
+    height: 17px;
+    font-size: 15px;
+    line-height: 17px;
+  }
+
+  .score .defen .duimian {
+    transform: translate(100px, 2px);
+  }
+
+  .score .defen .shangjia {
+    transform: translate(2px, 27px);
+  }
+
+  .score .defen .xiajia {
+    transform: translate(198px, 27px);
+  }
+
+  .score .defen .main {
+    transform: translate(100px, 53px);
+  }
+
+  .board > .he {
+    width: 280px;
+  }
+
+  .board > .he > .dapai {
+    --pai-height: 39px;
+    height: 117px;
+  }
+
+  .board > .he > .dapai .pai.dapai {
+    transform: translate(4px, 2px);
+  }
+
+  .board > .he > .dapai .lizhi {
+    width: 39px;
+  }
+
+  .board > .he > .dapai .lizhi .pai.dapai {
+    transform: translate(-2px, 4px);
+  }
+
+  .board > .he.main {
+    transform: translate(316px, 248px);
+  }
+
+  .board > .he.duimian {
+    transform: translate(484px, 175px) rotate(180deg);
+  }
+
+  .board > .he.shangjia {
+    transform: translate(244px, 128px) rotate(90deg);
+  }
+
+  .board > .he.xiajia {
+    transform: translate(556px, 296px) rotate(270deg);
+  }
+
+  .board > .player.duimian {
+    transform: translate(590px, 54px);
+  }
+
+  .board > .player.shangjia {
+    transform: translate(125px, 100px);
+  }
+
+  .board > .player.xiajia {
+    transform: translate(499px, 300px);
+  }
 }
