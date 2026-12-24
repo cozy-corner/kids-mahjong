@@ -30,6 +30,7 @@ function label(): void {
 async function start(): Promise<void> {
   hide($('#title'));
   show($('#board'));
+  show($('#space'));
   resize();
   const game = new Game(crypto.getRandomValues(new BigUint64Array(1))[0]);
   try {
@@ -37,6 +38,8 @@ async function start(): Promise<void> {
   } finally {
     game.free();
     hide($('#board'));
+    hide($('#space'));
+    window.scrollTo(0, 0);
     show($('#title'));
   }
 }
