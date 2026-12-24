@@ -10,6 +10,18 @@
 
 設計は [`docs/superpowers/specs/2026-12-13-mahjong-design.md`](docs/superpowers/specs/2026-12-13-mahjong-design.md)、実装の計画は [`docs/superpowers/plans/`](docs/superpowers/plans/) にある。
 
+## 起動
+
+準備は [`crates/wasm/README.md`](crates/wasm/README.md) の手順を1回。あとは `web/` で実行する。
+
+```sh
+npm ci
+TILES_DIR=/path/to/tiles npm run dev -- --host
+```
+
+- `TILES_DIR` は、牌の絵（`<牌>.<拡張子>`、裏面は `pai.<拡張子>`）を置いたディレクトリ。指定しなければ、文字の牌で遊べる。
+- 起動すると表示される `Network:` の URL を、同じネットワークのスマホやタブレットのブラウザで開く。
+
 ## 開発
 
 開発の決まりと、コミット前に通すコマンドは [`AGENTS.md`](AGENTS.md)。
