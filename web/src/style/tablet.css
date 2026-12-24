@@ -496,6 +496,10 @@
     width: 300px;
   }
 
+  .board > .he > .lizhi {
+    width: 176px;
+  }
+
   .board > .he > .dapai {
     --pai-height: 41px;
     height: 123px;
