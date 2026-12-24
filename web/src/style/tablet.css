@@ -1,272 +1,274 @@
 /* Copyright (c) 2017, 2021 Satoshi Kobayashi. MIT License: web/LICENSE-majiang */
 
-#board,
-#board > .board,
-#board > .board > .hule-dialog,
-#board > .board > .summary {
-  height: 450px;
-}
+@media screen and (max-height: 450px) {
+  #board,
+  #board > .board,
+  #board > .board > .hule-dialog,
+  #board > .board > .summary {
+    height: 450px;
+  }
 
-.board > .score {
-  height: 100px;
-  transform: translate(240px, 165px);
-}
+  .board > .score {
+    height: 100px;
+    transform: translate(240px, 165px);
+  }
 
-.score .juchang {
-  height: 48px;
-  padding: 3px 4px;
-  font-size: 11px;
-  line-height: 14px;
-}
+  .score .juchang {
+    height: 48px;
+    padding: 3px 4px;
+    font-size: 11px;
+    line-height: 14px;
+  }
 
-.score .jushu {
-  font-size: 14px;
-  line-height: 14px;
-}
+  .score .jushu {
+    font-size: 14px;
+    line-height: 14px;
+  }
 
-.score .jicun {
-  padding: 0 4px;
-}
+  .score .jicun {
+    padding: 0 4px;
+  }
 
-.score .shan {
-  padding: 3px 4px;
-  font-size: 11px;
-  line-height: 14px;
-  --pai-height: 28px;
-}
+  .score .shan {
+    padding: 3px 4px;
+    font-size: 11px;
+    line-height: 14px;
+    --pai-height: 28px;
+  }
 
-.score .defen div {
-  width: 110px;
-  height: 20px;
-  white-space: nowrap;
-}
+  .score .defen div {
+    width: 110px;
+    height: 20px;
+    white-space: nowrap;
+  }
 
-.score .defen .main {
-  transform: translate(85px, 15px);
-}
+  .score .defen .main {
+    transform: translate(85px, 15px);
+  }
 
-.score .defen .xiajia {
-  transform: translate(168px, 0);
-}
+  .score .defen .xiajia {
+    transform: translate(168px, 0);
+  }
 
-.score .defen .duimian {
-  transform: translate(85px, -15px);
-}
+  .score .defen .duimian {
+    transform: translate(85px, -15px);
+  }
 
-.score .defen .shangjia {
-  transform: translate(2px, 0);
-}
+  .score .defen .shangjia {
+    transform: translate(2px, 0);
+  }
 
-/* 手牌の上端（388px）にかからない高さに置く */
-.board > .player-button,
-.board > .select-mianzi {
-  transform: translate(122px, 320px);
-}
+  /* 手牌の上端（388px）にかからない高さに置く */
+  .board > .player-button,
+  .board > .select-mianzi {
+    transform: translate(122px, 320px);
+  }
 
-.board > .player {
-  width: 120px;
-  height: 24px;
-  border-radius: 4px;
-  font-size: 16px;
-}
+  .board > .player {
+    width: 120px;
+    height: 24px;
+    border-radius: 4px;
+    font-size: 16px;
+  }
 
-.board > .player.main {
-  transform: translate(164px, 352px);
-}
+  .board > .player.main {
+    transform: translate(164px, 352px);
+  }
 
-.board > .player.xiajia {
-  transform: translate(499px, 295px);
-}
+  .board > .player.xiajia {
+    transform: translate(499px, 295px);
+  }
 
-.board > .player.duimian {
-  transform: translate(460px, 50px);
-}
+  .board > .player.duimian {
+    transform: translate(460px, 50px);
+  }
 
-.board > .player.shangjia {
-  transform: translate(125px, 107px);
-}
+  .board > .player.shangjia {
+    transform: translate(125px, 107px);
+  }
 
-.board > .he {
-  width: 250px;
-}
+  .board > .he {
+    width: 250px;
+  }
 
-.board > .he > .lizhi {
-  width: 150px;
-  height: 10px;
-}
+  .board > .he > .lizhi {
+    width: 150px;
+    height: 10px;
+  }
 
-.board .he .chouma {
-  width: 90px;
-}
+  .board .he .chouma {
+    width: 90px;
+  }
 
-.board .he .chouma::after {
-  left: 42px;
-}
+  .board .he .chouma::after {
+    left: 42px;
+  }
 
-.board > .he > .dapai {
-  --pai-height: 35px;
-  height: 105px;
-}
+  .board > .he > .dapai {
+    --pai-height: 35px;
+    height: 105px;
+  }
 
-.board > .he > .dapai .pai.dapai {
-  transform: translate(3.75px, 1.875px);
-}
+  .board > .he > .dapai .pai.dapai {
+    transform: translate(3.75px, 1.875px);
+  }
 
-.board > .he > .dapai .lizhi {
-  width: 35px;
-}
+  .board > .he > .dapai .lizhi {
+    width: 35px;
+  }
 
-.board > .he > .dapai .lizhi .pai.dapai {
-  transform: translate(-1.875px, 3.75px);
-}
+  .board > .he > .dapai .lizhi .pai.dapai {
+    transform: translate(-1.875px, 3.75px);
+  }
 
-.board .he .break {
-  width: 2.5px;
-}
+  .board .he .break {
+    width: 2.5px;
+  }
 
-.board > .he.main {
-  transform: translate(305px, 265px);
-}
+  .board > .he.main {
+    transform: translate(305px, 265px);
+  }
 
-.board > .he.xiajia {
-  transform: translate(520px, 290px) rotate(270deg);
-}
+  .board > .he.xiajia {
+    transform: translate(520px, 290px) rotate(270deg);
+  }
 
-.board > .he.duimian {
-  transform: translate(455px, 165px) rotate(180deg);
-}
+  .board > .he.duimian {
+    transform: translate(455px, 165px) rotate(180deg);
+  }
 
-.board > .he.shangjia {
-  transform: translate(240px, 140px) rotate(90deg);
-}
+  .board > .he.shangjia {
+    transform: translate(240px, 140px) rotate(90deg);
+  }
 
-.board > .shoupai.main {
-  z-index: 1;
-  width: 604px;
-  transform: translate(78px, 388px);
-}
+  .board > .shoupai.main {
+    z-index: 1;
+    width: 604px;
+    transform: translate(78px, 388px);
+  }
 
-.board > .shoupai.duimian {
-  width: 490px;
-  height: 50px;
-  --bingpai-height: 35px;
-  --fulou-height: 35px;
-  transform: translate(625px, 52px) rotate(180deg);
-}
+  .board > .shoupai.duimian {
+    width: 490px;
+    height: 50px;
+    --bingpai-height: 35px;
+    --fulou-height: 35px;
+    transform: translate(625px, 52px) rotate(180deg);
+  }
 
-.board > .shoupai.duimian .bingpai,
-.board > .shoupai.duimian .fulou {
-  margin-top: 15px;
-}
+  .board > .shoupai.duimian .bingpai,
+  .board > .shoupai.duimian .fulou {
+    margin-top: 15px;
+  }
 
-/* 左右は短いので、手牌と副露を2段にする */
-.board > .shoupai.xiajia,
-.board > .shoupai.shangjia {
-  width: 448px;
-  height: 87px;
-  --bingpai-height: 35px;
-  --fulou-height: 34px;
-}
+  /* 左右は短いので、手牌と副露を2段にする */
+  .board > .shoupai.xiajia,
+  .board > .shoupai.shangjia {
+    width: 448px;
+    height: 87px;
+    --bingpai-height: 35px;
+    --fulou-height: 34px;
+  }
 
-.board > .shoupai.xiajia {
-  transform: translate(652px, 450px) rotate(270deg);
-}
+  .board > .shoupai.xiajia {
+    transform: translate(652px, 450px) rotate(270deg);
+  }
 
-.board > .shoupai.shangjia {
-  transform: translate(108px, 0) rotate(90deg);
-}
+  .board > .shoupai.shangjia {
+    transform: translate(108px, 0) rotate(90deg);
+  }
 
-.board > .shoupai.xiajia .bingpai,
-.board > .shoupai.shangjia .bingpai {
-  float: none;
-  margin-top: 0;
-}
+  .board > .shoupai.xiajia .bingpai,
+  .board > .shoupai.shangjia .bingpai {
+    float: none;
+    margin-top: 0;
+  }
 
-.board > .shoupai.xiajia .bingpai {
-  margin-left: 72px;
-}
+  .board > .shoupai.xiajia .bingpai {
+    margin-left: 72px;
+  }
 
-.board > .shoupai.shangjia .bingpai {
-  margin-left: 20px;
-}
+  .board > .shoupai.shangjia .bingpai {
+    margin-left: 20px;
+  }
 
-.board > .shoupai.xiajia .fulou,
-.board > .shoupai.shangjia .fulou {
-  float: none;
-  margin-top: 18px;
-}
+  .board > .shoupai.xiajia .fulou,
+  .board > .shoupai.shangjia .fulou {
+    float: none;
+    margin-top: 18px;
+  }
 
-.board > .say {
-  z-index: 1;
-}
+  .board > .say {
+    z-index: 1;
+  }
 
-.board > .say.main {
-  transform: translate(280px, 295px);
-}
+  .board > .say.main {
+    transform: translate(280px, 295px);
+  }
 
-.board > .say.xiajia {
-  transform: translate(520px, 165px);
-}
+  .board > .say.xiajia {
+    transform: translate(520px, 165px);
+  }
 
-.board > .say.duimian {
-  transform: translate(280px, 35px);
-}
+  .board > .say.duimian {
+    transform: translate(280px, 35px);
+  }
 
-.board > .say.shangjia {
-  transform: translate(40px, 165px);
-}
+  .board > .say.shangjia {
+    transform: translate(40px, 165px);
+  }
 
-#board > .controller {
-  flex-direction: column;
-  align-items: center;
-  transform: translate(756px, 4px);
-}
+  #board > .controller {
+    flex-direction: column;
+    align-items: center;
+    transform: translate(756px, 4px);
+  }
 
-.controller .speed {
-  flex-direction: column;
-}
+  .controller .speed {
+    flex-direction: column;
+  }
 
-.controller .speed span {
-  width: 24px;
-}
+  .controller .speed span {
+    width: 24px;
+  }
 
-.board > .hule-dialog > div {
-  width: 760px;
-}
+  .board > .hule-dialog > div {
+    width: 760px;
+  }
 
-.hule-dialog > div > div {
-  min-width: 420px;
-  padding: 12px;
-}
+  .hule-dialog > div > div {
+    min-width: 420px;
+    padding: 12px;
+  }
 
-.hule-dialog .shan {
-  --pai-height: 28px;
-}
+  .hule-dialog .shan {
+    --pai-height: 28px;
+  }
 
-.hule-dialog .shoupai {
-  height: 60px;
-  --bingpai-height: 42px;
-  --fulou-height: 42px;
-}
+  .hule-dialog .shoupai {
+    height: 60px;
+    --bingpai-height: 42px;
+    --fulou-height: 42px;
+  }
 
-.hule-dialog .hupai {
-  min-width: 240px;
-  font-size: 20px;
-}
+  .hule-dialog .hupai {
+    min-width: 240px;
+    font-size: 20px;
+  }
 
-.hule-dialog .jicun {
-  font-size: 14px;
-}
+  .hule-dialog .jicun {
+    font-size: 14px;
+  }
 
-.hule-dialog .pingju {
-  margin: 40px 0 60px;
-  font-size: 40px;
-}
+  .hule-dialog .pingju {
+    margin: 40px 0 60px;
+    font-size: 40px;
+  }
 
-.summary table {
-  font-size: 16px;
-}
+  .summary table {
+    font-size: 16px;
+  }
 
-.summary .r_point .point {
-  font-size: 20px;
+  .summary .r_point .point {
+    font-size: 20px;
+  }
 }
