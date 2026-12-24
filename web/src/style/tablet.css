@@ -203,6 +203,7 @@
 
   .board > .say {
     z-index: 1;
+    pointer-events: none;
   }
 
   .board > .say.main {
