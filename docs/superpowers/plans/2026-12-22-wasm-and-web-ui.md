@@ -242,7 +242,7 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; utterances: Utterance[
 **Interfaces:**
 - Produces:
   - `class HuleDialog`: `hule(msg.hule, board)`・`pingju(msg.pingju, board)`・`hide()`。満貫などの呼び名は `dialog.js` の式（`defen / (l == 0 ? 6 : 4) / 2000`）。役・符・翻・点・本場・供託・各席の増減を出す。
-  - `summary(root, log: Msg[], viewpoint)`: `summary.js` の表（局ごとの和了・流局・放銃・リーチと増減、最後に持ち点・順位点）。`log` は `main.ts` が受けた通知をためたもの。
+  - `summary(root, paipu: Msg[], viewpoint)`: `summary.js` の表（局ごとの和了・流局・放銃・リーチと増減、最後に持ち点・順位点）。`paipu` は `main.ts` が受けた通知をためたもの。
   - `class GameCtl`: 速さ（1〜5、初期値3、`localStorage`）。
 
 - [ ] **Step 1: テストを書く:** `dialog`: 親の 12000 が満貫、子の 8000 が満貫、子の 12000 が跳満、役満 32000 が役満。`hupai` の全行が出る。`summary`: 2局分の固定の `log`（ロンとリーチ、流局）で、行の内容と増減の符号。ダブロンの2つの `hule` は、それぞれタップで進む。
