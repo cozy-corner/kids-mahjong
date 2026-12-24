@@ -385,19 +385,19 @@
 
 .hule-dialog .fenpei > div {
   position: absolute;
-  width: 88px;
+  width: 120px;
 }
 
 .hule-dialog .fenpei .main {
-  transform: translate(146px, 48px);
+  transform: translate(130px, 48px);
 }
 
 .hule-dialog .fenpei .xiajia {
-  transform: translate(292px, 24px);
+  transform: translate(260px, 24px);
 }
 
 .hule-dialog .fenpei .duimian {
-  transform: translate(146px, 0);
+  transform: translate(130px, 0);
 }
 
 .hule-dialog .fenpei .shangjia {
@@ -415,7 +415,7 @@
 }
 
 .hule-dialog .fenpei .diff {
-  width: 88px;
+  width: 100%;
 }
 
 .hule-dialog .plus,
@@ -454,7 +454,7 @@
 }
 
 .summary .r_diff th {
-  padding-right: 6px;
+  padding-right: 12px;
   font-size: 14px;
   white-space: nowrap;
 }

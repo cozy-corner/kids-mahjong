@@ -1,6 +1,8 @@
 // Copyright (c) 2017, 2021 Satoshi Kobayashi. MIT License: web/LICENSE-majiang
 import { t } from './i18n';
 
+const clamp = (speed: number) => Math.min(Math.max(speed, 1), 5);
+
 export class GameCtl {
   private _speed = 3;
 
@@ -9,7 +11,7 @@ export class GameCtl {
     private readonly _storage: string,
   ) {
     try {
-      this._speed = JSON.parse(localStorage.getItem(_storage) ?? '{}').speed ?? 3;
+      this._speed = clamp(Number(JSON.parse(localStorage.getItem(_storage) ?? '{}').speed) || 3);
     } catch {
       // 保存できない環境では初期値で遊ぶ
     }
@@ -23,7 +25,7 @@ export class GameCtl {
   }
 
   set speed(speed: number) {
-    this._speed = Math.min(Math.max(speed, 1), 5);
+    this._speed = clamp(speed);
     this._dots();
     try {
       localStorage.setItem(this._storage, JSON.stringify({ speed: this._speed }));

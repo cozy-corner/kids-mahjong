@@ -15,6 +15,15 @@ const dots = () => document.querySelectorAll('.speed span:not(.off)').length;
 const make = () => new GameCtl($('.controller'), 'Majiang.pref');
 
 describe('GameCtl', () => {
+  it.each([
+    ['{"speed":99}', 5],
+    ['{"speed":"fast"}', 3],
+    ['{}', 3],
+  ])('brings the stored %s into range', (stored, speed) => {
+    localStorage.setItem('Majiang.pref', stored);
+    expect(make().speed).toBe(speed);
+  });
+
   it('starts at speed 3 and keeps the chosen speed within 1 to 5', () => {
     const ctl = make();
     expect(ctl.speed).toBe(3);

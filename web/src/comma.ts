@@ -1,3 +1,4 @@
+// Copyright (c) 2017, 2021 Satoshi Kobayashi. MIT License: web/LICENSE-majiang
 export function comma(n: number): string {
   return String(n).replace(/(\d)(\d{3})$/, '$1,$2');
 }
