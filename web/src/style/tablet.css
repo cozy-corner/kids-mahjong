@@ -389,7 +389,7 @@
   .score .baopai,
   .score .jicun {
     position: absolute;
-    left: -214px;
+    left: -270px;
     width: 100px;
     padding: 2px 4px;
     background: #111;
@@ -397,11 +397,11 @@
   }
 
   .score .baopai {
-    top: -179.5px;
+    top: -125.5px;
   }
 
   .score .jicun {
-    top: -143px;
+    top: -89.5px;
   }
 
   /* 点数と風はその席に向け、風は席の左手の隅に置く */
@@ -497,7 +497,8 @@
   }
 
   .board > .player.duimian {
-    transform: translate(628px, 60px);
+    width: 70px;
+    transform: translate(642px, 60px);
   }
 
   .board > .player.main {
