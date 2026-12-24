@@ -404,7 +404,7 @@
     top: -143px;
   }
 
-  /* 点数はその席に向け、風は各席の左手の隅に正面向きで置く */
+  /* 点数と風はその席に向け、風は席の左手の隅に置く */
   .score .defen div {
     width: 60px;
     height: 15px;
@@ -437,30 +437,20 @@
     position: absolute;
     width: 36px;
     font-size: 12px;
+    text-align: center;
     white-space: nowrap;
   }
 
-  .score .defen .main .feng {
-    top: 0;
-    left: -50px;
-  }
-
+  .score .defen .main .feng,
   .score .defen .duimian .feng {
     top: 0;
     left: -50px;
-    transform: rotate(180deg);
   }
 
-  .score .defen .shangjia .feng {
-    top: -27px;
-    left: -13.5px;
-    transform: rotate(-90deg);
-  }
-
+  .score .defen .shangjia .feng,
   .score .defen .xiajia .feng {
-    top: -27px;
-    left: -13.5px;
-    transform: rotate(90deg);
+    top: -16px;
+    left: -4px;
   }
 
   .board > .he {
