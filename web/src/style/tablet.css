@@ -306,10 +306,6 @@
     transform: translate(122px, 306px);
   }
 
-  .board > .player.main {
-    transform: translate(164px, 346px);
-  }
-
   .board > .shoupai.main {
     --bingpai-height: 75px;
     --fulou-height: 46px;
