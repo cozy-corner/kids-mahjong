@@ -1,4 +1,5 @@
 // Copyright (c) 2017, 2021 Satoshi Kobayashi. MIT License: web/LICENSE-majiang
+import type { Viewpoint } from './board';
 import { comma, diff_text } from './comma';
 import { hide, show } from './fadein';
 import type * as wire from './generated/mahjong_wasm';
@@ -26,7 +27,7 @@ export class HuleDialog {
   constructor(
     private readonly _root: HTMLElement,
     private readonly _pai: Pai,
-    private readonly _viewpoint = 0,
+    private readonly _viewpoint: Viewpoint = 0,
   ) {
     this.hide();
   }

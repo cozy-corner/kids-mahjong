@@ -1,4 +1,5 @@
 // Copyright (c) 2017, 2021 Satoshi Kobayashi. MIT License: web/LICENSE-majiang
+import type { Viewpoint } from './board';
 import { comma, diff_text } from './comma';
 import type * as wire from './generated/mahjong_wasm';
 import { t } from './i18n';
@@ -63,7 +64,7 @@ function last_text(last: (Hule | Pingju)[]): string {
   return msg.hule.baojia === null ? t().say_text.zimo : t().say_text.rong;
 }
 
-function r_diff({ qipai, data }: Log, qijia: number, viewpoint: number): HTMLElement {
+function r_diff({ qipai, data }: Log, qijia: number, viewpoint: Viewpoint): HTMLElement {
   const { feng, shu, jushu, changbang } = t();
   const last = data.filter((msg): msg is Hule | Pingju => 'hule' in msg || 'pingju' in msg);
   const lizhi = lizhi_of(data);
@@ -82,7 +83,7 @@ function r_diff({ qipai, data }: Log, qijia: number, viewpoint: number): HTMLEle
   return row;
 }
 
-function totals(root: HTMLElement, jieju: Extract<wire.Msg, { jieju: object }>['jieju'], viewpoint: number): void {
+function totals(root: HTMLElement, jieju: Extract<wire.Msg, { jieju: object }>['jieju'], viewpoint: Viewpoint): void {
   const defen = root.querySelectorAll('.r_defen .defen');
   const point = root.querySelectorAll('.r_point .point');
   for (let i = 0; i < 4; i++) {
@@ -97,7 +98,7 @@ function totals(root: HTMLElement, jieju: Extract<wire.Msg, { jieju: object }>['
   }
 }
 
-export function summary(root: HTMLElement, paipu: wire.Msg[], viewpoint: number): void {
+export function summary(root: HTMLElement, paipu: wire.Msg[], viewpoint: Viewpoint): void {
   root.querySelectorAll('.r_player .player').forEach((el, i) => (el.textContent = t().dummy_name[i]));
 
   let qijia = 0;
