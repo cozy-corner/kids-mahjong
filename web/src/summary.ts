@@ -1,6 +1,6 @@
 // Copyright (c) 2017, 2021 Satoshi Kobayashi. MIT License: web/LICENSE-majiang
 import type { Viewpoint } from './board';
-import { comma, diff_text } from './comma';
+import { diff_text } from './diff_text';
 import type * as wire from './generated/mahjong_wasm';
 import { t } from './i18n';
 
@@ -88,7 +88,7 @@ function totals(root: HTMLElement, jieju: Extract<wire.Msg, { jieju: object }>['
   const point = root.querySelectorAll('.r_point .point');
   for (let i = 0; i < 4; i++) {
     const id = (viewpoint + i) % 4;
-    defen[i].textContent = comma(jieju.defen[id]);
+    defen[i].textContent = String(jieju.defen[id]);
     defen[i].classList.toggle('plus', jieju.rank[id] === 1);
     defen[i].classList.toggle('minus', jieju.defen[id] < 0);
     const n = Number(jieju.point[id]);
