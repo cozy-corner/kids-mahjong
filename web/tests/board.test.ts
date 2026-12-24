@@ -96,7 +96,9 @@ describe('Board', () => {
     expect($('.score .lizhibang').textContent).toBe(`${t().lizhibang}: 2`);
     expect($('.score .paishu').textContent).toBe(`${t().paishu}: 69`);
     expect(tiles($('.score .baopai'))).toEqual(['m1', '_', '_', '_', '_']);
-    expect($('.defen .main').textContent).toBe('とん: 25,000');
+    expect($('.defen .main').textContent).toBe('とん: 25000');
+    expect($('.defen .main .feng').textContent).toBe('とん');
+    expect($('.defen .main .sep').textContent).toBe(': ');
     expect($('.defen .main').classList.contains('lunban')).toBe(true);
     setLang('en');
     new Board(root, pai).redraw(board());

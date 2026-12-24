@@ -32,10 +32,15 @@ class Score {
 
     for (let l = 0; l < 4; l++) {
       const id = model.player_id[l];
-      const defen = String(model.defen[id]).replace(/(\d)(\d{3})$/, '$1,$2');
       const c = class_name[(id + 4 - this._viewpoint) % 4];
       this._defen[l] = this._root.querySelector(`.defen .${c}`)!;
-      this._defen[l].textContent = `${feng[l]}: ${defen}`;
+      const span = (name: string, content: string) => {
+        const el = document.createElement('span');
+        el.className = name;
+        el.textContent = content;
+        return el;
+      };
+      this._defen[l].replaceChildren(span('feng', feng[l]), span('sep', ': '), String(model.defen[id]));
       this._defen[l].classList.toggle('lunban', l === model.lunban);
     }
     return this;
