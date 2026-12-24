@@ -1,7 +1,7 @@
 // Copyright (c) 2017, 2021 Satoshi Kobayashi. MIT License: web/LICENSE-majiang
 import { t } from './i18n';
 
-const clamp = (speed: number) => Math.min(Math.max(speed, 1), 5);
+const clamp = (speed: number) => Math.min(Math.max(Math.trunc(speed), 1), 5);
 
 export class GameCtl {
   private _speed = 3;

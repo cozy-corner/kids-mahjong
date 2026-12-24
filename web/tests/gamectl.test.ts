@@ -17,6 +17,7 @@ const make = () => new GameCtl($('.controller'), 'Majiang.pref');
 describe('GameCtl', () => {
   it.each([
     ['{"speed":99}', 5],
+    ['{"speed":2.5}', 2],
     ['{"speed":"fast"}', 3],
     ['{}', 3],
   ])('brings the stored %s into range', (stored, speed) => {
