@@ -452,6 +452,11 @@
     text-align: center;
   }
 
+  .score .defen .shangjia,
+  .score .defen .xiajia {
+    text-align: center;
+  }
+
   .score .defen .duimian {
     transform: translate(70px, 1px) rotate(180deg);
   }
