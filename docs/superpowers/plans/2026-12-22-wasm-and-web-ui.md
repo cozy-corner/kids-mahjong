@@ -258,7 +258,7 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; utterances: Utterance[
 - Modify: `web/index.html`、`web/src/scale.ts`、`web/src/main.ts`、`README.md`
 
 **Interfaces:**
-- Produces: `Majiang` と同じ方式。`viewport` は `width=800`。盤は幅 800、高さ 680、`max-height: 450px` では `tablet.styl` に倣う高さ 450 の配置。`scale.js` の `scale()` で高さに合わせて縮める。高さ 450 の配置では、盤の外も卓の色にする。縦横比が 41/20 以上の画面では、左右の席を盤の外の余白に出し、手牌を `tablet.styl` より大きくする。同じ画面では、ドラ表示牌・本場・供託を左上に出し、中央の枠は局・残りの数・点数だけにして、河を大きくする（1段6枚は変えない）。`.player-button` と `.select-mianzi` の高さは、どちらの配置でも 64px 以上（盤の座標）。縦向きでも対局は止めない。
+- Produces: `Majiang` と同じ方式。`viewport` は `width=800`。盤は幅 800、高さ 680、`max-height: 450px` では `tablet.styl` に倣う高さ 450 の配置。`scale.js` の `scale()` で高さに合わせて縮める。高さ 450 の配置では、盤の外も卓の色にする。縦横比が 41/20 以上の画面では、左右の席を盤の外の余白に出し、手牌を `tablet.styl` より大きくする。同じ画面では、ドラ表示牌・本場・供託を左上に出し、中央の枠は局・残りの数・点数だけにして（点数と風は各席に向け、風は席の左手の隅に置く。点数はどの画面でも桁を区切らない）、河を大きくする（1段6枚は変えない）。`.player-button` と `.select-mianzi` の高さは、どちらの配置でも 64px 以上（盤の座標）。縦向きでも対局は止めない。
 
 - [ ] **Step 1: 確かめる画面を決める:** 844×390、667×375、390×844、1024×768、1280×800。
 - [ ] **Step 2: 実装する。**
