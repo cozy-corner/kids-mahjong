@@ -42,7 +42,10 @@ export class Player {
   action(msg: wire.Msg, replies: wire.Reply[]): Promise<wire.Reply> {
     return new Promise((resolve) => {
       this._callback = resolve;
-      if ('hule' in msg || 'pingju' in msg || 'jieju' in msg) {
+      if ('hule' in msg || 'pingju' in msg) {
+        // Board が手牌を倒す前のタップは受けない
+        setTimeout(() => (this._tap = () => this.callback(replies[0])), 400);
+      } else if ('jieju' in msg) {
         this._tap = () => this.callback(replies[0]);
       } else if (replies.length === 1) {
         this.callback(replies[0]);
