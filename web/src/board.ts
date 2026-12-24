@@ -12,14 +12,14 @@ import { summary } from './summary';
 const class_name = ['main', 'xiajia', 'duimian', 'shangjia'];
 
 class Score {
-  private _viewpoint = 0;
+  private _viewpoint: Viewpoint = 0;
   private readonly _defen: HTMLElement[] = [];
 
   constructor(private readonly _root: HTMLElement) {
     hide(_root);
   }
 
-  redraw(model: wire.Board, viewpoint: number): this {
+  redraw(model: wire.Board, viewpoint: Viewpoint): this {
     this._viewpoint = viewpoint;
     show(this._root);
     const text = (selector: string, value: string) => {
@@ -48,9 +48,11 @@ class Score {
   }
 }
 
+export type Viewpoint = 0 | 1 | 2 | 3;
+
 export class Board {
   /** 画面の手前に置く席の番号。 */
-  viewpoint: 0 | 1 | 2 | 3 = 0;
+  viewpoint: Viewpoint = 0;
 
   private _model!: wire.Board;
   private readonly _score: Score;
