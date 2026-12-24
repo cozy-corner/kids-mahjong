@@ -272,3 +272,78 @@
     font-size: 20px;
   }
 }
+
+/* 盤の左右に61px（盤の座標）以上の余白がある横長の画面では、左右の席を余白に出して手牌を大きくする */
+@media screen and (max-height: 450px) and (min-aspect-ratio: 41/20) {
+  #board > .board {
+    overflow: visible;
+  }
+
+  .board > .player-button,
+  .board > .select-mianzi {
+    transform: translate(122px, 306px);
+  }
+
+  .board > .player.main {
+    transform: translate(164px, 346px);
+  }
+
+  .board > .shoupai.main {
+    --bingpai-height: 75px;
+    --fulou-height: 46px;
+    width: 756px;
+    height: 75px;
+    transform: translate(22px, 375px);
+  }
+
+  .board > .shoupai.main .bingpai {
+    margin-top: 0;
+  }
+
+  .board > .shoupai.main .fulou {
+    margin-top: 29px;
+  }
+
+  .board > .shoupai.duimian {
+    --bingpai-height: 45px;
+    --fulou-height: 38px;
+    width: 560px;
+    height: 48px;
+    transform: translate(680px, 48px) rotate(180deg);
+  }
+
+  .board > .shoupai.duimian .bingpai {
+    margin-top: 3px;
+  }
+
+  .board > .shoupai.duimian .fulou {
+    margin-top: 10px;
+  }
+
+  .board > .shoupai.xiajia,
+  .board > .shoupai.shangjia {
+    --bingpai-height: 44px;
+  }
+
+  .board > .shoupai.xiajia {
+    transform: translate(778px, 450px) rotate(270deg);
+  }
+
+  .board > .shoupai.shangjia {
+    transform: translate(22px, 0) rotate(90deg);
+  }
+
+  .board > .shoupai.xiajia .bingpai,
+  .board > .shoupai.shangjia .bingpai {
+    margin-left: 0;
+  }
+
+  .board > .shoupai.xiajia .fulou,
+  .board > .shoupai.shangjia .fulou {
+    margin-top: 4px;
+  }
+
+  #board > .controller {
+    transform: translate(706px, 4px);
+  }
+}
