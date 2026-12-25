@@ -27,21 +27,18 @@ describe('setSelector', () => {
   });
 
   it.each([
-    ['ArrowRight', 'b', 'c'],
-    ['l', 'b', 'c'],
-    ['k', 'b', 'c'],
-    ['ArrowLeft', 'b', 'a'],
-    ['h', 'b', 'a'],
-    ['j', 'b', 'a'],
-  ])('moves with %s and stops at the end', (key, once, twice) => {
+    ['ArrowRight', 'c', 'a'],
+    ['l', 'c', 'a'],
+    ['k', 'c', 'a'],
+    ['ArrowLeft', 'a', 'c'],
+    ['h', 'a', 'c'],
+    ['j', 'a', 'c'],
+  ])('moves with %s and wraps around the end', (key, next, wrapped) => {
     setSelector(list, 'test', { focus: 1 });
     press(key);
-    expect(selected()).toBe(twice);
+    expect(selected()).toBe(next);
     press(key);
-    expect(selected()).toBe(twice);
-    setSelector(list, 'test', { focus: key === 'ArrowRight' || key === 'l' || key === 'k' ? 0 : 2 });
-    press(key);
-    expect(selected()).toBe(once);
+    expect(selected()).toBe(wrapped);
   });
 
   it.each([
