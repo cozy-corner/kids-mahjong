@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import html from '../index.html?raw';
+import type { AudioName } from '../src/audio';
 import { Board } from '../src/board';
 import type * as wire from '../src/generated/mahjong_wasm';
 import { He } from '../src/he';
@@ -250,6 +251,48 @@ describe('Board', () => {
     }
     vi.advanceTimersByTime(1);
     expect(tiles(bingpai)).toEqual(['m4', 'm5', 'm6', 'm7']);
+  });
+});
+
+describe('sounds', () => {
+  const played: AudioName[] = [];
+  const make = () => new Board(root, pai, (name) => played.push(name));
+  const winner = open(['m4', 'm5', 'm6'], 'm7');
+  const win = (damanguan?: number) =>
+    ({ hule: { l: 1, shoupai: winner, baojia: null, fubaopai: null, damanguan, defen: 32000, hupai: [], fenpei: [0, 0, 0, 0] } }) as wire.Msg;
+
+  beforeEach(() => {
+    played.length = 0;
+  });
+
+  it('calls in the voice of the player at that seat, also after the dealer moves', () => {
+    const view = make();
+    view.redraw(board({ player_id: [1, 2, 3, 0] }));
+    view.say('rong', 0);
+    view.redraw(board({ player_id: [2, 3, 0, 1] }));
+    view.say('peng', 3);
+    expect(played).toEqual(['1/rong', '1/peng']);
+  });
+
+  it('clacks on a discard', () => {
+    const view = make();
+    view.redraw(board());
+    view.update(board({ lunban: 0 }), { dapai: { l: 0, p: 's8' } });
+    expect(played).toEqual(['dapai']);
+  });
+
+  it.each([
+    [1, ['gong']],
+    [undefined, []],
+  ])('sounds the gong 400ms after a win with damanguan %s', (damanguan, expected) => {
+    vi.useFakeTimers();
+    const view = make();
+    view.redraw(board({ lunban: 1 }));
+    view.update(board({ lunban: 1, shoupai: [board().shoupai[0], winner, hidden(13), hidden(13)] }), win(damanguan));
+    vi.advanceTimersByTime(399);
+    expect(played).toEqual([]);
+    vi.advanceTimersByTime(1);
+    expect(played).toEqual(expected);
   });
 });
 

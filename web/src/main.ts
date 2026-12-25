@@ -1,4 +1,5 @@
 // Copyright (c) 2017, 2021 Satoshi Kobayashi. MIT License: web/LICENSE-majiang
+import { loadAudio, loadCredits } from './audio';
 import { Board } from './board';
 import { hide, show } from './fadein';
 import { run } from './game';
@@ -19,7 +20,7 @@ function $<T extends HTMLElement = HTMLElement>(selector: string): T {
 
 await init();
 const pai = await loadPai();
-const view = new Board($('#board > .board'), pai);
+const view = new Board($('#board > .board'), pai, await loadAudio());
 const player = new Player($('#board > .board'), pai);
 
 const resize = () => scale($('#board'), $('#space'));
@@ -73,4 +74,5 @@ onLangChange(label);
 label();
 $('#title .start').onclick = () => void start();
 window.addEventListener('resize', resize);
+$('#title .credits').textContent = await loadCredits();
 title();

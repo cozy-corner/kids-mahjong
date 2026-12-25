@@ -1,4 +1,5 @@
 // Copyright (c) 2017, 2021 Satoshi Kobayashi. MIT License: web/LICENSE-majiang
+import type { Audio } from './audio';
 import { HuleDialog } from './dialog';
 import { fadeOut, hide, show } from './fadein';
 import type * as wire from './generated/mahjong_wasm';
@@ -72,6 +73,7 @@ export class Board {
   constructor(
     private readonly _root: HTMLElement,
     private readonly _pai: Pai,
+    private readonly _audio: Audio = () => {},
   ) {
     this._score = new Score(this._find('.score'));
     window.addEventListener('resize', () => this._adjust());
@@ -148,6 +150,7 @@ export class Board {
       this._shan().update();
       this._shoupai(msg.zimo.l).redraw().adjust();
     } else if ('dapai' in msg) {
+      this._audio('dapai');
       this._shoupai(msg.dapai.l).dapai(msg.dapai.p);
       this._he(msg.dapai.l).dapai(msg.dapai.p);
       this._lizhi = msg.dapai.p.endsWith('*');
@@ -186,6 +189,7 @@ export class Board {
     el.textContent = t().say_text[name];
     show(el);
     this._say[l] = name;
+    this._audio(`${this._model.player_id[l] as Viewpoint}/${name}`);
   }
 
   private _hule(hule: Extract<wire.Msg, { hule: object }>['hule']): void {
@@ -193,6 +197,7 @@ export class Board {
     this._timeout_id = setTimeout(() => {
       this._shoupai(hule.l).redraw().adjust();
       this._dialog.hule(hule, this._model);
+      if (hule.damanguan) this._audio('gong');
     }, 400);
   }
 
