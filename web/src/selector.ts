@@ -4,7 +4,7 @@ const selectors = new Map<string, () => void>();
 
 export const modified = (ev: KeyboardEvent): boolean => ev.ctrlKey || ev.metaKey || ev.altKey;
 
-export function setSelector(list: HTMLElement[], namespace: string, { focus }: { focus: number | null }): void {
+export function setSelector(list: HTMLElement[], namespace: string, { focus, role = true }: { focus: number | null; role?: boolean }): void {
   clearSelector(namespace);
   const listeners = new AbortController();
   const { signal } = listeners;
@@ -14,7 +14,7 @@ export function setSelector(list: HTMLElement[], namespace: string, { focus }: {
 
   for (const el of list) {
     el.tabIndex = 0;
-    el.setAttribute('role', 'button');
+    if (role) el.setAttribute('role', 'button');
     el.addEventListener('mouseenter', () => el.focus(), { signal });
     el.addEventListener('mouseleave', () => el.blur(), { signal });
   }

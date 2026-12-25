@@ -277,6 +277,7 @@ describe('Player with the keyboard', () => {
     await settle();
     expect(answer.reply).toBeUndefined();
     await vi.advanceTimersByTimeAsync(1);
+    expect($(result).getAttribute('role')).toBeNull();
     press('Enter');
     await settle();
     expect(answer.reply).toEqual(none);
