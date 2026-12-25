@@ -12,6 +12,8 @@ export function setSelector(list: HTMLElement[], namespace: string, { focus, rol
   // この一覧が出る前に押し始めた Enter では決めない
   let pressed = false;
 
+  const roles = list.map((el) => el.getAttribute('role'));
+
   for (const el of list) {
     el.tabIndex = 0;
     if (role) el.setAttribute('role', 'button');
@@ -53,10 +55,12 @@ export function setSelector(list: HTMLElement[], namespace: string, { focus, rol
   selectors.set(namespace, () => {
     listeners.abort();
     list[selected()]?.blur();
-    for (const el of list) {
+    list.forEach((el, i) => {
       el.removeAttribute('tabindex');
-      el.removeAttribute('role');
-    }
+      const before = roles[i];
+      if (before === null) el.removeAttribute('role');
+      else el.setAttribute('role', before);
+    });
   });
   if (focus !== null) list.at(focus)?.focus();
 }
