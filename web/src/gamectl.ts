@@ -22,7 +22,7 @@ export class GameCtl {
       if (ev.key === 'Enter' && ev.repeat) ev.preventDefault();
     });
     window.addEventListener('keydown', (ev) => {
-      if (modified(ev) || ev.repeat) return;
+      if (modified(ev) || ev.repeat || this._root.closest('.hide')) return;
       if (ev.key === '-') this.speed = this._speed - 1;
       else if (ev.key === '+') this.speed = this._speed + 1;
     });
