@@ -35,18 +35,49 @@ function tiles(dir = process.env.TILES_DIR) {
   };
 }
 
-const serveTiles: Plugin = {
-  name: 'tiles',
+const AUDIO_TYPES: Record<string, string> = {
+  wav: 'audio/wav',
+  mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
+};
+
+// SOUNDS_DIR の外を読まないように、決まった名前だけを返す
+export function sounds(dir = process.env.SOUNDS_DIR) {
+  return (req: IncomingMessage, res: ServerResponse) => {
+    const notFound = () => {
+      res.statusCode = 404;
+      res.end();
+    };
+    const send = (path: string, type: string) =>
+      readFile(path, (error, data) => {
+        if (error) return notFound();
+        res.setHeader('Content-Type', type);
+        res.end(data);
+      });
+    const name = (req.url ?? '').split('?')[0].slice(1);
+    if (!dir) return notFound();
+    if (name === 'credits') return void send(join(dir, 'credits.txt'), 'text/plain; charset=utf-8');
+    if (!/^([0-3]\/(chi|peng|gang|lizhi|rong|zimo)|dapai|gong)$/.test(name)) return notFound();
+    const ext = Object.keys(AUDIO_TYPES).find((e) => existsSync(join(dir, `${name}.${e}`)));
+    if (!ext) return notFound();
+    send(join(dir, `${name}.${ext}`), AUDIO_TYPES[ext]);
+  };
+}
+
+const serveFiles: Plugin = {
+  name: 'local-files',
   configureServer(server) {
     server.middlewares.use('/tiles', tiles());
+    server.middlewares.use('/sounds', sounds());
   },
   configurePreviewServer(server) {
     server.middlewares.use('/tiles', tiles());
+    server.middlewares.use('/sounds', sounds());
   },
 };
 
 export default defineConfig({
-  plugins: [serveTiles],
+  plugins: [serveFiles],
   test: {
     environment: 'happy-dom',
   },

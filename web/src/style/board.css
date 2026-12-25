@@ -261,6 +261,19 @@
   gap: 16px;
 }
 
+#title .credits {
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
+  white-space: pre-line;
+}
+
+@media screen and (max-height: 450px) {
+  #title {
+    gap: 20px;
+  }
+}
+
 .board > .player-button,
 .board > .select-mianzi {
   z-index: 1;
