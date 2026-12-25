@@ -244,6 +244,18 @@
   font-size: 48px;
 }
 
+#title button:focus,
+.player-button .button:focus,
+.select-mianzi .mianzi:focus {
+  background: #999;
+  outline: none;
+}
+
+.board > .hule-dialog:focus,
+.board > .summary:focus {
+  outline: none;
+}
+
 #title .lang {
   display: flex;
   gap: 16px;

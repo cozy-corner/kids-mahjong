@@ -6,6 +6,7 @@ import { setLang, t } from '../src/i18n';
 import { loadPai, type Pai } from '../src/pai';
 import { Player } from '../src/player';
 import { board } from './fixtures/boards';
+import { press } from './fixtures/keys';
 
 let pai: Pai;
 let root: HTMLElement;
@@ -197,6 +198,79 @@ describe('Player', () => {
     await vi.advanceTimersByTimeAsync(400);
     expect(answer.reply).toBeUndefined();
     tap('#board > .board');
+    await settle();
+    expect(answer.reply).toEqual(none);
+  });
+});
+
+describe('Player with the keyboard', () => {
+  const selected = () => document.activeElement as HTMLElement;
+
+  it('selects the last button and passes with Escape', async () => {
+    const answer = ask(dapai, [{ hule: '-' }, { fulou: 'z111=' }, none]);
+    expect(selected().classList[1]).toBe('rong');
+    press('Escape');
+    await settle();
+    expect(answer.reply).toEqual(none);
+  });
+
+  it('answers once when Enter is pressed twice', async () => {
+    const first = ask(dapai, [{ fulou: 'z111=' }, none]);
+    press('Enter');
+    press('Enter');
+    await settle();
+    expect(first.reply).toEqual({ fulou: 'z111=' });
+  });
+
+  it('does nothing on Escape without the pass button', async () => {
+    const answer = ask(zimo, discards);
+    press('Escape');
+    await settle();
+    expect(answer.reply).toBeUndefined();
+  });
+
+  it('selects the last tile to discard', async () => {
+    const answer = ask(zimo, discards);
+    expect(selected()).toBe($(drawn));
+    press('Enter');
+    await settle();
+    expect(answer.reply).toEqual({ dapai: 'm9_' });
+  });
+
+  it('does not discard with the Enter that declared riichi', async () => {
+    const answer = ask(zimo, [...discards, { dapai: 'z5*' }]);
+    expect(selected().classList[1]).toBe('lizhi');
+    press('Enter');
+    await settle();
+    expect(answer.reply).toBeUndefined();
+    expect(selected()).toBe($(tile('z5')));
+  });
+
+  it('selects no meld at first', async () => {
+    const answer = ask(dapai, [{ fulou: 'm1-23' }, { fulou: 'm12-3' }, none]);
+    press('Enter');
+    press('Enter');
+    await settle();
+    expect(answer.reply).toBeUndefined();
+    press('ArrowRight');
+    press('Enter');
+    await settle();
+    expect(answer.reply).toEqual({ fulou: 'm1-23' });
+  });
+
+  it.each([
+    ['hule', '.hule-dialog'],
+    ['pingju', '.hule-dialog'],
+    ['jieju', '.summary'],
+  ])('takes Enter on %s from the same time as a tap', async (kind, result) => {
+    $(result).classList.remove('hide');
+    const answer = ask({ [kind]: {} } as unknown as wire.Msg, [none]);
+    await vi.advanceTimersByTimeAsync(399);
+    press('Enter');
+    await settle();
+    expect(answer.reply).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    press('Enter');
     await settle();
     expect(answer.reply).toEqual(none);
   });

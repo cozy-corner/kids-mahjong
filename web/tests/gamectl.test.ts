@@ -3,6 +3,7 @@ import html from '../index.html?raw';
 import { GameCtl } from '../src/gamectl';
 import { setLang } from '../src/i18n';
 import { mount } from './fixtures/boards';
+import { keydown, press } from './fixtures/keys';
 
 beforeEach(() => {
   setLang('ja');
@@ -35,5 +36,27 @@ describe('GameCtl', () => {
     for (let i = 0; i < 6; i++) $('.speed .minus').click();
     expect(ctl.speed).toBe(1);
     expect(make().speed).toBe(1);
+  });
+
+  it('changes the speed with - and +, within 1 to 5', () => {
+    const ctl = make();
+    press('+');
+    expect(ctl.speed).toBe(4);
+    for (let i = 0; i < 3; i++) press('+');
+    expect(ctl.speed).toBe(5);
+    for (let i = 0; i < 6; i++) press('-');
+    expect(ctl.speed).toBe(1);
+  });
+
+  it.each(['ctrlKey', 'metaKey', 'altKey'])('leaves - with %s to the browser', (modifier) => {
+    const ctl = make();
+    press('-', { [modifier]: true });
+    expect(ctl.speed).toBe(3);
+  });
+
+  it('keeps a held Enter from clicking a button again', () => {
+    make();
+    expect(keydown('Enter').defaultPrevented).toBe(false);
+    expect(keydown('Enter', { repeat: true }).defaultPrevented).toBe(true);
   });
 });

@@ -4,6 +4,7 @@ import type * as wire from './generated/mahjong_wasm';
 import { t, type Dictionary } from './i18n';
 import { mianzi } from './mianzi';
 import type { Pai } from './pai';
+import { clearSelector, modified, setSelector } from './selector';
 
 type Button = keyof Dictionary['button'];
 type Mianzi = Extract<wire.Reply, { fulou: string } | { gang: string }>;
@@ -25,8 +26,11 @@ export class Player {
   private _discarded = false;
   private _callback?: (reply: wire.Reply) => void;
   private _tap?: () => void;
+  private _skip?: AbortController;
+  private readonly _root: HTMLElement;
 
   constructor(root: HTMLElement, pai: Pai) {
+    this._root = root;
     this._node = {
       button: root.querySelector('.player-button')!,
       mianzi: root.querySelector('.select-mianzi')!,
@@ -43,7 +47,13 @@ export class Player {
       this._callback = resolve;
       if ('hule' in msg || 'pingju' in msg || 'jieju' in msg) {
         // 結果が出る前や、前の画面を閉じた2度目のタップは受けない
-        setTimeout(() => (this._tap = () => this.callback(replies[0])), 400);
+        setTimeout(() => {
+          this._tap = () => this.callback(replies[0]);
+          const result = this._root.querySelectorAll<HTMLElement>(
+            ':scope > .hule-dialog:not(.hide), :scope > .summary:not(.hide)',
+          );
+          setSelector([...result], 'dialog', { focus: 0 });
+        }, 400);
       } else if (replies.length === 1) {
         this.callback(replies[0]);
       } else if ('zimo' in msg || 'gangzimo' in msg) {
@@ -68,6 +78,7 @@ export class Player {
     this.clear_button();
     this.clear_mianzi();
     this.clear_dapai();
+    clearSelector('dialog');
     this._tap = undefined;
   }
 
@@ -89,9 +100,21 @@ export class Player {
     this.set_button('cansel', handler);
     this._tap = handler;
     show(this._node.button);
+    const buttons = [...this._node.button.querySelectorAll<HTMLElement>('.button:not(.hide)')];
+    setSelector(buttons, 'button', { focus: -1 });
+    this._skip = new AbortController();
+    window.addEventListener(
+      'keyup',
+      (ev) => {
+        if (ev.key === 'Escape' && !modified(ev)) handler();
+      },
+      { signal: this._skip.signal },
+    );
   }
 
   clear_button(): void {
+    clearSelector('button');
+    this._skip?.abort();
     this._node.button.querySelectorAll('.button').forEach(hide);
     hide(this._node.button);
     this._tap = undefined;
@@ -108,9 +131,11 @@ export class Player {
       }),
     );
     show(this._node.mianzi);
+    setSelector([...this._node.mianzi.querySelectorAll<HTMLElement>('.mianzi')], 'mianzi', { focus: null });
   }
 
   clear_mianzi(): void {
+    clearSelector('mianzi');
     hide(this._node.mianzi);
   }
 
@@ -120,18 +145,17 @@ export class Player {
       const selector = p[2] === '_' ? `.zimo ${tile}` : `:scope > ${tile}`;
       for (const pai of this._node.dapai.querySelectorAll<HTMLElement>(selector)) {
         pai.dataset.dapai = p;
-        pai.tabIndex = 0;
-        pai.setAttribute('role', 'button');
         if (p.endsWith('*')) pai.classList.add('blink');
       }
     }
+    const tiles = [...this._node.dapai.querySelectorAll<HTMLElement>('.pai[data-dapai]')];
+    setSelector(tiles, 'dapai', { focus: -1 });
   }
 
   clear_dapai(): void {
+    clearSelector('dapai');
     for (const pai of this._node.dapai.querySelectorAll<HTMLElement>('.pai[data-dapai]')) {
       delete pai.dataset.dapai;
-      pai.removeAttribute('tabindex');
-      pai.removeAttribute('role');
       pai.classList.remove('blink');
     }
   }

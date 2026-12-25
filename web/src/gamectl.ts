@@ -1,5 +1,6 @@
 // Copyright (c) 2017, 2021 Satoshi Kobayashi. MIT License: web/LICENSE-majiang
 import { t } from './i18n';
+import { modified } from './selector';
 
 const clamp = (speed: number) => Math.min(Math.max(Math.trunc(speed), 1), 5);
 
@@ -17,6 +18,14 @@ export class GameCtl {
     }
     this._find('.minus').onclick = () => (this.speed = this._speed - 1);
     this._find('.plus').onclick = () => (this.speed = this._speed + 1);
+    window.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' && ev.repeat) ev.preventDefault();
+    });
+    window.addEventListener('keyup', (ev) => {
+      if (modified(ev)) return;
+      if (ev.key === '-') this.speed = this._speed - 1;
+      else if (ev.key === '+') this.speed = this._speed + 1;
+    });
     this.redraw();
   }
 

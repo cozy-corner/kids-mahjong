@@ -11,6 +11,7 @@ import { ja } from './i18n/ja';
 import { loadPai } from './pai';
 import { Player } from './player';
 import { scale } from './scale';
+import { clearSelector, setSelector } from './selector';
 
 function $<T extends HTMLElement = HTMLElement>(selector: string): T {
   return document.querySelector<T>(selector)!;
@@ -30,7 +31,13 @@ function label(): void {
   $('#title .start').textContent = t().start;
 }
 
+function title(): void {
+  show($('#title'));
+  setSelector([...document.querySelectorAll<HTMLElement>('#title button')], 'title', { focus: 0 });
+}
+
 async function start(): Promise<void> {
+  clearSelector('title');
   hide($('#title'));
   show($('#board'));
   show($('#space'));
@@ -53,7 +60,7 @@ async function start(): Promise<void> {
     hide($('#board'));
     hide($('#space'));
     window.scrollTo(0, 0);
-    show($('#title'));
+    title();
   }
 }
 
@@ -66,4 +73,4 @@ onLangChange(label);
 label();
 $('#title .start').onclick = () => void start();
 window.addEventListener('resize', resize);
-show($('#title'));
+title();
