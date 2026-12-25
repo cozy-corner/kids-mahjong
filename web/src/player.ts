@@ -52,7 +52,7 @@ export class Player {
           const result = this._root.querySelectorAll<HTMLElement>(
             ':scope > .hule-dialog:not(.hide), :scope > .summary:not(.hide)',
           );
-          setSelector([...result], 'dialog', { focus: 0 });
+          setSelector([...result], 'dialog', { focus: 0, role: false });
         }, 400);
       } else if (replies.length === 1) {
         this.callback(replies[0]);
