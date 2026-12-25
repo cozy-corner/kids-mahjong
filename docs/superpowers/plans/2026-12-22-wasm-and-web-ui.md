@@ -291,8 +291,8 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; utterances: Utterance[
 - Produces（`majiang-ui` の `lib/selector.js` と、`lib/player.js` の `setSelector` の呼び出しに倣う。CSS の選択中の見た目は `Majiang` の `src/css/` に倣う）:
   - `setSelector(list, namespace, {focus})`・`clearSelector(namespace)`。`←`・`h`・`j` で前、`→`・`l`・`k` で次（両端で止まる）。`Enter` で選んでいるものをクリックする（`keyup`）。マウスを乗せたものも選ばれる。`selector.js` のタッチの処理は移さない（タップは今のまま、1回で決まる）。
   - 使う場面と最初に選ぶもの: ボタン（最後のもの）、面子の選択（なし）、打牌（最後の牌）、和了・流局・終局の画面（タップで進むのと同じ。受け始める時もタップと同じ）、開始の画面（「はじめる」と言語の切り替え。最初は「はじめる」）。
-  - スキップ: `Esc` は、× が出ているときの × と同じ。出ていなければ何もしない。
-  - 速さ: `-`・`+` で変える（`majiang-ui` の `lib/gamectl.js`）。音の `a` は作らない。
+  - スキップ: `Esc` は、× が出ているときの × と同じ。出ていなければ何もしない。押したとき（`keydown`）に受ける。
+  - 速さ: `-`・`+` で変える（`majiang-ui` の `lib/gamectl.js`）。音の `a` は作らない。盤が出ている間だけ、押したとき（`keydown`）に受ける。
   - 1回の `Enter` で進むのは1つだけ。「りーち」や × を `Enter` で押しても、続けて打牌しない（ネイティブの `<button>` は `keydown` でもクリックになるので、`Enter` の `keydown` は `preventDefault` する）。押しっぱなしでも1つだけ。
   - `Ctrl`・`Cmd`・`Alt` を押しているキーは何もしない（ブラウザの操作に残す）。
 
