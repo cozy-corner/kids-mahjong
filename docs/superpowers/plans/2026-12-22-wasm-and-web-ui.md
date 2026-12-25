@@ -23,7 +23,7 @@
 - `majiang-ui` の JavaScript・`Majiang` の CSS を書き直したファイルには、MIT の著作権表示を残す（`web/LICENSE-majiang`）。JavaScript はそのまま写さない。
 - コミットは Conventional Commits の件名だけ。1タスク = 1PR。前のPRがマージされてから、次を始める。
 - `crates/` に型・関数・フィールド・variant を足すタスクは、コミット前に `check-names` スキルを通す。
-- Rust のタスクの完了は `cargo fmt --check`・`cargo test --locked`・`cargo clippy --locked --all-targets -- -D warnings`。`web/` のタスクの完了は、加えて `npm test` と `npx tsc --noEmit`。
+- Rust のタスクの完了は `cargo fmt --check`・`cargo test --locked`・`cargo clippy --locked --all-targets -- -D warnings`。`web/` のタスクの完了は、加えて `npm test`・`npm run typecheck`・`npm run build`。
 
 ## 電脳麻将と違う点
 
@@ -285,7 +285,7 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; utterances: Utterance[
 
 **Files:**
 - Create: `web/src/selector.ts`、`web/tests/selector.test.ts`
-- Modify: `web/src/{player,main,gamectl}.ts`、`web/src/style/{base,board}.css`、`web/tests/player.test.ts`、`README.md`
+- Modify: `web/src/{player,main,gamectl}.ts`、`web/src/style/{base,board,pai}.css`、`web/tests/{player,gamectl}.test.ts`、`README.md`（キーの割り当てを書く）
 
 **Interfaces:**
 - Produces（`majiang-ui` の `lib/selector.js` と、`lib/player.js` の `setSelector` の呼び出しに倣う。CSS の選択中の見た目は `Majiang` の `src/css/` に倣う）:
@@ -293,12 +293,13 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; utterances: Utterance[
   - 使う場面と最初に選ぶもの: ボタン（最後のもの）、面子の選択（なし）、打牌（最後の牌）、和了・流局・終局の画面（タップで進むのと同じ。受け始める時もタップと同じ）、開始の画面（「はじめる」と言語の切り替え。最初は「はじめる」）。
   - スキップ: `Esc` は、× が出ているときの × と同じ。出ていなければ何もしない。
   - 速さ: `-`・`+` で変える（`majiang-ui` の `lib/gamectl.js`）。音の `a` は作らない。
-  - 1回の `Enter` で進むのは1つだけ。「りーち」や × を `Enter` で押しても、続けて打牌しない（ネイティブの `<button>` は `keydown` でもクリックになる）。
+  - 1回の `Enter` で進むのは1つだけ。「りーち」や × を `Enter` で押しても、続けて打牌しない（ネイティブの `<button>` は `keydown` でもクリックになるので、`Enter` の `keydown` は `preventDefault` する）。押しっぱなしでも1つだけ。
+  - `Ctrl`・`Cmd`・`Alt` を押しているキーは何もしない（ブラウザの操作に残す）。
 
-- [ ] **Step 1: テストを書く:** `gamectl`: `-`・`+` で速さが変わり、1〜5 で止まる。`selector`: 6つのキーで選択が動き、両端で止まる。`Enter` でクリックが1回。`clearSelector` の後は、どのキーも何もしない。`player`: `Esc` が × と同じ返答になる。× がないときの `Esc` は何も返さない。`Enter` を2回押しても解決は1回。
+- [ ] **Step 1: テストを書く:** `gamectl`: `-`・`+` で速さが変わり、1〜5 で止まる。`selector`: 6つのキーで選択が動き、両端で止まる。`Enter` でクリックが1回。`Enter` の `keydown` は `preventDefault` される。マウスを乗せたものが選ばれる。`Ctrl`・`Cmd`・`Alt` つきのキーは何もしない。`clearSelector` の後は、どのキーも何もしない。`player`: `Esc` が × と同じ返答になる。× がないときの `Esc` は何も返さない。`Enter` を2回押しても解決は1回。最初に選ばれているのは、ボタンなら最後、打牌なら最後の牌、面子の選択ならなし。結果の画面は、タップと同じ時から `Enter` を受ける。
 - [ ] **Step 2:** 失敗を確認する。
 - [ ] **Step 3: 実装する。**
-- [ ] **Step 4:** `web/` の確認を通す。実ブラウザで、キーだけで開始から終局まで遊ぶ。「りーち」と × を `Enter` で1回押して、打牌されないことを確かめる。
+- [ ] **Step 4:** `web/` の確認を通す。実ブラウザで、キーだけで開始から終局まで遊ぶ。「りーち」と × を `Enter` で1回押して、打牌されないことを確かめる。開始の画面と速さのボタンでも、`Enter` の1回と押しっぱなしで1つだけ進むことを確かめる。
 - [ ] **Step 5: Commit:** `feat(web): play with the keyboard`
 
 ## Self-Review
