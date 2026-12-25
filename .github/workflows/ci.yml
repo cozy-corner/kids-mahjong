@@ -18,13 +18,12 @@ jobs:
           node-version: 26
       - run: rustup target add wasm32-unknown-unknown
       - run: cargo install wasm-bindgen-cli --locked --version "$(cargo pkgid wasm-bindgen | sed 's/.*[#@]//')"
-      # npm test の前処理が wasm をビルドする。後の tsc と vite build はその出力を読む
-      - run: npm ci
+      - run: npm ci --ignore-scripts
         working-directory: web
       - run: npm test
         working-directory: web
-      - run: npx tsc --noEmit
+      - run: npm run typecheck
         working-directory: web
-      - run: npx vite build
+      - run: npm run build
         working-directory: web
       - run: python3 scripts/check_dist.py web/dist
