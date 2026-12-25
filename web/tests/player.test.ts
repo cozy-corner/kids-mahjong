@@ -6,7 +6,7 @@ import { setLang, t } from '../src/i18n';
 import { loadPai, type Pai } from '../src/pai';
 import { Player } from '../src/player';
 import { board } from './fixtures/boards';
-import { press } from './fixtures/keys';
+import { keyup, press } from './fixtures/keys';
 
 let pai: Pai;
 let root: HTMLElement;
@@ -225,6 +225,13 @@ describe('Player with the keyboard', () => {
   it('does nothing on Escape without the pass button', async () => {
     const answer = ask(zimo, discards);
     press('Escape');
+    await settle();
+    expect(answer.reply).toBeUndefined();
+  });
+
+  it('does not skip with an Escape pressed before the buttons appeared', async () => {
+    const answer = ask(dapai, [{ hule: '-' }, none]);
+    keyup('Escape');
     await settle();
     expect(answer.reply).toBeUndefined();
   });

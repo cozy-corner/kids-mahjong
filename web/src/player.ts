@@ -104,9 +104,9 @@ export class Player {
     setSelector(buttons, 'button', { focus: -1 });
     this._skip = new AbortController();
     window.addEventListener(
-      'keyup',
+      'keydown',
       (ev) => {
-        if (ev.key === 'Escape' && !modified(ev)) handler();
+        if (ev.key === 'Escape' && !modified(ev) && !ev.repeat) handler();
       },
       { signal: this._skip.signal },
     );
