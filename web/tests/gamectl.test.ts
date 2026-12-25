@@ -9,6 +9,7 @@ beforeEach(() => {
   setLang('ja');
   localStorage.clear();
   mount(html);
+  document.querySelector('#board')!.classList.remove('hide');
 });
 
 const $ = (selector: string) => document.querySelector<HTMLElement>(selector)!;
@@ -58,6 +59,15 @@ describe('GameCtl', () => {
     const ctl = make();
     keydown('-', { metaKey: true });
     keyup('-');
+    expect(ctl.speed).toBe(3);
+  });
+
+  it('ignores - and + while the board is hidden', () => {
+    const ctl = make();
+    $('#board').classList.add('hide');
+    press('+');
+    press('-');
+    press('-');
     expect(ctl.speed).toBe(3);
   });
 
