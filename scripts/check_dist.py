@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 
 EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".avif", ".bmp", ".ico"}
-SIGNATURES = (b"\x89PNG", b"\xff\xd8\xff", b"GIF8", b"BM6", b"\0\0\1\0")
+SIGNATURES = (b"\x89PNG", b"\xff\xd8\xff", b"GIF8")
 
 
 def is_image(path):
