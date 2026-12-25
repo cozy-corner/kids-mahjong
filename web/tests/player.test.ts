@@ -164,7 +164,7 @@ describe('Player', () => {
     await settle();
     tap(tile('z5'));
     expect($(tile('z5')).classList.contains('dapai')).toBe(false);
-    expect($(tile('z5')).getAttribute('role')).toBeNull();
+    expect($(tile('z5')).getAttribute('role')).toBe('img');
   });
 
   it('asks which meld when there are two', async () => {
