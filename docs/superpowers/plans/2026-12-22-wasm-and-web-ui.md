@@ -42,6 +42,7 @@
 | 牌譜・解析・成績・エディタ・ルール設定の画面、手牌公開の切り替えは作らない | 設計書のノンゴールか、子供が使わない |
 | 終局の集計表は、画面が受けた通知の列から作る | 牌譜を保存しないが、`summary.js` と同じ表は出す |
 | 名前の欄は「じぶん・みぎ・まえ・ひだり」 | ひらがなだけで表示する |
+| キー操作に `h`・`j`・`k`・`l` と、スキップの `Esc` を足す | vim のキーでも選べるようにする。スキップは1回のキーで押せるようにする |
 
 ## Review Focus
 
@@ -283,18 +284,20 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; utterances: Utterance[
 
 **Files:**
 - Create: `web/src/selector.ts`、`web/tests/selector.test.ts`
-- Modify: `web/src/{player,main}.ts`、`web/src/style/{base,board}.css`、`web/tests/player.test.ts`、`README.md`
+- Modify: `web/src/{player,main,gamectl}.ts`、`web/src/style/{base,board}.css`、`web/tests/player.test.ts`、`README.md`
 
 **Interfaces:**
 - Produces（`majiang-ui` の `lib/selector.js` と、`lib/player.js` の `setSelector` の呼び出しに倣う。CSS の選択中の見た目は `Majiang` の `src/css/` に倣う）:
   - `setSelector(list, namespace, {focus})`・`clearSelector(namespace)`。`←`・`h`・`k` で前、`→`・`l`・`j` で次（両端で止まる）。`Enter` で選んでいるものをクリックする（`keyup`）。マウスを乗せたものも選ばれる。
   - 使う場面と最初に選ぶもの: ボタン（最後のもの）、面子の選択（なし）、打牌（最後の牌）、和了・流局・終局の画面（タップで進むのと同じ。出てから 800ms は受けない）、開始の画面（「はじめる」と言語の切り替え）。
   - スキップ: `Esc` は、× が出ているときの × と同じ。出ていなければ何もしない。
+  - 速さ: `-`・`+` で変える（`majiang-ui` の `lib/gamectl.js`）。音の `a` は作らない。
+  - 1回の `Enter` で進むのは1つだけ。「りーち」や × を `Enter` で押しても、続けて打牌しない（ネイティブの `<button>` は `keydown` でもクリックになる）。
 
-- [ ] **Step 1: テストを書く:** `selector`: 6つのキーで選択が動き、両端で止まる。`Enter` でクリックが1回。`clearSelector` の後は、どのキーも何もしない。`player`: `Esc` が × と同じ返答になる。× がないときの `Esc` は何も返さない。`Enter` を2回押しても解決は1回。
+- [ ] **Step 1: テストを書く:** `gamectl`: `-`・`+` で速さが変わり、1〜5 で止まる。`selector`: 6つのキーで選択が動き、両端で止まる。`Enter` でクリックが1回。`clearSelector` の後は、どのキーも何もしない。`player`: `Esc` が × と同じ返答になる。× がないときの `Esc` は何も返さない。`Enter` を2回押しても解決は1回。
 - [ ] **Step 2:** 失敗を確認する。
 - [ ] **Step 3: 実装する。**
-- [ ] **Step 4:** `web/` の確認を通す。実ブラウザで、キーだけで開始から終局まで遊ぶ。
+- [ ] **Step 4:** `web/` の確認を通す。実ブラウザで、キーだけで開始から終局まで遊ぶ。「りーち」と × を `Enter` で1回押して、打牌されないことを確かめる。
 - [ ] **Step 5: Commit:** `feat(web): play with the keyboard`
 
 ## Self-Review
