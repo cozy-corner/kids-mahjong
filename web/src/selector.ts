@@ -9,6 +9,8 @@ export function setSelector(list: HTMLElement[], namespace: string, { focus }: {
   const listeners = new AbortController();
   const { signal } = listeners;
   const selected = () => list.indexOf(document.activeElement as HTMLElement);
+  // この一覧が出る前に押し始めた Enter では決めない
+  let pressed = false;
 
   for (const el of list) {
     el.tabIndex = 0;
@@ -21,9 +23,13 @@ export function setSelector(list: HTMLElement[], namespace: string, { focus }: {
     'keydown',
     (ev) => {
       if (modified(ev)) return;
-      // ネイティブの <button> は keydown でもクリックになり、keyup と合わせて2回になる
-      if (ev.key === 'Enter') return ev.preventDefault();
       const i = selected();
+      if (ev.key === 'Enter') {
+        pressed ||= !ev.repeat;
+        // ネイティブの <button> は keydown でもクリックになり、keyup と合わせて2回になる
+        if (i >= 0) ev.preventDefault();
+        return;
+      }
       let next: number;
       if (['ArrowLeft', 'h', 'k'].includes(ev.key)) next = i < 0 ? list.length - 1 : Math.max(i - 1, 0);
       else if (['ArrowRight', 'l', 'j'].includes(ev.key)) next = i < 0 ? 0 : Math.min(i + 1, list.length - 1);
@@ -36,7 +42,10 @@ export function setSelector(list: HTMLElement[], namespace: string, { focus }: {
   window.addEventListener(
     'keyup',
     (ev) => {
-      if (ev.key === 'Enter' && !modified(ev)) list[selected()]?.click();
+      if (ev.key !== 'Enter') return;
+      const confirmed = pressed && !modified(ev);
+      pressed = false;
+      if (confirmed) list[selected()]?.click();
     },
     { signal },
   );

@@ -62,6 +62,28 @@ describe('setSelector', () => {
     expect(clicked).toEqual(['b']);
   });
 
+  it('ignores an Enter that was already down when the list appeared', () => {
+    keydown('Enter');
+    setSelector(list, 'test', { focus: 0 });
+    keydown('Enter', { repeat: true });
+    keyup('Enter');
+    expect(clicked).toEqual([]);
+  });
+
+  it('does not click again after the browser took a modified Enter', () => {
+    setSelector(list, 'test', { focus: 0 });
+    keydown('Enter', { ctrlKey: true });
+    keyup('Enter');
+    expect(clicked).toEqual([]);
+  });
+
+  it('leaves Enter to a focused element outside the list', () => {
+    setSelector([list[0], list[1]], 'test', { focus: null });
+    list[2].tabIndex = 0;
+    list[2].focus();
+    expect(keydown('Enter').defaultPrevented).toBe(false);
+  });
+
   it('selects the item under the mouse', () => {
     setSelector(list, 'test', { focus: 0 });
     list[2].dispatchEvent(new MouseEvent('mouseenter'));
