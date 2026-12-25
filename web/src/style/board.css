@@ -268,6 +268,10 @@
   white-space: pre-line;
 }
 
+#title .credits:empty {
+  display: none;
+}
+
 @media screen and (max-height: 450px) {
   #title {
     gap: 20px;
