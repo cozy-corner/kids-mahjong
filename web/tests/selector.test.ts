@@ -62,6 +62,22 @@ describe('setSelector', () => {
     expect(clicked).toEqual(['b']);
   });
 
+  it('clicks the selected item once when Space is released', () => {
+    setSelector(list, 'test', { focus: 1 });
+    expect(keydown(' ').defaultPrevented).toBe(true);
+    expect(keydown(' ', { repeat: true }).defaultPrevented).toBe(true);
+    expect(clicked).toEqual([]);
+    expect(keyup(' ').defaultPrevented).toBe(true);
+    expect(clicked).toEqual(['b']);
+  });
+
+  it('ignores a Space that was already down when the list appeared', () => {
+    keydown(' ');
+    setSelector(list, 'test', { focus: 0 });
+    keyup(' ');
+    expect(clicked).toEqual([]);
+  });
+
   it('ignores an Enter that was already down when the list appeared', () => {
     keydown('Enter');
     setSelector(list, 'test', { focus: 0 });
@@ -112,7 +128,7 @@ describe('setSelector', () => {
     clearSelector('test');
     expect(selected()).toBe('');
     expect(list[1].getAttribute('tabindex')).toBeNull();
-    for (const key of ['ArrowLeft', 'ArrowRight', 'h', 'j', 'k', 'l', 'Enter']) {
+    for (const key of ['ArrowLeft', 'ArrowRight', 'h', 'j', 'k', 'l', 'Enter', ' ']) {
       expect(press(key).defaultPrevented).toBe(false);
     }
     expect(selected()).toBe('');
