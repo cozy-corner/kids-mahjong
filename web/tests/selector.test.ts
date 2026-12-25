@@ -29,17 +29,17 @@ describe('setSelector', () => {
   it.each([
     ['ArrowRight', 'b', 'c'],
     ['l', 'b', 'c'],
-    ['j', 'b', 'c'],
+    ['k', 'b', 'c'],
     ['ArrowLeft', 'b', 'a'],
     ['h', 'b', 'a'],
-    ['k', 'b', 'a'],
+    ['j', 'b', 'a'],
   ])('moves with %s and stops at the end', (key, once, twice) => {
     setSelector(list, 'test', { focus: 1 });
     press(key);
     expect(selected()).toBe(twice);
     press(key);
     expect(selected()).toBe(twice);
-    setSelector(list, 'test', { focus: key === 'ArrowRight' || key === 'l' || key === 'j' ? 0 : 2 });
+    setSelector(list, 'test', { focus: key === 'ArrowRight' || key === 'l' || key === 'k' ? 0 : 2 });
     press(key);
     expect(selected()).toBe(once);
   });

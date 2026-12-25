@@ -31,8 +31,8 @@ export function setSelector(list: HTMLElement[], namespace: string, { focus }: {
         return;
       }
       let next: number;
-      if (['ArrowLeft', 'h', 'k'].includes(ev.key)) next = i < 0 ? list.length - 1 : Math.max(i - 1, 0);
-      else if (['ArrowRight', 'l', 'j'].includes(ev.key)) next = i < 0 ? 0 : Math.min(i + 1, list.length - 1);
+      if (['ArrowLeft', 'h', 'j'].includes(ev.key)) next = i < 0 ? list.length - 1 : Math.max(i - 1, 0);
+      else if (['ArrowRight', 'l', 'k'].includes(ev.key)) next = i < 0 ? 0 : Math.min(i + 1, list.length - 1);
       else return;
       ev.preventDefault();
       list[next].focus();
