@@ -13,7 +13,8 @@ const NAMES: readonly AudioName[] = [
   ...SEATS.flatMap((id) => UTTERANCES.map((name) => `${id}/${name}` as const)),
 ];
 
-export async function loadAudio(create: () => AudioContext = () => new AudioContext()): Promise<Audio> {
+/** 読み込みは裏で進む。まだ読めていない音は鳴らさない。 */
+export function loadAudio(create: () => AudioContext = () => new AudioContext()): Audio {
   let context: AudioContext;
   try {
     context = create();
@@ -28,16 +29,15 @@ export async function loadAudio(create: () => AudioContext = () => new AudioCont
   for (const type of ['pointerup', 'touchend', 'keydown']) window.addEventListener(type, resume, { capture: true });
 
   const buffers = new Map<AudioName, AudioBuffer>();
-  await Promise.all(
-    NAMES.map(async (name) => {
-      try {
-        const res = await fetch(`/sounds/${name}`);
-        if (res.ok) buffers.set(name, await context.decodeAudioData(await res.arrayBuffer()));
-      } catch {
-        // 読めない音は鳴らさない
-      }
-    }),
-  );
+  const load = async (name: AudioName) => {
+    try {
+      const res = await fetch(`/sounds/${name}`);
+      if (res.ok) buffers.set(name, await context.decodeAudioData(await res.arrayBuffer()));
+    } catch {
+      // 読めない音は鳴らさない
+    }
+  };
+  for (const name of NAMES) void load(name);
 
   return (name) => {
     const buffer = buffers.get(name);
