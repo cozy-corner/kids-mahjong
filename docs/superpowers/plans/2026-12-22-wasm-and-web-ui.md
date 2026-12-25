@@ -39,7 +39,7 @@
 | ボタンは `tablet.styl`・`desktop.styl` より大きくする（幅800の盤で高さ64px以上） | 設計書「大きなひらがなのボタン」 |
 | 牌は、画像が読めなければ仮牌。リポジトリに画像を置かない。本場・供託は、点棒（CSS で描く）と数で出す。アイコンは文字と CSS | 設計書「牌画像」 |
 | 音・`timer` は作らない | 音は別の計画（音源のライセンスを決めてから）。持ち時間はネット対戦の機能 |
-| 牌譜・解析・成績・エディタ・ルール設定の画面、手牌公開の切り替え、キー操作（`selector.js`）は作らない | 設計書のノンゴールか、子供が使わない |
+| 牌譜・解析・成績・エディタ・ルール設定の画面、手牌公開の切り替えは作らない | 設計書のノンゴールか、子供が使わない |
 | 終局の集計表は、画面が受けた通知の列から作る | 牌譜を保存しないが、`summary.js` と同じ表は出す |
 | 名前の欄は「じぶん・みぎ・まえ・ひだり」 | ひらがなだけで表示する |
 
@@ -70,6 +70,7 @@ web/src/        （右は majiang-ui などの対応）
   game.ts       game.js の進行の間        Task 6
   main.ts       netplay.js・index.js     Task 6
   dialog.ts summary.ts gamectl.ts        Task 7
+  selector.ts   selector.js              Task 10
   scale.ts、style/*.css                  Task 5・8
 ```
 
@@ -277,6 +278,24 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; utterances: Utterance[
 - [ ] **Step 1: 実装する。** README の「状態」を、遊べることと起動の手順に直す。
 - [ ] **Step 2:** CI と同じコマンドをローカルで通す。
 - [ ] **Step 3: Commit:** `ci: build the web app`
+
+### Task 10: キー操作
+
+**Files:**
+- Create: `web/src/selector.ts`、`web/tests/selector.test.ts`
+- Modify: `web/src/{player,main}.ts`、`web/src/style/{base,board}.css`、`web/tests/player.test.ts`、`README.md`
+
+**Interfaces:**
+- Produces（`majiang-ui` の `lib/selector.js` と、`lib/player.js` の `setSelector` の呼び出しに倣う。CSS の選択中の見た目は `Majiang` の `src/css/` に倣う）:
+  - `setSelector(list, namespace, {focus})`・`clearSelector(namespace)`。`←`・`h`・`k` で前、`→`・`l`・`j` で次（両端で止まる）。`Enter` で選んでいるものをクリックする（`keyup`）。マウスを乗せたものも選ばれる。
+  - 使う場面と最初に選ぶもの: ボタン（最後のもの）、面子の選択（なし）、打牌（最後の牌）、和了・流局・終局の画面（タップで進むのと同じ。出てから 800ms は受けない）、開始の画面（「はじめる」と言語の切り替え）。
+  - スキップ: `Esc` は、× が出ているときの × と同じ。出ていなければ何もしない。
+
+- [ ] **Step 1: テストを書く:** `selector`: 6つのキーで選択が動き、両端で止まる。`Enter` でクリックが1回。`clearSelector` の後は、どのキーも何もしない。`player`: `Esc` が × と同じ返答になる。× がないときの `Esc` は何も返さない。`Enter` を2回押しても解決は1回。
+- [ ] **Step 2:** 失敗を確認する。
+- [ ] **Step 3: 実装する。**
+- [ ] **Step 4:** `web/` の確認を通す。実ブラウザで、キーだけで開始から終局まで遊ぶ。
+- [ ] **Step 5: Commit:** `feat(web): play with the keyboard`
 
 ## Self-Review
 
