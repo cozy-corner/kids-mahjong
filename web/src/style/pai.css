@@ -51,6 +51,26 @@
   outline: none;
 }
 
+/* 持ち上げた分だけ当たり判定を下に残す。指で触れた牌はその場で持ち上がり、下端のタップが外れる */
+img.pai:focus {
+  margin-bottom: calc(var(--pai-height, 46px) / -7);
+  padding-bottom: calc(var(--pai-height, 46px) / 7);
+}
+
+.pai.kari:focus {
+  position: relative;
+  overflow: visible;
+}
+
+.pai.kari:focus::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: calc(var(--pai-height, 46px) / 7 + 3px);
+}
+
 .pai.deleted {
   transition: width 0.3s ease-out 0.1s;
   opacity: 0;
