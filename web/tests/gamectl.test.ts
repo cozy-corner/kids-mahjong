@@ -3,7 +3,7 @@ import html from '../index.html?raw';
 import { GameCtl } from '../src/gamectl';
 import { setLang } from '../src/i18n';
 import { mount } from './fixtures/boards';
-import { keydown, press } from './fixtures/keys';
+import { keydown, keyup, press } from './fixtures/keys';
 
 beforeEach(() => {
   setLang('ja');
@@ -51,6 +51,13 @@ describe('GameCtl', () => {
   it.each(['ctrlKey', 'metaKey', 'altKey'])('leaves - with %s to the browser', (modifier) => {
     const ctl = make();
     press('-', { [modifier]: true });
+    expect(ctl.speed).toBe(3);
+  });
+
+  it('keeps the speed when the modifier is released before -', () => {
+    const ctl = make();
+    keydown('-', { metaKey: true });
+    keyup('-');
     expect(ctl.speed).toBe(3);
   });
 

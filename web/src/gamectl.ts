@@ -21,8 +21,8 @@ export class GameCtl {
     window.addEventListener('keydown', (ev) => {
       if (ev.key === 'Enter' && ev.repeat) ev.preventDefault();
     });
-    window.addEventListener('keyup', (ev) => {
-      if (modified(ev)) return;
+    window.addEventListener('keydown', (ev) => {
+      if (modified(ev) || ev.repeat) return;
       if (ev.key === '-') this.speed = this._speed - 1;
       else if (ev.key === '+') this.speed = this._speed + 1;
     });
