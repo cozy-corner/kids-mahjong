@@ -26,4 +26,6 @@ jobs:
         working-directory: web
       - run: npm run build
         working-directory: web
+      - run: python3 -m unittest
+        working-directory: scripts
       - run: python3 scripts/check_dist.py web/dist
