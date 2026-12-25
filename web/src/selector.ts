@@ -1,0 +1,58 @@
+// Copyright (c) 2017, 2021 Satoshi Kobayashi. MIT License: web/LICENSE-majiang
+
+const selectors = new Map<string, () => void>();
+
+export const modified = (ev: KeyboardEvent): boolean => ev.ctrlKey || ev.metaKey || ev.altKey;
+
+export function setSelector(list: HTMLElement[], namespace: string, { focus }: { focus: number | null }): void {
+  clearSelector(namespace);
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  const selected = () => list.indexOf(document.activeElement as HTMLElement);
+
+  for (const el of list) {
+    el.tabIndex = 0;
+    el.setAttribute('role', 'button');
+    el.addEventListener('mouseenter', () => el.focus(), { signal });
+    el.addEventListener('mouseleave', () => el.blur(), { signal });
+  }
+
+  window.addEventListener(
+    'keydown',
+    (ev) => {
+      if (modified(ev)) return;
+      // ネイティブの <button> は keydown でもクリックになり、keyup と合わせて2回になる
+      if (ev.key === 'Enter') return ev.preventDefault();
+      const i = selected();
+      let next: number;
+      if (['ArrowLeft', 'h', 'k'].includes(ev.key)) next = i < 0 ? list.length - 1 : Math.max(i - 1, 0);
+      else if (['ArrowRight', 'l', 'j'].includes(ev.key)) next = i < 0 ? 0 : Math.min(i + 1, list.length - 1);
+      else return;
+      ev.preventDefault();
+      list[next].focus();
+    },
+    { signal },
+  );
+  window.addEventListener(
+    'keyup',
+    (ev) => {
+      if (ev.key === 'Enter' && !modified(ev)) list[selected()]?.click();
+    },
+    { signal },
+  );
+
+  selectors.set(namespace, () => {
+    listeners.abort();
+    list[selected()]?.blur();
+    for (const el of list) {
+      el.removeAttribute('tabindex');
+      el.removeAttribute('role');
+    }
+  });
+  if (focus !== null) list.at(focus)?.focus();
+}
+
+export function clearSelector(namespace: string): void {
+  selectors.get(namespace)?.();
+  selectors.delete(namespace);
+}
