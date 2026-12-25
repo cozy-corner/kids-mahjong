@@ -41,9 +41,32 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
+/** 読み込みを始めて、終わるまで待つ。 */
+async function load(create: () => AudioContext) {
+  const audio = loadAudio(create);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  return audio;
+}
+
 describe('loadAudio', () => {
+  it('returns before the files arrive, and plays them once they do', async () => {
+    let arrive = () => {};
+    const arrived = new Promise<void>((resolve) => (arrive = resolve));
+    vi.stubGlobal('fetch', async (url: string) => {
+      await arrived;
+      return new Response(url);
+    });
+    const audio = loadAudio(context);
+    audio('dapai');
+    expect(started).toEqual([]);
+    arrive();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    audio('dapai');
+    expect(started).toEqual(['/sounds/dapai']);
+  });
+
   it('plays only the sounds that could be read', async () => {
-    const audio = await loadAudio(context);
+    const audio = await load(context);
     audio('0/peng');
     audio('dapai');
     audio('0/chi');
@@ -52,7 +75,7 @@ describe('loadAudio', () => {
   });
 
   it('stays silent without an AudioContext', async () => {
-    const audio = await loadAudio(() => {
+    const audio = await load(() => {
       throw new Error('no AudioContext');
     });
     expect(() => audio('dapai')).not.toThrow();
@@ -62,20 +85,20 @@ describe('loadAudio', () => {
     vi.stubGlobal('fetch', async () => {
       throw new Error('offline');
     });
-    const audio = await loadAudio(context);
+    const audio = await load(context);
     audio('dapai');
     expect(started).toEqual([]);
   });
 
   it.each(['pointerup', 'touchend', 'keydown'])('resumes a stopped context on %s', async (type) => {
-    await loadAudio(context);
+    await load(context);
     state = 'suspended';
     window.dispatchEvent(new Event(type));
     expect(resume).toHaveBeenCalled();
   });
 
   it('drops a sound asked for while the context is stopped', async () => {
-    const audio = await loadAudio(context);
+    const audio = await load(context);
     state = 'suspended';
     audio('dapai');
     state = 'running';

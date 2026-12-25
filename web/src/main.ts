@@ -20,7 +20,7 @@ function $<T extends HTMLElement = HTMLElement>(selector: string): T {
 
 await init();
 const pai = await loadPai();
-const view = new Board($('#board > .board'), pai, await loadAudio());
+const view = new Board($('#board > .board'), pai, loadAudio());
 const player = new Player($('#board > .board'), pai);
 
 const resize = () => scale($('#board'), $('#space'));
@@ -74,5 +74,5 @@ onLangChange(label);
 label();
 $('#title .start').onclick = () => void start();
 window.addEventListener('resize', resize);
-$('#title .credits').textContent = await loadCredits();
+void loadCredits().then((text) => ($('#title .credits').textContent = text));
 title();
