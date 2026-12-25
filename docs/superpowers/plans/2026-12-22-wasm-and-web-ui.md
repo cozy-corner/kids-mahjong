@@ -266,20 +266,17 @@ type StepOutput = { events: { msg: Msg; board: Board }[]; utterances: Utterance[
 - [ ] **Step 4:** `vite --host` と `TILES_DIR` の起動の手順を README に書き、同じネットワークの別の端末から開けることを確かめる。
 - [ ] **Step 5: Commit:** `feat(web): lay out for phones and tablets`
 
-### Task 9: CI・README・混入の検査
+### Task 9: CI・README
 
 **Files:**
-- Create: `scripts/check_dist.py`、`scripts/test_check_dist.py`
 - Modify: `.github/workflows/ci.yml`、`README.md`、`AGENTS.md`（`web/` の確認コマンド）
 
 **Interfaces:**
-- Produces: `check_dist.py <dir>` は、拡張子か先頭のバイトが画像のファイル、または `tiles/` 以下のファイルがあれば、終了コード1。調べるファイルがないときも1。CI は、`cargo` の3つ、wasm のビルド、`npm ci --ignore-scripts`、`npm test`、`npm run typecheck`、`npm run build`、`scripts/` の `python3 -m unittest`、`check_dist.py web/dist` を実行する。
+- Produces: CI は、`cargo` の3つ、wasm のビルド、`npm ci --ignore-scripts`、`npm test`、`npm run typecheck`、`npm run build` を実行する。
 
-- [ ] **Step 1: テストを書く:** `.png` を含む偽の `dist`、拡張子を変えた PNG を含む `dist` は1、`.html`・`.js`・`.css`・`.wasm` だけなら0。
-- [ ] **Step 2:** 失敗を確認する。
-- [ ] **Step 3: 実装する。** README の「状態」を、遊べることと起動の手順に直す。
-- [ ] **Step 4:** CI と同じコマンドをローカルで通す。
-- [ ] **Step 5: Commit:** `ci: build the web app and check the dist for images`
+- [ ] **Step 1: 実装する。** README の「状態」を、遊べることと起動の手順に直す。
+- [ ] **Step 2:** CI と同じコマンドをローカルで通す。
+- [ ] **Step 3: Commit:** `ci: build the web app`
 
 ## Self-Review
 
