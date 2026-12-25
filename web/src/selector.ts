@@ -9,8 +9,9 @@ export function setSelector(list: HTMLElement[], namespace: string, { focus, rol
   const listeners = new AbortController();
   const { signal } = listeners;
   const selected = () => list.indexOf(document.activeElement as HTMLElement);
-  // この一覧が出る前に押し始めた Enter では決めない
-  let pressed = false;
+  // この一覧が出る前に押し始めたキーでは決めない
+  let pressed: string | null = null;
+  const decides = (key: string) => key === 'Enter' || key === ' ';
 
   const roles = list.map((el) => el.getAttribute('role'));
 
@@ -26,8 +27,8 @@ export function setSelector(list: HTMLElement[], namespace: string, { focus, rol
     (ev) => {
       if (modified(ev)) return;
       const i = selected();
-      if (ev.key === 'Enter') {
-        pressed ||= !ev.repeat;
+      if (decides(ev.key)) {
+        if (!ev.repeat) pressed = ev.key;
         // ネイティブの <button> は keydown でもクリックになり、keyup と合わせて2回になる
         if (i >= 0) ev.preventDefault();
         return;
@@ -44,10 +45,13 @@ export function setSelector(list: HTMLElement[], namespace: string, { focus, rol
   window.addEventListener(
     'keyup',
     (ev) => {
-      if (ev.key !== 'Enter') return;
-      const confirmed = pressed && !modified(ev);
-      pressed = false;
-      if (confirmed) list[selected()]?.click();
+      if (!decides(ev.key)) return;
+      const confirmed = pressed === ev.key && !modified(ev);
+      pressed = null;
+      const i = selected();
+      // Space は keyup を止めないと、ネイティブの <button> がもう一度クリックするブラウザがある
+      if (i >= 0) ev.preventDefault();
+      if (confirmed) list[i]?.click();
     },
     { signal },
   );
