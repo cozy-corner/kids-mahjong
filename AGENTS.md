@@ -22,6 +22,7 @@
 
 - 単体テストは、対象と同じファイルの `#[cfg(test)] mod tests`。`tests/` は、公開 API だけを使う結合テスト（電脳麻将のデータとの全件一致 `oracle_*.rs` など）。
 - 完了の前に `cargo fmt --check`、`cargo test --locked`、`cargo clippy --locked --all-targets -- -D warnings` を通す。CI（`.github/workflows/ci.yml`）も同じ。
+- `web/` は、完了の前に、`web/` で `npm test`、`npx tsc --noEmit`、`npx vite build`、ルートで `python3 scripts/check_dist.py web/dist` を通す。CI も同じ。
 
 ## 素材
 

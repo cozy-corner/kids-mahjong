@@ -1,5 +1,15 @@
 # scripts
 
+## check_dist.py
+
+公開用のビルドに、画像（拡張子か先頭のバイトで判断）か `tiles/` 以下のファイルがあれば、終了コード1。調べるファイルがないときも1。CI が `web/dist` に対して実行する。
+
+```
+python3 scripts/check_dist.py web/dist
+```
+
+テストは、下の「テスト」と同じコマンドで動く。
+
 ## fixture_glyphs.py
 
 テストデータ（`crates/core/tests/fixtures/*.json`）の手牌を、牌文字のコメントを付けた YAML にして `target/fixtures-glyphs/` に書く。JSON は変えない。`target/` は git に入らない。
