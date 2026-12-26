@@ -1,4 +1,4 @@
-use super::Strategy;
+use super::{Strategy, after_dapai, riichi_seats, update_suanpai};
 use crate::hand::{Discard, DiscardKind, Hand, HandBody, TileCounts, WaitingZimo};
 use crate::hule::Win;
 use crate::meld::{Call, Kan, Meld, MeldCount, Relative};
@@ -61,21 +61,6 @@ fn wait_count(count: TileCount) -> TileCount {
     count
         .checked_add(TileCount::ONE)
         .expect("引く牌は手の内に4枚ない")
-}
-
-fn after_dapai(hand: &Hand, discard: Discard) -> WaitingZimo {
-    match hand {
-        Hand::AfterZimo(hand) => hand.clone().dapai(discard, DiscardKind::Normal),
-        Hand::AfterFulou(hand) => hand.clone().dapai(discard, DiscardKind::Normal),
-        Hand::WaitingZimo(_) => panic!("打牌はツモ後か副露直後の手牌でする"),
-    }
-}
-
-fn riichi_seats(player: &Player) -> Vec<Wind> {
-    Wind::ALL
-        .into_iter()
-        .filter(|&seat| player.model().open_hand(seat).is_riichi())
-        .collect()
 }
 
 fn xiangting_menqian(shape: &Shape) -> YakuShanten {
@@ -346,21 +331,7 @@ impl Strategy for Player0201 {
     }
 
     fn on_message(&mut self, player: &Player, message: &Message) {
-        match message {
-            Message::Kaiju(kaiju) => self.suanpai = Some(SuanPai::new(&kaiju.rule)),
-            Message::Qipai(qipai) => {
-                let menfeng = player.menfeng();
-                self.suanpai
-                    .as_mut()
-                    .expect("開局の通知のあと")
-                    .qipai(qipai, menfeng);
-            }
-            message => self
-                .suanpai
-                .as_mut()
-                .expect("開局の通知のあと")
-                .on_message(message),
-        }
+        update_suanpai(&mut self.suanpai, player, message);
     }
 }
 

@@ -1,16 +1,19 @@
 //! CPU の席。
 
+mod player_0102;
 mod player_0201;
 
+pub use player_0102::Player0102;
 pub use player_0201::Player0201;
 
 use crate::game::{self, Response};
-use crate::hand::{Discard, DiscardKind};
+use crate::hand::{Discard, DiscardKind, Hand, WaitingZimo};
 use crate::hule::Win;
 use crate::meld::{Call, Kan, Relative};
 use crate::message::{Dapai, Fulou, Gang, Message, Reply, Zimo};
 use crate::player;
 use crate::seat::Wind;
+use crate::suanpai::SuanPai;
 use crate::tile::Tile;
 
 /// CPU の判断。
@@ -156,6 +159,35 @@ fn wins_by_ron(strategy: &impl Strategy, player: &player::Player, msg: &Message)
 
 fn relative(own: Wind, other: Wind) -> Relative {
     own.relative_to(other).expect("他家")
+}
+
+fn after_dapai(hand: &Hand, discard: Discard) -> WaitingZimo {
+    match hand {
+        Hand::AfterZimo(hand) => hand.clone().dapai(discard, DiscardKind::Normal),
+        Hand::AfterFulou(hand) => hand.clone().dapai(discard, DiscardKind::Normal),
+        Hand::WaitingZimo(_) => panic!("打牌はツモ後か副露直後の手牌でする"),
+    }
+}
+
+fn riichi_seats(player: &player::Player) -> Vec<Wind> {
+    Wind::ALL
+        .into_iter()
+        .filter(|&seat| player.model().open_hand(seat).is_riichi())
+        .collect()
+}
+
+fn update_suanpai(suanpai: &mut Option<SuanPai>, player: &player::Player, message: &Message) {
+    match message {
+        Message::Kaiju(kaiju) => *suanpai = Some(SuanPai::new(&kaiju.rule)),
+        Message::Qipai(qipai) => suanpai
+            .as_mut()
+            .expect("開局の通知のあと")
+            .qipai(qipai, player.menfeng()),
+        message => suanpai
+            .as_mut()
+            .expect("開局の通知のあと")
+            .on_message(message),
+    }
 }
 
 #[cfg(test)]
