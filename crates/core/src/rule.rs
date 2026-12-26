@@ -216,10 +216,10 @@ impl Default for Rule {
         Rule {
             starting_points: StartingPoints(25000),
             rank_points: RankPoints {
-                first: RankPoint::Whole(20),
-                second: RankPoint::Whole(10),
-                third: RankPoint::Whole(-10),
-                fourth: RankPoint::Whole(-20),
+                first: RankPoint::Tenths(200),
+                second: RankPoint::Tenths(100),
+                third: RankPoint::Tenths(-100),
+                fourth: RankPoint::Tenths(-200),
             },
             double_wind_pair_two_fu: false,
             red_tiles: RedTiles::new(TileCount::ONE, TileCount::ONE, TileCount::ONE),
@@ -262,10 +262,10 @@ mod tests {
         assert_eq!(
             r.rank_points,
             RankPoints {
-                first: RankPoint::Whole(20),
-                second: RankPoint::Whole(10),
-                third: RankPoint::Whole(-10),
-                fourth: RankPoint::Whole(-20),
+                first: RankPoint::Tenths(200),
+                second: RankPoint::Tenths(100),
+                third: RankPoint::Tenths(-100),
+                fourth: RankPoint::Tenths(-200),
             }
         );
         assert!(!r.double_wind_pair_two_fu);

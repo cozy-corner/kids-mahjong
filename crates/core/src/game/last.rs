@@ -405,6 +405,18 @@ mod tests {
         }
     }
 
+    fn whole_rank_points() -> Rule {
+        Rule {
+            rank_points: RankPoints {
+                first: RankPoint::Whole(20),
+                second: RankPoint::Whole(10),
+                third: RankPoint::Whole(-10),
+                fourth: RankPoint::Whole(-20),
+            },
+            ..Rule::default()
+        }
+    }
+
     const MIXED: [i32; 4] = [20400, 28500, 20500, 30600];
 
     #[test]
@@ -418,21 +430,26 @@ mod tests {
 
     #[test]
     fn jieju_rounds_the_points_when_the_rank_points_are_whole() {
-        let mut game = game_at(Rule::default(), MIXED, Wind::South, 3);
+        let mut game = game_at(whole_rank_points(), MIXED, Wind::South, 3);
         let result = jieju_of(&mut game);
         assert_eq!(result.point, whole([-30, 9, -19, 40]));
     }
 
     #[test]
     fn jieju_rounds_negative_points_half_up() {
-        let mut game = game_at(Rule::default(), [-1500, 83800, 6000, 11700], Wind::South, 3);
+        let mut game = game_at(
+            whole_rank_points(),
+            [-1500, 83800, 6000, 11700],
+            Wind::South,
+            3,
+        );
         let result = jieju_of(&mut game);
         assert_eq!(result.point, whole([-51, 93, -34, -8]));
     }
 
     #[test]
     fn jieju_puts_a_tie_in_favour_of_the_seat_nearer_to_qijia() {
-        let mut game = game_at(Rule::default(), EVEN, Wind::South, 3);
+        let mut game = game_at(whole_rank_points(), EVEN, Wind::South, 3);
         game.shared.qijia = PlayerId::ALL[2];
         let result = jieju_of(&mut game);
         assert_eq!(result.rank, Players::from([3, 4, 1, 2].map(placing)));
