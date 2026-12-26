@@ -1,12 +1,17 @@
 //! 電脳麻将の表記との変換。
 
-use mahjong_core::rule::RankPoint;
+use mahjong_core::rule::{
+    DealerContinuation, Extension, GameLength, Kuikae, RankPoint, RankPoints,
+    RedTiles as CoreRedTiles, RiichiAnkan, Rule as CoreRule, SimultaneousWins, StartingPoints,
+};
+use mahjong_core::tile::TileCount;
 use mahjong_core::{
     Call, Discard, DiscardFrom, DiscardKind, Discarded, Dragon, FanpaiKind, FourWinds, GuoshiWait,
     HandBody, Heavenly, HuleValue, JiulianWait, Kan, LastTile, Meld, Message, OpenHand, ParseError,
     PingjuKind, PlayerId, Relative, SiankeWait, Tile, Value, Wind, Yaku, YakumanCount,
 };
 use serde::{Deserialize, Serialize};
+use std::fmt;
 use tsify::Tsify;
 
 /// 手牌。伏せた牌は `_`。
@@ -507,11 +512,269 @@ pub fn reply(reply: &Reply) -> Result<mahjong_core::Reply, ParseError> {
     })
 }
 
+/// 赤牌の枚数（色ごと）。
+#[allow(missing_docs)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Tsify)]
+pub struct RedTiles {
+    pub m: u8,
+    pub p: u8,
+    pub s: u8,
+}
+
+/// 画面から受けるルール設定。省いた項目は初期値にする。
+#[allow(missing_docs)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, Tsify)]
+#[serde(default)]
+pub struct Rule {
+    #[serde(rename = "配給原点", skip_serializing_if = "Option::is_none")]
+    pub starting_points: Option<u32>,
+    #[serde(rename = "順位点", skip_serializing_if = "Option::is_none")]
+    pub rank_points: Option<[String; 4]>,
+    #[serde(rename = "連風牌は2符", skip_serializing_if = "Option::is_none")]
+    pub double_wind_pair_two_fu: Option<bool>,
+    #[serde(rename = "赤牌", skip_serializing_if = "Option::is_none")]
+    pub red_tiles: Option<RedTiles>,
+    #[serde(rename = "クイタンあり", skip_serializing_if = "Option::is_none")]
+    pub open_tanyao: Option<bool>,
+    #[serde(rename = "喰い替え許可レベル", skip_serializing_if = "Option::is_none")]
+    pub kuikae: Option<u8>,
+    #[serde(rename = "場数", skip_serializing_if = "Option::is_none")]
+    pub game_length: Option<u8>,
+    #[serde(rename = "途中流局あり", skip_serializing_if = "Option::is_none")]
+    pub abortive_draws: Option<bool>,
+    #[serde(rename = "流し満貫あり", skip_serializing_if = "Option::is_none")]
+    pub nagashi_mangan: Option<bool>,
+    #[serde(rename = "ノーテン宣言あり", skip_serializing_if = "Option::is_none")]
+    pub noten_declaration: Option<bool>,
+    #[serde(rename = "ノーテン罰あり", skip_serializing_if = "Option::is_none")]
+    pub noten_penalty: Option<bool>,
+    #[serde(rename = "最大同時和了数", skip_serializing_if = "Option::is_none")]
+    pub simultaneous_wins: Option<u8>,
+    #[serde(rename = "連荘方式", skip_serializing_if = "Option::is_none")]
+    pub dealer_continuation: Option<u8>,
+    #[serde(rename = "トビ終了あり", skip_serializing_if = "Option::is_none")]
+    pub end_on_bust: Option<bool>,
+    #[serde(rename = "オーラス止めあり", skip_serializing_if = "Option::is_none")]
+    pub stop_at_last_round: Option<bool>,
+    #[serde(rename = "延長戦方式", skip_serializing_if = "Option::is_none")]
+    pub extension: Option<u8>,
+    #[serde(rename = "一発あり", skip_serializing_if = "Option::is_none")]
+    pub ippatsu: Option<bool>,
+    #[serde(rename = "裏ドラあり", skip_serializing_if = "Option::is_none")]
+    pub ura_dora: Option<bool>,
+    #[serde(rename = "カンドラあり", skip_serializing_if = "Option::is_none")]
+    pub kan_dora: Option<bool>,
+    #[serde(rename = "カン裏あり", skip_serializing_if = "Option::is_none")]
+    pub kan_ura_dora: Option<bool>,
+    #[serde(rename = "カンドラ後乗せ", skip_serializing_if = "Option::is_none")]
+    pub kan_dora_delayed: Option<bool>,
+    #[serde(
+        rename = "ツモ番なしリーチあり",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub riichi_without_draw: Option<bool>,
+    #[serde(
+        rename = "リーチ後暗槓許可レベル",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub riichi_ankan: Option<u8>,
+    #[serde(rename = "役満の複合あり", skip_serializing_if = "Option::is_none")]
+    pub yakuman_compound: Option<bool>,
+    #[serde(rename = "ダブル役満あり", skip_serializing_if = "Option::is_none")]
+    pub double_yakuman: Option<bool>,
+    #[serde(rename = "数え役満あり", skip_serializing_if = "Option::is_none")]
+    pub counted_yakuman: Option<bool>,
+    #[serde(rename = "役満パオあり", skip_serializing_if = "Option::is_none")]
+    pub yakuman_pao: Option<bool>,
+    #[serde(rename = "切り上げ満貫あり", skip_serializing_if = "Option::is_none")]
+    pub round_up_mangan: Option<bool>,
+}
+
+/// ルール設定の誤り。値が不正な項目の名前を持つ。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RuleError(pub &'static str);
+
+impl fmt::Display for RuleError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "invalid rule item: {}", self.0)
+    }
+}
+
+impl std::error::Error for RuleError {}
+
+/// 省かれていれば `default`、あれば `convert` した値。変換できなければ `Err`。
+fn item<T, U>(
+    name: &'static str,
+    value: Option<T>,
+    default: U,
+    convert: impl FnOnce(T) -> Option<U>,
+) -> Result<U, RuleError> {
+    match value {
+        Some(value) => convert(value).ok_or(RuleError(name)),
+        None => Ok(default),
+    }
+}
+
+/// 順位点の絶対値の上限（千点）。得点の計算が `i32` に収まる。
+const MAX_RANK_POINT: i32 = 3000;
+
+fn rank_point(text: &str) -> Option<RankPoint> {
+    let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
+    let sign = if text.starts_with('-') { -1 } else { 1 };
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    let (whole, tenth) = match unsigned.split_once('.') {
+        Some((whole, tenth)) => (whole, Some(tenth)),
+        None => (unsigned, None),
+    };
+    if !digits(whole) {
+        return None;
+    }
+    let whole: i32 = whole.parse().ok().filter(|&n| n <= MAX_RANK_POINT)?;
+    match tenth {
+        None => Some(RankPoint::Whole(sign * whole)),
+        Some(tenth) if tenth.len() == 1 && digits(tenth) => {
+            let tenths = whole * 10 + tenth.parse::<i32>().ok()?;
+            (tenths <= MAX_RANK_POINT * 10).then_some(RankPoint::Tenths(sign * tenths))
+        }
+        Some(_) => None,
+    }
+}
+
+fn rank_points([first, second, third, fourth]: [String; 4]) -> Option<RankPoints> {
+    Some(RankPoints {
+        first: rank_point(&first)?,
+        second: rank_point(&second)?,
+        third: rank_point(&third)?,
+        fourth: rank_point(&fourth)?,
+    })
+}
+
+fn red_tiles(red: RedTiles) -> Option<CoreRedTiles> {
+    Some(CoreRedTiles::new(
+        TileCount::new(red.m)?,
+        TileCount::new(red.p)?,
+        TileCount::new(red.s)?,
+    ))
+}
+
+/// 画面から受けたルール設定を変換する。
+pub fn rule(rule: &Rule) -> Result<CoreRule, RuleError> {
+    let default = CoreRule::default();
+    Ok(CoreRule {
+        starting_points: item(
+            "配給原点",
+            rule.starting_points,
+            default.starting_points,
+            StartingPoints::new,
+        )?,
+        rank_points: item(
+            "順位点",
+            rule.rank_points.clone(),
+            default.rank_points,
+            rank_points,
+        )?,
+        red_tiles: item("赤牌", rule.red_tiles, default.red_tiles, red_tiles)?,
+        kuikae: item(
+            "喰い替え許可レベル",
+            rule.kuikae,
+            default.kuikae,
+            |n| match n {
+                0 => Some(Kuikae::Forbidden),
+                1 => Some(Kuikae::Suji),
+                2 => Some(Kuikae::SujiAndGenbutsu),
+                _ => None,
+            },
+        )?,
+        game_length: item("場数", rule.game_length, default.game_length, |n| match n {
+            0 => Some(GameLength::OneRound),
+            1 => Some(GameLength::East),
+            2 => Some(GameLength::EastSouth),
+            4 => Some(GameLength::Full),
+            _ => None,
+        })?,
+        simultaneous_wins: item(
+            "最大同時和了数",
+            rule.simultaneous_wins,
+            default.simultaneous_wins,
+            |n| match n {
+                1 => Some(SimultaneousWins::HeadBump),
+                2 => Some(SimultaneousWins::Double),
+                3 => Some(SimultaneousWins::Triple),
+                _ => None,
+            },
+        )?,
+        dealer_continuation: item(
+            "連荘方式",
+            rule.dealer_continuation,
+            default.dealer_continuation,
+            |n| match n {
+                0 => Some(DealerContinuation::None),
+                1 => Some(DealerContinuation::Win),
+                2 => Some(DealerContinuation::Tenpai),
+                3 => Some(DealerContinuation::Noten),
+                _ => None,
+            },
+        )?,
+        extension: item(
+            "延長戦方式",
+            rule.extension,
+            default.extension,
+            |n| match n {
+                0 => Some(Extension::None),
+                1 => Some(Extension::SuddenDeath),
+                2 => Some(Extension::DealerPrioritySuddenDeath),
+                3 => Some(Extension::FixedFourRounds),
+                _ => None,
+            },
+        )?,
+        riichi_ankan: item(
+            "リーチ後暗槓許可レベル",
+            rule.riichi_ankan,
+            default.riichi_ankan,
+            |n| match n {
+                0 => Some(RiichiAnkan::Forbidden),
+                1 => Some(RiichiAnkan::KeepShape),
+                2 => Some(RiichiAnkan::KeepWaits),
+                _ => None,
+            },
+        )?,
+        double_wind_pair_two_fu: rule
+            .double_wind_pair_two_fu
+            .unwrap_or(default.double_wind_pair_two_fu),
+        open_tanyao: rule.open_tanyao.unwrap_or(default.open_tanyao),
+        abortive_draws: rule.abortive_draws.unwrap_or(default.abortive_draws),
+        nagashi_mangan: rule.nagashi_mangan.unwrap_or(default.nagashi_mangan),
+        noten_declaration: rule.noten_declaration.unwrap_or(default.noten_declaration),
+        noten_penalty: rule.noten_penalty.unwrap_or(default.noten_penalty),
+        end_on_bust: rule.end_on_bust.unwrap_or(default.end_on_bust),
+        stop_at_last_round: rule
+            .stop_at_last_round
+            .unwrap_or(default.stop_at_last_round),
+        ippatsu: rule.ippatsu.unwrap_or(default.ippatsu),
+        ura_dora: rule.ura_dora.unwrap_or(default.ura_dora),
+        kan_dora: rule.kan_dora.unwrap_or(default.kan_dora),
+        kan_ura_dora: rule.kan_ura_dora.unwrap_or(default.kan_ura_dora),
+        kan_dora_delayed: rule.kan_dora_delayed.unwrap_or(default.kan_dora_delayed),
+        riichi_without_draw: rule
+            .riichi_without_draw
+            .unwrap_or(default.riichi_without_draw),
+        yakuman_compound: rule.yakuman_compound.unwrap_or(default.yakuman_compound),
+        double_yakuman: rule.double_yakuman.unwrap_or(default.double_yakuman),
+        counted_yakuman: rule.counted_yakuman.unwrap_or(default.counted_yakuman),
+        yakuman_pao: rule.yakuman_pao.unwrap_or(default.yakuman_pao),
+        round_up_mangan: rule.round_up_mangan.unwrap_or(default.round_up_mangan),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::testing::{ankan, chi, pon};
-    use mahjong_core::rule::Rule;
+    use mahjong_core::rule::{
+        DealerContinuation, Extension, GameLength, Kuikae, RankPoints, RedTiles, RiichiAnkan, Rule,
+        SimultaneousWins, StartingPoints,
+    };
+    use mahjong_core::tile::TileCount;
     use mahjong_core::{
         Deposits, Fu, Gang, Han, Hand, Hule, HuleResult, HuleValue, Jieju, Jushu, Kaigang, Kaiju,
         Pingju, Placing, PlayerId, Players, QipaiAll, Round, Seats, Value, WaitingZimo, ZimoAll,
@@ -748,5 +1011,125 @@ mod tests {
                 "point": ["30", "10.5", "-0.5", "-40"]
             }})
         );
+    }
+
+    fn read_rule(json: Json) -> Result<mahjong_core::rule::Rule, RuleError> {
+        rule(&serde_json::from_value(json).unwrap())
+    }
+
+    #[test]
+    fn an_empty_rule_is_the_default() {
+        assert_eq!(read_rule(json!({})), Ok(Rule::default()));
+    }
+
+    #[test]
+    fn a_rule_reads_every_item() {
+        let got = read_rule(json!({
+            "配給原点": 30000,
+            "順位点": ["12", "4", "-4", "-12"],
+            "連風牌は2符": true,
+            "赤牌": { "m": 0, "p": 2, "s": 3 },
+            "クイタンあり": false,
+            "喰い替え許可レベル": 2,
+            "場数": 4,
+            "途中流局あり": false,
+            "流し満貫あり": false,
+            "ノーテン宣言あり": true,
+            "ノーテン罰あり": false,
+            "最大同時和了数": 1,
+            "連荘方式": 3,
+            "トビ終了あり": false,
+            "オーラス止めあり": false,
+            "延長戦方式": 3,
+            "一発あり": false,
+            "裏ドラあり": false,
+            "カンドラあり": false,
+            "カン裏あり": false,
+            "カンドラ後乗せ": false,
+            "ツモ番なしリーチあり": true,
+            "リーチ後暗槓許可レベル": 0,
+            "役満の複合あり": false,
+            "ダブル役満あり": false,
+            "数え役満あり": false,
+            "役満パオあり": false,
+            "切り上げ満貫あり": true,
+        }));
+        let count = |n| TileCount::new(n).unwrap();
+        let want = Rule {
+            starting_points: StartingPoints::new(30000).unwrap(),
+            rank_points: RankPoints {
+                first: RankPoint::Whole(12),
+                second: RankPoint::Whole(4),
+                third: RankPoint::Whole(-4),
+                fourth: RankPoint::Whole(-12),
+            },
+            double_wind_pair_two_fu: true,
+            red_tiles: RedTiles::new(count(0), count(2), count(3)),
+            open_tanyao: false,
+            kuikae: Kuikae::SujiAndGenbutsu,
+            game_length: GameLength::Full,
+            abortive_draws: false,
+            nagashi_mangan: false,
+            noten_declaration: true,
+            noten_penalty: false,
+            simultaneous_wins: SimultaneousWins::HeadBump,
+            dealer_continuation: DealerContinuation::Noten,
+            end_on_bust: false,
+            stop_at_last_round: false,
+            extension: Extension::FixedFourRounds,
+            ippatsu: false,
+            ura_dora: false,
+            kan_dora: false,
+            kan_ura_dora: false,
+            kan_dora_delayed: false,
+            riichi_without_draw: true,
+            riichi_ankan: RiichiAnkan::Forbidden,
+            yakuman_compound: false,
+            double_yakuman: false,
+            counted_yakuman: false,
+            yakuman_pao: false,
+            round_up_mangan: true,
+        };
+        assert_eq!(got, Ok(want));
+    }
+
+    #[test]
+    fn rank_points_accept_a_plus_sign() {
+        let points =
+            |values: [&str; 4]| read_rule(json!({ "順位点": values })).unwrap().rank_points;
+        assert_eq!(
+            points(["+30", "+10", "-10", "-30"]).first,
+            RankPoint::Whole(30)
+        );
+        let decimal = points(["+30.0", "+10.0", "-10.0", "-30.5"]);
+        assert_eq!(decimal.first, RankPoint::Tenths(300));
+        assert_eq!(decimal.fourth, RankPoint::Tenths(-305));
+    }
+
+    #[test]
+    fn a_bad_value_is_an_error() {
+        let points = |first: &str| json!({ "順位点": [first, "10", "-10", "-20"] });
+        for (json, item) in [
+            (json!({ "場数": 3 }), "場数"),
+            (json!({ "喰い替え許可レベル": 3 }), "喰い替え許可レベル"),
+            (json!({ "最大同時和了数": 0 }), "最大同時和了数"),
+            (json!({ "連荘方式": 4 }), "連荘方式"),
+            (json!({ "延長戦方式": 4 }), "延長戦方式"),
+            (
+                json!({ "リーチ後暗槓許可レベル": 3 }),
+                "リーチ後暗槓許可レベル",
+            ),
+            (json!({ "赤牌": { "m": 5, "p": 1, "s": 1 } }), "赤牌"),
+            (json!({ "配給原点": 2_147_483_648_u32 }), "配給原点"),
+            (points("12.25"), "順位点"),
+            (points(""), "順位点"),
+            (points("+-3"), "順位点"),
+            (points("1."), "順位点"),
+            (points("3000.1"), "順位点"),
+            (points("-3001"), "順位点"),
+            (points("99999999999"), "順位点"),
+        ] {
+            assert_eq!(read_rule(json.clone()), Err(RuleError(item)), "{json}");
+        }
     }
 }
