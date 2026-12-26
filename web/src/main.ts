@@ -11,6 +11,7 @@ import { en } from './i18n/en';
 import { ja } from './i18n/ja';
 import { loadPai } from './pai';
 import { Player } from './player';
+import { new_game } from './saved_rule';
 import { scale } from './scale';
 import { clearSelector, setSelector } from './selector';
 
@@ -53,7 +54,8 @@ async function start(): Promise<void> {
     },
     say: (name: wire.UtteranceName, l: number) => view.say(name, l),
   };
-  const game = new Game(crypto.getRandomValues(new BigUint64Array(1))[0]);
+  const seed = crypto.getRandomValues(new BigUint64Array(1))[0];
+  const game = new_game((rule) => new Game(seed, rule));
   try {
     await run(game, board, player, ctl);
   } finally {
