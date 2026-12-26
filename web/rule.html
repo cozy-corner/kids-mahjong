@@ -1,0 +1,191 @@
+<!-- Copyright (c) 2017, 2021 Satoshi Kobayashi. MIT License: web/LICENSE-majiang -->
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="ルール設定">ルール設定</title>
+    <link rel="stylesheet" href="/src/style/base.css" />
+    <link rel="stylesheet" href="/src/style/pai.css" />
+    <link rel="stylesheet" href="/src/style/rule.css" />
+    <script type="module" src="/src/rule_page.ts"></script>
+  </head>
+  <body class="rule">
+    <nav><a href="/" data-i18n="もどる">もどる</a></nav>
+    <h1 data-i18n="ルール設定">ルール設定</h1>
+    <p class="message hide" data-i18n="ルールを変更しました。">ルールを変更しました。</p>
+    <form class="rule">
+      <dl>
+        <dt data-i18n="プリセット">プリセット</dt>
+        <dd>
+          <select name="プリセット">
+            <option value="電脳麻将ルール" data-i18n="電脳麻将ルール">電脳麻将ルール</option>
+            <option value="Mリーグルール" data-i18n="Mリーグルール">Mリーグルール</option>
+            <option value="Classicルール" data-i18n="Classicルール">Classicルール</option>
+          </select>
+          <button type="button" name="プリセット" data-i18n="読込み">読込み</button>
+        </dd>
+      </dl>
+      <dl>
+        <dt data-i18n="配給原点">配給原点</dt>
+        <dd>
+          <input name="配給原点" type="text" inputmode="numeric" maxlength="5" />
+        </dd>
+        <dt data-i18n="順位点">順位点</dt>
+        <dd>
+          <label class="wrap"><span data-i18n="1着">1着</span>: <input name="順位点" type="text" inputmode="decimal" disabled /></label>
+          <label class="wrap"><span data-i18n="2着">2着</span>: <input name="順位点" type="text" inputmode="decimal" /></label>
+          <label class="wrap"><span data-i18n="3着">3着</span>: <input name="順位点" type="text" inputmode="decimal" /></label>
+          <label class="wrap"><span data-i18n="4着">4着</span>: <input name="順位点" type="text" inputmode="decimal" /></label>
+          <br />
+          <label><input name="順位点四捨五入あり" type="checkbox" value="1" /> <span data-i18n="ポイントを四捨五入する">ポイントを四捨五入する</span></label>
+        </dd>
+        <dt data-i18n="連風牌">連風牌</dt>
+        <dd>
+          <label><input name="連風牌は2符" type="radio" value="1" /> <span data-i18n="2符">2符</span></label>
+          <label><input name="連風牌は2符" type="radio" value="0" /> <span data-i18n="4符">4符</span></label>
+        </dd>
+      </dl>
+      <dl>
+        <dt data-i18n="赤牌">赤牌</dt>
+        <dd>
+          <label><span class="red" data-pai="m0"></span><input name="赤牌" type="text" inputmode="numeric" maxlength="1" /></label>
+          <label><span class="red" data-pai="p0"></span><input name="赤牌" type="text" inputmode="numeric" maxlength="1" /></label>
+          <label><span class="red" data-pai="s0"></span><input name="赤牌" type="text" inputmode="numeric" maxlength="1" /></label>
+        </dd>
+        <dt data-i18n="クイタン">クイタン</dt>
+        <dd>
+          <label><input name="クイタンあり" type="radio" value="0" /> <span data-i18n="なし">なし</span></label>
+          <label><input name="クイタンあり" type="radio" value="1" /> <span data-i18n="あり">あり</span></label>
+        </dd>
+        <dt data-i18n="喰い替え">喰い替え</dt>
+        <dd>
+          <label><input name="喰い替え許可レベル" type="radio" value="0" /> <span data-i18n="喰い替えなし">喰い替えなし</span></label>
+          <label><input name="喰い替え許可レベル" type="radio" value="1" /> <span data-i18n="スジ喰い替えあり">スジ喰い替えあり</span></label>
+          <label><input name="喰い替え許可レベル" type="radio" value="2" /> <span data-i18n="現物喰い替えもあり">現物喰い替えもあり</span></label>
+        </dd>
+      </dl>
+      <dl>
+        <dt data-i18n="場数">場数</dt>
+        <dd>
+          <label><input name="場数" type="radio" value="0" /> <span data-i18n="一局戦">一局戦</span></label>
+          <label><input name="場数" type="radio" value="1" /> <span data-i18n="東風戦">東風戦</span></label>
+          <label><input name="場数" type="radio" value="2" /> <span data-i18n="東南戦">東南戦</span></label>
+          <label><input name="場数" type="radio" value="4" /> <span data-i18n="一荘戦">一荘戦</span></label>
+        </dd>
+        <dt data-i18n="途中流局">途中流局</dt>
+        <dd>
+          <label><input name="途中流局あり" type="radio" value="0" /> <span data-i18n="なし">なし</span></label>
+          <label><input name="途中流局あり" type="radio" value="1" /> <span data-i18n="あり(九種九牌、四風連打、四家立直、四開槓)">あり(九種九牌、四風連打、四家立直、四開槓)</span></label>
+        </dd>
+        <dt data-i18n="流し満貫">流し満貫</dt>
+        <dd>
+          <label><input name="流し満貫あり" type="radio" value="0" /> <span data-i18n="なし">なし</span></label>
+          <label><input name="流し満貫あり" type="radio" value="1" /> <span data-i18n="あり">あり</span></label>
+        </dd>
+        <dt data-i18n="ノーテン宣言">ノーテン宣言</dt>
+        <dd>
+          <label><input name="ノーテン宣言あり" type="radio" value="0" /> <span data-i18n="なし">なし</span></label>
+          <label><input name="ノーテン宣言あり" type="radio" value="1" /> <span data-i18n="あり">あり</span></label>
+        </dd>
+        <dt data-i18n="ノーテン罰">ノーテン罰</dt>
+        <dd>
+          <label><input name="ノーテン罰あり" type="radio" value="0" /> <span data-i18n="なし">なし</span></label>
+          <label><input name="ノーテン罰あり" type="radio" value="1" /> <span data-i18n="あり">あり</span></label>
+        </dd>
+        <dt data-i18n="同時和了">同時和了</dt>
+        <dd>
+          <label><input name="最大同時和了数" type="radio" value="1" /> <span data-i18n="頭ハネ">頭ハネ</span></label>
+          <label><input name="最大同時和了数" type="radio" value="2" /> <span data-i18n="ダブロンあり(三家和は流局)">ダブロンあり(三家和は流局)</span></label>
+          <label><input name="最大同時和了数" type="radio" value="3" /> <span data-i18n="トリロンあり">トリロンあり</span></label>
+        </dd>
+        <dt data-i18n="連荘方式">連荘方式</dt>
+        <dd>
+          <label><input name="連荘方式" type="radio" value="0" /> <span data-i18n="連荘なし">連荘なし</span></label>
+          <label><input name="連荘方式" type="radio" value="1" /> <span data-i18n="和了連荘">和了連荘</span></label>
+          <label><input name="連荘方式" type="radio" value="2" /> <span data-i18n="テンパイ連荘">テンパイ連荘</span></label>
+          <label><input name="連荘方式" type="radio" value="3" /> <span data-i18n="ノーテン連荘">ノーテン連荘</span></label>
+        </dd>
+        <dt data-i18n="トビ終了">トビ終了</dt>
+        <dd>
+          <label><input name="トビ終了あり" type="radio" value="0" /> <span data-i18n="なし">なし</span></label>
+          <label><input name="トビ終了あり" type="radio" value="1" /> <span data-i18n="あり">あり</span></label>
+        </dd>
+        <dt data-i18n="オーラス止め">オーラス止め</dt>
+        <dd>
+          <label><input name="オーラス止めあり" type="radio" value="0" /> <span data-i18n="なし">なし</span></label>
+          <label><input name="オーラス止めあり" type="radio" value="1" /> <span data-i18n="あり">あり</span></label>
+        </dd>
+        <dt data-i18n="延長戦方式">延長戦方式</dt>
+        <dd>
+          <label><input name="延長戦方式" type="radio" value="0" /> <span data-i18n="延長戦なし">延長戦なし</span></label>
+          <label><input name="延長戦方式" type="radio" value="1" /> <span data-i18n="サドンデス">サドンデス</span></label>
+          <label><input name="延長戦方式" type="radio" value="2" /> <span data-i18n="連荘優先サドンデス">連荘優先サドンデス</span></label>
+          <label><input name="延長戦方式" type="radio" value="3" /> <span data-i18n="4局固定">4局固定</span></label>
+        </dd>
+      </dl>
+      <dl>
+        <dt data-i18n="一発">一発</dt>
+        <dd>
+          <label><input name="一発あり" type="radio" value="0" /> <span data-i18n="なし">なし</span></label>
+          <label><input name="一発あり" type="radio" value="1" /> <span data-i18n="あり">あり</span></label>
+        </dd>
+        <dt data-i18n="裏ドラ">裏ドラ</dt>
+        <dd>
+          <label><input name="裏ドラあり" type="radio" value="0" /> <span data-i18n="なし">なし</span></label>
+          <label><input name="裏ドラあり" type="radio" value="1" /> <span data-i18n="あり">あり</span></label>
+        </dd>
+        <dt data-i18n="カンドラ">カンドラ</dt>
+        <dd>
+          <label><input name="カンドラあり" type="radio" value="0" /> <span data-i18n="なし">なし</span></label>
+          <label><input name="カンドラあり" type="radio" value="1" /> <span data-i18n="あり">あり</span></label>
+          <label><input name="カンドラ後乗せ" type="checkbox" value="1" /> <span data-i18n="後乗せ">後乗せ</span></label>
+        </dd>
+        <dt data-i18n="カン裏">カン裏</dt>
+        <dd>
+          <label><input name="カン裏あり" type="radio" value="0" /> <span data-i18n="なし">なし</span></label>
+          <label><input name="カン裏あり" type="radio" value="1" /> <span data-i18n="あり">あり</span></label>
+        </dd>
+        <dt data-i18n="ツモ番なしリーチ">ツモ番なしリーチ</dt>
+        <dd>
+          <label><input name="ツモ番なしリーチあり" type="radio" value="0" /> <span data-i18n="なし">なし</span></label>
+          <label><input name="ツモ番なしリーチあり" type="radio" value="1" /> <span data-i18n="あり">あり</span></label>
+        </dd>
+        <dt data-i18n="リーチ後の暗槓">リーチ後の暗槓</dt>
+        <dd>
+          <label><input name="リーチ後暗槓許可レベル" type="radio" value="0" /> <span data-i18n="すべての暗槓不可">すべての暗槓不可</span></label>
+          <label><input name="リーチ後暗槓許可レベル" type="radio" value="1" /> <span data-i18n="牌姿の変わる暗槓不可">牌姿の変わる暗槓不可</span></label>
+          <label><input name="リーチ後暗槓許可レベル" type="radio" value="2" /> <span data-i18n="待ちの変わる暗槓不可">待ちの変わる暗槓不可</span></label>
+        </dd>
+      </dl>
+      <dl>
+        <dt data-i18n="役満の複合">役満の複合</dt>
+        <dd>
+          <label><input name="役満の複合あり" type="radio" value="0" /> <span data-i18n="なし">なし</span></label>
+          <label><input name="役満の複合あり" type="radio" value="1" /> <span data-i18n="あり">あり</span></label>
+        </dd>
+        <dt data-i18n="ダブル役満">ダブル役満</dt>
+        <dd>
+          <label><input name="ダブル役満あり" type="radio" value="0" /> <span data-i18n="なし">なし</span></label>
+          <label><input name="ダブル役満あり" type="radio" value="1" /> <span data-i18n="あり(国士無双十三面、四暗刻単騎、大四喜、純正九蓮宝燈)">あり(国士無双十三面、四暗刻単騎、大四喜、純正九蓮宝燈)</span></label>
+        </dd>
+        <dt data-i18n="数え役満">数え役満</dt>
+        <dd>
+          <label><input name="数え役満あり" type="radio" value="0" /> <span data-i18n="なし">なし</span></label>
+          <label><input name="数え役満あり" type="radio" value="1" /> <span data-i18n="あり">あり</span></label>
+        </dd>
+        <dt data-i18n="役満パオ">役満パオ</dt>
+        <dd>
+          <label><input name="役満パオあり" type="radio" value="0" /> <span data-i18n="なし">なし</span></label>
+          <label><input name="役満パオあり" type="radio" value="1" /> <span data-i18n="あり(大三元、大四喜)">あり(大三元、大四喜)</span></label>
+        </dd>
+        <dt data-i18n="切り上げ満貫">切り上げ満貫</dt>
+        <dd>
+          <label><input name="切り上げ満貫あり" type="radio" value="0" /> <span data-i18n="なし">なし</span></label>
+          <label><input name="切り上げ満貫あり" type="radio" value="1" /> <span data-i18n="あり">あり</span></label>
+        </dd>
+      </dl>
+      <button type="submit" data-i18n="変更">変更</button>
+    </form>
+  </body>
+</html>

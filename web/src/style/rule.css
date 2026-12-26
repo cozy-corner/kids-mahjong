@@ -1,0 +1,114 @@
+/* Copyright (c) 2017, 2021 Satoshi Kobayashi. MIT License: web/LICENSE-majiang */
+
+body.rule {
+  height: auto;
+  margin: 0;
+  padding: 0 5px 32px;
+  font-size: 16px;
+  color: black;
+  background: white;
+}
+
+body.rule > * {
+  max-width: 800px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.rule h1 {
+  font-size: 24px;
+}
+
+.rule nav {
+  padding-top: 8px;
+}
+
+.rule .message {
+  color: #090;
+  background: #cfc;
+  border: solid 1px #090;
+  border-radius: 8px;
+  padding: 4px 1em;
+}
+
+form.rule dl {
+  display: flow-root;
+  margin-top: 8px;
+  margin-bottom: 8px;
+  border-bottom: solid 1px #999;
+}
+
+form.rule dt {
+  float: left;
+  clear: both;
+  width: 8.5em;
+  margin: 2px 0;
+  padding: 1px;
+  font-weight: bold;
+  text-align: right;
+}
+
+form.rule dd {
+  float: right;
+  width: calc(100% - 9.5em);
+  margin: 2px 0;
+  padding: 1px;
+}
+
+form.rule select {
+  padding: 1px 1em 1px 0.5em;
+}
+
+form.rule label {
+  margin-right: 0.5em;
+}
+
+form.rule label.wrap {
+  display: inline-block;
+}
+
+form.rule .red .pai {
+  height: 2em;
+  vertical-align: middle;
+}
+
+form.rule input[type="text"] {
+  padding: 1px 0.5em;
+}
+
+form.rule input[name="配給原点"] {
+  width: 4em;
+  text-align: right;
+}
+
+form.rule input[name="順位点"] {
+  width: 3.5em;
+  text-align: right;
+}
+
+form.rule input[name="赤牌"] {
+  width: 1em;
+  text-align: center;
+}
+
+form.rule button[type="submit"] {
+  display: block;
+  margin: 0.5em auto;
+}
+
+@media screen and (max-width: 480px) {
+  form.rule dt {
+    width: auto;
+    margin-right: 0.5em;
+  }
+
+  form.rule dd {
+    width: calc(100% - 7em);
+  }
+}
+
+@media screen and (max-width: 360px) {
+  form.rule dd {
+    width: calc(100% - 1em);
+  }
+}
