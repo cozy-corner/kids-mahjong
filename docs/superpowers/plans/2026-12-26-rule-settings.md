@@ -52,9 +52,9 @@
   - `an_empty_rule_is_the_default`: `{}` → `Rule::default()`
   - `a_rule_reads_every_item`: 28項目すべてを初期値と違う値にした JSON → 対応する全フィールドを比べる
   - `rank_points_accept_a_plus_sign`: `["+30","+10","-10","-30"]` → `Whole`、`["+30.0",…]` → `Tenths(300)` ほか
-  - `a_bad_value_is_an_error`: `場数: 3`、`喰い替え許可レベル: 3`、`最大同時和了数: 0`、`連荘方式: 4`、`延長戦方式: 4`、`リーチ後暗槓許可レベル: 3`、`赤牌.m: 5`、`配給原点: 2147483648`、`順位点: ["12.25",…]`、`順位点: ["",…]` → それぞれ、項目名を持つ `RuleError`
+  - `a_bad_value_is_an_error`: `場数: 3`、`喰い替え許可レベル: 3`、`最大同時和了数: 0`、`連荘方式: 4`、`延長戦方式: 4`、`リーチ後暗槓許可レベル: 3`、`赤牌.m: 5`、`配給原点: 2147483648`、`順位点: ["12.25",…]`、`順位点: ["",…]`、順位点の絶対値が `3000` を超える値 → それぞれ、項目名を持つ `RuleError`
 - [ ] **Step 5: `notation::Rule` と `notation::rule` を実装する。** 数値コードは 喰い替え `0,1,2` = `Forbidden, Suji, SujiAndGenbutsu`、場数 `0,1,2,4` = `OneRound, East, EastSouth, Full`、他は `rule.rs` の variant の順（最大同時和了数は `1` から）。テストが PASS。
-- [ ] **Step 6: `Table::new` と `Game::new` にルールを渡す。** 既存のテストは `Rule::default()` を渡す。テストを1つ足す: `a_match_follows_the_rule`（`配給原点: 30000` で、最初の配牌の `defen` が `[30000; 4]`）。
+- [ ] **Step 6: `Table::new` と `Game::new` にルールを渡す。** 既存のテストは `Rule::default()` を渡す。テストを1つ足す: `a_match_follows_the_rule`（`配給原点: 30000` で、最初の配牌の `defen` が `[30000; 4]`）。テストの `play` はルールを引数にし、`every_match_finishes_without_showing_the_other_hands` と `every_offered_reply_is_accepted` を、初期値・Mリーグルール・Classicルールで回す。2つのプリセットは、電脳麻将の `src/js/conf/rule.json` の JSON をそのまま `notation::rule` に通して作る。失敗したら、直す前に依頼者に伝える。
 - [ ] **Step 7: コミット** `feat(wasm): take the rule when a match is made`
 - [ ] **Step 8: `saved_rule.test.ts` を書く。**
 
@@ -78,7 +78,7 @@ it('falls back to the default rule when the saved one is refused', () => {
 ```
 
 - [ ] **Step 9: `saved_rule.ts` を実装し、`main.ts` の対局の作成を `new_game((rule) => new Game(seed, rule))` にする。** 種は、呼び出しの前に1回だけ作る。`web/` の3コマンドが PASS。
-- [ ] **Step 10: 動かして確かめる。** `npm run dev` で、開発者ツールから `Majiang.rule` に `{"配給原点":30000}` を入れて「はじめる」。持ち点が 30000 で始まる。
+- [ ] **Step 10: 動かして確かめる。** `TILES_DIR` と `SOUNDS_DIR` を指定して `npm run dev` し、開発者ツールから `Majiang.rule` に `{"配給原点":30000}` を入れて「はじめる」。持ち点が 30000 で始まる。
 - [ ] **Step 11: コミット** `feat(web): play with the saved rule`
 
 ---
@@ -101,17 +101,18 @@ it('falls back to the default rule when the saved one is refused', () => {
   - `saves every item as Majiang does`: Mリーグルールを読込んで「変更」→ 保存値が `conf/rule.json` の値と一致
   - `lays a partly saved rule over the defaults`
   - `shows the default rule when the saved one is broken or localStorage throws`
-  - `rounds the rank points to one decimal`: `12.25` → 小数1桁、`abc` → `0.0`、1着は他の3つの符号を反転した和
+  - `rounds the rank points to one decimal`: `12.25` → 小数1桁、`abc` → `0.0`、絶対値が `1000` を超える値 → `0.0`、1着は他の3つの符号を反転した和（`0.1`・`0.2`・`-0.4` → `+0.1`）
   - `drops the decimals when rounding is checked`: `12.5` にしてチェック → 4つとも小数点がない
-  - `restores the starting points`: `''`、`0`、`-1`、`abc` → `25000`
+  - `restores the starting points`: `''`、`0`、`-1`、`12.5`、`abc` → `25000`
   - `resets a red tile count out of range`: `5`、`-1`、`abc` → `0`
   - `disables what depends on another item`: 裏ドラなし → カン裏が無効で「なし」、カンドラなし → 後乗せが無効で外れる、役満の複合なし → ダブル役満が無効で「なし」
   - `offers the custom rule only when one is saved`
   - `has English for every label`: すべての `data-i18n` が `rule_en.ts` にある
-- [ ] **Step 3: `rule.ts`、`rule_page.ts`、`rule_en.ts` を実装する。** `rule.js` を jQuery なしで移す。違いは1つで、`round_point` は、四捨五入するときに小数を実際に落とす。`document.documentElement.lang` が `en` なら、`data-i18n` の要素を英語にする。保存せずに離れるときは `beforeunload` で確認する。`localStorage.setItem` が失敗したら、「ルールを変更しました。」を出さない。テストが PASS。
+  - `asks before leaving with unsaved changes`: 変更後の `beforeunload` は `defaultPrevented`、「変更」の後は違う
+- [ ] **Step 3: `rule.ts`、`rule_page.ts`、`rule_en.ts` を実装する。** `rule.js` を jQuery なしで移す。違いは3つ。`round_point` は、四捨五入するときに小数を実際に落とす。配給原点は正の整数だけを受ける。順位点は小数1桁に丸め（1着の和も）、2〜4着は絶対値 `1000` までにする。`document.documentElement.lang` が `en` なら、`data-i18n` の要素を英語にする。保存せずに離れるときは `beforeunload` で確認する。`localStorage.setItem` が失敗したら、「ルールを変更しました。」を出さない。テストが PASS。
 - [ ] **Step 4: コミット** `feat(web): add the rule settings page`
 - [ ] **Step 5: 開始の画面のボタンを足す。** `Dictionary` に `rule: string`（ja `るーる`、en `Rules`）。`index.html` の「はじめる」の次に `<button type="button" class="rule">`、押すと `rule.html` へ移る。`vite.config.ts` に `rule.html` をビルドの入口として足す（指定の形は Vite の公式の文書で確かめる）。3コマンドが PASS し、`web/dist/rule.html` がある。
-- [ ] **Step 6: ブラウザで確かめる。** 「るーる」→ 東風戦にして「変更」→ 戻る → 「はじめる」で東風戦になる。幅 375px でも項目が読める。言語が English なら英語で出る。
+- [ ] **Step 6: ブラウザで確かめる。** `TILES_DIR` と `SOUNDS_DIR` を指定して起動する。赤牌の欄は、`TILES_DIR` ありとなしの両方で見る。「るーる」→ 東風戦にして「変更」→ 戻る → 「はじめる」で東風戦になる。幅 375px でも項目が読める。言語が English なら英語で出る。
 - [ ] **Step 7: コミット** `feat(web): open the rule settings from the title`
 - [ ] **Step 8: README に「るーる」の画面を書き、コミット** `docs(readme): describe the rule settings`
 - [ ] **Step 9: Issue #40 の「ルールの設定画面（計画で「作らない」）」を、`rule.html` があることに合わせて直す。**
