@@ -11,6 +11,7 @@ mod testing;
 
 use crate::game::{StepOutput, Table};
 use mahjong_core::Seed;
+use mahjong_core::rule::Rule;
 use tsify::{Ts, Tsify};
 use wasm_bindgen::JsError;
 use wasm_bindgen::prelude::wasm_bindgen;
@@ -21,10 +22,14 @@ pub struct Game(Table);
 
 #[wasm_bindgen]
 impl Game {
-    /// 対局を作る。起家と山は `seed` で決まる。
+    /// 対局を作る。起家と山は `seed` で決まる。`rule` を省けば初期値、不正なら例外にする。
     #[wasm_bindgen(constructor)]
-    pub fn new(seed: u64) -> Game {
-        Game(Table::new(Seed(seed)))
+    pub fn new(seed: u64, rule: Option<Ts<notation::Rule>>) -> Result<Game, JsError> {
+        let rule = match rule {
+            Some(rule) => notation::rule(&rule.to_rust()?)?,
+            None => Rule::default(),
+        };
+        Ok(Game(Table::new(rule, Seed(seed))))
     }
 
     /// 次の返答が要るところか、終局まで進める。許されない返答なら例外にし、状態を変えない。

@@ -75,12 +75,12 @@ pub struct Table {
 }
 
 impl Table {
-    /// 対局を作る。起家と山は `seed` で決まる。
-    pub fn new(seed: Seed) -> Table {
+    /// `rule` の対局を作る。起家と山は `seed` で決まる。
+    pub fn new(rule: Rule, seed: Seed) -> Table {
         let cpu = || -> Box<dyn game::Player> { Box::new(cpu::Player::new(Player0201::new())) };
         let players: [Box<dyn game::Player>; 4] = [Box::new(Human), cpu(), cpu(), cpu()];
         Table {
-            game: Game::new(Rule::default(), seed, Players::from(players)),
+            game: Game::new(rule, seed, Players::from(players)),
             player: None,
             waiting: false,
         }
@@ -137,6 +137,7 @@ impl Table {
 mod tests {
     use super::*;
     use crate::notation::{Dash, Empty};
+    use mahjong_core::rule::StartingPoints;
 
     /// 何もしない。できなければ、リーチせずに最後の打牌をする。
     fn pass(replies: &[Reply]) -> Reply {
@@ -153,8 +154,18 @@ mod tests {
             .clone()
     }
 
-    fn play(seed: u64, choose: impl Fn(usize, &[Reply]) -> Reply) -> Vec<StepOutput> {
-        let mut table = Table::new(Seed(seed));
+    const M_LEAGUE: &str = r#"{"配給原点":25000,"順位点":["+30.0","+10.0","-10.0","-30.0"],"赤牌":{"m":1,"p":1,"s":1},"連風牌は2符":true,"クイタンあり":true,"喰い替え許可レベル":0,"場数":2,"途中流局あり":false,"流し満貫あり":false,"ノーテン宣言あり":true,"ノーテン罰あり":true,"最大同時和了数":1,"連荘方式":2,"トビ終了あり":false,"オーラス止めあり":false,"延長戦方式":0,"一発あり":true,"裏ドラあり":true,"カンドラあり":true,"カン裏あり":true,"カンドラ後乗せ":false,"ツモ番なしリーチあり":true,"リーチ後暗槓許可レベル":1,"ダブル役満あり":false,"役満の複合あり":true,"数え役満あり":false,"役満パオあり":true,"切り上げ満貫あり":true}"#;
+
+    const CLASSIC: &str = r#"{"配給原点":30000,"順位点":["+12.0","+4.0","-4.0","-12.0"],"赤牌":{"m":0,"p":0,"s":0},"連風牌は2符":false,"クイタンあり":true,"喰い替え許可レベル":2,"場数":2,"途中流局あり":false,"流し満貫あり":false,"ノーテン宣言あり":false,"ノーテン罰あり":false,"最大同時和了数":1,"連荘方式":1,"トビ終了あり":false,"オーラス止めあり":false,"延長戦方式":0,"一発あり":false,"裏ドラあり":false,"カンドラあり":false,"カン裏あり":false,"カンドラ後乗せ":false,"ツモ番なしリーチあり":true,"リーチ後暗槓許可レベル":0,"ダブル役満あり":false,"役満の複合あり":false,"数え役満あり":false,"役満パオあり":false,"切り上げ満貫あり":false}"#;
+
+    /// 初期値と、電脳麻将のプリセット。
+    fn rules() -> [Rule; 3] {
+        let preset = |json| notation::rule(&serde_json::from_str(json).unwrap()).unwrap();
+        [Rule::default(), preset(M_LEAGUE), preset(CLASSIC)]
+    }
+
+    fn play(rule: &Rule, seed: u64, choose: impl Fn(usize, &[Reply]) -> Reply) -> Vec<StepOutput> {
+        let mut table = Table::new(rule.clone(), Seed(seed));
         let mut outputs = vec![table.step(None).unwrap()];
         while !outputs.last().unwrap().finished {
             assert!(outputs.len() < 10_000, "seed {seed}: 終わらない");
@@ -200,14 +211,16 @@ mod tests {
 
     #[test]
     fn every_match_finishes_without_showing_the_other_hands() {
-        for seed in 0..100 {
-            assert_others_hidden(seed, &play(seed, |_, replies| pass(replies)));
+        for rule in rules() {
+            for seed in 0..100 {
+                assert_others_hidden(seed, &play(&rule, seed, |_, replies| pass(replies)));
+            }
         }
     }
 
     #[test]
     fn a_reply_that_is_not_allowed_leaves_the_match_as_it_was() {
-        let mut table = Table::new(Seed(0));
+        let mut table = Table::new(Rule::default(), Seed(0));
         let first = table.step(None).unwrap();
         let unreadable = Reply::Dapai {
             dapai: "z8".to_string(),
@@ -225,7 +238,7 @@ mod tests {
 
     #[test]
     fn a_step_without_the_awaited_reply_is_an_error() {
-        let mut table = Table::new(Seed(0));
+        let mut table = Table::new(Rule::default(), Seed(0));
         let first = table.step(None).unwrap();
         assert_eq!(
             table.step(None),
@@ -237,16 +250,29 @@ mod tests {
     #[test]
     fn the_same_seed_and_replies_give_the_same_match() {
         let pass = |_, replies: &[Reply]| pass(replies);
-        assert_eq!(play(1, pass), play(1, pass));
+        let rule = Rule::default();
+        assert_eq!(play(&rule, 1, pass), play(&rule, 1, pass));
     }
 
     /// 鳴き・リーチ・和了も選んで、一覧の返答がどれも通ることを見る。
     #[test]
     fn every_offered_reply_is_accepted() {
-        for seed in 0..100 {
-            play(seed, |step, replies| {
-                replies[(seed as usize + step * 7) % replies.len()].clone()
-            });
+        for rule in rules() {
+            for seed in 0..100 {
+                play(&rule, seed, |step, replies| {
+                    replies[(seed as usize + step * 7) % replies.len()].clone()
+                });
+            }
         }
+    }
+
+    #[test]
+    fn a_match_follows_the_rule() {
+        let rule = Rule {
+            starting_points: StartingPoints::new(30000).unwrap(),
+            ..Rule::default()
+        };
+        let output = Table::new(rule, Seed(0)).step(None).unwrap();
+        assert_eq!(output.events[0].board.defen, [30000; 4]);
     }
 }
