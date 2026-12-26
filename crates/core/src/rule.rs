@@ -137,17 +137,60 @@ pub enum RiichiAnkan {
     KeepWaits,
 }
 
-/// 順位ごとの順位点。
+/// 順位ごとの順位点。どれも絶対値が `MAX`（千点）以内。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RankPoints {
+    first: RankPoint,
+    second: RankPoint,
+    third: RankPoint,
+    fourth: RankPoint,
+}
+
+impl RankPoints {
+    /// 順位点の絶対値の上限（千点）。
+    pub const MAX: u32 = 3000;
+
+    /// 1位から4位の順位点から作る。絶対値が `MAX` を超えるものがあれば `None`。
+    pub fn new(
+        first: RankPoint,
+        second: RankPoint,
+        third: RankPoint,
+        fourth: RankPoint,
+    ) -> Option<RankPoints> {
+        let in_range = |point| match point {
+            RankPoint::Whole(n) => n.unsigned_abs() <= RankPoints::MAX,
+            RankPoint::Tenths(n) => n.unsigned_abs() <= RankPoints::MAX * 10,
+        };
+        [first, second, third, fourth]
+            .into_iter()
+            .all(in_range)
+            .then_some(RankPoints {
+                first,
+                second,
+                third,
+                fourth,
+            })
+    }
+
     /// 1位の順位点。
-    pub first: RankPoint,
+    pub fn first(self) -> RankPoint {
+        self.first
+    }
+
     /// 2位の順位点。
-    pub second: RankPoint,
+    pub fn second(self) -> RankPoint {
+        self.second
+    }
+
     /// 3位の順位点。
-    pub third: RankPoint,
+    pub fn third(self) -> RankPoint {
+        self.third
+    }
+
     /// 4位の順位点。
-    pub fourth: RankPoint,
+    pub fn fourth(self) -> RankPoint {
+        self.fourth
+    }
 }
 
 /// ルール設定。各項目は、対局と和了の判定の選択肢を決める。`Default` は標準の設定。
@@ -261,12 +304,13 @@ mod tests {
         assert_eq!(r.starting_points, StartingPoints::new(25000).unwrap());
         assert_eq!(
             r.rank_points,
-            RankPoints {
-                first: RankPoint::Tenths(200),
-                second: RankPoint::Tenths(100),
-                third: RankPoint::Tenths(-100),
-                fourth: RankPoint::Tenths(-200),
-            }
+            RankPoints::new(
+                RankPoint::Tenths(200),
+                RankPoint::Tenths(100),
+                RankPoint::Tenths(-100),
+                RankPoint::Tenths(-200)
+            )
+            .unwrap()
         );
         assert!(!r.double_wind_pair_two_fu);
         assert_eq!(
@@ -316,6 +360,35 @@ mod tests {
         assert_eq!(StartingPoints::new(99999).unwrap().get(), 99999);
         assert!(StartingPoints::new(100_000).is_none());
         assert_eq!(StartingPoints::new(0).unwrap().get(), 0);
+    }
+
+    #[test]
+    fn rank_points_are_range_checked() {
+        let points = |point| {
+            let zero = RankPoint::Whole(0);
+            [
+                RankPoints::new(point, zero, zero, zero),
+                RankPoints::new(zero, point, zero, zero),
+                RankPoints::new(zero, zero, point, zero),
+                RankPoints::new(zero, zero, zero, point),
+            ]
+        };
+        for point in [
+            RankPoint::Whole(3000),
+            RankPoint::Whole(-3000),
+            RankPoint::Tenths(30000),
+            RankPoint::Tenths(-30000),
+        ] {
+            assert!(points(point).iter().all(Option::is_some), "{point:?}");
+        }
+        for point in [
+            RankPoint::Whole(3001),
+            RankPoint::Whole(i32::MIN),
+            RankPoint::Tenths(30001),
+            RankPoint::Tenths(-30001),
+        ] {
+            assert!(points(point).iter().all(Option::is_none), "{point:?}");
+        }
     }
 
     #[test]
