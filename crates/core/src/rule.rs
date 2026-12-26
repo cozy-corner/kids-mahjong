@@ -32,13 +32,13 @@ impl RedTiles {
     }
 }
 
-/// 開始時の持ち点（点）。`i32` に収まる範囲だけを表す。
+/// 開始時の持ち点（点）。0〜99999を表す。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct StartingPoints(u32);
 
 impl StartingPoints {
     /// 持ち点の上限。
-    pub const MAX: u32 = i32::MAX.unsigned_abs();
+    pub const MAX: u32 = 99999;
 
     /// `points` から持ち点を作る。`MAX` を超えれば `None`。
     pub fn new(points: u32) -> Option<StartingPoints> {
@@ -50,7 +50,7 @@ impl StartingPoints {
         self.0
     }
 
-    /// 持ち点を符号つきの点数で返す。`MAX` が `i32` の範囲なので、切り捨てはない。
+    /// 持ち点を符号つきの点数で返す。`MAX` が `i32` の範囲内なので、切り捨てはない。
     pub fn to_i32(self) -> i32 {
         self.0 as i32
     }
@@ -313,12 +313,9 @@ mod tests {
     fn starting_points_are_range_checked() {
         assert!(StartingPoints::new(u32::MAX).is_none());
         assert!(StartingPoints::new(StartingPoints::MAX + 1).is_none());
-        assert_eq!(
-            StartingPoints::new(StartingPoints::MAX).unwrap().get(),
-            i32::MAX.unsigned_abs()
-        );
+        assert_eq!(StartingPoints::new(99999).unwrap().get(), 99999);
+        assert!(StartingPoints::new(100_000).is_none());
         assert_eq!(StartingPoints::new(0).unwrap().get(), 0);
-        assert!(i32::try_from(StartingPoints::MAX).is_ok());
     }
 
     #[test]
