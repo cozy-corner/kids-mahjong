@@ -12,11 +12,20 @@
 
 ## 起動
 
-準備は [`crates/wasm/README.md`](crates/wasm/README.md) の手順を1回。あとは `web/` で実行する。
+[mise](https://mise.jdx.dev/) と Rust（`rustup`）を使う。
 
 ```sh
-npm ci
-TILES_DIR=/path/to/tiles npm run dev -- --host
+mise run setup   # 初回の準備
+mise run dev     # 起動
+mise run check   # コミット前の確認
+```
+
+牌の絵と音声の場所は、ルートの `mise.local.toml`（コミットしない）に書く。
+
+```toml
+[env]
+TILES_DIR = "/path/to/tiles"
+SOUNDS_DIR = "/path/to/sounds"
 ```
 
 - `TILES_DIR` は、牌の絵（`<牌>.<拡張子>`、裏面は `pai.<拡張子>`）を置いたディレクトリ。指定しなければ、文字の牌で遊べる。

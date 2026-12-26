@@ -5,3 +5,4 @@ tiles/
 web/src/generated/
 web/node_modules/
 web/dist/
+mise.local.toml
