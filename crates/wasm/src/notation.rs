@@ -615,9 +615,6 @@ fn item<T, U>(
     }
 }
 
-/// 順位点の絶対値の上限（千点）。得点の計算が `i32` に収まる。
-const MAX_RANK_POINT: i32 = 3000;
-
 fn rank_point(text: &str) -> Option<RankPoint> {
     let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
     let sign = if text.starts_with('-') { -1 } else { 1 };
@@ -629,24 +626,24 @@ fn rank_point(text: &str) -> Option<RankPoint> {
     if !digits(whole) {
         return None;
     }
-    let whole: i32 = whole.parse().ok().filter(|&n| n <= MAX_RANK_POINT)?;
+    let whole: i32 = whole.parse().ok()?;
     match tenth {
         None => Some(RankPoint::Whole(sign * whole)),
         Some(tenth) if tenth.len() == 1 && digits(tenth) => {
-            let tenths = whole * 10 + tenth.parse::<i32>().ok()?;
-            (tenths <= MAX_RANK_POINT * 10).then_some(RankPoint::Tenths(sign * tenths))
+            let tenths = whole.checked_mul(10)?.checked_add(tenth.parse().ok()?)?;
+            Some(RankPoint::Tenths(sign * tenths))
         }
         Some(_) => None,
     }
 }
 
 fn rank_points([first, second, third, fourth]: [String; 4]) -> Option<RankPoints> {
-    Some(RankPoints {
-        first: rank_point(&first)?,
-        second: rank_point(&second)?,
-        third: rank_point(&third)?,
-        fourth: rank_point(&fourth)?,
-    })
+    RankPoints::new(
+        rank_point(&first)?,
+        rank_point(&second)?,
+        rank_point(&third)?,
+        rank_point(&fourth)?,
+    )
 }
 
 fn red_tiles(red: RedTiles) -> Option<CoreRedTiles> {
@@ -1057,12 +1054,13 @@ mod tests {
         let count = |n| TileCount::new(n).unwrap();
         let want = Rule {
             starting_points: StartingPoints::new(30000).unwrap(),
-            rank_points: RankPoints {
-                first: RankPoint::Whole(12),
-                second: RankPoint::Whole(4),
-                third: RankPoint::Whole(-4),
-                fourth: RankPoint::Whole(-12),
-            },
+            rank_points: RankPoints::new(
+                RankPoint::Whole(12),
+                RankPoint::Whole(4),
+                RankPoint::Whole(-4),
+                RankPoint::Whole(-12),
+            )
+            .unwrap(),
             double_wind_pair_two_fu: true,
             red_tiles: RedTiles::new(count(0), count(2), count(3)),
             open_tanyao: false,
@@ -1098,12 +1096,12 @@ mod tests {
         let points =
             |values: [&str; 4]| read_rule(json!({ "順位点": values })).unwrap().rank_points;
         assert_eq!(
-            points(["+30", "+10", "-10", "-30"]).first,
+            points(["+30", "+10", "-10", "-30"]).first(),
             RankPoint::Whole(30)
         );
         let decimal = points(["+30.0", "+10.0", "-10.0", "-30.5"]);
-        assert_eq!(decimal.first, RankPoint::Tenths(300));
-        assert_eq!(decimal.fourth, RankPoint::Tenths(-305));
+        assert_eq!(decimal.first(), RankPoint::Tenths(300));
+        assert_eq!(decimal.fourth(), RankPoint::Tenths(-305));
     }
 
     #[test]

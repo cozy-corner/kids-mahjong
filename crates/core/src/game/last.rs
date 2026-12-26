@@ -125,10 +125,10 @@ fn rank_of(paiming: &[PlayerId]) -> Players<Placing> {
 fn points_of(shared: &Shared, paiming: &[PlayerId]) -> Players<RankPoint> {
     let rank_points = shared.rule.rank_points;
     let table = [
-        rank_points.first,
-        rank_points.second,
-        rank_points.third,
-        rank_points.fourth,
+        rank_points.first(),
+        rank_points.second(),
+        rank_points.third(),
+        rank_points.fourth(),
     ];
     let whole_only = table
         .iter()
@@ -395,24 +395,26 @@ mod tests {
 
     fn decimal_rank_points() -> Rule {
         Rule {
-            rank_points: RankPoints {
-                first: RankPoint::Tenths(200),
-                second: RankPoint::Tenths(100),
-                third: RankPoint::Tenths(-100),
-                fourth: RankPoint::Tenths(-200),
-            },
+            rank_points: RankPoints::new(
+                RankPoint::Tenths(200),
+                RankPoint::Tenths(100),
+                RankPoint::Tenths(-100),
+                RankPoint::Tenths(-200),
+            )
+            .unwrap(),
             ..Rule::default()
         }
     }
 
     fn whole_rank_points() -> Rule {
         Rule {
-            rank_points: RankPoints {
-                first: RankPoint::Whole(20),
-                second: RankPoint::Whole(10),
-                third: RankPoint::Whole(-10),
-                fourth: RankPoint::Whole(-20),
-            },
+            rank_points: RankPoints::new(
+                RankPoint::Whole(20),
+                RankPoint::Whole(10),
+                RankPoint::Whole(-10),
+                RankPoint::Whole(-20),
+            )
+            .unwrap(),
             ..Rule::default()
         }
     }
@@ -467,12 +469,13 @@ mod tests {
     #[test]
     fn jieju_changes_the_rank_points_with_the_rule() {
         let rule = Rule {
-            rank_points: RankPoints {
-                first: RankPoint::Whole(30),
-                second: RankPoint::Whole(10),
-                third: RankPoint::Whole(-10),
-                fourth: RankPoint::Whole(-30),
-            },
+            rank_points: RankPoints::new(
+                RankPoint::Whole(30),
+                RankPoint::Whole(10),
+                RankPoint::Whole(-10),
+                RankPoint::Whole(-30),
+            )
+            .unwrap(),
             ..Rule::default()
         };
         let mut game = game_at(rule, EVEN, Wind::South, 3);
