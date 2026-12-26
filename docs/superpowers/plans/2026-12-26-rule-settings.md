@@ -23,7 +23,7 @@
 
 1. 保存されたルールが壊れている（JSON でない、型が違う、`場数: 3`）→ 初期値で対局が始まる（Task 1）。
 2. 順位点が `"+30.0"` や `"12.25"` → `+` は受け付ける。小数2桁は、対局へ渡すと `Err`、画面では1桁に補正する（Task 1・2）。
-3. 配給原点が空・0・負・数でない → 画面で `25000` に戻る（Task 2）。
+3. 配給原点が空・0・負・数でない・99999を超える → 画面で `25000` に戻る（Task 2）。
 4. 一部の項目だけが保存されている → 残りは初期値（Task 1・2）。
 5. `localStorage` が使えない → 設定画面は開き、対局は初期値で始まる（Task 1・2）。
 
@@ -103,13 +103,13 @@ it('falls back to the default rule when the saved one is refused', () => {
   - `shows the default rule when the saved one is broken or localStorage throws`
   - `rounds the rank points to one decimal`: `12.25` → 小数1桁、`abc` → `0.0`、絶対値が `1000` を超える値 → `0.0`、1着は他の3つの符号を反転した和（`0.1`・`0.2`・`-0.4` → `+0.1`）
   - `drops the decimals when rounding is checked`: `12.5` にしてチェック → 4つとも小数点がない
-  - `restores the starting points`: `''`、`0`、`-1`、`12.5`、`abc` → `25000`
+  - `restores the starting points`: `''`、`0`、`-1`、`12.5`、`abc`、`100000` → `25000`
   - `resets a red tile count out of range`: `5`、`-1`、`abc` → `0`
   - `disables what depends on another item`: 裏ドラなし → カン裏が無効で「なし」、カンドラなし → 後乗せが無効で外れる、役満の複合なし → ダブル役満が無効で「なし」
   - `offers the custom rule only when one is saved`
   - `has English for every label`: すべての `data-i18n` が `rule_en.ts` にある
   - `asks before leaving with unsaved changes`: 変更後の `beforeunload` は `defaultPrevented`、「変更」の後は違う
-- [ ] **Step 3: `rule.ts`、`rule_page.ts`、`rule_en.ts` を実装する。** `rule.js` を jQuery なしで移す。違いは3つ。`round_point` は、四捨五入するときに小数を実際に落とす。配給原点は正の整数だけを受ける。順位点は小数1桁に丸め（1着の和も）、2〜4着は絶対値 `1000` までにする。`document.documentElement.lang` が `en` なら、`data-i18n` の要素を英語にする。保存せずに離れるときは `beforeunload` で確認する。`localStorage.setItem` が失敗したら、「ルールを変更しました。」を出さない。テストが PASS。
+- [ ] **Step 3: `rule.ts`、`rule_page.ts`、`rule_en.ts` を実装する。** `rule.js` を jQuery なしで移す。違いは3つ。`round_point` は、四捨五入するときに小数を実際に落とす。配給原点は1〜99999の整数だけを受ける。順位点は小数1桁に丸め（1着の和も）、2〜4着は絶対値 `1000` までにする。`document.documentElement.lang` が `en` なら、`data-i18n` の要素を英語にする。保存せずに離れるときは `beforeunload` で確認する。`localStorage.setItem` が失敗したら、「ルールを変更しました。」を出さない。テストが PASS。
 - [ ] **Step 4: コミット** `feat(web): add the rule settings page`
 - [ ] **Step 5: 開始の画面のボタンを足す。** `Dictionary` に `rule: string`（ja `るーる`、en `Rules`）。`index.html` の「はじめる」の次に `<button type="button" class="rule">`、押すと `rule.html` へ移る。`vite.config.ts` に `rule.html` をビルドの入口として足す（指定の形は Vite の公式の文書で確かめる）。3コマンドが PASS し、`web/dist/rule.html` がある。
 - [ ] **Step 6: ブラウザで確かめる。** `TILES_DIR` と `SOUNDS_DIR` を指定して起動する。赤牌の欄は、`TILES_DIR` ありとなしの両方で見る。「るーる」→ 東風戦にして「変更」→ 戻る → 「はじめる」で東風戦になる。幅 375px でも項目が読める。言語が English なら英語で出る。
