@@ -77,6 +77,7 @@ const serveFiles: Plugin = {
 };
 
 export default defineConfig({
+  input: ['index.html', 'rule.html'],
   plugins: [serveFiles],
   test: {
     environment: 'happy-dom',

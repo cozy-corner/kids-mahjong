@@ -67,8 +67,11 @@ form.rule label.wrap {
   display: inline-block;
 }
 
+form.rule .red {
+  --pai-height: 42px;
+}
+
 form.rule .red .pai {
-  height: 2em;
   vertical-align: middle;
 }
 

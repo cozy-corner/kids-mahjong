@@ -13,6 +13,7 @@ export const en: Dictionary = {
   lang: 'English',
   title: 'Mahjong',
   start: 'Start',
+  rule: 'Rules',
   cansel_label: 'Cancel',
   speed: 'Speed',
   pai: {

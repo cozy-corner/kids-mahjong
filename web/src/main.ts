@@ -31,6 +31,7 @@ function label(): void {
   document.title = t().title;
   $('#title h1').textContent = t().title;
   $('#title .start').textContent = t().start;
+  $('#title .rule').textContent = t().rule;
 }
 
 function title(): void {
@@ -75,6 +76,7 @@ for (const [lang, dictionary] of [['ja', ja], ['en', en]] as const) {
 onLangChange(label);
 label();
 $('#title .start').onclick = () => void start();
+$('#title .rule').onclick = () => location.assign('rule.html');
 window.addEventListener('resize', resize);
 void loadCredits().then((text) => ($('#title .credits').textContent = text));
 title();

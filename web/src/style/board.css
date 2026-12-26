@@ -274,7 +274,11 @@
 
 @media screen and (max-height: 450px) {
   #title {
-    gap: 20px;
+    gap: 8px;
+  }
+
+  #title h1 {
+    font-size: 40px;
   }
 }
 

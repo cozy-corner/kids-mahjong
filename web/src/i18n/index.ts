@@ -12,6 +12,7 @@ export type Dictionary = {
   lang: string;
   title: string;
   start: string;
+  rule: string;
   cansel_label: string;
   speed: string;
   pai: Record<PaiName, string>;

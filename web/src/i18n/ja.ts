@@ -13,6 +13,7 @@ export const ja: Dictionary = {
   lang: 'にほんご',
   title: 'まーじゃん',
   start: 'はじめる',
+  rule: 'るーる',
   cansel_label: 'やめる',
   speed: 'はやさ',
   pai: {
