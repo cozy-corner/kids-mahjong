@@ -167,6 +167,17 @@ describe('rule settings', () => {
     expect($('.message').classList.contains('hide')).toBe(true);
   });
 
+  it('repairs what was typed without a change event when saving', () => {
+    open();
+    $('input[name="配給原点"]').value = '';
+    inputs('順位点')[1].value = '12.25';
+    inputs('赤牌')[0].value = '9';
+    submit();
+    expect(saved().配給原点).toBe(25000);
+    expect(saved().順位点[1]).toMatch(/^\+12\.\d$/);
+    expect(saved().赤牌.m).toBe(0);
+  });
+
   it('has English for every label', () => {
     const labels = [...html.matchAll(/data-i18n="([^"]+)"/g)].map((match) => match[1]);
     expect(labels.length).toBeGreaterThan(50);
