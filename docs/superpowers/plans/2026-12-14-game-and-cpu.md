@@ -43,6 +43,7 @@
 | Task 7: 局から局へ・終局 | 連荘・延長・終局・順位点。`test/game.js` の該当部分 |
 | Task 8: `Player` の土台と牌数の把握 | 卓の情報の追跡。`test/player.js`、`test/suanpai.js` |
 | Task 9: CPU（0201） | 0201 の判断。majiang-ai の `test/player.js` |
+| Task 10: CPU（0102） | 0102 の判断。majiang-ai の `test/player.js` |
 
 ## ファイル構成
 
@@ -55,6 +56,7 @@ crates/core/src/
   game.rs  game/{ju,kaiju,qipai,zimo,dapai,fulou,gang,hule,pingju}.rs  last.rs   Task 5〜7
   player.rs  suanpai.rs        Task 8
   cpu.rs  cpu/player_0201.rs                    Task 9
+  cpu/player_0102.rs                            Task 10
 crates/core/tests/
   common/mod.rs           表記の変換（Task 4 から）
   game_flow.rs            Task 5〜7、Task 9 の結合テスト
@@ -219,6 +221,19 @@ crates/core/tests/
 - [ ] **Step 1: テストを書く:** `majiang-ai` commit `8c7b67d` の `test/player.js`（0201 の `select_*` と `xiangting`・`tingpai` の `test()` すべて）を移す。加えて `tests/game_flow.rs` に、`cpu::Player<Player0201>` 4人の対局を、種 0〜99 で走らせるテスト。毎回 `State::Finished` になり、`Jieju.defen` の合計と供託の合計が `starting_points × 4` に等しく、同じ種で2回走らせると `delivered` の列が同じこと。
 - [ ] **Step 2:** 失敗を確認 → **Step 3:** 実装 → **Step 4:** 通ること。`cargo fmt --check`・`cargo test --locked`・`cargo clippy --locked --all-targets -- -D warnings`。
 - [ ] **Step 5: Commit:** `feat(core): add cpu player 0201`。
+
+### Task 10: CPU（0102）
+
+**Files:**
+- Create: `crates/core/src/cpu/player_0102.rs`
+- Modify: `crates/core/src/cpu.rs`、`cpu/player_0201.rs`、`lib.rs`、`crates/core/tests/game_flow.rs`
+
+**Interfaces:**
+- Produces: `pub struct Player0102`（`Strategy`）。`majiang-ai` commit `8c7b67d` の `legacy/player-0102.js` に倣う。打ち筋を後で選べるように用意するもので、対局の CPU は 0201 のまま。`game.rs` と画面にはつながない。
+
+- [ ] **Step 1: テストを書く:** `majiang-ai` commit `5f42765` の `test/player.js`（この時点の対象が 0102）の `select_*` の `test()` を移す。加えて `tests/game_flow.rs` に、`Player0102` 4人の対局を、種 0〜99 で走らせるテスト。
+- [ ] **Step 2:** 失敗を確認 → **Step 3:** 実装 → **Step 4:** 通ること。
+- [ ] **Step 5: Commit:** `feat(core): add cpu player 0102`。
 
 ## Self-Review
 
