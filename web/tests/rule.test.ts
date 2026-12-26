@@ -178,6 +178,17 @@ describe('rule settings', () => {
     expect(saved().赤牌.m).toBe(0);
   });
 
+  it('never shows a negative zero', () => {
+    open();
+    const points = inputs('順位点');
+    change(points[1], '0.1');
+    change(points[2], '0.2');
+    change(points[3], '-0.3');
+    expect(points[0].value).toBe('0.0');
+    change(points[1], '-0.04');
+    expect(points[1].value).toBe('0.0');
+  });
+
   it('has English for every label', () => {
     const labels = [...html.matchAll(/data-i18n="([^"]+)"/g)].map((match) => match[1]);
     expect(labels.length).toBeGreaterThan(50);

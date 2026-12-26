@@ -101,7 +101,8 @@ export function round_point(p: number | string, round: boolean): string {
   let n = Number(p);
   if (!Number.isFinite(n)) n = 0;
   const text = round ? String(Math.trunc(n)) : n.toFixed(1);
-  return Number(text) > 0 ? `+${text}` : text;
+  if (Number(text) > 0) return `+${text}`;
+  return Number(text) === 0 ? text.replace('-', '') : text;
 }
 
 export function repair_point(form: HTMLFormElement): void {
