@@ -20,7 +20,7 @@ mise run dev     # 起動
 mise run check   # コミット前の確認
 ```
 
-牌の絵と音声の場所は、ルートの `mise.local.toml`（コミットしない）に書く。
+牌の絵と音声の場所は、ルートの `mise.local.toml`（コミットしない）に書く。相対パスは `web/` が基準になる。
 
 ```toml
 [env]
