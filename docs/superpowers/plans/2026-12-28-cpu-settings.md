@@ -1,0 +1,185 @@
+# CPU の設定画面 実装計画
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** みぎ・まえ・ひだりの席ごとに CPU を選ぶ画面を追加し、次の対局から使う。
+
+**Architecture:** 画面は `localStorage` の `Majiang.cpus` に保存する。開始の画面がそれを読んで `new Game(seed, rule, cpus)` に渡し、`crates/wasm` が席ごとに `cpu::Player` を作る。設定画面は別ページ `cpu.html`。`crates/core` は変えない。
+
+**Tech Stack:** Rust（serde、tsify、wasm-bindgen）、TypeScript、Vite、Vitest（happy-dom）
+
+**Spec:** `docs/superpowers/specs/2026-12-28-cpu-settings-design.md`
+
+## Global Constraints
+
+- 1タスク = 1PR。コミットは Conventional Commits の件名だけ（trailer も付けない）。
+- CPU の種類は `enum`。初期値は3席とも `0201`。
+- 表示名は `0102` が「かめ」（en: Tortoise）、`0201` が「きつね」（en: Fox）。
+- `i18n` の `Dictionary` はひらがなと数字だけ。漢字は設定画面の文言だけで、`Dictionary` に入れない。
+- 完了の前に `mise run check`。
+
+## Review Focus
+
+1. 保存した内容が壊れている（JSON でない、オブジェクトでない）→ 3席とも `0201` で対局が始まる。
+2. 一部の席がない、知らない CPU の値がある → その席だけ `0201`、ほかの席は保存どおり。
+3. `localStorage` が使えない → 画面は開き、対局は `0201` で始まる。保存に失敗したら「変更しました」を出さない。
+4. 保存したルールが拒まれて初期値に戻る → CPU の選択は残る。
+5. 英語表示 → プルダウンの名前と説明も英語になる。
+
+---
+
+### Task 1: 席ごとの CPU の選択
+
+**Files:**
+- Modify: `crates/wasm/src/notation.rs`, `crates/wasm/src/game.rs`, `crates/wasm/src/lib.rs`
+- Create: `web/cpu.html`, `web/src/cpu_page.ts`, `web/src/cpu.ts`, `web/src/saved_cpus.ts`, `web/src/i18n/cpu_en.ts`
+- Modify: `web/src/main.ts`, `web/index.html`, `web/src/i18n/{index,ja,en}.ts`, `web/vite.config.ts`, `README.md`
+- Test: `crates/wasm/src/game.rs`（`mod tests`）, `web/tests/saved_cpus.test.ts`, `web/tests/cpu.test.ts`
+
+**Interfaces:**
+- Produces（`notation.rs`、`Rule` と同じ derive。`Cpus` は `#[serde(default)]`）:
+  - `pub enum Cpu { #[serde(rename = "0102")] Player0102, #[default] #[serde(rename = "0201")] Player0201 }`
+  - `pub struct Cpus { pub xiajia: Cpu, pub duimian: Cpu, pub shangjia: Cpu }`（`Default`）
+- `Table::new(rule: Rule, seed: Seed, cpus: Cpus) -> Table`。席は `[Human, xiajia, duimian, shangjia]` の順。
+- `Game::new(seed: u64, rule: Option<Ts<notation::Rule>>, cpus: Option<Ts<notation::Cpus>>)`
+- `saved_cpus.ts`: `saved_cpus(): Required<wire.Cpus>`（例外を投げず、常に有効な値）
+- `cpu.ts`: `setup(root: HTMLElement): void`
+
+- [ ] **Step 1: Rust の失敗するテストを書く**
+
+`game.rs` の `mod tests` の `play` に `cpus: Cpus` の引数を足し、既存の呼び出しには `Cpus::default()` を渡す。
+
+```rust
+#[test]
+fn each_seat_plays_with_its_cpu() {
+    let cpus = Cpus { xiajia: Cpu::Player0201, duimian: Cpu::Player0102, shangjia: Cpu::Player0102 };
+    let mut callers = std::collections::BTreeSet::new();
+    for seed in 0..20 {
+        for output in play(&Rule::default(), cpus, seed, |_, replies| pass(replies)) {
+            for event in output.events {
+                if let Msg::Fulou { l, .. } = event.msg {
+                    callers.insert(event.board.player_id[usize::from(l)]);
+                }
+            }
+        }
+    }
+    // 0102 は鳴かないので、鳴くのは下家だけ
+    assert_eq!(callers.into_iter().collect::<Vec<_>>(), [1]);
+}
+```
+
+- [ ] **Step 2: 失敗を確かめる**
+
+Run: `cargo test --locked -p mahjong-wasm each_seat_plays_with_its_cpu`
+Expected: コンパイルエラー（`Cpus` がない）
+
+- [ ] **Step 3: Interfaces のとおりに `Cpu`・`Cpus`・`Table::new`・`Game::new` を実装する**
+
+`cpus` を省けば `Cpus::default()`。
+
+- [ ] **Step 4: 成功を確かめてコミット**
+
+Run: `cargo test --locked && cargo clippy --locked --all-targets -- -D warnings && cargo fmt --check`
+Expected: すべて成功
+
+```bash
+git add crates/wasm/src
+git commit -m "feat(wasm): choose the CPU of each seat"
+```
+
+- [ ] **Step 5: 画面の失敗するテストを書く**
+
+`saved_cpus.test.ts`（`saved_rule.test.ts` と同じ形）:
+
+```ts
+const DEFAULT = { xiajia: '0201', duimian: '0201', shangjia: '0201' };
+
+it('uses 0201 for every seat when nothing is saved', () => expect(saved_cpus()).toEqual(DEFAULT));
+it.each(['{', 'null', '3', '[]'])('ignores the saved %s', (stored) => {
+  localStorage.setItem('Majiang.cpus', stored);
+  expect(saved_cpus()).toEqual(DEFAULT);
+});
+it('falls back seat by seat', () => {
+  localStorage.setItem('Majiang.cpus', '{"xiajia":"0102","duimian":"9999"}');
+  expect(saved_cpus()).toEqual({ ...DEFAULT, xiajia: '0102' });
+});
+it('uses 0201 when localStorage throws', () => {
+  vi.stubGlobal('localStorage', { getItem: () => { throw new Error('denied'); }, clear: () => {} });
+  expect(saved_cpus()).toEqual(DEFAULT);
+});
+```
+
+`cpu.test.ts`（`rule.test.ts` と同じく `../cpu.html?raw` を読み込んで `setup` する `open()` を使う）:
+
+```ts
+const select = (seat: string) => document.querySelector<HTMLSelectElement>(`select[name="${seat}"]`)!;
+const description = (seat: string) => select(seat).parentElement!.querySelector('.description')!.textContent;
+const choose = (seat: string, value: string) => {
+  select(seat).value = value;
+  select(seat).dispatchEvent(new Event('change', { bubbles: true }));
+};
+const submit = () => document.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+
+it('offers the CPUs by name for every seat', () => {
+  open();
+  for (const seat of ['xiajia', 'duimian', 'shangjia']) {
+    expect([...select(seat).options].map((o) => [o.value, o.textContent])).toEqual([['0102', 'かめ'], ['0201', 'きつね']]);
+    expect(select(seat).value).toBe('0201');
+    expect(description(seat)).toBe('役があるときに鳴き、リーチには守る');
+  }
+});
+it('describes the chosen CPU', () => {
+  open();
+  choose('duimian', '0102');
+  expect(description('duimian')).toBe('鳴かない。リーチには守る');
+});
+it('saves the choice and shows it next time', () => {
+  open();
+  choose('xiajia', '0102');
+  submit();
+  expect(JSON.parse(localStorage.getItem('Majiang.cpus')!)).toEqual({ xiajia: '0102', duimian: '0201', shangjia: '0201' });
+  open();
+  expect(select('xiajia').value).toBe('0102');
+});
+it('says nothing was changed when it cannot save', () => {
+  vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => { throw new Error('denied'); }, clear: () => {} });
+  open();
+  submit();
+  expect(document.querySelector('.message')!.classList.contains('hide')).toBe(true);
+});
+it('speaks English', () => {
+  document.documentElement.lang = 'en';
+  open();
+  expect(select('xiajia').options[0].textContent).toBe('Tortoise');
+  expect(description('xiajia')).toBe('Calls when it keeps a yaku; defends against riichi');
+});
+```
+
+- [ ] **Step 6: 失敗を確かめる**
+
+Run: `cd web && npm test`
+Expected: `saved_cpus` と `cpu` のテストが、モジュールがなくて失敗
+
+- [ ] **Step 7: 画面を実装する**
+
+- `cpu.html`: `rule.html` と同じ構成（`body.rule`、`form.rule`、`nav` の「もどる」、`.message`、「変更」）。見出しは「CPU の設定」、メッセージは「CPU の設定を変更しました。」。席は「みぎ」「まえ」「ひだり」の `dt` と、`select[name=xiajia|duimian|shangjia]` と `.description`。
+- `cpu.ts`: CPU の一覧は `Record<wire.Cpu, { name: string; description: string }>` の1か所に置き、`option` はここから作る。CPU を足すときに HTML を直さずに済む。翻訳・保存・未保存の確認は `rule.ts` の `setup` と同じ形。英語は `cpu_en`（`rule_en` と同じく日本語がキー）で、`Tortoise` / `Never calls; defends against riichi`、`Fox` / `Calls when it keeps a yaku; defends against riichi`。
+- `cpu_page.ts`: `./i18n` を読み込み、`setup(document.body)` を呼ぶ。
+- `vite.config.ts`: `input` に `cpu.html` を足す。
+- `index.html` の `.menu` の `.rule` の後ろに `button.cpu`。`Dictionary` に `cpu`（ja: `こんぴゅーたー`、en: `CPU`）。`main.ts` は `label()` と `onclick`（`cpu.html`）を足し、`new_game((rule) => new Game(seed, rule, cpus))` に `saved_cpus()` の値を渡す。`rule` が拒まれた再試行でも同じ `cpus` を使う。
+- `README.md`: 「ルール設定」の後ろに、CPU の設定の開き方と2つの CPU を書く。
+
+- [ ] **Step 8: 全体を確かめる**
+
+Run: `mise run check`
+Expected: すべて成功
+
+Run: `mise run dev` で開き、開始の画面 → こんぴゅーたー → 変更 → もどる → はじめる、を操作する。
+Expected: 選択が残り、対局が始まる。キー操作でも開始の画面のボタンを選べる。
+
+- [ ] **Step 9: コミット**
+
+```bash
+git add web README.md
+git commit -m "feat(web): add the CPU settings screen"
+```
