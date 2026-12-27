@@ -63,7 +63,9 @@ impl SuanPai {
 
         for menfeng in Wind::ALL {
             suanpai.add_dapai(menfeng, model.he(menfeng));
-            if let Some(lengths) = model.he_len_at_lizhi(menfeng) {
+            if menfeng != suanpai.menfeng
+                && let Some(lengths) = model.he_len_at_lizhi(menfeng)
+            {
                 for other in Wind::ALL {
                     suanpai.add_dapai(menfeng, model.he(other).iter().skip(lengths[other]));
                 }
@@ -582,5 +584,19 @@ mod tests {
         table.feed(&dapai(Wind::West, "p5", DiscardKind::Normal));
         table.feed(&dapai(OTHER, "m1", DiscardKind::Riichi));
         assert_eq!(danger(&table, "p5"), 12);
+    }
+
+    #[test]
+    fn the_own_riichi_does_not_make_later_discards_safe_against_the_own_seat() {
+        let mut table = table();
+        table.feed(&zimo(OWN, Some("m1")));
+        table.feed(&testing::dapai(
+            OWN,
+            "m1",
+            DiscardFrom::Drawn,
+            DiscardKind::Riichi,
+        ));
+        table.feed(&dapai(Wind::West, "p5", DiscardKind::Normal));
+        assert_eq!(table.suanpai().suan_weixian(tile("p5"), OWN), 12);
     }
 }
