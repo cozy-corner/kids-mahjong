@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import html from '../rule.html?raw';
 import preset from '../src/conf/rule.json';
 import { rule_en } from '../src/i18n/rule_en';
-import { get_form, rule, setup } from '../src/rule';
+import { get_form, setup } from '../src/rule';
 
 const $ = <T extends HTMLElement = HTMLInputElement>(selector: string) => document.querySelector<T>(selector)!;
 const inputs = (name: string) => [...document.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)];
@@ -37,7 +37,36 @@ const leaving = () => {
   return event.defaultPrevented;
 };
 
-const DEFAULT = rule({ 順位点: ['+20.0', '+10.0', '-10.0', '-20.0'] });
+const DEFAULT = {
+  配給原点: 25000,
+  順位点: ['+20.0', '+10.0', '-10.0', '-20.0'],
+  連風牌は2符: false,
+  赤牌: { m: 1, p: 1, s: 1 },
+  クイタンあり: true,
+  喰い替え許可レベル: 0,
+  場数: 2,
+  途中流局あり: true,
+  流し満貫あり: true,
+  ノーテン宣言あり: false,
+  ノーテン罰あり: true,
+  最大同時和了数: 2,
+  連荘方式: 2,
+  トビ終了あり: true,
+  オーラス止めあり: true,
+  延長戦方式: 1,
+  一発あり: true,
+  裏ドラあり: true,
+  カンドラあり: true,
+  カン裏あり: true,
+  カンドラ後乗せ: true,
+  ツモ番なしリーチあり: false,
+  リーチ後暗槓許可レベル: 2,
+  役満の複合あり: true,
+  ダブル役満あり: true,
+  数え役満あり: true,
+  役満パオあり: true,
+  切り上げ満貫あり: false,
+};
 
 beforeEach(() => {
   localStorage.clear();
