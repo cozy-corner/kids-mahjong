@@ -1,8 +1,7 @@
-use super::{Strategy, after_dapai, riichi_seats, update_suanpai};
+use super::{Strategy, after_dapai, riichi_seats};
 use crate::hand::{Discard, DiscardKind, Hand};
 use crate::hule::Win;
 use crate::meld::{Call, Kan, Relative};
-use crate::message::Message;
 use crate::player::Player;
 use crate::suanpai::SuanPai;
 use crate::tile::Tile;
@@ -10,18 +9,12 @@ use crate::xiangting::{tingpai, xiangting};
 
 /// 思考ルーチン 0102。
 #[derive(Debug, Clone, Default)]
-pub struct Player0102 {
-    suanpai: Option<SuanPai>,
-}
+pub struct Player0102;
 
 impl Player0102 {
     /// 作る。
     pub fn new() -> Player0102 {
-        Player0102::default()
-    }
-
-    fn suanpai(&self) -> &SuanPai {
-        self.suanpai.as_ref().expect("開局の通知のあと")
+        Player0102
     }
 }
 
@@ -55,7 +48,7 @@ impl Strategy for Player0102 {
     fn select_dapai(&self, player: &Player) -> (Discard, DiscardKind) {
         let hand = player.shoupai();
         let candidates = player.get_dapai(hand).expect("打牌できる手牌");
-        let suanpai = self.suanpai();
+        let suanpai = SuanPai::new(player);
 
         let riichi_seats = riichi_seats(player);
         let weixian = |tile: Tile| {
@@ -108,10 +101,6 @@ impl Strategy for Player0102 {
     fn select_daopai(&self, player: &Player) -> bool {
         player.model().paishu().is_empty() && xiangting(player.shoupai()).get() == 0
     }
-
-    fn on_message(&mut self, player: &Player, message: &Message) {
-        update_suanpai(&mut self.suanpai, player, message);
-    }
 }
 
 #[cfg(test)]
@@ -119,6 +108,7 @@ mod tests {
     use super::*;
     use crate::hand::DiscardFrom;
     use crate::hule::Ron;
+    use crate::message::Message;
     use crate::message::testing::{self, kan, tile, zimo};
     use crate::rule::Rule;
     use crate::seat::Wind;
@@ -143,7 +133,6 @@ mod tests {
                 player: Player::new(&kaiju),
                 cpu: Player0102::new(),
             };
-            table.cpu.on_message(&table.player, &Message::Kaiju(kaiju));
             table.feed(&testing::qipai(Wind::East, 0, baopai, own_hand));
             table
         }
@@ -156,7 +145,6 @@ mod tests {
 
         fn feed(&mut self, message: &Message) {
             self.player.on_message(message);
-            self.cpu.on_message(&self.player, message);
         }
 
         fn draw(&mut self, drawn: &str) {
