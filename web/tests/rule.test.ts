@@ -89,6 +89,14 @@ describe('rule settings', () => {
     expect(inputs('順位点').map((el) => el.getAttribute('inputmode'))).toEqual([null, null, null, null]);
   });
 
+  it.each([
+    ['select[name="プリセット"]', 'プリセット'],
+    ['input[name="配給原点"]', '配給原点'],
+  ])('names %s by its heading', (selector, heading) => {
+    open();
+    expect([...$<HTMLInputElement>(selector).labels!].map((label) => label.textContent)).toEqual([heading]);
+  });
+
   it.each(['Mリーグルール', 'Classicルール'] as const)('saves every item of %s as Majiang does', (name) => {
     open();
     load(name);

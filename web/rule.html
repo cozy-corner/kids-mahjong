@@ -16,9 +16,9 @@
     <p class="message hide" data-i18n="ルールを変更しました。">ルールを変更しました。</p>
     <form class="rule">
       <dl>
-        <dt data-i18n="プリセット">プリセット</dt>
+        <dt><label for="preset" data-i18n="プリセット">プリセット</label></dt>
         <dd>
-          <select name="プリセット">
+          <select id="preset" name="プリセット">
             <option value="電脳麻将ルール" data-i18n="電脳麻将ルール">電脳麻将ルール</option>
             <option value="Mリーグルール" data-i18n="Mリーグルール">Mリーグルール</option>
             <option value="Classicルール" data-i18n="Classicルール">Classicルール</option>
@@ -27,9 +27,9 @@
         </dd>
       </dl>
       <dl>
-        <dt data-i18n="配給原点">配給原点</dt>
+        <dt><label for="defen" data-i18n="配給原点">配給原点</label></dt>
         <dd>
-          <input name="配給原点" type="text" inputmode="numeric" maxlength="5" />
+          <input id="defen" name="配給原点" type="text" inputmode="numeric" maxlength="5" />
         </dd>
         <dt data-i18n="順位点">順位点</dt>
         <dd>
