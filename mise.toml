@@ -22,6 +22,7 @@ run = "npm --prefix web run dev -- --host"
 
 [tasks.check]
 description = "コミット前の確認（CI と同じ）"
+depends = ["setup"]
 run = [
   "cargo fmt --check",
   "cargo test --locked",
