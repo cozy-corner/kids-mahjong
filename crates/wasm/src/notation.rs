@@ -521,6 +521,28 @@ pub struct RedTiles {
     pub s: u8,
 }
 
+/// CPU の版。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, Tsify)]
+pub enum Cpu {
+    /// 思考ルーチン 0102。
+    #[serde(rename = "0102")]
+    Player0102,
+    /// 思考ルーチン 0201。
+    #[default]
+    #[serde(rename = "0201")]
+    Player0201,
+}
+
+/// 画面から受ける、CPU の席ごとの版。省いた席は初期値にする。
+#[allow(missing_docs)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, Tsify)]
+#[serde(default)]
+pub struct Cpus {
+    pub xiajia: Cpu,
+    pub duimian: Cpu,
+    pub shangjia: Cpu,
+}
+
 /// 画面から受けるルール設定。省いた項目は初期値にする。
 #[allow(missing_docs)]
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, Tsify)]
