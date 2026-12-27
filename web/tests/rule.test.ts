@@ -55,6 +55,11 @@ describe('rule settings', () => {
     expect(get_form(form())).toEqual(DEFAULT);
   });
 
+  it('asks for no keypad that lacks a minus sign for the rank points', () => {
+    open();
+    expect(inputs('順位点').map((el) => el.getAttribute('inputmode'))).toEqual([null, null, null, null]);
+  });
+
   it.each(['Mリーグルール', 'Classicルール'] as const)('saves every item of %s as Majiang does', (name) => {
     open();
     load(name);
