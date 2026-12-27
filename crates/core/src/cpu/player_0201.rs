@@ -1,8 +1,7 @@
-use super::{Strategy, after_dapai, riichi_seats, update_suanpai};
+use super::{Strategy, after_dapai, riichi_seats};
 use crate::hand::{Discard, DiscardKind, Hand, HandBody, TileCounts, WaitingZimo};
 use crate::hule::Win;
 use crate::meld::{Call, Kan, Meld, MeldCount, Relative};
-use crate::message::Message;
 use crate::player::Player;
 use crate::seat::Wind;
 use crate::suanpai::SuanPai;
@@ -129,28 +128,65 @@ fn xiangting_yise(shape: &Shape, suit: Suit) -> YakuShanten {
     YakuShanten::Finite(yise.shanten())
 }
 
+fn xiangting_fanpai(
+    suanpai: &SuanPai,
+    shape: &Shape,
+    zhuangfeng: Wind,
+    menfeng: Wind,
+) -> YakuShanten {
+    let mut n_fanpai = 0;
+    let mut back = None;
+    let fanpai = [
+        zhuangfeng.honor(),
+        menfeng.honor(),
+        Honor::White,
+        Honor::Green,
+        Honor::Red,
+    ];
+    for honor in fanpai {
+        let kind = TileKind::Honor(honor);
+        match shape.counts[kind].get() {
+            3.. => n_fanpai += 1,
+            2 if suanpai.paishu(kind) > 0 => back = Some(kind),
+            _ => {}
+        }
+        n_fanpai += shape
+            .melds
+            .iter()
+            .filter(|meld| meld_kinds(meld).next() == Some(kind))
+            .count();
+    }
+    if n_fanpai > 0 {
+        return YakuShanten::Finite(shape.shanten());
+    }
+    match back {
+        Some(kind) => {
+            let triplet = shape.with(|counts| {
+                counts[kind] = TileCount::new(3).expect("3枚");
+            });
+            let n = triplet.shanten().get() + 1;
+            YakuShanten::finite(n)
+        }
+        None => YakuShanten::Infinity,
+    }
+}
+
 /// 思考ルーチン 0201。
 #[derive(Debug, Clone, Default)]
-pub struct Player0201 {
-    suanpai: Option<SuanPai>,
-}
+pub struct Player0201;
 
 impl Player0201 {
     /// 作る。
     pub fn new() -> Player0201 {
-        Player0201::default()
+        Player0201
     }
 
-    pub(super) fn suanpai(&self) -> &SuanPai {
-        self.suanpai.as_ref().expect("開局の通知のあと")
-    }
-
-    fn xiangting(&self, player: &Player, shape: &Shape) -> YakuShanten {
+    fn xiangting(&self, player: &Player, suanpai: &SuanPai, shape: &Shape) -> YakuShanten {
         let zhuangfeng = player.model().round().zhuangfeng;
         let menfeng = player.menfeng();
         [
             xiangting_menqian(shape),
-            self.xiangting_fanpai(shape, zhuangfeng, menfeng),
+            xiangting_fanpai(suanpai, shape, zhuangfeng, menfeng),
             xiangting_duanyao(player, shape),
             xiangting_duidui(shape),
             xiangting_yise(shape, Suit::Man),
@@ -161,47 +197,9 @@ impl Player0201 {
         .fold(YakuShanten::Infinity, YakuShanten::min)
     }
 
-    fn xiangting_fanpai(&self, shape: &Shape, zhuangfeng: Wind, menfeng: Wind) -> YakuShanten {
-        let mut n_fanpai = 0;
-        let mut back = None;
-        let fanpai = [
-            zhuangfeng.honor(),
-            menfeng.honor(),
-            Honor::White,
-            Honor::Green,
-            Honor::Red,
-        ];
-        for honor in fanpai {
-            let kind = TileKind::Honor(honor);
-            match shape.counts[kind].get() {
-                3.. => n_fanpai += 1,
-                2 if self.suanpai().paishu(kind) > 0 => back = Some(kind),
-                _ => {}
-            }
-            n_fanpai += shape
-                .melds
-                .iter()
-                .filter(|meld| meld_kinds(meld).next() == Some(kind))
-                .count();
-        }
-        if n_fanpai > 0 {
-            return YakuShanten::Finite(shape.shanten());
-        }
-        match back {
-            Some(kind) => {
-                let triplet = shape.with(|counts| {
-                    counts[kind] = TileCount::new(3).expect("3枚");
-                });
-                let n = triplet.shanten().get() + 1;
-                YakuShanten::finite(n)
-            }
-            None => YakuShanten::Infinity,
-        }
-    }
-
-    fn tingpai(&self, player: &Player, hand: &WaitingZimo) -> Vec<TileKind> {
+    fn tingpai(&self, player: &Player, suanpai: &SuanPai, hand: &WaitingZimo) -> Vec<TileKind> {
         let shape = Shape::of(hand);
-        let n = self.xiangting(player, &shape);
+        let n = self.xiangting(player, suanpai, &shape);
         TileKind::all()
             .filter(|&kind| shape.counts[kind].get() < 4)
             .filter(|&kind| {
@@ -209,7 +207,7 @@ impl Player0201 {
                     drawn_from_meld: false,
                     ..shape.with(|counts| counts[kind] = wait_count(counts[kind]))
                 };
-                self.xiangting(player, &drawn) < n
+                self.xiangting(player, suanpai, &drawn) < n
             })
             .collect()
     }
@@ -230,7 +228,8 @@ impl Strategy for Player0201 {
         let Hand::WaitingZimo(waiting) = hand else {
             return None;
         };
-        let n = self.xiangting(player, &Shape::of(hand));
+        let suanpai = SuanPai::new(player);
+        let n = self.xiangting(player, &suanpai, &Shape::of(hand));
         if !riichi_seats(player).is_empty() && n > YakuShanten::finite(1) {
             return None;
         }
@@ -240,7 +239,7 @@ impl Strategy for Player0201 {
             .unwrap_or_default()
         {
             let call = Call::Daiminkan(kan);
-            if self.xiangting(player, &Shape::of(&waiting.clone().fulou(call))) == n {
+            if self.xiangting(player, &suanpai, &Shape::of(&waiting.clone().fulou(call))) == n {
                 return Some(call);
             }
         }
@@ -253,7 +252,9 @@ impl Strategy for Player0201 {
         pons.into_iter()
             .map(Call::Pon)
             .chain(chis.into_iter().map(Call::Chi))
-            .find(|&call| self.xiangting(player, &Shape::of(&waiting.clone().fulou(call))) < n)
+            .find(|&call| {
+                self.xiangting(player, &suanpai, &Shape::of(&waiting.clone().fulou(call))) < n
+            })
     }
 
     fn select_gang(&self, player: &Player) -> Option<Kan> {
@@ -261,7 +262,8 @@ impl Strategy for Player0201 {
         let Hand::AfterZimo(drawn) = hand else {
             return None;
         };
-        let n = self.xiangting(player, &Shape::of(hand));
+        let suanpai = SuanPai::new(player);
+        let n = self.xiangting(player, &suanpai, &Shape::of(hand));
         if !riichi_seats(player).is_empty() && n > YakuShanten::finite(0) {
             return None;
         }
@@ -269,13 +271,15 @@ impl Strategy for Player0201 {
             .get_gang_mianzi(hand)
             .unwrap_or_default()
             .into_iter()
-            .find(|&kan| self.xiangting(player, &Shape::of(&drawn.clone().gang(kan))) == n)
+            .find(|&kan| {
+                self.xiangting(player, &suanpai, &Shape::of(&drawn.clone().gang(kan))) == n
+            })
     }
 
     fn select_dapai(&self, player: &Player) -> (Discard, DiscardKind) {
         let hand = player.shoupai();
         let candidates = player.get_dapai(hand).expect("打牌できる手牌");
-        let suanpai = self.suanpai();
+        let suanpai = SuanPai::new(player);
 
         let riichi_seats = riichi_seats(player);
         let weixian = |tile: Tile| {
@@ -291,17 +295,17 @@ impl Strategy for Player0201 {
             candidates.iter().copied().min_by_key(|d| weixian(d.tile))
         };
 
-        let n = self.xiangting(player, &Shape::of(hand));
+        let n = self.xiangting(player, &suanpai, &Shape::of(hand));
         let mut dapai = None;
         let mut max = 0.0;
         for &discard in &candidates {
             dapai.get_or_insert(discard);
             let after = after_dapai(hand, discard);
-            if self.xiangting(player, &Shape::of(&after)) > n {
+            if self.xiangting(player, &suanpai, &Shape::of(&after)) > n {
                 continue;
             }
             let mut x = 1.0 - f64::from(suanpai.paijia(discard.tile)) / 100.0;
-            for kind in self.tingpai(player, &after) {
+            for kind in self.tingpai(player, &suanpai, &after) {
                 x += f64::from(suanpai.paishu(kind));
             }
             if x >= max {
@@ -329,10 +333,6 @@ impl Strategy for Player0201 {
     fn select_daopai(&self, player: &Player) -> bool {
         player.model().paishu().is_empty() && xiangting(player.shoupai()).get() == 0
     }
-
-    fn on_message(&mut self, player: &Player, message: &Message) {
-        update_suanpai(&mut self.suanpai, player, message);
-    }
 }
 
 #[cfg(test)]
@@ -340,6 +340,7 @@ mod tests {
     use super::*;
     use crate::hand::DiscardFrom;
     use crate::hule::Ron;
+    use crate::message::Message;
     use crate::message::testing::{self, call, kan, tile, zimo};
     use crate::rule::Rule;
 
@@ -363,7 +364,6 @@ mod tests {
                 player: Player::new(&kaiju),
                 cpu: Player0201::new(),
             };
-            table.cpu.on_message(&table.player, &Message::Kaiju(kaiju));
             table.feed(&testing::qipai(Wind::East, 0, baopai, own_hand));
             table
         }
@@ -376,7 +376,6 @@ mod tests {
 
         fn feed(&mut self, message: &Message) {
             self.player.on_message(message);
-            self.cpu.on_message(&self.player, message);
         }
 
         fn draw(&mut self, drawn: &str) {
@@ -389,14 +388,16 @@ mod tests {
 
         fn xiangting(&self, notation: &str) -> YakuShanten {
             let hand = Hand::from_notation(notation).unwrap();
-            self.cpu.xiangting(&self.player, &Shape::of(&hand))
+            self.cpu
+                .xiangting(&self.player, &SuanPai::new(&self.player), &Shape::of(&hand))
         }
 
         fn tingpai(&self, notation: &str) -> Vec<TileKind> {
             let Hand::WaitingZimo(hand) = Hand::from_notation(notation).unwrap() else {
                 panic!("ツモ待ちの手牌でない: {notation}");
             };
-            self.cpu.tingpai(&self.player, &hand)
+            self.cpu
+                .tingpai(&self.player, &SuanPai::new(&self.player), &hand)
         }
 
         fn select_fulou(&self, menfeng: Wind, s: &str) -> Option<Call> {

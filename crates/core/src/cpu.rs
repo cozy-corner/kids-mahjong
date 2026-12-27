@@ -13,7 +13,6 @@ use crate::meld::{Call, Kan, Relative};
 use crate::message::{Dapai, Fulou, Gang, Message, Reply, Zimo};
 use crate::player;
 use crate::seat::Wind;
-use crate::suanpai::SuanPai;
 use crate::tile::Tile;
 
 /// CPU の判断。
@@ -35,9 +34,6 @@ pub trait Strategy {
 
     /// 流局でノーテン宣言（倒牌）するか。
     fn select_daopai(&self, player: &player::Player) -> bool;
-
-    /// 通知を受け取る。`player` には、この通知が反映ずみ。
-    fn on_message(&mut self, _player: &player::Player, _message: &Message) {}
 }
 
 /// `Strategy` の判断で、通知に返答する席。
@@ -64,17 +60,14 @@ impl<S: Strategy> game::Player for Player<S> {
             (Some(player), _) => player,
             (None, _) => panic!("開局の通知の前に通知が届いた"),
         };
-        let strategy = &mut self.strategy;
-        Response::Reply(player.action(msg, |player| {
-            strategy.on_message(player, msg);
-            match msg {
-                Message::Zimo(zimo) => action_zimo(strategy, player, zimo, false),
-                Message::Gangzimo(zimo) => action_zimo(strategy, player, zimo, true),
-                Message::Dapai(dapai) => action_dapai(strategy, player, dapai, msg),
-                Message::Fulou(fulou) => action_fulou(strategy, player, fulou),
-                Message::Gang(gang) => action_gang(strategy, player, gang, msg),
-                _ => Reply::None,
-            }
+        let strategy = &self.strategy;
+        Response::Reply(player.action(msg, |player| match msg {
+            Message::Zimo(zimo) => action_zimo(strategy, player, zimo, false),
+            Message::Gangzimo(zimo) => action_zimo(strategy, player, zimo, true),
+            Message::Dapai(dapai) => action_dapai(strategy, player, dapai, msg),
+            Message::Fulou(fulou) => action_fulou(strategy, player, fulou),
+            Message::Gang(gang) => action_gang(strategy, player, gang, msg),
+            _ => Reply::None,
         }))
     }
 }
@@ -176,20 +169,6 @@ fn riichi_seats(player: &player::Player) -> Vec<Wind> {
         .collect()
 }
 
-fn update_suanpai(suanpai: &mut Option<SuanPai>, player: &player::Player, message: &Message) {
-    match message {
-        Message::Kaiju(kaiju) => *suanpai = Some(SuanPai::new(&kaiju.rule)),
-        Message::Qipai(qipai) => suanpai
-            .as_mut()
-            .expect("開局の通知のあと")
-            .qipai(qipai, player.menfeng()),
-        message => suanpai
-            .as_mut()
-            .expect("開局の通知のあと")
-            .on_message(message),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -198,6 +177,7 @@ mod tests {
     use crate::hand::DiscardFrom;
     use crate::message::testing::{self, call, fulou, gang, kaigang, kan, tile, zimo};
     use crate::rule::Rule;
+    use crate::suanpai::SuanPai;
 
     const OWN: Wind = Wind::East;
     const SOUTH: Wind = Wind::South;
@@ -237,7 +217,7 @@ mod tests {
     }
 
     fn remaining(cpu: &Player<Player0201>, s: &str) -> u8 {
-        cpu.strategy.suanpai().paishu(tile(s).kind())
+        SuanPai::new(cpu.player.as_ref().unwrap()).paishu(tile(s).kind())
     }
 
     fn own_n_gang(cpu: &Player<Player0201>) -> NGang {
