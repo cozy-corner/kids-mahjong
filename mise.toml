@@ -1,16 +1,23 @@
 [tools]
 node = "26"
 
+[tasks."setup:web"]
+dir = "web"
+run = "npm ci --ignore-scripts"
+sources = ["package.json", "package-lock.json"]
+outputs = ["node_modules/.package-lock.json"]
+
 [tasks.setup]
-description = "初回の準備"
+description = "起動に必要なものを入れる（dev の前に自動で走る）"
+depends = ["setup:web"]
 run = [
   "rustup target add wasm32-unknown-unknown",
   """cargo install wasm-bindgen-cli --locked --version "$(cargo pkgid wasm-bindgen | sed 's/.*[#@]//')" """,
-  "npm --prefix web ci --ignore-scripts",
 ]
 
 [tasks.dev]
 description = "開発サーバーを起動する（同じネットワークの端末からも開ける）"
+depends = ["setup"]
 run = "npm --prefix web run dev -- --host"
 
 [tasks.check]

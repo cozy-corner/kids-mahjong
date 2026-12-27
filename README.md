@@ -15,12 +15,9 @@
 [mise](https://mise.jdx.dev/) と Rust（`rustup`）を使う。
 
 ```sh
-mise run setup   # 初回の準備
-mise run dev     # 起動
+mise run dev     # 起動（初回の準備と依存の更新も行う）
 mise run check   # コミット前の確認
 ```
-
-依存が変わったら、`mise run setup` をやり直す。
 
 牌の絵と音声の場所は、ルートの `mise.local.toml`（コミットしない）に書く。相対パスは `web/` が基準になる。
 
