@@ -219,7 +219,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   gap: 32px;
   height: 100dvh;
   background: #154;
@@ -256,6 +256,7 @@
   outline: none;
 }
 
+#title .menu,
 #title .lang {
   display: flex;
   gap: 16px;
