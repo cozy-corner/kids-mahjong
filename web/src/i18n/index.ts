@@ -13,6 +13,7 @@ export type Dictionary = {
   title: string;
   start: string;
   rule: string;
+  cpu: string;
   cansel_label: string;
   speed: string;
   pai: Record<PaiName, string>;

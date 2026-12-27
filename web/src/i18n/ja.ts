@@ -14,6 +14,7 @@ export const ja: Dictionary = {
   title: 'まーじゃん',
   start: 'はじめる',
   rule: 'るーる',
+  cpu: 'こんぴゅーたー',
   cansel_label: 'やめる',
   speed: 'はやさ',
   pai: {
