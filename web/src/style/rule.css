@@ -63,6 +63,10 @@ form.rule label {
   margin-right: 0.5em;
 }
 
+form.rule dt label {
+  margin-right: 0;
+}
+
 form.rule label.wrap {
   display: inline-block;
 }
