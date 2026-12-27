@@ -14,6 +14,7 @@ export const en: Dictionary = {
   title: 'Mahjong',
   start: 'Start',
   rule: 'Rules',
+  cpu: 'CPU',
   cansel_label: 'Cancel',
   speed: 'Speed',
   pai: {

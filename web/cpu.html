@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="CPUの設定">CPUの設定</title>
+    <link rel="stylesheet" href="/src/style/base.css" />
+    <link rel="stylesheet" href="/src/style/rule.css" />
+    <script type="module" src="/src/cpu_page.ts"></script>
+  </head>
+  <body class="rule">
+    <nav><a href="/" data-i18n="もどる">もどる</a></nav>
+    <h1 data-i18n="CPUの設定">CPUの設定</h1>
+    <p class="message hide" data-i18n="CPUの設定を変更しました。">CPUの設定を変更しました。</p>
+    <form class="rule">
+      <dl>
+        <dt><label for="xiajia" data-i18n="みぎ">みぎ</label></dt>
+        <dd>
+          <select id="xiajia" name="xiajia"></select>
+          <p class="description"></p>
+        </dd>
+      </dl>
+      <dl>
+        <dt><label for="duimian" data-i18n="まえ">まえ</label></dt>
+        <dd>
+          <select id="duimian" name="duimian"></select>
+          <p class="description"></p>
+        </dd>
+      </dl>
+      <dl>
+        <dt><label for="shangjia" data-i18n="ひだり">ひだり</label></dt>
+        <dd>
+          <select id="shangjia" name="shangjia"></select>
+          <p class="description"></p>
+        </dd>
+      </dl>
+      <button type="submit" data-i18n="変更">変更</button>
+    </form>
+  </body>
+</html>

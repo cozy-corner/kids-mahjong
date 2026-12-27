@@ -11,6 +11,7 @@ import { en } from './i18n/en';
 import { ja } from './i18n/ja';
 import { loadPai } from './pai';
 import { Player } from './player';
+import { saved_cpus } from './saved_cpus';
 import { new_game } from './saved_rule';
 import { scale } from './scale';
 import { clearSelector, setSelector } from './selector';
@@ -32,6 +33,7 @@ function label(): void {
   $('#title h1').textContent = t().title;
   $('#title .start').textContent = t().start;
   $('#title .rule').textContent = t().rule;
+  $('#title .cpu').textContent = t().cpu;
 }
 
 function title(): void {
@@ -56,7 +58,8 @@ async function start(): Promise<void> {
     say: (name: wire.UtteranceName, l: number) => view.say(name, l),
   };
   const seed = crypto.getRandomValues(new BigUint64Array(1))[0];
-  const game = new_game((rule) => new Game(seed, rule));
+  const cpus = saved_cpus();
+  const game = new_game((rule) => new Game(seed, rule, cpus));
   try {
     await run(game, board, player, ctl);
   } finally {
@@ -77,6 +80,7 @@ onLangChange(label);
 label();
 $('#title .start').onclick = () => void start();
 $('#title .rule').onclick = () => location.assign('rule.html');
+$('#title .cpu').onclick = () => location.assign('cpu.html');
 window.addEventListener('resize', resize);
 void loadCredits().then((text) => ($('#title .credits').textContent = text));
 title();

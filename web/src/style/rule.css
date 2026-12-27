@@ -55,6 +55,10 @@ form.rule dd {
   padding: 1px;
 }
 
+form.rule .description {
+  margin: 2px 0;
+}
+
 form.rule select {
   padding: 1px 1em 1px 0.5em;
 }
