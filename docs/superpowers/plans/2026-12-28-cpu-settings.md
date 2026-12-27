@@ -17,14 +17,14 @@
 - 表示名は `0102` が「かめ」（en: Tortoise）、`0201` が「きつね」（en: Fox）。
 - `i18n` の `Dictionary` はひらがなと数字だけ。漢字は設定画面の文言だけで、`Dictionary` に入れない。
 - 完了の前に `mise run check`。
+- 名前: 電脳麻将には、席ごとの CPU の選択も、その保存キーもない（`Majiang/src/js/index.js` は3席とも `Majiang.AI`）。版は `majiang-ai` の `legacy/player-0102` のように番号で呼ぶので、値は `"0102"`・`"0201"`、variant は `Player0102`・`Player0201`。`Cpu`・`Cpus`・`Majiang.cpus`・`cpu.html` は独自の名前。
 
 ## Review Focus
 
 1. 保存した内容が壊れている（JSON でない、オブジェクトでない）→ 3席とも `0201` で対局が始まる。
 2. 一部の席がない、知らない CPU の値がある → その席だけ `0201`、ほかの席は保存どおり。
 3. `localStorage` が使えない → 画面は開き、対局は `0201` で始まる。保存に失敗したら「変更しました」を出さない。
-4. 保存したルールが拒まれて初期値に戻る → CPU の選択は残る。
-5. 英語表示 → プルダウンの名前と説明も英語になる。
+4. 英語表示 → プルダウンの名前と説明も英語になる。
 
 ---
 
@@ -32,16 +32,17 @@
 
 **Files:**
 - Modify: `crates/wasm/src/notation.rs`, `crates/wasm/src/game.rs`, `crates/wasm/src/lib.rs`
-- Create: `web/cpu.html`, `web/src/cpu_page.ts`, `web/src/cpu.ts`, `web/src/saved_cpus.ts`, `web/src/i18n/cpu_en.ts`
-- Modify: `web/src/main.ts`, `web/index.html`, `web/src/i18n/{index,ja,en}.ts`, `web/vite.config.ts`, `README.md`
+- Create: `web/cpu.html`, `web/src/cpu_page.ts`, `web/src/cpu.ts`, `web/src/saved_cpus.ts`, `web/src/cpus.ts`, `web/src/i18n/cpu_en.ts`
+- Modify: `web/src/main.ts`, `web/index.html`, `web/src/i18n/{index,ja,en}.ts`, `web/vite.config.ts`, `README.md`, `docs/superpowers/specs/2026-12-13-mahjong-design.md`
 - Test: `crates/wasm/src/game.rs`（`mod tests`）, `web/tests/saved_cpus.test.ts`, `web/tests/cpu.test.ts`
 
 **Interfaces:**
-- Produces（`notation.rs`、`Rule` と同じ derive。`Cpus` は `#[serde(default)]`）:
+- Produces（`notation.rs`、`Rule` と同じ derive に加えて `Copy`。`Cpus` は `#[serde(default)]`）:
   - `pub enum Cpu { #[serde(rename = "0102")] Player0102, #[default] #[serde(rename = "0201")] Player0201 }`
   - `pub struct Cpus { pub xiajia: Cpu, pub duimian: Cpu, pub shangjia: Cpu }`（`Default`）
 - `Table::new(rule: Rule, seed: Seed, cpus: Cpus) -> Table`。席は `[Human, xiajia, duimian, shangjia]` の順。
 - `Game::new(seed: u64, rule: Option<Ts<notation::Rule>>, cpus: Option<Ts<notation::Cpus>>)`
+- `cpus.ts`: `export const CPUS: Record<wire.Cpu, Record<Lang, { name: string; description: string }>>`。CPU の一覧はここだけに置く。`saved_cpus.ts` はこのキーで値を検査し、`cpu.ts` はここから `option` を作る。
 - `saved_cpus.ts`: `saved_cpus(): Required<wire.Cpus>`（例外を投げず、常に有効な値）
 - `cpu.ts`: `setup(root: HTMLElement): void`
 
@@ -78,6 +79,8 @@ Expected: コンパイルエラー（`Cpus` がない）
 `cpus` を省けば `Cpus::default()`。
 
 - [ ] **Step 4: 成功を確かめてコミット**
+
+テストの `callers` が空なら、seed の範囲を広げる（期待値は緩めない）。
 
 Run: `cargo test --locked && cargo clippy --locked --all-targets -- -D warnings && cargo fmt --check`
 Expected: すべて成功
@@ -163,10 +166,12 @@ Expected: `saved_cpus` と `cpu` のテストが、モジュールがなくて�
 - [ ] **Step 7: 画面を実装する**
 
 - `cpu.html`: `rule.html` と同じ構成（`body.rule`、`form.rule`、`nav` の「もどる」、`.message`、「変更」）。見出しは「CPU の設定」、メッセージは「CPU の設定を変更しました。」。席は「みぎ」「まえ」「ひだり」の `dt` と、`select[name=xiajia|duimian|shangjia]` と `.description`。
-- `cpu.ts`: CPU の一覧は `Record<wire.Cpu, { name: string; description: string }>` の1か所に置き、`option` はここから作る。CPU を足すときに HTML を直さずに済む。翻訳・保存・未保存の確認は `rule.ts` の `setup` と同じ形。英語は `cpu_en`（`rule_en` と同じく日本語がキー）で、`Tortoise` / `Never calls; defends against riichi`、`Fox` / `Calls when it keeps a yaku; defends against riichi`。
+- `cpus.ts`: `0102` は「かめ」「鳴かない。リーチには守る」（en: `Tortoise`、`Never calls; defends against riichi`）。`0201` は「きつね」「役があるときに鳴き、リーチには守る」（en: `Fox`、`Calls when it keeps a yaku; defends against riichi`）。
+- `cpu.ts`: `option` は `CPUS` から作り、CPU を足すときに HTML を直さずに済むようにする。翻訳・保存・未保存の確認は `rule.ts` の `setup` と同じ形。見出しなど固定の文言の英語は `cpu_en`（`rule_en` と同じく日本語がキー）。
 - `cpu_page.ts`: `./i18n` を読み込み、`setup(document.body)` を呼ぶ。
 - `vite.config.ts`: `input` に `cpu.html` を足す。
 - `index.html` の `.menu` の `.rule` の後ろに `button.cpu`。`Dictionary` に `cpu`（ja: `こんぴゅーたー`、en: `CPU`）。`main.ts` は `label()` と `onclick`（`cpu.html`）を足し、`new_game((rule) => new Game(seed, rule, cpus))` に `saved_cpus()` の値を渡す。`rule` が拒まれた再試行でも同じ `cpus` を使う。
+- `2026-12-13-mahjong-design.md`: 「ルール設定の画面だけは…漢字を使う」を、ルール設定と CPU の設定の画面に直す。
 - `README.md`: 「ルール設定」の後ろに、CPU の設定の開き方と2つの CPU を書く。
 
 - [ ] **Step 8: 全体を確かめる**
@@ -180,6 +185,6 @@ Expected: 選択が残り、対局が始まる。キー操作でも開始の画�
 - [ ] **Step 9: コミット**
 
 ```bash
-git add web README.md
+git add web README.md docs/superpowers/specs/2026-12-13-mahjong-design.md
 git commit -m "feat(web): add the CPU settings screen"
 ```
