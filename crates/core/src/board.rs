@@ -109,6 +109,7 @@ struct Deal {
     revealed: Seats<Option<Hand>>,
     lunban: Option<Wind>,
     lizhi: Option<Wind>,
+    he_len_at_lizhi: Seats<Option<Seats<usize>>>,
     fenpei: Option<Seats<i32>>,
     lianzhuang: bool,
     changbang: u16,
@@ -191,6 +192,11 @@ impl Board {
         &self.deal().he[menfeng]
     }
 
+    /// 席 `menfeng` がリーチした時点の、各席の河の枚数。宣言牌を含む。リーチしていなければ `None`。配牌の前は panic する。
+    pub fn he_len_at_lizhi(&self, menfeng: Wind) -> Option<&Seats<usize>> {
+        self.deal().he_len_at_lizhi[menfeng].as_ref()
+    }
+
     /// 山の残り枚数。配牌の前は panic する。
     pub fn paishu(&self) -> TilesLeft {
         self.deal().paishu
@@ -254,6 +260,7 @@ impl Board {
             revealed: Seats::from([None, None, None, None]),
             lunban: None,
             lizhi: None,
+            he_len_at_lizhi: Seats::from_fn(|| None),
             fenpei: None,
             lianzhuang: false,
             changbang: qipai.round.deposits.honba,
@@ -296,6 +303,13 @@ impl Board {
             deal.shoupai = Board::dapai_shoupai(deal.shoupai.clone(), dapai.discard, dapai.kind);
         }
         deal.he[dapai.menfeng].dapai(dapai.discard, dapai.kind);
+        if dapai.kind == DiscardKind::Riichi {
+            let mut lengths = Seats::from_fn(|| 0);
+            for wind in Wind::ALL {
+                lengths[wind] = deal.he[wind].iter().len();
+            }
+            deal.he_len_at_lizhi[dapai.menfeng] = Some(lengths);
+        }
         deal.lizhi = (dapai.kind == DiscardKind::Riichi).then_some(dapai.menfeng);
     }
 
@@ -714,6 +728,44 @@ mod tests {
         assert_eq!(he.len(), 1);
         assert_eq!(he[0].discard, discard("m1", DiscardFrom::Drawn));
         assert_eq!(board.open_hand(OWN).concealed(), 13);
+    }
+
+    #[test]
+    fn riichi_records_the_river_lengths_at_the_declaration() {
+        let mut board = init_board();
+        let south = Wind::South;
+        zimo(&mut board, south, "");
+        dapai(
+            &mut board,
+            south,
+            "p1",
+            DiscardFrom::Hand,
+            DiscardKind::Normal,
+        );
+        assert!(board.he_len_at_lizhi(south).is_none());
+
+        zimo(&mut board, Wind::West, "");
+        dapai(
+            &mut board,
+            Wind::West,
+            "p2",
+            DiscardFrom::Hand,
+            DiscardKind::Riichi,
+        );
+        zimo(&mut board, Wind::North, "");
+        dapai(
+            &mut board,
+            Wind::North,
+            "p3",
+            DiscardFrom::Hand,
+            DiscardKind::Normal,
+        );
+
+        let lengths = board.he_len_at_lizhi(Wind::West).unwrap();
+        assert_eq!(Wind::ALL.map(|wind| lengths[wind]), [0, 1, 1, 0]);
+
+        board.apply(&Message::Qipai(qipai(OWN_HAND)));
+        assert!(board.he_len_at_lizhi(Wind::West).is_none());
     }
 
     #[test]
