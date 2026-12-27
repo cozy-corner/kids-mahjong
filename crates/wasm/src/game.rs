@@ -1,11 +1,11 @@
 //! 人間の席がある対局。
 
 use crate::board::{self, Board};
-use crate::notation::{self, Msg, Reply, Utterance};
+use crate::notation::{self, Cpu, Cpus, Msg, Reply, Utterance};
 use mahjong_core::rule::Rule;
 use mahjong_core::{
-    Game, Message, ParseError, Player0201, PlayerId, Players, Response, Seed, State, StepError,
-    cpu, game, player,
+    Game, Message, ParseError, Player0102, Player0201, PlayerId, Players, Response, Seed, State,
+    StepError, cpu, game, player,
 };
 use serde::Serialize;
 use std::fmt;
@@ -65,6 +65,13 @@ impl game::Player for Human {
     }
 }
 
+fn cpu_player(version: Cpu) -> Box<dyn game::Player> {
+    match version {
+        Cpu::Player0102 => Box::new(cpu::Player::new(Player0102::new())),
+        Cpu::Player0201 => Box::new(cpu::Player::new(Player0201::new())),
+    }
+}
+
 /// 席0が人間、残り3席が CPU の対局。
 pub struct Table {
     game: Game,
@@ -75,10 +82,14 @@ pub struct Table {
 }
 
 impl Table {
-    /// `rule` の対局を作る。起家と山は `seed` で決まる。
-    pub fn new(rule: Rule, seed: Seed) -> Table {
-        let cpu = || -> Box<dyn game::Player> { Box::new(cpu::Player::new(Player0201::new())) };
-        let players: [Box<dyn game::Player>; 4] = [Box::new(Human), cpu(), cpu(), cpu()];
+    /// `rule` の対局を作る。起家と山は `seed` で、CPU の版は `cpus` で決まる。
+    pub fn new(rule: Rule, seed: Seed, cpus: Cpus) -> Table {
+        let players: [Box<dyn game::Player>; 4] = [
+            Box::new(Human),
+            cpu_player(cpus.xiajia),
+            cpu_player(cpus.duimian),
+            cpu_player(cpus.shangjia),
+        ];
         Table {
             game: Game::new(rule, seed, Players::from(players)),
             player: None,
@@ -164,8 +175,13 @@ mod tests {
         [Rule::default(), preset(M_LEAGUE), preset(CLASSIC)]
     }
 
-    fn play(rule: &Rule, seed: u64, choose: impl Fn(usize, &[Reply]) -> Reply) -> Vec<StepOutput> {
-        let mut table = Table::new(rule.clone(), Seed(seed));
+    fn play(
+        rule: &Rule,
+        cpus: Cpus,
+        seed: u64,
+        choose: impl Fn(usize, &[Reply]) -> Reply,
+    ) -> Vec<StepOutput> {
+        let mut table = Table::new(rule.clone(), Seed(seed), cpus);
         let mut outputs = vec![table.step(None).unwrap()];
         while !outputs.last().unwrap().finished {
             assert!(outputs.len() < 10_000, "seed {seed}: 終わらない");
@@ -213,14 +229,17 @@ mod tests {
     fn every_match_finishes_without_showing_the_other_hands() {
         for rule in rules() {
             for seed in 0..100 {
-                assert_others_hidden(seed, &play(&rule, seed, |_, replies| pass(replies)));
+                assert_others_hidden(
+                    seed,
+                    &play(&rule, Cpus::default(), seed, |_, replies| pass(replies)),
+                );
             }
         }
     }
 
     #[test]
     fn a_reply_that_is_not_allowed_leaves_the_match_as_it_was() {
-        let mut table = Table::new(Rule::default(), Seed(0));
+        let mut table = Table::new(Rule::default(), Seed(0), Cpus::default());
         let first = table.step(None).unwrap();
         let unreadable = Reply::Dapai {
             dapai: "z8".to_string(),
@@ -238,7 +257,7 @@ mod tests {
 
     #[test]
     fn a_step_without_the_awaited_reply_is_an_error() {
-        let mut table = Table::new(Rule::default(), Seed(0));
+        let mut table = Table::new(Rule::default(), Seed(0), Cpus::default());
         let first = table.step(None).unwrap();
         assert_eq!(
             table.step(None),
@@ -251,7 +270,10 @@ mod tests {
     fn the_same_seed_and_replies_give_the_same_match() {
         let pass = |_, replies: &[Reply]| pass(replies);
         let rule = Rule::default();
-        assert_eq!(play(&rule, 1, pass), play(&rule, 1, pass));
+        assert_eq!(
+            play(&rule, Cpus::default(), 1, pass),
+            play(&rule, Cpus::default(), 1, pass)
+        );
     }
 
     /// 鳴き・リーチ・和了も選んで、一覧の返答がどれも通ることを見る。
@@ -259,7 +281,7 @@ mod tests {
     fn every_offered_reply_is_accepted() {
         for rule in rules() {
             for seed in 0..100 {
-                play(&rule, seed, |step, replies| {
+                play(&rule, Cpus::default(), seed, |step, replies| {
                     replies[(seed as usize + step * 7) % replies.len()].clone()
                 });
             }
@@ -272,7 +294,30 @@ mod tests {
             starting_points: StartingPoints::new(30000).unwrap(),
             ..Rule::default()
         };
-        let output = Table::new(rule, Seed(0)).step(None).unwrap();
+        let output = Table::new(rule, Seed(0), Cpus::default())
+            .step(None)
+            .unwrap();
         assert_eq!(output.events[0].board.defen, [30000; 4]);
+    }
+
+    #[test]
+    fn each_seat_plays_with_its_cpu() {
+        let cpus = Cpus {
+            xiajia: Cpu::Player0201,
+            duimian: Cpu::Player0102,
+            shangjia: Cpu::Player0102,
+        };
+        let mut callers = std::collections::BTreeSet::new();
+        for seed in 0..20 {
+            for output in play(&Rule::default(), cpus, seed, |_, replies| pass(replies)) {
+                for event in output.events {
+                    if let Msg::Fulou { l, .. } = event.msg {
+                        callers.insert(event.board.player_id[usize::from(l)]);
+                    }
+                }
+            }
+        }
+        // 0102 は鳴かないので、鳴くのは下家だけ
+        assert_eq!(callers.into_iter().collect::<Vec<_>>(), [1]);
     }
 }

@@ -22,14 +22,22 @@ pub struct Game(Table);
 
 #[wasm_bindgen]
 impl Game {
-    /// 対局を作る。起家と山は `seed` で決まる。`rule` を省けば初期値、不正なら例外にする。
+    /// 対局を作る。起家と山は `seed` で決まる。`rule`・`cpus` を省けば初期値、不正なら例外にする。
     #[wasm_bindgen(constructor)]
-    pub fn new(seed: u64, rule: Option<Ts<notation::Rule>>) -> Result<Game, JsError> {
+    pub fn new(
+        seed: u64,
+        rule: Option<Ts<notation::Rule>>,
+        cpus: Option<Ts<notation::Cpus>>,
+    ) -> Result<Game, JsError> {
         let rule = match rule {
             Some(rule) => notation::rule(&rule.to_rust()?)?,
             None => Rule::default(),
         };
-        Ok(Game(Table::new(rule, Seed(seed))))
+        let cpus = match cpus {
+            Some(cpus) => cpus.to_rust()?,
+            None => notation::Cpus::default(),
+        };
+        Ok(Game(Table::new(rule, Seed(seed), cpus)))
     }
 
     /// 次の返答が要るところか、終局まで進める。許されない返答なら例外にし、状態を変えない。
