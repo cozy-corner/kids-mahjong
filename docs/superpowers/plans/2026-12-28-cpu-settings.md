@@ -21,9 +21,9 @@
 
 ## Review Focus
 
-1. 保存した内容が壊れている（JSON でない、オブジェクトでない）→ 3席とも `0201` で対局が始まる。
-2. 一部の席がない、知らない CPU の値がある → その席だけ `0201`、ほかの席は保存どおり。
-3. `localStorage` が使えない → 画面は開き、対局は `0201` で始まる。保存に失敗したら「変更しました」を出さない。
+1. 保存した内容が壊れている（JSON でない、オブジェクトでない）→ 例外で止まる。
+2. 一部の席がない、知らない CPU の値がある → 例外で止まる。
+3. `localStorage` が使えない → 読み取りの例外で止まる。保存に失敗したら「変更しました」を出さない。
 4. 英語表示 → プルダウンの名前と説明も英語になる。
 
 ---
@@ -43,7 +43,7 @@
 - `Table::new(rule: Rule, seed: Seed, cpus: Cpus) -> Table`。席は `[Human, xiajia, duimian, shangjia]` の順。
 - `Game::new(seed: u64, rule: Option<Ts<notation::Rule>>, cpus: Option<Ts<notation::Cpus>>)`
 - `cpus.ts`: `export const CPUS: Record<wire.Cpu, Record<Lang, { name: string; description: string }>>`。CPU の一覧はここだけに置く。`saved_cpus.ts` はこのキーで値を検査し、`cpu.ts` はここから `option` を作る。
-- `saved_cpus.ts`: `saved_cpus(): Required<wire.Cpus>`（例外を投げず、常に有効な値）
+- `saved_cpus.ts`: `saved_cpus(): Required<wire.Cpus>`（保存がなければ初期値。壊れた内容と、読めないときは例外）
 - `cpu.ts`: `setup(root: HTMLElement): void`
 
 - [ ] **Step 1: Rust の失敗するテストを書く**
@@ -92,23 +92,41 @@ git commit -m "feat(wasm): choose the CPU of each seat"
 
 - [ ] **Step 5: 画面の失敗するテストを書く**
 
-`saved_cpus.test.ts`（`saved_rule.test.ts` と同じ形）:
+`saved_cpus.test.ts`:
 
 ```ts
-const DEFAULT = { xiajia: '0201', duimian: '0201', shangjia: '0201' };
+describe('saved_cpus', () => {
+  it('uses 0201 for every seat when nothing is saved', () => {
+    expect(saved_cpus()).toEqual({ xiajia: '0201', duimian: '0201', shangjia: '0201' });
+  });
 
-it('uses 0201 for every seat when nothing is saved', () => expect(saved_cpus()).toEqual(DEFAULT));
-it.each(['{', 'null', '3', '[]'])('ignores the saved %s', (stored) => {
-  localStorage.setItem('Majiang.cpus', stored);
-  expect(saved_cpus()).toEqual(DEFAULT);
-});
-it('falls back seat by seat', () => {
-  localStorage.setItem('Majiang.cpus', '{"xiajia":"0102","duimian":"9999"}');
-  expect(saved_cpus()).toEqual({ ...DEFAULT, xiajia: '0102' });
-});
-it('uses 0201 when localStorage throws', () => {
-  vi.stubGlobal('localStorage', { getItem: () => { throw new Error('denied'); }, clear: () => {} });
-  expect(saved_cpus()).toEqual(DEFAULT);
+  it('reads the saved CPU of each seat', () => {
+    localStorage.setItem('Majiang.cpus', '{"xiajia":"0102","duimian":"0201","shangjia":"0102"}');
+    expect(saved_cpus()).toEqual({ xiajia: '0102', duimian: '0201', shangjia: '0102' });
+  });
+
+  it.each([
+    '{',
+    'null',
+    '3',
+    '[]',
+    '{"xiajia":"0102","duimian":"0201"}',
+    '{"xiajia":"0102","duimian":"9999","shangjia":"0201"}',
+    '{"xiajia":"0102","duimian":"0201","shangjia":"toString"}',
+  ])('throws on the saved %s', (stored) => {
+    localStorage.setItem('Majiang.cpus', stored);
+    expect(() => saved_cpus()).toThrow();
+  });
+
+  it('throws when localStorage throws', () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('denied');
+      },
+      clear: () => {},
+    });
+    expect(() => saved_cpus()).toThrow('denied');
+  });
 });
 ```
 
