@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** みぎ・まえ・ひだりの席ごとに CPU を選ぶ画面を追加し、次の対局から使う。
+**Goal:** 下家・対面・上家の席ごとに CPU を選ぶ画面を追加し、次の対局から使う。
 
 **Architecture:** 画面は `localStorage` の `Majiang.cpus` に保存する。開始の画面がそれを読んで `new Game(seed, rule, cpus)` に渡し、`crates/wasm` が席ごとに `cpu::Player` を作る。設定画面は別ページ `cpu.html`。`crates/core` は変えない。
 
@@ -183,7 +183,7 @@ Expected: `saved_cpus` と `cpu` のテストが、モジュールがなくて�
 
 - [ ] **Step 7: 画面を実装する**
 
-- `cpu.html`: `rule.html` と同じ構成（`body.rule`、`form.rule`、`nav` の「もどる」、`.message`、「変更」）。見出しは「CPU の設定」、メッセージは「CPU の設定を変更しました。」。席は「みぎ」「まえ」「ひだり」の `dt` と、`select[name=xiajia|duimian|shangjia]` と `.description`。
+- `cpu.html`: `rule.html` と同じ構成（`body.rule`、`form.rule`、`nav` の「もどる」、`.message`、「変更」）。見出しは「CPU の設定」、メッセージは「CPU の設定を変更しました。」。席は「下家」「対面」「上家」の `dt` と、`select[name=xiajia|duimian|shangjia]` と `.description`。
 - `cpus.ts`: 説明は、`0102` が「鳴かない。リーチには守る」（en: `Never calls; defends against riichi`）、`0201` が「役があるときに鳴き、リーチには守る」（en: `Calls when it keeps a yaku; defends against riichi`）。
 - `cpu.ts`: `option` は `CPUS` から作り、CPU を足すときに HTML を直さずに済むようにする。翻訳・保存・未保存の確認は `rule.ts` の `setup` と同じ形。見出しなど固定の文言の英語は `cpu_en`（`rule_en` と同じく日本語がキー）。
 - `cpu_page.ts`: `./i18n` を読み込み、`setup(document.body)` を呼ぶ。
