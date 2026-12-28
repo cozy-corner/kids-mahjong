@@ -42,6 +42,11 @@ describe('cpu page', () => {
     }
   });
 
+  it('names the seats as Majiang does', () => {
+    open();
+    expect([...document.querySelectorAll('label')].map((e) => e.textContent)).toEqual(['下家', '対面', '上家']);
+  });
+
   it('describes the chosen CPU', () => {
     open();
     choose('duimian', '0102');
