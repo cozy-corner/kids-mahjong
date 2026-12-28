@@ -1,3 +1,4 @@
+// Copyright (c) 2017, 2021 Satoshi Kobayashi. MIT License: web/LICENSE-majiang
 import { CPUS } from './cpus';
 import type * as wire from './generated/mahjong_wasm';
 import { cpu_en } from './i18n/cpu_en';
