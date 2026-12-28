@@ -302,22 +302,31 @@ mod tests {
 
     #[test]
     fn each_seat_plays_with_its_cpu() {
-        let cpus = Cpus {
-            xiajia: Cpu::Player0201,
-            duimian: Cpu::Player0102,
-            shangjia: Cpu::Player0102,
-        };
-        let mut callers = std::collections::BTreeSet::new();
-        for seed in 0..20 {
-            for output in play(&Rule::default(), cpus, seed, |_, replies| pass(replies)) {
-                for event in output.events {
-                    if let Msg::Fulou { l, .. } = event.msg {
-                        callers.insert(event.board.player_id[usize::from(l)]);
+        // 0102 は鳴かないので、鳴くのは 0201 の席だけ
+        for seat in 1..=3 {
+            let cpu = |of| {
+                if of == seat {
+                    Cpu::Player0201
+                } else {
+                    Cpu::Player0102
+                }
+            };
+            let cpus = Cpus {
+                xiajia: cpu(1),
+                duimian: cpu(2),
+                shangjia: cpu(3),
+            };
+            let mut callers = std::collections::BTreeSet::new();
+            for seed in 0..20 {
+                for output in play(&Rule::default(), cpus, seed, |_, replies| pass(replies)) {
+                    for event in output.events {
+                        if let Msg::Fulou { l, .. } = event.msg {
+                            callers.insert(event.board.player_id[usize::from(l)]);
+                        }
                     }
                 }
             }
+            assert_eq!(callers.into_iter().collect::<Vec<_>>(), [seat]);
         }
-        // 0102 は鳴かないので、鳴くのは下家だけ
-        assert_eq!(callers.into_iter().collect::<Vec<_>>(), [1]);
     }
 }
