@@ -14,7 +14,7 @@
 
 - 1タスク = 1PR。コミットは Conventional Commits の件名だけ（trailer も付けない）。
 - CPU の種類は `enum`。初期値は3席とも `0201`。
-- 表示名は `0102` が「かめ」（en: Tortoise）、`0201` が「きつね」（en: Fox）。
+- 表示名は版の番号（`0102`・`0201`）。日本語も英語も同じ。
 - `i18n` の `Dictionary` はひらがなと数字だけ。漢字は設定画面の文言だけで、`Dictionary` に入れない。
 - 完了の前に `mise run check`。
 - 名前: 電脳麻将には、席ごとの CPU の選択も、その保存キーもない（`Majiang/src/js/index.js` は3席とも `Majiang.AI`）。版は `majiang-ai` の `legacy/player-0102` のように番号で呼ぶので、値は `"0102"`・`"0201"`、variant は `Player0102`・`Player0201`。`Cpu`・`Cpus`・`Majiang.cpus`・`cpu.html` は独自の名前。
@@ -42,7 +42,7 @@
   - `pub struct Cpus { pub xiajia: Cpu, pub duimian: Cpu, pub shangjia: Cpu }`（`Default`）
 - `Table::new(rule: Rule, seed: Seed, cpus: Cpus) -> Table`。席は `[Human, xiajia, duimian, shangjia]` の順。
 - `Game::new(seed: u64, rule: Option<Ts<notation::Rule>>, cpus: Option<Ts<notation::Cpus>>)`
-- `cpus.ts`: `export const CPUS: Record<wire.Cpu, Record<Lang, { name: string; description: string }>>`。CPU の一覧はここだけに置く。`saved_cpus.ts` はこのキーで値を検査し、`cpu.ts` はここから `option` を作る。
+- `cpus.ts`: `export const CPUS: Record<wire.Cpu, Record<Lang, string>>`。CPU の一覧はここだけに置く。`saved_cpus.ts` はこのキーで値を検査し、`cpu.ts` はここから `option` を作る。
 - `saved_cpus.ts`: `saved_cpus(): Required<wire.Cpus>`（保存がなければ初期値。壊れた内容と、読めないときは例外）
 - `cpu.ts`: `setup(root: HTMLElement): void`
 
@@ -144,7 +144,7 @@ const submit = () => document.querySelector<HTMLButtonElement>('button[type="sub
 it('offers the CPUs by name for every seat', () => {
   open();
   for (const seat of ['xiajia', 'duimian', 'shangjia']) {
-    expect([...select(seat).options].map((o) => [o.value, o.textContent])).toEqual([['0102', 'かめ'], ['0201', 'きつね']]);
+    expect([...select(seat).options].map((o) => [o.value, o.textContent])).toEqual([['0102', '0102'], ['0201', '0201']]);
     expect(select(seat).value).toBe('0201');
     expect(description(seat)).toBe('役があるときに鳴き、リーチには守る');
   }
@@ -171,7 +171,7 @@ it('says nothing was changed when it cannot save', () => {
 it('speaks English', () => {
   document.documentElement.lang = 'en';
   open();
-  expect(select('xiajia').options[0].textContent).toBe('Tortoise');
+  expect(select('xiajia').options[0].textContent).toBe('0102');
   expect(description('xiajia')).toBe('Calls when it keeps a yaku; defends against riichi');
 });
 ```
@@ -184,7 +184,7 @@ Expected: `saved_cpus` と `cpu` のテストが、モジュールがなくて�
 - [ ] **Step 7: 画面を実装する**
 
 - `cpu.html`: `rule.html` と同じ構成（`body.rule`、`form.rule`、`nav` の「もどる」、`.message`、「変更」）。見出しは「CPU の設定」、メッセージは「CPU の設定を変更しました。」。席は「みぎ」「まえ」「ひだり」の `dt` と、`select[name=xiajia|duimian|shangjia]` と `.description`。
-- `cpus.ts`: `0102` は「かめ」「鳴かない。リーチには守る」（en: `Tortoise`、`Never calls; defends against riichi`）。`0201` は「きつね」「役があるときに鳴き、リーチには守る」（en: `Fox`、`Calls when it keeps a yaku; defends against riichi`）。
+- `cpus.ts`: 説明は、`0102` が「鳴かない。リーチには守る」（en: `Never calls; defends against riichi`）、`0201` が「役があるときに鳴き、リーチには守る」（en: `Calls when it keeps a yaku; defends against riichi`）。
 - `cpu.ts`: `option` は `CPUS` から作り、CPU を足すときに HTML を直さずに済むようにする。翻訳・保存・未保存の確認は `rule.ts` の `setup` と同じ形。見出しなど固定の文言の英語は `cpu_en`（`rule_en` と同じく日本語がキー）。
 - `cpu_page.ts`: `./i18n` を読み込み、`setup(document.body)` を呼ぶ。
 - `vite.config.ts`: `input` に `cpu.html` を足す。

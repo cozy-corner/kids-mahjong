@@ -24,15 +24,15 @@ export function setup(root: HTMLElement): void {
   let unsaved = false;
 
   for (const select of selects) {
-    for (const [cpu, text] of Object.entries(CPUS)) {
+    for (const cpu of Object.keys(CPUS)) {
       const option = document.createElement('option');
       option.value = cpu;
-      option.textContent = text[lang].name;
+      option.textContent = cpu;
       select.append(option);
     }
     select.value = saved[select.name as keyof wire.Cpus];
     const describe = () => {
-      select.parentElement!.querySelector('.description')!.textContent = CPUS[select.value as wire.Cpu][lang].description;
+      select.parentElement!.querySelector('.description')!.textContent = CPUS[select.value as wire.Cpu][lang];
     };
     describe();
     select.addEventListener(
