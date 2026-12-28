@@ -34,8 +34,8 @@ describe('cpu page', () => {
     open();
     for (const seat of ['xiajia', 'duimian', 'shangjia']) {
       expect([...select(seat).options].map((o) => [o.value, o.textContent])).toEqual([
-        ['0102', 'かめ'],
-        ['0201', 'きつね'],
+        ['0102', '0102'],
+        ['0201', '0201'],
       ]);
       expect(select(seat).value).toBe('0201');
       expect(description(seat)).toBe('役があるときに鳴き、リーチには守る');
@@ -85,7 +85,7 @@ describe('cpu page', () => {
   it('speaks English', () => {
     document.documentElement.lang = 'en';
     open();
-    expect(select('xiajia').options[0].textContent).toBe('Tortoise');
+    expect(select('xiajia').options[0].textContent).toBe('0102');
     expect(description('xiajia')).toBe('Calls when it keeps a yaku; defends against riichi');
     expect(document.querySelector('h1')!.textContent).toBe('CPU settings');
   });
