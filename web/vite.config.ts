@@ -79,6 +79,7 @@ const serveFiles: Plugin = {
 export default defineConfig({
   input: ['index.html', 'rule.html', 'cpu.html'],
   plugins: [serveFiles],
+  server: { port: 5180, strictPort: true },
   test: {
     environment: 'happy-dom',
   },
