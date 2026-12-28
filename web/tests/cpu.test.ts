@@ -61,6 +61,14 @@ describe('cpu page', () => {
     expect(description('xiajia')).toBe('鳴かない。リーチには守る');
   });
 
+  it('scrolls to the message after saving', () => {
+    open();
+    const scroll = vi.fn();
+    (message() as HTMLElement).scrollIntoView = scroll;
+    submit();
+    expect(scroll).toHaveBeenCalledWith({ block: 'nearest' });
+  });
+
   it('says nothing was changed when it cannot save', () => {
     vi.stubGlobal('localStorage', {
       getItem: () => null,

@@ -56,6 +56,7 @@ export function setup(root: HTMLElement): void {
       }
       unsaved = false;
       message.classList.remove('hide');
+      message.scrollIntoView?.({ block: 'nearest' });
       clearTimeout(timer);
       timer = setTimeout(() => message.classList.add('hide'), 2000);
     },
