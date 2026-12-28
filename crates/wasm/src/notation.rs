@@ -533,10 +533,9 @@ pub enum Cpu {
     Player0201,
 }
 
-/// 画面から受ける、CPU の席ごとの版。省いた席は初期値にする。
+/// 画面から受ける、CPU の席ごとの版。
 #[allow(missing_docs)]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, Tsify)]
-#[serde(default)]
 pub struct Cpus {
     pub xiajia: Cpu,
     pub duimian: Cpu,
@@ -1124,6 +1123,12 @@ mod tests {
         let decimal = points(["+30.0", "+10.0", "-10.0", "-30.5"]);
         assert_eq!(decimal.first(), RankPoint::Tenths(300));
         assert_eq!(decimal.fourth(), RankPoint::Tenths(-305));
+    }
+
+    #[test]
+    fn a_missing_seat_is_an_error() {
+        let json = json!({ "xiajia": "0102", "duimian": "0201" });
+        assert!(serde_json::from_value::<Cpus>(json).is_err());
     }
 
     #[test]
