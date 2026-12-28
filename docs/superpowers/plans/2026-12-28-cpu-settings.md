@@ -37,7 +37,7 @@
 - Test: `crates/wasm/src/game.rs`（`mod tests`）, `web/tests/saved_cpus.test.ts`, `web/tests/cpu.test.ts`
 
 **Interfaces:**
-- Produces（`notation.rs`、`Rule` と同じ derive に加えて `Copy`。`Cpus` は `#[serde(default)]`）:
+- Produces（`notation.rs`、`Rule` と同じ derive に加えて `Copy`。`Cpus` は席が欠けたらエラー）:
   - `pub enum Cpu { #[serde(rename = "0102")] Player0102, #[default] #[serde(rename = "0201")] Player0201 }`
   - `pub struct Cpus { pub xiajia: Cpu, pub duimian: Cpu, pub shangjia: Cpu }`（`Default`）
 - `Table::new(rule: Rule, seed: Seed, cpus: Cpus) -> Table`。席は `[Human, xiajia, duimian, shangjia]` の順。
