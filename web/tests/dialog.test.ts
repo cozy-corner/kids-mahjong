@@ -69,7 +69,7 @@ describe('HuleDialog', () => {
     expect(cells('.fu')).toEqual(['20', '10', '8', '2', '2']);
     expect(document.querySelectorAll('.hudi .pai')).toHaveLength(8);
     expect($('.hudi .hulepai').dataset.pai).toBe('m0');
-    expect(total()).toEqual(['', 'あわせて 42 → きりあげて', '50', 'ふ']);
+    expect(total()).toEqual(['', 'あわせて 42 →', '50', 'ふ']);
   });
 
   it('calls a set of four a kan', () => {
