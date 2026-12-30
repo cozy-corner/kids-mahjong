@@ -129,7 +129,7 @@ export const ja: Dictionary = {
     Zimo: 'つも',
     Ankezi: 'あんこ',
     FulouKezi: 'みんこ',
-    RongKezi: 'ろん みんこ',
+    RongKezi: 'みんこ',
     Jiangpai: 'やくはい あたま',
     Zhuangfeng: 'ばかぜ あたま',
     Menfeng: 'じかぜ あたま',
