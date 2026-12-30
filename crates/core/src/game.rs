@@ -2656,4 +2656,99 @@ mod tests {
         reply_from(&mut game, Wind::East, Reply::Gang(kan("m1111")));
         assert_invalid(&mut game, Wind::North, Reply::Hule);
     }
+
+    /// 応答なし
+    #[test]
+    fn an_unrobbed_kakan_goes_on_to_the_replacement_draw() {
+        let mut game = with_hand(Wind::East, "m45p456s11789,m111+", &["m1"]);
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, Reply::Gang(kan("m111+1")));
+        let step = pass(&mut game);
+        assert!(
+            step.delivered
+                .iter()
+                .any(|(_, message)| matches!(message, Message::Gangzimo(_)))
+        );
+    }
+
+    /// 最初の和了の通知から、残りの和了を順に受け取り、和了した席を並べる。
+    fn winners(game: &mut Game, first: Step) -> Vec<Wind> {
+        let mut winners = vec![hule_of(&first).menfeng];
+        loop {
+            let step = pass(game);
+            let wins = hules(&step.delivered);
+            if wins.is_empty() {
+                return winners;
+            }
+            winners.push(wins[0].menfeng);
+        }
+    }
+
+    fn rule_with_wins(simultaneous_wins: SimultaneousWins) -> Rule {
+        Rule {
+            simultaneous_wins,
+            ..Rule::default()
+        }
+    }
+
+    /// トリロン可に変更できること
+    #[test]
+    fn triple_ron_can_be_allowed_by_the_rule() {
+        let mut game = init_game(Param {
+            rule: rule_with_wins(SimultaneousWins::Triple),
+            shoupai: [
+                "",
+                "m23446p45688s345",
+                "m34s33,s444-,s666+,p406-",
+                "m23467s88,s222+,z666=",
+            ],
+            zimo: &["m5"],
+            ..Param::default()
+        });
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, tsumokiri("m5"));
+        let first = set_reply(
+            &mut game,
+            [Reply::None, Reply::Hule, Reply::Hule, Reply::Hule],
+        );
+        assert_eq!(
+            winners(&mut game, first),
+            [Wind::South, Wind::West, Wind::North]
+        );
+    }
+
+    /// 東家の加槓を南家と西家がロンする。
+    fn double_chankan(rule: Rule) -> Vec<Wind> {
+        let mut game = init_game(Param {
+            rule,
+            shoupai: [
+                "m11p222s88,z666=,m505-",
+                "m23446p45688s345",
+                "m34s33,s444-,s666+,p406-",
+                "",
+            ],
+            zimo: &["m5"],
+            ..Param::default()
+        });
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, Reply::Gang(kan("m505-5")));
+        let first = set_reply(
+            &mut game,
+            [Reply::None, Reply::Hule, Reply::Hule, Reply::None],
+        );
+        winners(&mut game, first)
+    }
+
+    /// ダブロン
+    #[test]
+    fn a_kakan_can_be_robbed_by_two_seats() {
+        assert_eq!(double_chankan(Rule::default()), [Wind::South, Wind::West]);
+    }
+
+    /// ダブロンを頭ハネに変更できること
+    #[test]
+    fn head_bump_applies_to_chankan() {
+        let rule = rule_with_wins(SimultaneousWins::HeadBump);
+        assert_eq!(double_chankan(rule), [Wind::South]);
+    }
 }
