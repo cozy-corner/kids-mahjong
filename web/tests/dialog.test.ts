@@ -79,7 +79,7 @@ describe('HuleDialog', () => {
       { item: 'RongKezi', fu: 4, tiles: ['z6', 'z6', 'z6'], hulepai: 2, yaojiu: true },
     ];
     dialog().hule(hule({ fu: 50, hudi_total: 50, hudi }), board());
-    expect(cells('.name')).toEqual(['1・9・じはい あんかん', '2から8 みんかん', '2から8 みんこ', '1・9・じはい ろん みんこ']);
+    expect(cells('.name')).toEqual(['1・9・じはい あんかん', '2から8 みんかん', '2から8 みんこ', '1・9・じはい みんこ']);
   });
 
   it('draws a called set and a concealed kan as in the hand', () => {

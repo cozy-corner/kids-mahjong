@@ -129,7 +129,7 @@ export const en: Dictionary = {
     Zimo: 'Tsumo',
     Ankezi: 'Concealed triplet',
     FulouKezi: 'Open triplet',
-    RongKezi: 'Ron triplet',
+    RongKezi: 'Open triplet',
     Jiangpai: 'Value pair',
     Zhuangfeng: 'Round wind pair',
     Menfeng: 'Seat wind pair',
