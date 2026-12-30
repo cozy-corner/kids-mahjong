@@ -281,7 +281,7 @@ mod tests {
     use crate::hand::Hand;
     use crate::hule::Deposits;
     use crate::meld::{Call, Kan, Relative};
-    use crate::message::testing::kan;
+    use crate::message::testing::{call, kan};
     use crate::message::{Hule, PingjuKind, Zimo as ZimoMessage};
     use crate::rng::Seed;
     use crate::rule::{GameLength, Rule, SimultaneousWins};
@@ -1864,5 +1864,232 @@ mod tests {
         tsumokiri_passed(&mut game, Wind::East, "m1");
         let yaku = yaku_of(&reply_from(&mut game, Wind::South, Reply::Hule));
         assert!(yaku.contains(&Yaku::Tianhu(Heavenly::Chiihou)), "{yaku:?}");
+    }
+
+    fn assert_invalid(game: &mut Game, wind: Wind, reply: Reply) {
+        let id = PlayerId::ALL[SEATS.iter().position(|&w| w == wind).unwrap()];
+        assert_eq!(game.step(Some((id, reply))), Err(StepError::InvalidReply));
+    }
+
+    fn from_hand(name: &str) -> Reply {
+        discard_of(name, DiscardFrom::Hand, DiscardKind::Normal)
+    }
+
+    fn has_kaigang(step: &Step) -> bool {
+        step.delivered
+            .iter()
+            .any(|(_, message)| matches!(message, Message::Kaigang(_)))
+    }
+
+    /// リーチ後の打牌で一発の権利を失うこと
+    #[test]
+    fn the_own_discard_after_riichi_ends_ippatsu() {
+        let mut game = init_game(Param {
+            shoupai: [WAITS_Z1_Z2, "", "", ""],
+            zimo: &["m9", "s5", "s6", "s7", "p9", "z1"],
+            ..Param::default()
+        });
+        ju(&mut game).diyizimo = Diyizimo::No;
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, riichi("m9"));
+        pass(&mut game);
+        tsumokiri_passed(&mut game, Wind::South, "s5");
+        tsumokiri_passed(&mut game, Wind::West, "s6");
+        tsumokiri_passed(&mut game, Wind::North, "s7");
+        tsumokiri_passed(&mut game, Wind::East, "p9");
+        reply_from(&mut game, Wind::South, tsumokiri("z1"));
+        let yaku = yaku_of(&reply_from(&mut game, Wind::East, Reply::Hule));
+        assert!(!yaku.contains(&Yaku::Yifa), "{yaku:?}");
+    }
+
+    /// 一発がなくなること
+    #[test]
+    fn a_call_ends_ippatsu() {
+        let mut game = init_game(Param {
+            shoupai: [WAITS_Z1_Z2, "m12p1379s1379z134", "", ""],
+            zimo: &["m3"],
+            ..Param::default()
+        });
+        ju(&mut game).diyizimo = Diyizimo::No;
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, riichi("m3"));
+        reply_from(&mut game, Wind::South, Reply::Fulou(call("m123-")));
+        reply_from(&mut game, Wind::South, from_hand("z1"));
+        let yaku = yaku_of(&reply_from(&mut game, Wind::East, Reply::Hule));
+        assert!(!yaku.contains(&Yaku::Yifa), "{yaku:?}");
+    }
+
+    /// 一発がなくなること
+    #[test]
+    fn a_kan_ends_ippatsu() {
+        let mut game = init_game(Param {
+            shoupai: [WAITS_Z1_Z2, "m444p1379s1379z34", "", ""],
+            zimo: &["m9", "m4"],
+            gangzimo: &["z1"],
+            ..Param::default()
+        });
+        ju(&mut game).diyizimo = Diyizimo::No;
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, riichi("m9"));
+        pass(&mut game);
+        reply_from(&mut game, Wind::South, Reply::Gang(kan("m4444")));
+        pass(&mut game);
+        reply_from(&mut game, Wind::South, tsumokiri("z1"));
+        let yaku = yaku_of(&reply_from(&mut game, Wind::East, Reply::Hule));
+        assert!(!yaku.contains(&Yaku::Yifa), "{yaku:?}");
+    }
+
+    /// 九種の幺九牌がある、聴牌していない配牌。
+    const NINE_KINDS_WAITING: &str = "m19p19s19z1234567";
+
+    /// 第一ツモ巡でなくなること
+    #[test]
+    fn a_call_ends_the_first_round_of_draws() {
+        let mut game = init_game(Param {
+            shoupai: ["", "m12p1379s1379z134", NINE_KINDS_WAITING, ""],
+            zimo: &["m3", "m5"],
+            ..Param::default()
+        });
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, tsumokiri("m3"));
+        reply_from(&mut game, Wind::South, Reply::Fulou(call("m123-")));
+        reply_from(&mut game, Wind::South, from_hand("z4"));
+        pass(&mut game);
+        assert_invalid(&mut game, Wind::West, Reply::Daopai);
+    }
+
+    /// 第一ツモ巡でなくなること
+    #[test]
+    fn a_kan_ends_the_first_round_of_draws() {
+        let mut game = init_game(Param {
+            shoupai: ["m333p1379s1379z34", NINE_KINDS_WAITING, "", ""],
+            zimo: &["m3", "m5"],
+            gangzimo: &["s5"],
+            ..Param::default()
+        });
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, Reply::Gang(kan("m3333")));
+        pass(&mut game);
+        tsumokiri_passed(&mut game, Wind::East, "s5");
+        assert_invalid(&mut game, Wind::South, Reply::Daopai);
+    }
+
+    /// 4席が `discards` を順にツモ切りして、4人目の打牌が見送られた後。
+    fn after_the_first_round(mut game: Game, discards: [&str; 4]) -> Step {
+        pass(&mut game);
+        let mut step = None;
+        for (wind, name) in SEATS.into_iter().zip(discards) {
+            step = Some(tsumokiri_passed(&mut game, wind, name));
+        }
+        step.unwrap()
+    }
+
+    fn assert_next_draw(step: &Step) {
+        assert!(
+            step.delivered
+                .iter()
+                .all(|(_, message)| matches!(message, Message::Zimo(_))),
+            "{:?}",
+            step.delivered
+        );
+    }
+
+    /// 風牌以外の打牌で四風連打中でなくなること
+    #[test]
+    fn a_non_wind_discard_cancels_four_winds() {
+        let game = init_game(Param {
+            zimo: &["m1", "z1", "z1", "z1"],
+            ..Param::default()
+        });
+        assert_next_draw(&after_the_first_round(game, ["m1", "z1", "z1", "z1"]));
+    }
+
+    /// 第一ツモ巡終了で四風連打中でなくなること
+    #[test]
+    fn four_winds_needs_the_first_round_of_draws() {
+        let mut game = init_game(Param {
+            zimo: &["z1", "z1", "z1", "z1"],
+            ..Param::default()
+        });
+        ju(&mut game).diyizimo = Diyizimo::No;
+        assert_next_draw(&after_the_first_round(game, ["z1"; 4]));
+    }
+
+    const BEFORE_KAKAN: &str = "m123p456z1122,s333=";
+
+    /// 東家が加槓して、嶺上牌の通知が届いた状態と、その通知。
+    fn after_kakan(rule: Rule) -> (Game, Step) {
+        let mut game = init_game(Param {
+            rule,
+            shoupai: [BEFORE_KAKAN, "", "", ""],
+            zimo: &["s3"],
+            gangzimo: &["p9"],
+            ..Param::default()
+        });
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, Reply::Gang(kan("s333=3")));
+        let step = pass(&mut game);
+        (game, step)
+    }
+
+    /// 加槓後の打牌で開槓されること
+    #[test]
+    fn the_discard_after_a_kakan_opens_the_kan_dora() {
+        let (mut game, _) = after_kakan(Rule::default());
+        let step = reply_from(&mut game, Wind::East, tsumokiri("p9"));
+        assert!(has_kaigang(&step));
+    }
+
+    /// 加槓の場合、即座には開槓されないこと
+    #[test]
+    fn a_kakan_does_not_open_the_kan_dora_at_once() {
+        let (_, step) = after_kakan(Rule::default());
+        assert!(!has_kaigang(&step));
+    }
+
+    /// カンドラ後乗せではない場合、加槓も即座に開槓されること
+    #[test]
+    fn a_kakan_opens_the_kan_dora_at_once_without_delay() {
+        let rule = Rule {
+            kan_dora_delayed: false,
+            ..Rule::default()
+        };
+        let (_, step) = after_kakan(rule);
+        assert!(has_kaigang(&step));
+    }
+
+    /// 後乗せの槓が開槓されること
+    #[test]
+    fn a_second_kakan_opens_the_delayed_kan_dora() {
+        let mut game = init_game(Param {
+            shoupai: ["m123p456z7,s222+,z111=", "", "", ""],
+            zimo: &["z1"],
+            gangzimo: &["s2"],
+            ..Param::default()
+        });
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, Reply::Gang(kan("z111=1")));
+        let first = pass(&mut game);
+        assert!(!has_kaigang(&first));
+        let second = reply_from(&mut game, Wind::East, Reply::Gang(kan("s222+2")));
+        assert!(has_kaigang(&second));
+    }
+
+    /// カンドラなしの場合、開槓しないこと
+    #[test]
+    fn no_kan_dora_is_opened_without_the_rule() {
+        let rule = Rule {
+            kan_dora: false,
+            ..Rule::default()
+        };
+        let mut game = init_game(Param {
+            rule,
+            shoupai: ["m111p1379s1379z34", "", "", ""],
+            zimo: &["m1"],
+            ..Param::default()
+        });
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, Reply::Gang(kan("m1111")));
+        assert!(!has_kaigang(&pass(&mut game)));
     }
 }
