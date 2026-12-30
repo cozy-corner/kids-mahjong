@@ -273,4 +273,61 @@ mod tests {
         assert!(decompose("m123p456s789z12z3", "z3").is_empty());
         assert!(decompose("m123p456s789z1112", "z2").is_empty());
     }
+
+    fn mianzi(shape: Shape, wait: Option<Wait>) -> Group {
+        Group {
+            shape,
+            exposure: Exposure::Concealed,
+            wait,
+        }
+    }
+
+    fn kind(s: &str) -> TileKind {
+        Tile::parse(s).unwrap().kind()
+    }
+
+    fn shunzi(suit: Suit, low: u8) -> Shape {
+        Shape::Shunzi(suit, Rank::new(low).unwrap())
+    }
+
+    /// 複数の和了形としない(順子優先)
+    #[test]
+    fn a_run_before_a_triplet_is_not_a_second_reading() {
+        assert_eq!(
+            decompose("m111123p789999z1z1", "z1"),
+            [vec![
+                mianzi(Shape::Pair(kind("z1")), Some(Wait::Tanki)),
+                mianzi(shunzi(Suit::Man, 1), None),
+                mianzi(Shape::Kezi(kind("m1")), None),
+                mianzi(shunzi(Suit::Pin, 7), None),
+                mianzi(Shape::Kezi(kind("p9")), None),
+            ]]
+        );
+    }
+
+    /// 複数の和了形(暗刻を含む形)
+    #[test]
+    fn a_hand_with_triplets_has_a_reading_for_each_pair() {
+        let m123 = mianzi(shunzi(Suit::Man, 1), Some(Wait::Ryanmen));
+        let p567 = mianzi(shunzi(Suit::Pin, 5), None);
+        assert_eq!(
+            decompose("m23p567s33345666m1", "m1"),
+            [
+                vec![
+                    mianzi(Shape::Pair(kind("s3")), None),
+                    m123,
+                    p567,
+                    mianzi(shunzi(Suit::Sou, 3), None),
+                    mianzi(Shape::Kezi(kind("s6")), None),
+                ],
+                vec![
+                    mianzi(Shape::Pair(kind("s6")), None),
+                    m123,
+                    p567,
+                    mianzi(Shape::Kezi(kind("s3")), None),
+                    mianzi(shunzi(Suit::Sou, 4), None),
+                ],
+            ]
+        );
+    }
 }
