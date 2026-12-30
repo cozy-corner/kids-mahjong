@@ -1545,4 +1545,19 @@ mod tests {
         assert!(east_discards.iter().all(|t| t.kind().is_yaojiu()));
         assert_ne!(pingju_in(&delivered).kind, PingjuKind::NagashiMangan);
     }
+
+    /// 通知が伝わること
+    #[test]
+    fn kaiju_notifies_every_player() {
+        let mut game = game(tenhou_wall(), [cpu(), cpu(), cpu(), cpu()]);
+        let delivered = game.step(None).unwrap().delivered;
+        for id in PlayerId::ALL {
+            let kaiju = crate::message::Kaiju {
+                id,
+                rule: Rule::default(),
+                qijia: EAST,
+            };
+            assert!(delivered.contains(&(id, Message::Kaiju(kaiju))));
+        }
+    }
 }
