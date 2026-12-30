@@ -16,7 +16,7 @@ use crate::meld::Meld;
 use crate::seat::{Seats, Wind};
 use crate::tile::{Tile, TileCount, TileKind};
 use crate::yaku::{Han, Heavenly, Value, Yaku, YakumanCount, YakumanMultiple};
-pub use hudi::Fu;
+pub use hudi::{Fu, HudiItem, HudiList, HudiRow};
 use hupai::HanList;
 use mianzi::Reading;
 pub use param::{Deposits, HuleParam, HuleParamError, Riichi, RiichiKind, Ron, Win};
@@ -84,6 +84,8 @@ pub struct HuleResult {
     pub score: i32,
     /// 席ごとの点数の増減。和了者は受け取り（積み棒・供託を含む）、支払う席は負の値になる。
     pub fenpei: Seats<i32>,
+    /// 符の内訳。役満は持たない。
+    pub hudi: Option<HudiList>,
 }
 
 impl HuleResult {
@@ -186,7 +188,15 @@ pub fn hule(hand: &HandBody, win: Win, param: &HuleParam) -> Result<Option<HuleR
         .iter()
         .filter_map(|reading| match yakuman::yakuman(reading, &tile_set, win) {
             Some(yakuman) => Some(yakuman_result(yakuman, hand.melds(), win, param)),
-            None => regular_result(reading, &situational, &dora, &tile_set, win, param),
+            None => regular_result(
+                reading,
+                &situational,
+                &dora,
+                &tile_set,
+                (hand, win_tile),
+                win,
+                param,
+            ),
         })
         .chain(shape.map(|shape| {
             let yakuman = Yakuman::with_shape(win, shape);
@@ -206,13 +216,14 @@ fn regular_result(
     situational: &HanList,
     dora: &HanList,
     tile_set: &hupai::TileSet,
+    (hand, win_tile): (&HandBody, Tile),
     win: Win,
     param: &HuleParam,
 ) -> Option<HuleResult> {
     let ron = win.ron();
-    let (fu, hand_yaku) = match reading {
+    let (fu, hand_yaku, hudi) = match reading {
         Reading::Regular(groups) => {
-            let hudi = hudi::get_hudi(
+            let (hudi, parts) = hudi::get_hudi(
                 groups,
                 win.completion(),
                 param.round_wind,
@@ -220,11 +231,13 @@ fn regular_result(
                 &param.rule,
             );
             let yaku = hupai::regular_yaku(groups, hudi, tile_set, win.completion(), param);
-            (hudi.fu, yaku)
+            let list = hudi::hudi_list(&parts, groups, hand, win_tile, win.completion());
+            (hudi.fu, yaku, list)
         }
         Reading::SevenPairs => (
             Fu::SEVEN_PAIRS,
             hupai::seven_pairs_yaku(tile_set, win.completion()),
+            HudiList::qiduizi(),
         ),
     };
     let mut yaku = situational.clone();
@@ -246,6 +259,7 @@ fn regular_result(
         value: HuleValue::Han { han: total, fu },
         score: defen.score,
         fenpei: defen.fenpei,
+        hudi: Some(hudi),
     })
 }
 
@@ -298,6 +312,7 @@ fn yakuman_result(yakuman: Yakuman, melds: &[Meld], win: Win, param: &HuleParam)
         value: HuleValue::Yakuman(total),
         score: defen.score,
         fenpei: defen.fenpei,
+        hudi: None,
     }
 }
 
@@ -373,6 +388,152 @@ mod tests {
         Hand::from_notation(s).unwrap()
     }
 
+    type Row = (HudiItem, u8, String, Option<usize>);
+
+    fn rows(h: &str, win: Win) -> Vec<Row> {
+        let result = hule(&hand(h), win, &param()).unwrap().unwrap();
+        let hudi = result.hudi.unwrap();
+        let sum: u32 = hudi.rows().iter().map(|r| u32::from(r.fu())).sum();
+        assert_eq!(u32::from(hudi.total()), sum);
+        hudi.rows()
+            .iter()
+            .map(|r| {
+                let tiles: Vec<_> = r.tiles().iter().map(|t| t.to_string()).collect();
+                (r.item(), r.fu(), tiles.join(" "), r.winning())
+            })
+            .collect()
+    }
+
+    fn row(item: HudiItem, fu: u8, tiles: &str, winning: Option<usize>) -> Row {
+        (item, fu, tiles.to_string(), winning)
+    }
+
+    fn rows_on_ron(h: &str, tile: &str) -> Vec<Row> {
+        rows(h, Win::Ron(ron(tile, Relative::Next)))
+    }
+
+    #[test]
+    fn a_closed_ron_lists_every_source_of_fu() {
+        use HudiItem::*;
+        assert_eq!(
+            rows_on_ron("m46p234s789z66777", "m0"),
+            [
+                row(Base, 20, "", None),
+                row(MenqianRong, 10, "", None),
+                row(Ankezi, 8, "z7 z7 z7", None),
+                row(Jiangpai, 2, "z6 z6", None),
+                row(Kanzhang, 2, "m4 m0 m6", Some(1)),
+            ]
+        );
+    }
+
+    #[test]
+    fn red_fives_stay_in_their_group() {
+        use HudiItem::*;
+        assert_eq!(
+            rows_on_ron("m055p234s78z66777", "s9"),
+            [
+                row(Base, 20, "", None),
+                row(MenqianRong, 10, "", None),
+                row(Ankezi, 4, "m0 m5 m5", None),
+                row(Ankezi, 8, "z7 z7 z7", None),
+                row(Jiangpai, 2, "z6 z6", None),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_pinfu_tsumo_has_only_the_base() {
+        assert_eq!(
+            rows("m23p456s789m567z44m1", Win::Tsumo),
+            [row(HudiItem::Base, 20, "", None)]
+        );
+    }
+
+    #[test]
+    fn a_single_wait_on_a_value_pair_makes_two_rows() {
+        use HudiItem::*;
+        assert_eq!(
+            rows("m123567p456s789z11", Win::Tsumo),
+            [
+                row(Base, 20, "", None),
+                row(Zimo, 2, "", None),
+                row(Jiangpai, 2, "z1 z1", None),
+                row(Danqi, 2, "z1 z1", Some(1)),
+            ]
+        );
+    }
+
+    #[test]
+    fn an_open_ron_without_fu_is_raised_to_thirty() {
+        use HudiItem::*;
+        assert_eq!(
+            rows_on_ron("m34p456s678p88,m567-", "m2"),
+            [row(Base, 20, "", None), row(FulouRong, 10, "", None)]
+        );
+    }
+
+    #[test]
+    fn a_triplet_completed_by_ron_counts_as_open() {
+        use HudiItem::*;
+        assert_eq!(
+            rows_on_ron("m234s678s33z66,p222=", "z6"),
+            [
+                row(Base, 20, "", None),
+                row(RongKezi, 4, "z6 z6 z6", Some(2)),
+                row(FulouKezi, 2, "p2 p2 p2", None),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_concealed_quad_and_an_edge_wait() {
+        use HudiItem::*;
+        assert_eq!(
+            rows_on_ron("m12p456s789z44,z7777", "m3"),
+            [
+                row(Base, 20, "", None),
+                row(MenqianRong, 10, "", None),
+                row(Ankezi, 32, "z7 z7 z7 z7", None),
+                row(Bianzhang, 2, "m1 m2 m3", Some(2)),
+            ]
+        );
+    }
+
+    #[test]
+    fn the_winning_tile_is_marked_only_in_the_wait() {
+        use HudiItem::*;
+        // 嵌張と双碰がどちらも50符の同点で、先に見つかる嵌張の読みが残る。
+        assert_eq!(
+            rows_on_ron("m46m555s789z66777", "m5"),
+            [
+                row(Base, 20, "", None),
+                row(MenqianRong, 10, "", None),
+                row(Ankezi, 4, "m5 m5 m5", None),
+                row(Ankezi, 8, "z7 z7 z7", None),
+                row(Jiangpai, 2, "z6 z6", None),
+                row(Kanzhang, 2, "m4 m5 m6", Some(1)),
+            ]
+        );
+    }
+
+    #[test]
+    fn seven_pairs_are_one_row() {
+        assert_eq!(
+            rows("m2255p88s1166z115z5", Win::Tsumo),
+            [row(HudiItem::Qiduizi, 25, "", None)]
+        );
+    }
+
+    #[test]
+    fn a_yakuman_has_no_rows() {
+        let win = Win::Ron(ron("z7", Relative::Next));
+        let result = hule(&hand("m123p55z55566677"), win, &param())
+            .unwrap()
+            .unwrap();
+        assert_eq!(result.hudi, None);
+    }
+
     fn yaku_of(h: &str, win: Win, param: &HuleParam) -> Vec<(Yaku, Value)> {
         hule(&hand(h), win, param).unwrap().unwrap().yaku
     }
@@ -442,6 +603,7 @@ mod tests {
             value,
             score,
             fenpei: Seats::default(),
+            hudi: None,
         };
         let yakuman = HuleValue::Yakuman(YakumanCount::from(YakumanMultiple::Single));
         let r = |score, han, fu| result(score, total(han, fu));

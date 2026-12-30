@@ -31,8 +31,8 @@ pub use hand::{
 };
 pub use he::{Discarded, He};
 pub use hule::{
-    Deposits, Fu, HuleError, HuleParam, HuleParamError, HuleResult, HuleValue, Riichi, RiichiKind,
-    Ron, Win, hule,
+    Deposits, Fu, HudiItem, HudiList, HudiRow, HuleError, HuleParam, HuleParamError, HuleResult,
+    HuleValue, Riichi, RiichiKind, Ron, Win, hule,
 };
 pub use meld::{
     Ankan, Call, Chi, Daiminkan, Kakan, Kan, Meld, MeldCount, MeldTiles, Pon, Relative,

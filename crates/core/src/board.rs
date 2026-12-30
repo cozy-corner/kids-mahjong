@@ -588,6 +588,7 @@ mod tests {
             },
             score: 2000,
             fenpei: Seats::from(fenpei),
+            hudi: None,
         }
     }
 

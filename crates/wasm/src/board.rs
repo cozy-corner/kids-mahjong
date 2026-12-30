@@ -266,6 +266,7 @@ mod tests {
                     },
                     score: 1300,
                     fenpei: Seats::from([-1300, 1300, 0, 0]),
+                    hudi: None,
                 },
             }));
             let seen = board(&core);

@@ -1,8 +1,9 @@
 use super::mianzi::{Exposure, Group, Shape, Wait};
 use super::param::Completion;
+use crate::hand::HandBody;
 use crate::rule::Rule;
 use crate::seat::Wind;
-use crate::tile::TileKind;
+use crate::tile::{Rank, Tile, TileKind};
 
 const MAX_FU: u8 = 170;
 const FU_BOUND: &str = "fu is at most 20 + 6 pair + 4 * 32 quads + 10 closed ron = 164";
@@ -54,51 +55,277 @@ fn pair_fu(kind: TileKind, round_wind: Wind, seat_wind: Wind, rule: &Rule) -> u8
     }
 }
 
+/// 符の内訳の項目。`Ankezi`・`FulouKezi`・`RongKezi` は槓子も含む。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum HudiItem {
+    /// 基本の符。
+    Base,
+    /// 門前のロン。
+    MenqianRong,
+    /// ツモ。
+    Zimo,
+    /// 副露して、ほかに符がないロン。
+    FulouRong,
+    /// 暗刻・暗槓。
+    Ankezi,
+    /// 明刻・明槓。
+    FulouKezi,
+    /// ロンで完成した刻子。
+    RongKezi,
+    /// 符のつく雀頭。
+    Jiangpai,
+    /// 嵌張待ち。
+    Kanzhang,
+    /// 辺張待ち。
+    Bianzhang,
+    /// 単騎待ち。
+    Danqi,
+    /// 七対子。
+    Qiduizi,
+}
+
+/// 符の内訳の1行。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HudiRow {
+    item: HudiItem,
+    fu: u8,
+    tiles: Vec<Tile>,
+    winning: Option<usize>,
+}
+
+impl HudiRow {
+    /// 項目。
+    pub fn item(&self) -> HudiItem {
+        self.item
+    }
+
+    /// この項目の符。
+    pub fn fu(&self) -> u8 {
+        self.fu
+    }
+
+    /// 数字順で、赤5は同じ数字の先。和了牌が同じ牌の中にあれば最後。牌を持たない項目は空。
+    pub fn tiles(&self) -> &[Tile] {
+        &self.tiles
+    }
+
+    /// 待ちの行と `RongKezi` の行で、和了牌が `tiles` の何番目か。
+    pub fn winning(&self) -> Option<usize> {
+        self.winning
+    }
+}
+
+/// 符の内訳。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HudiList {
+    rows: Vec<HudiRow>,
+    total: u8,
+}
+
+impl HudiList {
+    /// 内訳の行。
+    pub fn rows(&self) -> &[HudiRow] {
+        &self.rows
+    }
+
+    /// 行の符の合計。切り上げる前の値。
+    pub fn total(&self) -> u8 {
+        self.total
+    }
+
+    pub(super) fn qiduizi() -> HudiList {
+        let fu = Fu::SEVEN_PAIRS.get();
+        HudiList {
+            rows: vec![HudiRow {
+                item: HudiItem::Qiduizi,
+                fu,
+                tiles: Vec::new(),
+                winning: None,
+            }],
+            total: fu,
+        }
+    }
+}
+
+/// 内訳の1項目と、その符を持つ面子の番号。
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Part {
+    item: HudiItem,
+    fu: u8,
+    mianzi: Option<usize>,
+}
+
+fn part(item: HudiItem, fu: u8, mianzi: Option<usize>) -> Part {
+    Part { item, fu, mianzi }
+}
+
+fn sum(parts: &[Part]) -> u8 {
+    parts.iter().map(|p| p.fu).sum()
+}
+
 pub(super) fn get_hudi(
     groups: &[Group],
     completion: Completion,
     round_wind: Wind,
     seat_wind: Wind,
     rule: &Rule,
-) -> Hudi {
+) -> (Hudi, Vec<Part>) {
     let menqian = groups.iter().all(|g| g.exposure == Exposure::Concealed);
-    let mut fu: u8 = 20;
-    for g in groups {
-        fu += match g.shape {
+    let mut kezi = Vec::new();
+    let mut jiangpai = Vec::new();
+    let mut waits = Vec::new();
+    for (i, g) in groups.iter().enumerate() {
+        match g.shape {
             Shape::Pair(kind) => {
-                pair_fu(kind, round_wind, seat_wind, rule) + if g.wait.is_some() { 2 } else { 0 }
+                let fu = pair_fu(kind, round_wind, seat_wind, rule);
+                if fu > 0 {
+                    jiangpai.push(part(HudiItem::Jiangpai, fu, Some(i)));
+                }
+                if g.wait.is_some() {
+                    waits.push(part(HudiItem::Danqi, 2, Some(i)));
+                }
             }
             Shape::Kezi(_) | Shape::Gangzi(_) => {
-                let mut f = 2;
+                let mut fu = 2;
                 if g.shape.has_yaojiu() {
-                    f *= 2;
+                    fu *= 2;
                 }
-                if g.is_concealed_kezi(completion) {
-                    f *= 2;
-                }
+                let item = if g.is_concealed_kezi(completion) {
+                    fu *= 2;
+                    HudiItem::Ankezi
+                } else if g.exposure == Exposure::Open {
+                    HudiItem::FulouKezi
+                } else {
+                    HudiItem::RongKezi
+                };
                 if matches!(g.shape, Shape::Gangzi(_)) {
-                    f *= 4;
+                    fu *= 4;
                 }
-                f
+                kezi.push(part(item, fu, Some(i)));
             }
             Shape::Shunzi(..) => match g.wait {
-                Some(Wait::Kanchan | Wait::Penchan) => 2,
-                _ => 0,
+                Some(Wait::Kanchan) => waits.push(part(HudiItem::Kanzhang, 2, Some(i))),
+                Some(Wait::Penchan) => waits.push(part(HudiItem::Bianzhang, 2, Some(i))),
+                _ => {}
             },
-        };
+        }
     }
-    let pinghu = menqian && fu == 20;
-    match completion {
-        Completion::Tsumo if !pinghu => fu += 2,
-        Completion::Tsumo => {}
-        Completion::Ron if menqian => fu += 10,
-        Completion::Ron if fu == 20 => fu = 30,
-        Completion::Ron => {}
+    let mut parts = vec![part(HudiItem::Base, 20, None)];
+    parts.extend(kezi);
+    parts.extend(jiangpai);
+    parts.extend(waits);
+    let pinghu = menqian && sum(&parts) == 20;
+    let by_completion = match completion {
+        Completion::Tsumo if !pinghu => Some((HudiItem::Zimo, 2)),
+        Completion::Tsumo => None,
+        Completion::Ron if menqian => Some((HudiItem::MenqianRong, 10)),
+        Completion::Ron if sum(&parts) == 20 => Some((HudiItem::FulouRong, 10)),
+        Completion::Ron => None,
+    };
+    if let Some((item, fu)) = by_completion {
+        parts.insert(1, part(item, fu, None));
     }
-    Hudi {
-        fu: Fu::new(fu.div_ceil(10) * 10).expect(FU_BOUND),
+    let hudi = Hudi {
+        fu: Fu::new(sum(&parts).div_ceil(10) * 10).expect(FU_BOUND),
         menqian,
         pinghu,
+    };
+    (hudi, parts)
+}
+
+fn kinds(shape: Shape) -> Vec<TileKind> {
+    match shape {
+        Shape::Pair(k) => vec![k; 2],
+        Shape::Kezi(k) => vec![k; 3],
+        Shape::Gangzi(k) => vec![k; 4],
+        Shape::Shunzi(suit, low) => (low.get()..low.get() + 3)
+            .map(|n| TileKind::Number(suit, Rank::new(n).expect("a run ends at 9 or lower")))
+            .collect(),
+    }
+}
+
+fn concealed_group(shape: Shape, pool: &mut Vec<Tile>, mut win: Option<Tile>) -> Vec<Tile> {
+    let mut kinds = kinds(shape);
+    let win_at = win.map(|w| {
+        let at = kinds
+            .iter()
+            .rposition(|&k| k == w.kind())
+            .expect("the waiting group holds the winning tile");
+        kinds.remove(at);
+        at
+    });
+    let mut tiles: Vec<Tile> = kinds
+        .into_iter()
+        .map(|kind| {
+            let at = pool.iter().position(|t| t.kind() == kind);
+            pool.remove(at.expect("the hand holds every concealed group"))
+        })
+        .collect();
+    if let (Some(at), Some(w)) = (win_at, win.take()) {
+        tiles.insert(at, w);
+    }
+    tiles
+}
+
+/// `parts` に、手牌の実際の牌を割り当てる。`groups` の末尾は `hand` の副露と同じ順。
+pub(super) fn hudi_list(
+    parts: &[Part],
+    groups: &[Group],
+    hand: &HandBody,
+    win_tile: Tile,
+    completion: Completion,
+) -> HudiList {
+    let mut pool = hand.concealed_tiles();
+    if completion == Completion::Tsumo {
+        let at = pool.iter().position(|&t| t == win_tile);
+        pool.remove(at.expect("the hand holds the drawn tile"));
+    }
+    let first_meld = groups.len() - hand.melds().len();
+    let mut taken: Vec<Option<Vec<Tile>>> = vec![None; groups.len()];
+    let rows = parts
+        .iter()
+        .map(|p| {
+            let Some(i) = p.mianzi else {
+                return HudiRow {
+                    item: p.item,
+                    fu: p.fu,
+                    tiles: Vec::new(),
+                    winning: None,
+                };
+            };
+            let group = groups[i];
+            let win = group.wait.map(|_| win_tile);
+            let tiles = taken[i]
+                .get_or_insert_with(|| match i.checked_sub(first_meld) {
+                    Some(m) => {
+                        let mut tiles: Vec<Tile> = hand.melds()[m].tiles().into_iter().collect();
+                        tiles.sort_by_key(|t| (t.kind(), !t.is_red()));
+                        tiles
+                    }
+                    None => concealed_group(group.shape, &mut pool, win),
+                })
+                .clone();
+            let marked = matches!(
+                p.item,
+                HudiItem::Kanzhang | HudiItem::Bianzhang | HudiItem::Danqi | HudiItem::RongKezi
+            );
+            let winning = win.filter(|_| marked).map(|w| {
+                tiles
+                    .iter()
+                    .rposition(|&t| t == w)
+                    .expect("the waiting group holds the winning tile")
+            });
+            HudiRow {
+                item: p.item,
+                fu: p.fu,
+                tiles,
+                winning,
+            }
+        })
+        .collect();
+    HudiList {
+        rows,
+        total: sum(parts),
     }
 }
 
@@ -116,6 +343,7 @@ mod tests {
             .iter()
             .map(|g| {
                 get_hudi(g, completion, Wind::East, Wind::East, rule)
+                    .0
                     .fu
                     .get()
             })
@@ -142,7 +370,7 @@ mod tests {
         let hand = Hand::from_notation("m2366p234456s789m4").unwrap();
         let win = Tile::parse("m4").unwrap().kind();
         let g = &hule_mianzi(hand.kind_counts(), hand.melds(), win)[0];
-        let ron = get_hudi(g, Completion::Ron, Wind::East, Wind::South, &rule);
+        let (ron, _) = get_hudi(g, Completion::Ron, Wind::East, Wind::South, &rule);
         assert_eq!((ron.fu.get(), ron.pinghu), (30, true));
     }
 

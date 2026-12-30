@@ -1,6 +1,6 @@
 mod common;
 
-use mahjong_core::hule;
+use mahjong_core::{HuleValue, hule};
 
 #[test]
 fn all_hule_cases() {
@@ -17,6 +17,20 @@ fn all_hule_cases() {
                 assert_eq!(a.value, e.value, "value #{i} {n}");
                 assert_eq!(a.score, e.score, "score #{i} {n}");
                 assert_eq!(a.fenpei, e.fenpei, "fenpei #{i} {n}");
+                match a.value {
+                    HuleValue::Han { fu, .. } => {
+                        let hudi = a.hudi.expect("hudi");
+                        let sum: u32 = hudi.rows().iter().map(|r| u32::from(r.fu())).sum();
+                        assert_eq!(u32::from(hudi.total()), sum, "hudi total #{i} {n}");
+                        let rounded = if fu.get() == 25 {
+                            sum
+                        } else {
+                            sum.div_ceil(10) * 10
+                        };
+                        assert_eq!(rounded, u32::from(fu.get()), "hudi #{i} {n}");
+                    }
+                    HuleValue::Yakuman(_) => assert!(a.hudi.is_none(), "hudi #{i} {n}"),
+                }
             }
             (Some(_), None) => panic!("no win #{i} {n}"),
         }
