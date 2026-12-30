@@ -17,7 +17,7 @@
 - 画面側で符を計算しない。足し算も切り上げもせず、コアが渡す合計と符を出す。
 - 牌の絵は手牌の実際の牌（赤5は赤5）。
 - 日本語の表示はひらがなと数字だけ。
-- 名前: `majiang-core` の `get_hudi`（`lib/hule.js`）は合計の `fu` だけを持ち、内訳がない。`HudiList`・`HudiRow`・`HudiItem`・`hudi_total` は独自の名前で、語は `hudi`・`kezi`・`ankezi`・`jiangpai`・`danqi`・`kanzhang`・`bianzhang`・`zimo`・`rong`・`menqian`・`fulou`・`qiduizi` を使う。コアの変更の後は `check-names` を実行する。
+- 名前: `majiang-core` の `get_hudi`（`lib/hule.js`）は合計の `fu` だけを持ち、内訳がない。`HuleDetail`・`HudiList`・`HudiRow`・`HudiItem`・`hudi_total` は独自の名前で、語は `hudi`・`kezi`・`ankezi`・`jiangpai`・`danqi`・`kanzhang`・`bianzhang`・`zimo`・`rong`・`menqian`・`fulou`・`qiduizi` を使う。コアの変更の後は `check-names` を実行する。
 - 完了の前に `mise run check`。
 
 ## Review Focus
@@ -34,7 +34,7 @@
 
 **Files:**
 - Modify: `crates/core/src/hule/hudi.rs`, `crates/core/src/hule.rs`, `crates/core/src/lib.rs`
-- Modify（`hudi` の追加に合わせる）: `crates/core/src/board.rs`, `crates/wasm/src/board.rs`, `crates/wasm/src/notation.rs` のテスト内の `HuleResult`（`hudi: None`）
+- Modify（`HuleResult` の形に合わせる）: `crates/core/src/board.rs`, `crates/core/src/hule/yakuman.rs`, `crates/wasm/src/board.rs`, `crates/wasm/src/notation.rs`
 - Test: `crates/core/src/hule.rs`（`mod tests`）, `crates/core/tests/oracle_hule.rs`
 
 **Interfaces:**
@@ -44,7 +44,7 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum HudiItem {
     Base, MenqianRong, Zimo, FulouRong,
-    Ankezi, FulouKezi, RongKezi, // 槓子も含む
+    Ankezi, FulouKezi, RongKezi, // Ankezi・FulouKezi は槓子も含む
     Jiangpai, Kanzhang, Bianzhang, Danqi, Qiduizi,
 }
 
@@ -67,10 +67,22 @@ impl HudiList {
     pub fn rows(&self) -> &[HudiRow];
     /// 行の符の合計。切り上げる前の値。
     pub fn total(&self) -> u8;
+    /// 切り上げた後の符。
+    pub fn fu(&self) -> Fu;
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum HuleDetail {
+    Han { han: Han, hudi: HudiList },
+    Yakuman(YakumanCount),
+}
+
+impl HuleResult {
+    pub fn value(&self) -> HuleValue;
 }
 ```
 
-- `HuleResult` に `pub hudi: Option<HudiList>` を足す（役満は `None`）。
+- `HuleResult` の `value` フィールドを `pub detail: HuleDetail` に置き換え、`HuleValue` は `value()` で返す。内訳は翻と符の和了だけが持つ。
 - 行の順: `Base`、`MenqianRong`/`Zimo`/`FulouRong`、刻子・槓子（面子の分け方の順。手の内が先、副露が後）、`Jiangpai`、待ち。`Qiduizi` は1行だけ。
 
 - [ ] **Step 1: `hule.rs` の `mod tests` に失敗するテストを書く**
@@ -80,7 +92,7 @@ impl HudiList {
 ```rust
 fn rows(h: &str, win: Win) -> Vec<(HudiItem, u8, String, Option<usize>)> {
     let result = hule(&hand(h), win, &param()).unwrap().unwrap();
-    let hudi = result.hudi.unwrap();
+    let HuleDetail::Han { hudi, .. } = result.detail else { panic!("役満") };
     assert_eq!(u32::from(hudi.total()), hudi.rows().iter().map(|r| u32::from(r.fu())).sum::<u32>());
     hudi.rows()
         .iter()
@@ -109,7 +121,6 @@ fn row(item: HudiItem, fu: u8, tiles: &str, hulepai: Option<usize>) -> (HudiItem
 | `a_concealed_quad_and_an_edge_wait` | `m12p456s789z44,z7777` / ロン `m3` | `Base 20`、`MenqianRong 10`、`Ankezi 32 "z7 z7 z7 z7"`、`Bianzhang 2 "m1 m2 m3" hulepai 2` |
 | `the_winning_tile_is_marked_only_in_the_wait` | `m46m555s789z66777` / ロン `m5` | `Base 20`、`MenqianRong 10`、`Ankezi 4 "m5 m5 m5"`（hulepai なし）、`Ankezi 8 "z7 z7 z7"`、`Jiangpai 2 "z6 z6"`、`Kanzhang 2 "m4 m5 m6" hulepai 1` |
 | `seven_pairs_are_one_row` | `m2255p88s1166z115z5` / ツモ | `Qiduizi 25` |
-| `a_yakuman_has_no_rows` | `m123p55z55566677` / ロン `z7` | `hudi` が `None`（`rows` を使わない） |
 
 副露の刻子（`p222=`）は、手の内の刻子より後に並ぶ。`the_winning_tile_is_marked_only_in_the_wait` は、嵌張（合計46）と双碰（合計42）がどちらも50符の同点で、先に見つかる嵌張の読みが残ることに頼る。
 
@@ -120,25 +131,21 @@ Expected: `HudiItem` と `hudi` がないのでコンパイルエラー
 
 - [ ] **Step 3: 内訳を作る**
 
-- `hudi.rs`: `get_hudi` は、内訳（項目・符・面子の番号）を先に作り、`fu` をその合計の切り上げにする。合計の求め方を2つ持たず、`HudiList.total` もこの値にする。`pinghu` は、ツモの2符を足す前の合計が20の門前。戻り値を `(Hudi, 内訳, 合計)` にし、`Hudi` は `Copy` のままにする。
+- `hudi.rs`: `get_hudi` は、内訳（項目・符・面子の番号）を先に作り、`fu` をその合計の切り上げにする。合計の求め方を2つ持たず、`HudiList.total` もこの値にする。`pinghu` は、ツモの2符を足す前の合計が20の門前。戻り値を `(Hudi, Vec<Part>)` にし、`Hudi` は `Copy` のままにする。
 - 牌の割り当て: `hand.concealed_tiles()`（ロンは和了牌を含まない。ツモは和了牌を1枚除く）から、行の順に取る。和了牌は先に取り分けて、待ちの面子か `RongKezi` に入れる。`Jiangpai` と `Danqi` は同じ2枚。副露（暗槓を含む）は、分け方の末尾の `melds.len()` 個が `hand.melds()` と同じ順なので、`Meld::tiles()` を使う。
-- `hule.rs`: `regular_result` に `hand` と和了牌を渡して `HuleResult.hudi` を埋める。七対子は `Qiduizi` の1行（合計25）、役満は `None`。
-- `lib.rs`: `HudiItem`・`HudiList`・`HudiRow` を公開する。
+- `hule.rs`: `regular_result` に `hand` と和了牌を渡して `HuleDetail::Han` の `hudi` を埋める。七対子は `Qiduizi` の1行（合計25）。
+- `lib.rs`: `HuleDetail`・`HudiItem`・`HudiList`・`HudiRow` を公開する。
 
 - [ ] **Step 4: 全件で合計と符の一致を確かめる**
 
 `oracle_hule.rs` の `(Some(e), Some(a))` に足す。
 
 ```rust
-match a.value {
-    HuleValue::Han { fu, .. } => {
-        let hudi = a.hudi.expect("hudi");
-        let sum: u32 = hudi.rows().iter().map(|r| u32::from(r.fu())).sum();
-        assert_eq!(u32::from(hudi.total()), sum, "hudi total #{i} {n}");
-        let rounded = if fu.get() == 25 { sum } else { sum.div_ceil(10) * 10 };
-        assert_eq!(rounded, u32::from(fu.get()), "hudi #{i} {n}");
-    }
-    HuleValue::Yakuman(_) => assert!(a.hudi.is_none(), "hudi #{i} {n}"),
+if let HuleDetail::Han { hudi, .. } = a.detail {
+    let sum: u32 = hudi.rows().iter().map(|r| u32::from(r.fu())).sum();
+    assert_eq!(u32::from(hudi.total()), sum, "hudi total #{i} {n}");
+    let rounded = if hudi.fu().get() == 25 { sum } else { sum.div_ceil(10) * 10 };
+    assert_eq!(rounded, u32::from(hudi.fu().get()), "hudi #{i} {n}");
 }
 ```
 
@@ -162,14 +169,14 @@ Expected: すべて成功
 - Test: `crates/wasm/src/notation.rs`（`mod tests`）, `web/tests/dialog.test.ts`
 
 **Interfaces:**
-- Consumes: Task 1 の `HuleResult.hudi`
+- Consumes: Task 1 の `HuleResult.detail`（`HuleDetail::Han` の `han` と `hudi`、符は `hudi.fu()`）
 - Produces:
   - `notation.rs`: `pub enum HudiItem`（Task 1 と同じ variant 名）、`pub struct HudiRow { item: HudiItem, fu: u8, tiles: Vec<String>, hulepai: Option<u8> }`（`hulepai` は `None` なら出さない）。`Msg::Hule` に `hudi: Vec<HudiRow>` と `hudi_total: Option<u8>`（役満は、`hudi` が空で `hudi_total` を出さない）。
   - `Dictionary` に `hudi: Record<wire.HudiItem, string>` と `total: string`
 
 - [ ] **Step 1: 通知のテストを直して失敗させる**
 
-`the_end_of_a_hand_is_written` の期待する JSON に `"hudi": []` を足す（`HuleResult` は `hudi: None` なので `hudi_total` は出ない）。和了した手（`m46p234s789z66777` のロン `m0`）を `hule()` に通した結果を通知にするテスト `a_win_carries_its_fu_rows` を足し、`hudi[0]` が `{"item": "Base", "fu": 20, "tiles": []}`、`hudi[4]` が `{"item": "Kanzhang", "fu": 2, "tiles": ["m4", "m0", "m6"], "hulepai": 1}` であること、`hudi_total` が `42`、`fu` が `50` であることを確かめる。
+`the_end_of_a_hand_is_written`（手 `m46p234s789z66777` のロン `m0` を `hule()` に通した結果を使う）の期待する JSON に `hudi` と `hudi_total` を足し、`hudi[0]` が `{"item": "Base", "fu": 20, "tiles": []}`、`hudi[4]` が `{"item": "Kanzhang", "fu": 2, "tiles": ["m4", "m0", "m6"], "hulepai": 1}`、`hudi_total` が `42` であることを確かめる。
 
 Run: `cargo test --locked -p mahjong-wasm`
 Expected: FAIL
