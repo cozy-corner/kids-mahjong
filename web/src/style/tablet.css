@@ -277,6 +277,11 @@
     font-size: 20px;
   }
 
+  .hule-dialog .hudi {
+    font-size: 16px;
+    --pai-height: 28px;
+  }
+
   .hule-dialog .jicun {
     font-size: 14px;
   }

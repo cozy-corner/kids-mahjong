@@ -426,6 +426,33 @@
   text-align: right;
 }
 
+.hule-dialog .hudi {
+  margin: 0 auto 10px;
+  font-size: 18px;
+  line-height: 1;
+  --pai-height: 35px;
+}
+
+.hule-dialog .hudi td {
+  padding: 0 4px;
+  vertical-align: middle;
+}
+
+.hule-dialog .hudi .tiles {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.hule-dialog .hudi .fu,
+.hule-dialog .hudi .total {
+  text-align: right;
+}
+
+.hule-dialog .hudi .hulepai {
+  outline: 3px solid #ff0;
+  outline-offset: -3px;
+}
+
 .hule-dialog .jicun {
   text-align: center;
   font-size: 16px;

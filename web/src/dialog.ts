@@ -40,6 +40,7 @@ export class HuleDialog {
     new Shan(shan, this._pai, model.shan!).redraw();
     new Shoupai(this._find('.hule .shoupai'), this._pai, hule.shoupai).redraw();
     this._hupai(hule);
+    this._hudi(hule);
     this._find('.hule .jicun .changbang').textContent = String(model.changbang);
     this._find('.hule .jicun .lizhibang').textContent = String(model.lizhibang);
     this._find('.hule .jicun .b100').setAttribute('aria-label', t().changbang);
@@ -88,6 +89,30 @@ export class HuleDialog {
     row.append(defen);
 
     this._find('.hule .hupai').replaceChildren(...rows, row);
+  }
+
+  private _hudi({ hudi, hudi_total, fu }: Hule): void {
+    const rows = hudi.map(({ item, fu, tiles, hulepai }) => {
+      const pai = tiles.map((p) => this._pai(p));
+      if (hulepai !== undefined) pai[hulepai].classList.add('hulepai');
+      const cell = this._cell('tiles', '');
+      cell.append(...pai);
+      const row = document.createElement('tr');
+      row.append(cell, this._cell('name', t().hudi[item]), this._cell('fu', String(fu)));
+      return row;
+    });
+
+    // 七対子は切り上げないので、合計の行は内訳の繰り返しになる
+    if (hudi_total !== undefined && hudi[0]?.item !== 'Qiduizi') {
+      const sum = hudi_total === fu ? [fu] : [hudi_total, '→', fu];
+      const total = this._cell('total', [t().total, ...sum, t().fu].join(' '));
+      total.colSpan = 3;
+      const row = document.createElement('tr');
+      row.append(total);
+      rows.push(row);
+    }
+
+    this._find('.hule .hudi').replaceChildren(...rows);
   }
 
   private _cell(className: string, text: string): HTMLTableCellElement {

@@ -45,13 +45,57 @@ function hule(change: Partial<Hule> = {}): Hule {
       { name: 'Pinghu', fanshu: 1 },
     ],
     fenpei: [-8000, 9000, 0, 0],
+    hudi: [],
     ...change,
   };
 }
 
 const dialog = () => new HuleDialog($('.hule-dialog'), pai);
 
+const rows: Hule['hudi'] = [
+  { item: 'Fudi', fu: 20, tiles: [] },
+  { item: 'MenqianRong', fu: 10, tiles: [] },
+  { item: 'Ankezi', fu: 8, tiles: ['z7', 'z7', 'z7'] },
+  { item: 'Jiangpai', fu: 2, tiles: ['z6', 'z6'] },
+  { item: 'Kanzhang', fu: 2, tiles: ['m4', 'm0', 'm6'], hulepai: 1 },
+];
+const cells = (c: string) => [...document.querySelectorAll(`.hudi ${c}`)].map((e) => e.textContent);
+
 describe('HuleDialog', () => {
+  it('shows the tiles behind each part of the fu', () => {
+    dialog().hule(hule({ fu: 50, hudi: rows, hudi_total: 42 }), board());
+    expect(cells('.name')).toEqual(['きほん', 'なかずに ろん', '', 'あたま', 'まんなか まち']);
+    expect(cells('.fu')).toEqual(['20', '10', '8', '2', '2']);
+    expect(document.querySelectorAll('.hudi .pai')).toHaveLength(8);
+    expect($('.hudi .hulepai').dataset.pai).toBe('m0');
+    expect(text('.hudi .total')).toBe('あわせて 42 → 50 ふ');
+  });
+
+  it('drops the arrow when nothing is rounded', () => {
+    const hudi: Hule['hudi'] = [
+      { item: 'Fudi', fu: 20, tiles: [] },
+      { item: 'FulouRong', fu: 10, tiles: [] },
+    ];
+    dialog().hule(hule({ fu: 30, hudi_total: 30, hudi }), board());
+    expect(text('.hudi .total')).toBe('あわせて 30 ふ');
+  });
+
+  it('shows seven pairs as a single row', () => {
+    const hudi: Hule['hudi'] = [{ item: 'Qiduizi', fu: 25, tiles: [] }];
+    dialog().hule(hule({ fu: 25, hudi_total: 25, hudi }), board());
+    expect(cells('.name')).toEqual(['7くみ']);
+    expect(document.querySelector('.hudi .total')).toBeNull();
+  });
+
+  it('replaces the rows of the last win, and clears them for a yakuman', () => {
+    const view = dialog();
+    view.hule(hule({ fu: 50, hudi: rows, hudi_total: 42 }), board());
+    view.hule(hule({ fu: 20, hudi: [rows[0]], hudi_total: 20 }), board());
+    expect(cells('.fu')).toEqual(['20']);
+    view.hule(hule({ damanguan: 1, fu: undefined, fanshu: undefined }), board());
+    expect($('.hudi').textContent).toBe('');
+  });
+
   it.each([
     [0, 12000, 'manguan'],
     [1, 8000, 'manguan'],
