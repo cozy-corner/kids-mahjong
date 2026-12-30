@@ -307,4 +307,20 @@ mod tests {
         }
         assert!(table.cpu.select_daopai(&table.player));
     }
+
+    /// 打牌する
+    #[test]
+    fn select_dapai_after_a_draw() {
+        let table = Table::drawn("m26789p24s2449z57", "m4");
+        assert_eq!(selected(&table), from_hand("z7"));
+    }
+
+    /// 打牌すること
+    #[test]
+    fn select_dapai_after_a_call() {
+        let mut table = Table::new("m123p456s789z1123");
+        table.discard(Wind::South, "z1", DiscardKind::Normal);
+        table.feed(&testing::fulou(OWN, "z111+"));
+        assert_eq!(selected(&table), from_hand("z3"));
+    }
 }
