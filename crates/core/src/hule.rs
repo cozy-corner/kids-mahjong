@@ -358,7 +358,7 @@ mod tests {
     use crate::meld::Relative;
     use crate::rule::Rule;
     use crate::seat::Wind;
-    use crate::yaku::{FanpaiKind, LastTile};
+    use crate::yaku::{Dragon, FanpaiKind, LastTile};
 
     pub(super) type HanTable = &'static [(Yaku, u8)];
 
@@ -977,5 +977,280 @@ mod tests {
         counts[win] = counts[win].checked_add(TileCount::ONE).unwrap();
         assert_eq!(mianzi::hule_mianzi(&counts, hand.melds(), win).len(), 1);
         assert_eq!(hule_mianzi_count(&hand, win), 2);
+    }
+
+    fn seats_param(rule: Rule, round: Wind, seat: Wind, dora: &str) -> HuleParam {
+        HuleParam::new(rule, round, seat, tiles(&[dora]), None, Deposits::default()).unwrap()
+    }
+
+    fn assert_scored(
+        h: &str,
+        win: Win,
+        param: &HuleParam,
+        yaku: &[(Yaku, u8)],
+        value: (u8, u8),
+        score: i32,
+        fenpei: [i32; 4],
+    ) {
+        let r = hule(&hand(h), win, param).unwrap().unwrap();
+        let yaku: Vec<_> = yaku.iter().map(|&(y, n)| (y, han(n))).collect();
+        assert_eq!(r.yaku, yaku);
+        assert_eq!((r.value(), r.score), (total(value.0, value.1), score));
+        assert_eq!(r.fenpei, Seats::from(fenpei));
+    }
+
+    /// 点計算: 80符 1翻 親 ロン → 3900
+    #[test]
+    fn fu80_han1_dealer_ron() {
+        assert_scored(
+            "m22s888p34,z222+2,z4444",
+            Win::Ron(ron("p5", Relative::Across)),
+            &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
+            &[(Yaku::Fanpai(FanpaiKind::RoundWind(Wind::South)), 1)],
+            (1, 80),
+            3900,
+            [3900, 0, -3900, 0],
+        );
+    }
+
+    /// 点計算: 80符 2翻 子 ロン → 5200
+    #[test]
+    fn fu80_han2_non_dealer_ron() {
+        assert_scored(
+            "m22s888p34,z222+2,z4444",
+            Win::Ron(ron("p5", Relative::Prev)),
+            &seats_param(Rule::default(), Wind::South, Wind::South, "m6"),
+            &[
+                (Yaku::Fanpai(FanpaiKind::RoundWind(Wind::South)), 1),
+                (Yaku::Fanpai(FanpaiKind::SeatWind(Wind::South)), 1),
+            ],
+            (2, 80),
+            5200,
+            [-5200, 5200, 0, 0],
+        );
+    }
+
+    /// 点計算: 80符 3翻 親 ツモ → 4000∀
+    #[test]
+    fn fu80_han3_dealer_tsumo() {
+        assert_scored(
+            "m11p999s123,z222+2,z1111",
+            Win::Tsumo,
+            &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
+            &[
+                (Yaku::Fanpai(FanpaiKind::RoundWind(Wind::South)), 1),
+                (Yaku::Fanpai(FanpaiKind::SeatWind(Wind::East)), 1),
+                (Yaku::Hunquandaiyaojiu, 1),
+            ],
+            (3, 80),
+            12000,
+            [12000, -4000, -4000, -4000],
+        );
+    }
+
+    /// 点計算: 90符 1翻 親 ロン → 4400
+    #[test]
+    fn fu90_han1_dealer_ron() {
+        assert_scored(
+            "p88m123s99,s6666,z2222",
+            Win::Ron(ron("s9", Relative::Across)),
+            &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
+            &[(Yaku::Fanpai(FanpaiKind::RoundWind(Wind::South)), 1)],
+            (1, 90),
+            4400,
+            [4400, 0, -4400, 0],
+        );
+    }
+
+    /// 点計算: 90符 2翻 子 ロン → 5800
+    #[test]
+    fn fu90_han2_non_dealer_ron() {
+        assert_scored(
+            "p88m123s99,s6666,z2222",
+            Win::Ron(ron("s9", Relative::Prev)),
+            &seats_param(Rule::default(), Wind::South, Wind::South, "m6"),
+            &[
+                (Yaku::Fanpai(FanpaiKind::RoundWind(Wind::South)), 1),
+                (Yaku::Fanpai(FanpaiKind::SeatWind(Wind::South)), 1),
+            ],
+            (2, 90),
+            5800,
+            [-5800, 5800, 0, 0],
+        );
+    }
+
+    /// 点計算: 90符 3翻 親 ツモ → 4000∀
+    #[test]
+    fn fu90_han3_dealer_tsumo() {
+        assert_scored(
+            "m22s345,z5555,z2222,z666-",
+            Win::Tsumo,
+            &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
+            &[
+                (Yaku::Fanpai(FanpaiKind::RoundWind(Wind::South)), 1),
+                (Yaku::Fanpai(FanpaiKind::Dragon(Dragon::White)), 1),
+                (Yaku::Fanpai(FanpaiKind::Dragon(Dragon::Green)), 1),
+            ],
+            (3, 90),
+            12000,
+            [12000, -4000, -4000, -4000],
+        );
+    }
+
+    /// 点計算: 100符 1翻 親 ロン → 4800
+    #[test]
+    fn fu100_han1_dealer_ron() {
+        assert_scored(
+            "m22p345s67,z2222,s9999",
+            Win::Ron(ron("s8", Relative::Across)),
+            &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
+            &[(Yaku::Fanpai(FanpaiKind::RoundWind(Wind::South)), 1)],
+            (1, 100),
+            4800,
+            [4800, 0, -4800, 0],
+        );
+    }
+
+    /// 点計算: 100符 2翻 子 ロン → 6400
+    #[test]
+    fn fu100_han2_non_dealer_ron() {
+        assert_scored(
+            "m22p345s67,z2222,s9999",
+            Win::Ron(ron("s8", Relative::Prev)),
+            &seats_param(Rule::default(), Wind::South, Wind::South, "m6"),
+            &[
+                (Yaku::Fanpai(FanpaiKind::RoundWind(Wind::South)), 1),
+                (Yaku::Fanpai(FanpaiKind::SeatWind(Wind::South)), 1),
+            ],
+            (2, 100),
+            6400,
+            [-6400, 6400, 0, 0],
+        );
+    }
+
+    /// 点計算: 100符 3翻 親 ツモ → 4000∀
+    #[test]
+    fn fu100_han3_dealer_tsumo() {
+        assert_scored(
+            "z11m999p243,s1111,s9999",
+            Win::Tsumo,
+            &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
+            &[(Yaku::Menqianqing, 1), (Yaku::Sananke, 2)],
+            (3, 100),
+            12000,
+            [12000, -4000, -4000, -4000],
+        );
+    }
+
+    /// 点計算: 110符 1翻 親 ロン → 5300
+    #[test]
+    fn fu110_han1_dealer_ron() {
+        assert_scored(
+            "m234z1177,p1111,s9999",
+            Win::Ron(ron("z7", Relative::Across)),
+            &seats_param(Rule::default(), Wind::East, Wind::East, "m6"),
+            &[(Yaku::Fanpai(FanpaiKind::Dragon(Dragon::Red)), 1)],
+            (1, 110),
+            5300,
+            [5300, 0, -5300, 0],
+        );
+    }
+
+    /// 点計算: 110符 2翻 子 ロン → 7100
+    #[test]
+    fn fu110_han2_non_dealer_ron() {
+        assert_scored(
+            "m234z2277,p1111,z5555",
+            Win::Ron(ron("z7", Relative::Prev)),
+            &seats_param(Rule::default(), Wind::South, Wind::South, "m6"),
+            &[
+                (Yaku::Fanpai(FanpaiKind::Dragon(Dragon::White)), 1),
+                (Yaku::Fanpai(FanpaiKind::Dragon(Dragon::Red)), 1),
+            ],
+            (2, 110),
+            7100,
+            [-7100, 7100, 0, 0],
+        );
+    }
+
+    /// 点計算: 110符 3翻 親 ツモ → 4000∀
+    #[test]
+    fn fu110_han3_dealer_tsumo() {
+        assert_scored(
+            "m243z11,p1111,s9999,z555+5",
+            Win::Tsumo,
+            &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
+            &[
+                (Yaku::Fanpai(FanpaiKind::Dragon(Dragon::White)), 1),
+                (Yaku::Sangangzi, 2),
+            ],
+            (3, 110),
+            12000,
+            [12000, -4000, -4000, -4000],
+        );
+    }
+
+    /// 門前ならOK
+    #[test]
+    fn closed_tanyao_is_a_yaku_without_open_tanyao() {
+        assert_scored(
+            "m22555p234777s78",
+            Win::Ron(ron("s6", Relative::Across)),
+            &seats_param(
+                Rule {
+                    open_tanyao: false,
+                    ..Rule::default()
+                },
+                Wind::East,
+                Wind::South,
+                "m6",
+            ),
+            &[(Yaku::Duanyaojiu, 1)],
+            (1, 40),
+            1300,
+            [0, 1300, 0, -1300],
+        );
+    }
+
+    /// 30符 3翻 親 ツモ → 2000∀ (切り上げなし)
+    #[test]
+    fn fu30_han3_is_not_rounded_up_to_mangan() {
+        assert_scored(
+            "m22z111p445566s789",
+            Win::Tsumo,
+            &seats_param(
+                Rule {
+                    round_up_mangan: true,
+                    ..Rule::default()
+                },
+                Wind::South,
+                Wind::East,
+                "m6",
+            ),
+            &[
+                (Yaku::Menqianqing, 1),
+                (Yaku::Fanpai(FanpaiKind::SeatWind(Wind::East)), 1),
+                (Yaku::Yibeikou, 1),
+            ],
+            (3, 30),
+            6000,
+            [6000, -2000, -2000, -2000],
+        );
+    }
+
+    /// 和了役: 喰い平和(役なし)
+    #[test]
+    fn an_open_pinfu_is_no_win() {
+        let param = seats_param(Rule::default(), Wind::East, Wind::South, "m6");
+        let win = Win::Ron(ron("p9", Relative::Across));
+        assert_eq!(hule(&hand("z33m234456p78,s1-23"), win, &param), Ok(None));
+    }
+
+    /// ドラ: ドラのみでの和了は不可
+    #[test]
+    fn dora_alone_is_no_win() {
+        let param = seats_param(Rule::default(), Wind::East, Wind::South, "m2");
+        let win = Win::Ron(ron("s3", Relative::Across));
+        assert_eq!(hule(&hand("m344556s24678z66"), win, &param), Ok(None));
     }
 }
