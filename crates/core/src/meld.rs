@@ -573,4 +573,64 @@ mod tests {
         let pon = Pon::new([t("m1"), t("m1")], t("m1"), Relative::Next).unwrap();
         assert!(Kakan::new(pon, t("m2")).is_err());
     }
+
+    /// p055=0 : 正常 => p505=0
+    #[test]
+    fn the_red_tile_of_a_kakan_moves_before_the_called_tile() {
+        assert_eq!(Meld::parse("p055=0").unwrap().to_string(), "p505=0");
+    }
+
+    /// p000=0 : 正常 => p000=0
+    #[test]
+    fn a_kakan_of_red_tiles_is_kept() {
+        assert_eq!(Meld::parse("p000=0").unwrap().to_string(), "p000=0");
+    }
+
+    /// s0555- : 正常 => s5505-
+    #[test]
+    fn the_red_tile_of_a_daiminkan_moves_before_the_called_tile() {
+        assert_eq!(Meld::parse("s0555-").unwrap().to_string(), "s5505-");
+    }
+
+    /// s0055- : 正常 => s5005-
+    #[test]
+    fn two_red_tiles_of_a_daiminkan_are_ordered() {
+        assert_eq!(Meld::parse("s0055-").unwrap().to_string(), "s5005-");
+    }
+
+    /// s0005 : 正常 => s5000
+    #[test]
+    fn an_ankan_puts_the_plain_five_first() {
+        assert_eq!(Meld::parse("s0005").unwrap().to_string(), "s5000");
+    }
+
+    /// s0000 : 正常 => s0000
+    #[test]
+    fn an_ankan_of_red_tiles_is_kept() {
+        assert_eq!(Meld::parse("s0000").unwrap().to_string(), "s0000");
+    }
+
+    /// m460- : 正常 => m40-6
+    #[test]
+    fn the_red_five_of_a_chi_is_put_in_order() {
+        assert_eq!(Meld::parse("m460-").unwrap().to_string(), "m40-6");
+    }
+
+    /// m1234- : 不正
+    #[test]
+    fn four_different_tiles_with_a_caller_are_invalid() {
+        assert!(Meld::parse("m1234-").is_err());
+    }
+
+    /// m1234 : 不正
+    #[test]
+    fn four_different_tiles_are_invalid() {
+        assert!(Meld::parse("m1234").is_err());
+    }
+
+    /// z111=0 : 不正
+    #[test]
+    fn a_red_honor_cannot_be_added() {
+        assert!(Meld::parse("z111=0").is_err());
+    }
 }
