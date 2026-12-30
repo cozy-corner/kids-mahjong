@@ -55,7 +55,7 @@ fn pair_fu(kind: TileKind, round_wind: Wind, seat_wind: Wind, rule: &Rule) -> u8
     }
 }
 
-/// 符の内訳の項目。`Ankezi`・`FulouKezi`・`RongKezi` は槓子も含む。
+/// 符の内訳の項目。`Ankezi`・`FulouKezi` は槓子も含む。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum HudiItem {
     /// 基本の符。
