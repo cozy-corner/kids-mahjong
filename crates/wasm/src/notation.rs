@@ -326,7 +326,7 @@ pub fn msg(message: &Message, own: Wind) -> Msg {
             baopai: kaigang.baopai.to_string(),
         },
         Message::Hule(hule) => {
-            let (fu, fanshu, damanguan) = match hule.result.value {
+            let (fu, fanshu, damanguan) = match hule.result.value() {
                 HuleValue::Han { han, fu } => (Some(fu.get()), Some(han.get()), None),
                 HuleValue::Yakuman(count) => (None, None, Some(count.get())),
             };
@@ -794,8 +794,9 @@ mod tests {
     };
     use mahjong_core::tile::TileCount;
     use mahjong_core::{
-        Deposits, Fu, Gang, Han, Hand, Hule, HuleResult, HuleValue, Jieju, Jushu, Kaigang, Kaiju,
-        Pingju, Placing, PlayerId, Players, QipaiAll, Round, Seats, Value, WaitingZimo, ZimoAll,
+        Deposits, Gang, Hand, Hule, HuleParam, HuleResult, Jieju, Jushu, Kaigang, Kaiju, Pingju,
+        Placing, PlayerId, Players, QipaiAll, Relative, Ron, Round, Seats, WaitingZimo, Win,
+        ZimoAll, hule,
     };
     use serde_json::{Value as Json, json};
 
@@ -972,6 +973,25 @@ mod tests {
         assert_eq!(json_of(kaigang), json!({"kaigang": {"baopai": "z7"}}));
     }
 
+    fn ron_result(hand: &str, win: &str) -> HuleResult {
+        let param = HuleParam::new(
+            Rule::default(),
+            Wind::East,
+            Wind::West,
+            vec![tile("z1")],
+            None,
+            Deposits::default(),
+        )
+        .unwrap();
+        let win = Win::Ron(Ron {
+            tile: tile(win),
+            from: Relative::Across,
+        });
+        hule(&Hand::from_notation(hand).unwrap(), win, &param)
+            .unwrap()
+            .unwrap()
+    }
+
     #[test]
     fn the_end_of_a_hand_is_written() {
         let hule = Message::Hule(Hule {
@@ -979,16 +999,7 @@ mod tests {
             shoupai: waiting("m123p456s789z1112").zimo(tile("z2")),
             baojia: Some(Wind::East),
             fubaopai: Some(vec![tile("p0")]),
-            result: HuleResult {
-                yaku: vec![(Yaku::Lizhi, Value::Han(Han::new(1).unwrap()))],
-                value: HuleValue::Han {
-                    han: Han::new(1).unwrap(),
-                    fu: Fu::new(40).unwrap(),
-                },
-                score: 1300,
-                fenpei: Seats::from([-1300, 0, 1300, 0]),
-                hudi: None,
-            },
+            result: ron_result("m46p234s789z66777", "m0"),
         });
         assert_eq!(
             json_of(hule),
@@ -999,9 +1010,9 @@ mod tests {
                                 "z1", "z1", "z1", "z2"],
                     "zimo": "z2", "fulou": [], "lizhi": false
                 },
-                "baojia": 0, "fubaopai": ["p0"], "fu": 40, "fanshu": 1, "defen": 1300,
-                "hupai": [{"name": "Lizhi", "fanshu": 1}],
-                "fenpei": [-1300, 0, 1300, 0]
+                "baojia": 0, "fubaopai": ["p0"], "fu": 50, "fanshu": 2, "defen": 3200,
+                "hupai": [{"name": "FanpaiRed", "fanshu": 1}, {"name": "Hongpai", "fanshu": 1}],
+                "fenpei": [-3200, 0, 3200, 0]
             }})
         );
         let pingju = Message::Pingju(Pingju {
