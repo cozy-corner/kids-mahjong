@@ -57,7 +57,7 @@ impl HudiRow {
     /// 数字順で、赤5は同じ数字の先（`concealed_tiles()` と同じ）。和了牌が同じ牌の中にあれば最後。牌を持たない項目は空。
     pub fn tiles(&self) -> &[Tile];
     /// 待ちの行と `RongKezi` の行で、和了牌が `tiles` の何番目か。
-    pub fn winning(&self) -> Option<usize>;
+    pub fn hulepai(&self) -> Option<usize>;
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -75,7 +75,7 @@ impl HudiList {
 
 - [ ] **Step 1: `hule.rs` の `mod tests` に失敗するテストを書く**
 
-`param()` は場風が東、自風が南。表記は `(item, fu, 牌, winning)`。
+`param()` は場風が東、自風が南。表記は `(item, fu, 牌, hulepai)`。
 
 ```rust
 fn rows(h: &str, win: Win) -> Vec<(HudiItem, u8, String, Option<usize>)> {
@@ -86,13 +86,13 @@ fn rows(h: &str, win: Win) -> Vec<(HudiItem, u8, String, Option<usize>)> {
         .iter()
         .map(|r| {
             let tiles: Vec<_> = r.tiles().iter().map(|t| t.to_string()).collect();
-            (r.item(), r.fu(), tiles.join(" "), r.winning())
+            (r.item(), r.fu(), tiles.join(" "), r.hulepai())
         })
         .collect()
 }
 
-fn row(item: HudiItem, fu: u8, tiles: &str, winning: Option<usize>) -> (HudiItem, u8, String, Option<usize>) {
-    (item, fu, tiles.to_string(), winning)
+fn row(item: HudiItem, fu: u8, tiles: &str, hulepai: Option<usize>) -> (HudiItem, u8, String, Option<usize>) {
+    (item, fu, tiles.to_string(), hulepai)
 }
 ```
 
@@ -100,14 +100,14 @@ fn row(item: HudiItem, fu: u8, tiles: &str, winning: Option<usize>) -> (HudiItem
 
 | テスト名 | 手牌 / 和了 | 期待する行 |
 |---------|-------------|-----------|
-| `a_closed_ron_lists_every_source_of_fu` | `m46p234s789z66777` / ロン `m0` | `Base 20`、`MenqianRong 10`、`Ankezi 8 "z7 z7 z7"`、`Jiangpai 2 "z6 z6"`、`Kanzhang 2 "m4 m0 m6" winning 1` |
+| `a_closed_ron_lists_every_source_of_fu` | `m46p234s789z66777` / ロン `m0` | `Base 20`、`MenqianRong 10`、`Ankezi 8 "z7 z7 z7"`、`Jiangpai 2 "z6 z6"`、`Kanzhang 2 "m4 m0 m6" hulepai 1` |
 | `red_fives_stay_in_their_group` | `m055p234s78z66777` / ロン `s9` | `Base 20`、`MenqianRong 10`、`Ankezi 4 "m0 m5 m5"`、`Ankezi 8 "z7 z7 z7"`、`Jiangpai 2 "z6 z6"` |
 | `a_pinfu_tsumo_has_only_the_base` | `m23p456s789m567z44m1` / ツモ | `Base 20` |
-| `a_single_wait_on_a_value_pair_makes_two_rows` | `m123567p456s789z11` / ツモ | `Base 20`、`Zimo 2`、`Jiangpai 2 "z1 z1"`、`Danqi 2 "z1 z1" winning 1` |
+| `a_single_wait_on_a_value_pair_makes_two_rows` | `m123567p456s789z11` / ツモ | `Base 20`、`Zimo 2`、`Jiangpai 2 "z1 z1"`、`Danqi 2 "z1 z1" hulepai 1` |
 | `an_open_ron_without_fu_is_raised_to_thirty` | `m34p456s678p88,m567-` / ロン `m2` | `Base 20`、`FulouRong 10` |
-| `a_triplet_completed_by_ron_counts_as_open` | `m234s678s33z66,p222=` / ロン `z6` | `Base 20`、`RongKezi 4 "z6 z6 z6" winning 2`、`FulouKezi 2 "p2 p2 p2"` |
-| `a_concealed_quad_and_an_edge_wait` | `m12p456s789z44,z7777` / ロン `m3` | `Base 20`、`MenqianRong 10`、`Ankezi 32 "z7 z7 z7 z7"`、`Bianzhang 2 "m1 m2 m3" winning 2` |
-| `the_winning_tile_is_marked_only_in_the_wait` | `m46m555s789z66777` / ロン `m5` | `Base 20`、`MenqianRong 10`、`Ankezi 4 "m5 m5 m5"`（winning なし）、`Ankezi 8 "z7 z7 z7"`、`Jiangpai 2 "z6 z6"`、`Kanzhang 2 "m4 m5 m6" winning 1` |
+| `a_triplet_completed_by_ron_counts_as_open` | `m234s678s33z66,p222=` / ロン `z6` | `Base 20`、`RongKezi 4 "z6 z6 z6" hulepai 2`、`FulouKezi 2 "p2 p2 p2"` |
+| `a_concealed_quad_and_an_edge_wait` | `m12p456s789z44,z7777` / ロン `m3` | `Base 20`、`MenqianRong 10`、`Ankezi 32 "z7 z7 z7 z7"`、`Bianzhang 2 "m1 m2 m3" hulepai 2` |
+| `the_winning_tile_is_marked_only_in_the_wait` | `m46m555s789z66777` / ロン `m5` | `Base 20`、`MenqianRong 10`、`Ankezi 4 "m5 m5 m5"`（hulepai なし）、`Ankezi 8 "z7 z7 z7"`、`Jiangpai 2 "z6 z6"`、`Kanzhang 2 "m4 m5 m6" hulepai 1` |
 | `seven_pairs_are_one_row` | `m2255p88s1166z115z5` / ツモ | `Qiduizi 25` |
 | `a_yakuman_has_no_rows` | `m123p55z55566677` / ロン `z7` | `hudi` が `None`（`rows` を使わない） |
 
@@ -164,12 +164,12 @@ Expected: すべて成功
 **Interfaces:**
 - Consumes: Task 1 の `HuleResult.hudi`
 - Produces:
-  - `notation.rs`: `pub enum HudiItem`（Task 1 と同じ variant 名）、`pub struct HudiRow { item: HudiItem, fu: u8, tiles: Vec<String>, winning: Option<u8> }`（`winning` は `None` なら出さない）。`Msg::Hule` に `hudi: Vec<HudiRow>` と `hudi_total: Option<u8>`（役満は、`hudi` が空で `hudi_total` を出さない）。
+  - `notation.rs`: `pub enum HudiItem`（Task 1 と同じ variant 名）、`pub struct HudiRow { item: HudiItem, fu: u8, tiles: Vec<String>, hulepai: Option<u8> }`（`hulepai` は `None` なら出さない）。`Msg::Hule` に `hudi: Vec<HudiRow>` と `hudi_total: Option<u8>`（役満は、`hudi` が空で `hudi_total` を出さない）。
   - `Dictionary` に `hudi: Record<wire.HudiItem, string>` と `total: string`
 
 - [ ] **Step 1: 通知のテストを直して失敗させる**
 
-`the_end_of_a_hand_is_written` の期待する JSON に `"hudi": []` を足す（`HuleResult` は `hudi: None` なので `hudi_total` は出ない）。和了した手（`m46p234s789z66777` のロン `m0`）を `hule()` に通した結果を通知にするテスト `a_win_carries_its_fu_rows` を足し、`hudi[0]` が `{"item": "Base", "fu": 20, "tiles": []}`、`hudi[4]` が `{"item": "Kanzhang", "fu": 2, "tiles": ["m4", "m0", "m6"], "winning": 1}` であること、`hudi_total` が `42`、`fu` が `50` であることを確かめる。
+`the_end_of_a_hand_is_written` の期待する JSON に `"hudi": []` を足す（`HuleResult` は `hudi: None` なので `hudi_total` は出ない）。和了した手（`m46p234s789z66777` のロン `m0`）を `hule()` に通した結果を通知にするテスト `a_win_carries_its_fu_rows` を足し、`hudi[0]` が `{"item": "Base", "fu": 20, "tiles": []}`、`hudi[4]` が `{"item": "Kanzhang", "fu": 2, "tiles": ["m4", "m0", "m6"], "hulepai": 1}` であること、`hudi_total` が `42`、`fu` が `50` であることを確かめる。
 
 Run: `cargo test --locked -p mahjong-wasm`
 Expected: FAIL
@@ -189,7 +189,7 @@ const rows: Hule['hudi'] = [
   { item: 'MenqianRong', fu: 10, tiles: [] },
   { item: 'Ankezi', fu: 8, tiles: ['z7', 'z7', 'z7'] },
   { item: 'Jiangpai', fu: 2, tiles: ['z6', 'z6'] },
-  { item: 'Kanzhang', fu: 2, tiles: ['m4', 'm0', 'm6'], winning: 1 },
+  { item: 'Kanzhang', fu: 2, tiles: ['m4', 'm0', 'm6'], hulepai: 1 },
 ];
 const cells = (c: string) => [...document.querySelectorAll(`.hudi ${c}`)].map((e) => e.textContent);
 
@@ -198,7 +198,7 @@ it('shows the tiles behind each part of the fu', () => {
   expect(cells('.name')).toEqual(['きほん', 'なかずに ろん', '', 'あたま', 'まんなか まち']);
   expect(cells('.fu')).toEqual(['20', '10', '8', '2', '2']);
   expect(document.querySelectorAll('.hudi .pai')).toHaveLength(8);
-  expect($('.hudi .winning').dataset.pai).toBe('m0');
+  expect($('.hudi .hulepai').dataset.pai).toBe('m0');
   expect(text('.hudi .total')).toBe('あわせて 42 → 50 ふ');
 });
 
@@ -231,7 +231,7 @@ Expected: FAIL
 - [ ] **Step 4: 画面を実装する**
 
 - `index.html`: `table.hupai` のすぐ下に `<table class="hudi" role="presentation"></table>`。
-- `dialog.ts`: `_hudi(hule: Hule)`。行は `.tiles`・`.name`・`.fu` の3セル。和了牌の `.pai` に `winning`。最後の行は `.total`（`colSpan = 3`）で、`hudi_total` と `fu` が違うときは `→` で並べる。`hudi` が空なら何も出さない。`Qiduizi` のときは `.total` の行を出さない。
+- `dialog.ts`: `_hudi(hule: Hule)`。行は `.tiles`・`.name`・`.fu` の3セル。和了牌の `.pai` に `hulepai`。最後の行は `.total`（`colSpan = 3`）で、`hudi_total` と `fu` が違うときは `→` で並べる。`hudi` が空なら何も出さない。`Qiduizi` のときは `.total` の行を出さない。
 - 言葉:
 
 | `HudiItem` | ja | en |
@@ -250,7 +250,7 @@ Expected: FAIL
 | `Qiduizi` | 7くみ | Seven pairs |
 
   `total`: ja `あわせて`、en `Total`。
-- CSS: `.hule-dialog .hudi` は中央寄せで、`.hupai` より小さい文字（`board.css` 18px、`tablet.css` 16px）。牌の高さは `board.css` 35px、`tablet.css` 28px。`.winning` は枠線で目立たせる。
+- CSS: `.hule-dialog .hudi` は中央寄せで、`.hupai` より小さい文字（`board.css` 18px、`tablet.css` 16px）。牌の高さは `board.css` 35px、`tablet.css` 28px。`.hulepai` は枠線で目立たせる。
 
 Run: `cd web && npm test && npm run typecheck && npm run build`
 Expected: すべて成功
