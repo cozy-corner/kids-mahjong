@@ -1940,7 +1940,7 @@ mod tests {
         assert!(!yaku.contains(&Yaku::Yifa), "{yaku:?}");
     }
 
-    /// 九種の幺九牌がある、聴牌していない配牌。
+    /// 国士無双十三面の聴牌の配牌。九種九牌を宣言できる。
     const NINE_KINDS_WAITING: &str = "m19p19s19z1234567";
 
     /// 第一ツモ巡でなくなること
