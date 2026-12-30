@@ -106,10 +106,13 @@ describe('HuleDialog', () => {
     expect(text('.hudi .total')).toBe('あわせて 20 ふ');
   });
 
-  it('says when a pair is worth twice', () => {
-    const hudi: Hule['hudi'] = [{ item: 'Jiangpai', fu: 4, tiles: ['z1', 'z1'] }];
+  it('names the two winds of a double wind pair', () => {
+    const hudi: Hule['hudi'] = [
+      { item: 'Zhuangfeng', fu: 2, tiles: ['z1', 'z1'] },
+      { item: 'Menfeng', fu: 2, tiles: ['z1', 'z1'] },
+    ];
     dialog().hule(hule({ fu: 30, hudi_total: 24, hudi }), board());
-    expect(cells('.name')).toEqual(['だぶる やくはい あたま']);
+    expect(cells('.name')).toEqual(['ばかぜ あたま', 'じかぜ あたま']);
   });
 
   it('shows seven pairs as a single row', () => {
