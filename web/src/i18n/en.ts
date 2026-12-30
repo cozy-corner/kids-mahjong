@@ -140,7 +140,6 @@ export const en: Dictionary = {
   },
   hudi_gang: { Ankezi: 'Concealed kan', FulouKezi: 'Open kan' },
   total: 'Total',
-  roundup: 'rounded up',
   yaojiu: 'Terminal/honor',
   zhongzhang: 'Simple',
   say_text,

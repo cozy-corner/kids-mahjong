@@ -140,7 +140,6 @@ export const ja: Dictionary = {
   },
   hudi_gang: { Ankezi: 'あんかん', FulouKezi: 'みんかん' },
   total: 'あわせて',
-  roundup: 'きりあげて',
   yaojiu: '1・9・じはい',
   zhongzhang: '2から8',
   say_text,

@@ -112,9 +112,7 @@ export class HuleDialog {
 
     // 七対子は切り上げないので、合計の行は内訳の繰り返しになる
     if (hudi_total !== undefined && hudi[0]?.item !== 'Qiduizi') {
-      // 1の位がある合計だけが切り上げ。鳴いて符がないロンの 20 → 30 は切り上げではない
-      const up = hudi_total % 10 ? [t().roundup] : [];
-      const before = hudi_total === fu ? [] : [hudi_total, '→', ...up];
+      const before = hudi_total === fu ? [] : [hudi_total, '→'];
       const row = document.createElement('tr');
       row.className = 'total';
       // 最後の数字を、各行の符と同じ列に置く
