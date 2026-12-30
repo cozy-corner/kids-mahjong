@@ -567,4 +567,20 @@ mod tests {
         feed(&mut player, &[discard(OWN, "m2"), zimo(OWN, Some("m3"))]);
         assert!(!player.allow_pingju(&player.shoupai().clone()));
     }
+
+    /// 状況役ありの場合(ハイテイ)、真を返すこと
+    #[test]
+    fn the_last_discard_is_a_yaku_for_ron() {
+        let mut player = player(0, "m123p456s789z1122");
+        let last = discard(OTHER, "z2");
+        let allowed = |player: &Player| {
+            let win = player.ron_win(&last).unwrap();
+            player.allow_hule(player.shoupai(), win)
+        };
+        assert!(!allowed(&player));
+        for _ in 0..70 {
+            player.on_message(&zimo(OTHER, None));
+        }
+        assert!(allowed(&player));
+    }
 }
