@@ -65,8 +65,6 @@ pub enum HudiItem {
     MenqianRong,
     /// ツモ。
     Zimo,
-    /// 副露して、ほかに符がないロン。
-    FulouRong,
     /// 暗刻・暗槓。
     Ankezi,
     /// 明刻・明槓。
@@ -93,6 +91,7 @@ pub struct HudiRow {
     tiles: Vec<Tile>,
     hulepai: Option<usize>,
     fulou: Option<Meld>,
+    yaojiu: bool,
 }
 
 impl HudiRow {
@@ -120,6 +119,11 @@ impl HudiRow {
     pub fn fulou(&self) -> Option<Meld> {
         self.fulou
     }
+
+    /// 刻子・槓子の行で、牌が幺九牌か。ほかの行は `false`。
+    pub fn yaojiu(&self) -> bool {
+        self.yaojiu
+    }
 }
 
 /// 符の内訳。
@@ -136,7 +140,7 @@ impl HudiList {
         &self.rows
     }
 
-    /// 行の符の合計。切り上げる前の値。
+    /// 行の符の合計。切り上げる前の値。鳴いて符がないロンは20で、`fu` は30。
     pub fn total(&self) -> u8 {
         self.total
     }
@@ -155,6 +159,7 @@ impl HudiList {
                 tiles: Vec::new(),
                 hulepai: None,
                 fulou: None,
+                yaojiu: false,
             }],
             total: fu,
             fu: Fu::SEVEN_PAIRS,
@@ -234,14 +239,20 @@ pub(super) fn get_hudi(
         Completion::Tsumo if !pinghu => Some((HudiItem::Zimo, 2)),
         Completion::Tsumo => None,
         Completion::Ron if menqian => Some((HudiItem::MenqianRong, 10)),
-        Completion::Ron if sum(&parts) == 20 => Some((HudiItem::FulouRong, 10)),
         Completion::Ron => None,
     };
     if let Some((item, fu)) = by_completion {
         parts.insert(1, part(item, fu, None));
     }
+    // 鳴いて符がないロンは、20符ではなく30符にする。
+    let open_ron_without_fu = completion == Completion::Ron && !menqian && sum(&parts) == 20;
+    let fu = if open_ron_without_fu {
+        30
+    } else {
+        sum(&parts).div_ceil(10) * 10
+    };
     let hudi = Hudi {
-        fu: Fu::new(sum(&parts).div_ceil(10) * 10).expect(FU_BOUND),
+        fu: Fu::new(fu).expect(FU_BOUND),
         menqian,
         pinghu,
     };
@@ -308,6 +319,7 @@ pub(super) fn hudi_list(
                     tiles: Vec::new(),
                     hulepai: None,
                     fulou: None,
+                    yaojiu: false,
                 };
             };
             let group = groups[i];
@@ -338,6 +350,8 @@ pub(super) fn hudi_list(
                 tiles,
                 hulepai,
                 fulou: i.checked_sub(first_meld).map(|m| hand.melds()[m]),
+                yaojiu: matches!(group.shape, Shape::Kezi(_) | Shape::Gangzi(_))
+                    && group.shape.has_yaojiu(),
             }
         })
         .collect();

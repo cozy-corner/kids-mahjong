@@ -23,6 +23,10 @@ export type Dictionary = {
   hudi: Record<HudiItem, string>;
   hudi_gang: Record<'Ankezi' | 'FulouKezi', string>;
   total: string;
+  roundup: string;
+  yaojiu: string;
+  zhongzhang: string;
+  double: string;
   say_text: Record<UtteranceName, string>;
   button: Record<UtteranceName | 'cansel' | 'daopai' | 'pingju', string>;
   feng: [string, string, string, string];

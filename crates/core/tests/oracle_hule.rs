@@ -20,10 +20,11 @@ fn all_hule_cases() {
                 if let HuleDetail::Han { hudi, .. } = a.detail {
                     let sum: u32 = hudi.rows().iter().map(|r| u32::from(r.fu())).sum();
                     assert_eq!(u32::from(hudi.total()), sum, "hudi total #{i} {n}");
-                    let rounded = if hudi.fu().get() == 25 {
-                        sum
-                    } else {
-                        sum.div_ceil(10) * 10
+                    // 七対子の25は切り上げず、鳴いて符がないロンは20を30にする。
+                    let rounded = match hudi.fu().get() {
+                        25 => sum,
+                        30 if sum == 20 => 30,
+                        _ => sum.div_ceil(10) * 10,
                     };
                     assert_eq!(rounded, u32::from(hudi.fu().get()), "hudi #{i} {n}");
                 }

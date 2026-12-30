@@ -55,7 +55,7 @@ const dialog = () => new HuleDialog($('.hule-dialog'), pai);
 const rows: Hule['hudi'] = [
   { item: 'Fudi', fu: 20, tiles: [] },
   { item: 'MenqianRong', fu: 10, tiles: [] },
-  { item: 'Ankezi', fu: 8, tiles: ['z7', 'z7', 'z7'] },
+  { item: 'Ankezi', fu: 8, tiles: ['z7', 'z7', 'z7'], yaojiu: true },
   { item: 'Jiangpai', fu: 2, tiles: ['z6', 'z6'] },
   { item: 'Kanzhang', fu: 2, tiles: ['m4', 'm0', 'm6'], hulepai: 1 },
 ];
@@ -64,49 +64,58 @@ const cells = (c: string) => [...document.querySelectorAll(`.hudi ${c}`)].map((e
 describe('HuleDialog', () => {
   it('shows the tiles behind each part of the fu', () => {
     dialog().hule(hule({ fu: 50, hudi: rows, hudi_total: 42 }), board());
-    expect(cells('.name')).toEqual(['ふーてい', 'めんぜんかふ', 'あんこ', 'じゃんとう', 'かんちゃん']);
+    expect(cells('.name')).toEqual(['きほん', 'なかずに ろん', '1・9・じはい あんこ', 'やくはい あたま', 'かんちゃん']);
     expect(cells('.fu')).toEqual(['20', '10', '8', '2', '2']);
     expect(document.querySelectorAll('.hudi .pai')).toHaveLength(8);
     expect($('.hudi .hulepai').dataset.pai).toBe('m0');
-    expect(text('.hudi .total')).toBe('あわせて 42 → 50 ふ');
+    expect(text('.hudi .total')).toBe('あわせて 42 → きりあげて 50 ふ');
   });
 
   it('calls a set of four a kan', () => {
     const hudi: Hule['hudi'] = [
-      { item: 'Ankezi', fu: 16, tiles: ['z7', 'z7', 'z7', 'z7'] },
+      { item: 'Ankezi', fu: 32, tiles: ['z7', 'z7', 'z7', 'z7'], yaojiu: true },
       { item: 'FulouKezi', fu: 8, tiles: ['p2', 'p2', 'p2', 'p2'] },
       { item: 'FulouKezi', fu: 2, tiles: ['s2', 's2', 's2'] },
-      { item: 'RongKezi', fu: 4, tiles: ['z6', 'z6', 'z6'], hulepai: 2 },
+      { item: 'RongKezi', fu: 4, tiles: ['z6', 'z6', 'z6'], hulepai: 2, yaojiu: true },
     ];
     dialog().hule(hule({ fu: 50, hudi_total: 50, hudi }), board());
-    expect(cells('.name')).toEqual(['あんかん', 'みんかん', 'みんこ', 'みんこ']);
+    expect(cells('.name')).toEqual(['1・9・じはい あんかん', '2から8 みんかん', '2から8 みんこ', '1・9・じはい ろん みんこ']);
   });
 
   it('draws a called set and a concealed kan as in the hand', () => {
     const hudi: Hule['hudi'] = [
       { item: 'FulouKezi', fu: 2, tiles: ['p2', 'p2', 'p2'], fulou: 'p222=' },
-      { item: 'Ankezi', fu: 32, tiles: ['z7', 'z7', 'z7', 'z7'], fulou: 'z7777' },
+      { item: 'Ankezi', fu: 32, tiles: ['z7', 'z7', 'z7', 'z7'], fulou: 'z7777', yaojiu: true },
     ];
     dialog().hule(hule({ fu: 60, hudi_total: 54, hudi }), board());
     expect(document.querySelectorAll('.hudi .rotate')).toHaveLength(1);
     const backs = [...document.querySelectorAll<HTMLElement>('.hudi .pai')].map((e) => e.dataset.pai);
     expect(backs).toEqual(['p2', 'p2', 'p2', '_', 'z7', 'z7', '_']);
-    expect(cells('.name')).toEqual(['みんこ', 'あんかん']);
+    expect(cells('.name')).toEqual(['2から8 みんこ', '1・9・じはい あんかん']);
+  });
+
+  it('raises an open ron without fu to thirty without a row for it', () => {
+    const hudi: Hule['hudi'] = [{ item: 'Fudi', fu: 20, tiles: [] }];
+    dialog().hule(hule({ fu: 30, hudi_total: 20, hudi }), board());
+    expect(text('.hudi .total')).toBe('あわせて 20 → 30 ふ');
   });
 
   it('drops the arrow when nothing is rounded', () => {
-    const hudi: Hule['hudi'] = [
-      { item: 'Fudi', fu: 20, tiles: [] },
-      { item: 'FulouRong', fu: 10, tiles: [] },
-    ];
-    dialog().hule(hule({ fu: 30, hudi_total: 30, hudi }), board());
-    expect(text('.hudi .total')).toBe('あわせて 30 ふ');
+    const hudi: Hule['hudi'] = [{ item: 'Fudi', fu: 20, tiles: [] }];
+    dialog().hule(hule({ fu: 20, hudi_total: 20, hudi }), board());
+    expect(text('.hudi .total')).toBe('あわせて 20 ふ');
+  });
+
+  it('says when a pair is worth twice', () => {
+    const hudi: Hule['hudi'] = [{ item: 'Jiangpai', fu: 4, tiles: ['z1', 'z1'] }];
+    dialog().hule(hule({ fu: 30, hudi_total: 24, hudi }), board());
+    expect(cells('.name')).toEqual(['だぶる やくはい あたま']);
   });
 
   it('shows seven pairs as a single row', () => {
     const hudi: Hule['hudi'] = [{ item: 'Qiduizi', fu: 25, tiles: [] }];
     dialog().hule(hule({ fu: 25, hudi_total: 25, hudi }), board());
-    expect(cells('.name')).toEqual(['7くみ']);
+    expect(cells('.name')).toEqual(['ちーといつ']);
     expect(document.querySelector('.hudi .total')).toBeNull();
   });
 

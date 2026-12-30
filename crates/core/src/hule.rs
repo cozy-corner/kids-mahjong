@@ -495,7 +495,7 @@ mod tests {
         use HudiItem::*;
         assert_eq!(
             rows_on_ron("m34p456s678p88,m567-", "m2"),
-            [row(Fudi, 20, "", None), row(FulouRong, 10, "", None)]
+            [row(Fudi, 20, "", None)]
         );
     }
 
@@ -703,6 +703,38 @@ mod tests {
                 (HudiItem::FulouKezi, Some("p222=".to_string())),
                 (HudiItem::Ankezi, Some("z7777".to_string())),
                 (HudiItem::FulouKezi, Some("s333-".to_string())),
+            ]
+        );
+    }
+
+    #[test]
+    fn an_open_ron_without_fu_counts_thirty_from_a_total_of_twenty() {
+        let win = Win::Ron(ron("m2", Relative::Across));
+        let result = hule(&hand("m34p456s678p88,m567-"), win, &param())
+            .unwrap()
+            .unwrap();
+        let HuleDetail::Han { hudi, .. } = result.detail else {
+            panic!("役満");
+        };
+        assert_eq!((hudi.total(), hudi.fu().get()), (20, 30));
+    }
+
+    #[test]
+    fn triplet_rows_say_whether_the_tile_is_a_terminal_or_honor() {
+        let win = Win::Ron(ron("z6", Relative::Across));
+        let result = hule(&hand("m234s678s33z66,p222="), win, &param())
+            .unwrap()
+            .unwrap();
+        let HuleDetail::Han { hudi, .. } = result.detail else {
+            panic!("役満");
+        };
+        let marks: Vec<_> = hudi.rows().iter().map(|r| (r.item(), r.yaojiu())).collect();
+        assert_eq!(
+            marks,
+            [
+                (HudiItem::Fudi, false),
+                (HudiItem::RongKezi, true),
+                (HudiItem::FulouKezi, false),
             ]
         );
     }

@@ -43,7 +43,7 @@
 ```rust
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum HudiItem {
-    Fudi, MenqianRong, Zimo, FulouRong,
+    Fudi, MenqianRong, Zimo,
     Ankezi, FulouKezi, RongKezi, // Ankezi・FulouKezi は槓子も含む
     Jiangpai, Kanzhang, Bianzhang, Danqi, Qiduizi,
 }
@@ -58,6 +58,8 @@ impl HudiRow {
     pub fn tiles(&self) -> &[Tile];
     /// 待ちの行と `RongKezi` の行で、和了牌が `tiles` の何番目か。
     pub fn hulepai(&self) -> Option<usize>;
+    /// 刻子・槓子の行で、牌が幺九牌か。
+    pub fn yaojiu(&self) -> bool;
     /// 鳴いた組と暗槓の行の副露。
     pub fn fulou(&self) -> Option<Meld>;
 }
@@ -85,7 +87,7 @@ impl HuleResult {
 ```
 
 - `HuleResult` の `value` フィールドを `pub detail: HuleDetail` に置き換え、`HuleValue` は `value()` で返す。内訳は翻と符の和了だけが持つ。
-- 行の順: `Fudi`、`MenqianRong`/`Zimo`/`FulouRong`、刻子・槓子（面子の分け方の順。手の内が先、副露が後）、`Jiangpai`、待ち。`Qiduizi` は1行だけ。
+- 行の順: `Fudi`、`MenqianRong`/`Zimo`、刻子・槓子（面子の分け方の順。手の内が先、副露が後）、`Jiangpai`、待ち。`Qiduizi` は1行だけ。
 
 - [ ] **Step 1: `hule.rs` の `mod tests` に失敗するテストを書く**
 
@@ -118,7 +120,7 @@ fn row(item: HudiItem, fu: u8, tiles: &str, hulepai: Option<usize>) -> (HudiItem
 | `red_fives_stay_in_their_group` | `m055p234s78z66777` / ロン `s9` | `Fudi 20`、`MenqianRong 10`、`Ankezi 4 "m0 m5 m5"`、`Ankezi 8 "z7 z7 z7"`、`Jiangpai 2 "z6 z6"` |
 | `a_pinfu_tsumo_has_only_the_base` | `m23p456s789m567z44m1` / ツモ | `Fudi 20` |
 | `a_single_wait_on_a_value_pair_makes_two_rows` | `m123567p456s789z11` / ツモ | `Fudi 20`、`Zimo 2`、`Jiangpai 2 "z1 z1"`、`Danqi 2 "z1 z1" hulepai 1` |
-| `an_open_ron_without_fu_is_raised_to_thirty` | `m34p456s678p88,m567-` / ロン `m2` | `Fudi 20`、`FulouRong 10` |
+| `an_open_ron_without_fu_is_raised_to_thirty` | `m34p456s678p88,m567-` / ロン `m2` | `Fudi 20`（合計20、符30） |
 | `a_triplet_completed_by_ron_counts_as_open` | `m234s678s33z66,p222=` / ロン `z6` | `Fudi 20`、`RongKezi 4 "z6 z6 z6" hulepai 2`、`FulouKezi 2 "p2 p2 p2"` |
 | `a_concealed_quad_and_an_edge_wait` | `m12p456s789z44,z7777` / ロン `m3` | `Fudi 20`、`MenqianRong 10`、`Ankezi 32 "z7 z7 z7 z7"`、`Bianzhang 2 "m1 m2 m3" hulepai 2` |
 | `the_winning_tile_is_marked_only_in_the_wait` | `m46m555s789z66777` / ロン `m5` | `Fudi 20`、`MenqianRong 10`、`Ankezi 4 "m5 m5 m5"`（hulepai なし）、`Ankezi 8 "z7 z7 z7"`、`Jiangpai 2 "z6 z6"`、`Kanzhang 2 "m4 m5 m6" hulepai 1` |
@@ -212,7 +214,7 @@ it('shows the tiles behind each part of the fu', () => {
 });
 
 it('drops the arrow when nothing is rounded', () => {
-  dialog().hule(hule({ fu: 30, hudi_total: 30, hudi: [{ item: 'Fudi', fu: 20, tiles: [] }, { item: 'FulouRong', fu: 10, tiles: [] }] }), board());
+  dialog().hule(hule({ fu: 30, hudi_total: 30, hudi: [{ item: 'Fudi', fu: 20, tiles: [] }, ] }), board());
   expect(text('.hudi .total')).toBe('あわせて 30 ふ');
 });
 
@@ -243,23 +245,8 @@ Expected: FAIL
 - `dialog.ts`: `_hudi(hule: Hule)`。行は `.tiles`・`.name`・`.fu` の3セル。和了牌の `.pai` に `hulepai`。最後の行は `.total`（`colSpan = 3`）で、`hudi_total` と `fu` が違うときは `→` で並べる。`hudi` が空なら何も出さない。`Qiduizi` のときは `.total` の行を出さない。
 - 言葉:
 
-| `HudiItem` | ja | en |
-|-----------|----|----|
-| `Fudi` | ふーてい | Base |
-| `MenqianRong` | めんぜんかふ | Closed ron |
-| `Zimo` | つもふ | Tsumo |
-| `FulouRong` | ないて ろん | Open ron |
-| `Ankezi` | あんこ | Concealed triplet |
-| `FulouKezi` | みんこ | Open triplet |
-| `RongKezi` | みんこ | Open triplet |
-| `Jiangpai` | じゃんとう | Pair |
-| `Kanzhang` | かんちゃん | Middle wait |
-| `Bianzhang` | ぺんちゃん | Edge wait |
-| `Danqi` | たんき | Single wait |
-| `Qiduizi` | 7くみ | Seven pairs |
+言葉は設計書の「表示する行」に従い、`web/src/i18n/{ja,en}.ts` に置く。行の名前は `dialog.ts` の `hudi_name` が、項目・符・牌の枚数・`yaojiu` から作る。
 
-  `total`: ja `あわせて`、en `Total`。
-  4枚の `Ankezi`・`FulouKezi` は `hudi_gang`: ja `あんかん`／`みんかん`、en `Concealed kan`／`Open kan`。
 - CSS: `.hule-dialog .hudi` は中央寄せで、`.hupai` より小さい文字（`board.css` 18px、`tablet.css` 16px）。牌の高さは `board.css` 35px、`tablet.css` 28px。`.hulepai` は枠線で目立たせる。
 
 Run: `cd web && npm test && npm run typecheck && npm run build`
