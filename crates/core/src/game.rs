@@ -273,18 +273,22 @@ impl Game {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::choice::Diyizimo;
     use crate::game::{Player, Response, State, Step, StepError, Utterance};
     use crate::hand::Discard;
     use crate::hand::DiscardFrom;
     use crate::hand::DiscardKind;
+    use crate::hand::Hand;
     use crate::hule::Deposits;
     use crate::meld::{Call, Kan, Relative};
+    use crate::message::testing::kan;
     use crate::message::{Hule, PingjuKind, Zimo as ZimoMessage};
     use crate::rng::Seed;
     use crate::rule::{GameLength, Rule, SimultaneousWins};
     use crate::seat::Players;
     use crate::tile::Tile;
     use crate::yaku::Yaku;
+    use crate::yaku::{Heavenly, LastTile};
 
     struct FnPlayer(Box<dyn FnMut(&Message) -> Response>);
 
@@ -1559,5 +1563,306 @@ mod tests {
             };
             assert!(delivered.contains(&(id, Message::Kaiju(kaiju))));
         }
+    }
+
+    const SEATS: [Wind; 4] = Wind::ALL;
+
+    /// 指定がない席の配牌。聴牌から遠く、刻子もない。
+    const NOTEN: &str = "m1379p1379s1379z1";
+
+    #[derive(Default)]
+    struct Param {
+        rule: Rule,
+        /// 空の席は `NOTEN`。
+        shoupai: [&'static str; 4],
+        zimo: &'static [&'static str],
+        gangzimo: &'static [&'static str],
+        baopai: Option<&'static str>,
+        /// ツモ順の位置と牌。
+        placed: &'static [(usize, &'static str)],
+        defen: Option<[i32; 4]>,
+        deposits: Deposits,
+    }
+
+    /// 起家が席0で、配牌の返答を待っている対局。全席が返答を保留する。
+    fn init_game(param: Param) -> Game {
+        let mut placed: Vec<(usize, &str)> = Vec::new();
+        placed.extend(param.zimo.iter().enumerate().map(|(i, &t)| (52 + i, t)));
+        placed.extend(
+            param
+                .gangzimo
+                .iter()
+                .enumerate()
+                .map(|(i, &t)| (135 - i, t)),
+        );
+        placed.extend(param.baopai.map(|t| (131, t)));
+        placed.extend_from_slice(param.placed);
+        let silent = || -> Behavior { Box::new(|_| Response::Pending) };
+        let mut game = game_with(
+            param.rule,
+            wall(["", "", "", ""], &placed),
+            [silent(), silent(), silent(), silent()],
+        );
+        game.shared.round.deposits = param.deposits;
+        game.step(None).unwrap();
+        pass(&mut game);
+        if let Some(defen) = param.defen {
+            game.shared.defen = Players::from(defen);
+        }
+        let ju = ju(&mut game);
+        for (wind, notation) in SEATS.into_iter().zip(param.shoupai) {
+            let notation = if notation.is_empty() { NOTEN } else { notation };
+            ju.shoupai[wind] = Hand::from_notation(notation).unwrap();
+        }
+        game
+    }
+
+    /// 配牌の返答を待っている局。
+    fn ju(game: &mut Game) -> &mut ju::Ju {
+        let Phase::Qipai(ju) = &mut game.phase else {
+            panic!("配牌の返答を待っていない");
+        };
+        ju
+    }
+
+    /// 次のツモが `paishu` 枚目から後ろになるまで、山を減らす。
+    fn drain(game: &mut Game, paishu: u8) {
+        let ju = ju(game);
+        while ju.shan.paishu().get() > paishu {
+            ju.shan.zimo();
+        }
+        ju.diyizimo = Diyizimo::No;
+    }
+
+    /// 全席の返答を、門風の順に渡して、次の通知まで進める。
+    fn set_reply(game: &mut Game, replies: [Reply; 4]) -> Step {
+        let mut step = None;
+        for (id, reply) in PlayerId::ALL.into_iter().zip(replies) {
+            step = Some(game.step(Some((id, reply))).unwrap());
+        }
+        step.unwrap()
+    }
+
+    fn pass(game: &mut Game) -> Step {
+        set_reply(game, [Reply::None; 4])
+    }
+
+    fn reply_from(game: &mut Game, wind: Wind, reply: Reply) -> Step {
+        let mut replies = [Reply::None; 4];
+        replies[SEATS.iter().position(|&w| w == wind).unwrap()] = reply;
+        set_reply(game, replies)
+    }
+
+    fn discard_of(name: &str, from: DiscardFrom, kind: DiscardKind) -> Reply {
+        let discard = Discard {
+            tile: tile(name),
+            from,
+        };
+        Reply::Dapai(discard, kind)
+    }
+
+    fn tsumokiri(name: &str) -> Reply {
+        discard_of(name, DiscardFrom::Drawn, DiscardKind::Normal)
+    }
+
+    fn riichi(name: &str) -> Reply {
+        discard_of(name, DiscardFrom::Drawn, DiscardKind::Riichi)
+    }
+
+    /// `wind` の席がツモ切りし、ほかの席はそれを見送る。
+    fn tsumokiri_passed(game: &mut Game, wind: Wind, name: &str) -> Step {
+        reply_from(game, wind, tsumokiri(name));
+        pass(game)
+    }
+
+    fn hule_of(step: &Step) -> Hule {
+        let wins = hules(&step.delivered);
+        assert_eq!(wins.len(), 1, "{:?}", step.delivered);
+        wins[0].clone()
+    }
+
+    fn yaku_of(step: &Step) -> Vec<Yaku> {
+        hule_of(step).result.yaku.iter().map(|(y, _)| *y).collect()
+    }
+
+    /// 南家・東家などが z1・z2 を待つ、門前の聴牌。
+    const WAITS_Z1_Z2: &str = "m123p456s789z1122";
+
+    /// 東家がリーチし、南家のツモ切りの z1 にロンできる局面まで進める。
+    fn riichi_then_ron(rule: Rule) -> Step {
+        let mut game = init_game(Param {
+            rule,
+            shoupai: [WAITS_Z1_Z2, "", "", ""],
+            zimo: &["m9", "z1"],
+            ..Param::default()
+        });
+        ju(&mut game).diyizimo = Diyizimo::No;
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, riichi("m9"));
+        pass(&mut game);
+        reply_from(&mut game, Wind::South, tsumokiri("z1"));
+        reply_from(&mut game, Wind::East, Reply::Hule)
+    }
+
+    /// 立直・一発
+    #[test]
+    fn riichi_and_ippatsu() {
+        let yaku = yaku_of(&riichi_then_ron(Rule::default()));
+        assert!(yaku.contains(&Yaku::Lizhi), "{yaku:?}");
+        assert!(yaku.contains(&Yaku::Yifa), "{yaku:?}");
+    }
+
+    /// リーチ
+    #[test]
+    fn riichi_after_the_first_round_is_not_double_riichi() {
+        let yaku = yaku_of(&riichi_then_ron(Rule::default()));
+        assert!(yaku.contains(&Yaku::Lizhi), "{yaku:?}");
+        assert!(!yaku.contains(&Yaku::DoubleLizhi), "{yaku:?}");
+    }
+
+    /// 一発なし
+    #[test]
+    fn riichi_without_ippatsu_by_rule() {
+        let rule = Rule {
+            ippatsu: false,
+            ..Rule::default()
+        };
+        let yaku = yaku_of(&riichi_then_ron(rule));
+        assert!(yaku.contains(&Yaku::Lizhi), "{yaku:?}");
+        assert!(!yaku.contains(&Yaku::Yifa), "{yaku:?}");
+    }
+
+    /// 槍槓
+    #[test]
+    fn robbing_a_kan_scores_chankan() {
+        let mut game = init_game(Param {
+            shoupai: ["m1p1379s1379z3,m111=", "", "m23p456s789z11222", ""],
+            zimo: &["z7"],
+            ..Param::default()
+        });
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, Reply::Gang(kan("m111=1")));
+        let yaku = yaku_of(&reply_from(&mut game, Wind::West, Reply::Hule));
+        assert!(yaku.contains(&Yaku::Qianggang), "{yaku:?}");
+    }
+
+    /// 槍槓でダブロン
+    #[test]
+    fn robbing_a_kan_twice_scores_chankan_for_both() {
+        let mut game = init_game(Param {
+            shoupai: [
+                "m1p1379s1379z5,m111=",
+                "m23p456s789z11122",
+                "m23p789s456z33344",
+                "",
+            ],
+            zimo: &["z7"],
+            ..Param::default()
+        });
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, Reply::Gang(kan("m111=1")));
+        let first = set_reply(
+            &mut game,
+            [Reply::None, Reply::Hule, Reply::Hule, Reply::None],
+        );
+        let second = pass(&mut game);
+        for step in [first, second] {
+            let yaku = yaku_of(&step);
+            assert!(yaku.contains(&Yaku::Qianggang), "{yaku:?}");
+        }
+    }
+
+    /// 嶺上開花の配牌で、加槓して嶺上牌の s9 をツモ和了する。
+    fn win_on_rinshan(mut game: Game) -> Vec<Yaku> {
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, Reply::Gang(kan("m111=1")));
+        pass(&mut game);
+        yaku_of(&reply_from(&mut game, Wind::East, Reply::Hule))
+    }
+
+    const BEFORE_RINSHAN: &str = "m123p456s78z11,m111=";
+
+    /// 嶺上開花
+    #[test]
+    fn a_win_on_the_replacement_tile_scores_lingshang() {
+        let game = init_game(Param {
+            shoupai: [BEFORE_RINSHAN, "", "", ""],
+            zimo: &["m4"],
+            gangzimo: &["s9"],
+            ..Param::default()
+        });
+        let yaku = win_on_rinshan(game);
+        assert!(yaku.contains(&Yaku::Lingshang), "{yaku:?}");
+    }
+
+    /// 最終牌で嶺上開花
+    #[test]
+    fn a_win_on_the_last_replacement_tile_is_not_haitei() {
+        let mut game = init_game(Param {
+            shoupai: [BEFORE_RINSHAN, "", "", ""],
+            gangzimo: &["s9"],
+            placed: &[(120, "m4")],
+            ..Param::default()
+        });
+        drain(&mut game, 2);
+        let yaku = win_on_rinshan(game);
+        assert!(yaku.contains(&Yaku::Lingshang), "{yaku:?}");
+        assert!(!yaku.contains(&Yaku::Haidi(LastTile::Haitei)), "{yaku:?}");
+    }
+
+    /// 海底摸月
+    #[test]
+    fn a_win_on_the_last_draw_scores_haitei() {
+        let mut game = init_game(Param {
+            shoupai: [WAITS_Z1_Z2, "", "", ""],
+            placed: &[(121, "z2")],
+            ..Param::default()
+        });
+        drain(&mut game, 1);
+        pass(&mut game);
+        let yaku = yaku_of(&reply_from(&mut game, Wind::East, Reply::Hule));
+        assert!(yaku.contains(&Yaku::Haidi(LastTile::Haitei)), "{yaku:?}");
+    }
+
+    /// 河底撈魚
+    #[test]
+    fn a_win_on_the_last_discard_scores_houtei() {
+        let mut game = init_game(Param {
+            shoupai: ["", "", WAITS_Z1_Z2, ""],
+            placed: &[(121, "z2")],
+            ..Param::default()
+        });
+        drain(&mut game, 1);
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, tsumokiri("z2"));
+        let yaku = yaku_of(&reply_from(&mut game, Wind::West, Reply::Hule));
+        assert!(yaku.contains(&Yaku::Haidi(LastTile::Houtei)), "{yaku:?}");
+    }
+
+    /// 天和
+    #[test]
+    fn the_dealers_first_draw_scores_tenhou() {
+        let mut game = init_game(Param {
+            shoupai: [WAITS_Z1_Z2, "", "", ""],
+            zimo: &["z2"],
+            ..Param::default()
+        });
+        pass(&mut game);
+        let yaku = yaku_of(&reply_from(&mut game, Wind::East, Reply::Hule));
+        assert!(yaku.contains(&Yaku::Tianhu(Heavenly::Tenhou)), "{yaku:?}");
+    }
+
+    /// 地和
+    #[test]
+    fn a_non_dealers_first_draw_scores_chiihou() {
+        let mut game = init_game(Param {
+            shoupai: ["", WAITS_Z1_Z2, "", ""],
+            zimo: &["m1", "z2"],
+            ..Param::default()
+        });
+        pass(&mut game);
+        tsumokiri_passed(&mut game, Wind::East, "m1");
+        let yaku = yaku_of(&reply_from(&mut game, Wind::South, Reply::Hule));
+        assert!(yaku.contains(&Yaku::Tianhu(Heavenly::Chiihou)), "{yaku:?}");
     }
 }
