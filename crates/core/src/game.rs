@@ -2274,4 +2274,226 @@ mod tests {
         assert_eq!(next_round(&game), (1, 0));
         assert_eq!(game.shared.round.deposits.riichi_sticks, 0);
     }
+
+    /// 最後の打牌を東家がして、`daopai` の席が倒牌を宣言し、荒牌平局になる。流局の通知と、次の局の局数を返す。
+    fn exhausted(
+        rule: Rule,
+        shoupai: [&'static str; 4],
+        daopai: [Reply; 4],
+    ) -> (crate::message::Pingju, u8) {
+        let mut game = init_game(Param {
+            rule,
+            shoupai,
+            placed: &[(121, "z7")],
+            ..Param::default()
+        });
+        drain(&mut game, 1);
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, tsumokiri("z7"));
+        let pingju = pingju_in(&set_reply(&mut game, daopai).delivered);
+        pass(&mut game);
+        (pingju, next_round(&game).0)
+    }
+
+    const SILENT: [Reply; 4] = [Reply::None; 4];
+
+    fn without_nagashi_mangan() -> Rule {
+        Rule {
+            nagashi_mangan: false,
+            ..Rule::default()
+        }
+    }
+
+    fn fenpei_of(pingju: &crate::message::Pingju) -> [i32; 4] {
+        SEATS.map(|w| pingju.fenpei[w])
+    }
+
+    const ALL_TENPAI: [&str; 4] = [
+        "m22p12366s406789",
+        "m55p40s123,z111-,p678-",
+        "m67p678s22,s56-7,p444-",
+        "m12345p33s333,m406-",
+    ];
+    const ALL_NOTEN: [&str; 4] = [
+        "m40789p4667s8z577",
+        "m99p12306z277,m345-",
+        "m3p1234689z55,s7-89",
+        "m2233467p234555",
+    ];
+    const DEALER_AND_NORTH_TENPAI: [&str; 4] = [
+        "m22p12366s406789",
+        "m99p12306z277,m345-",
+        "m3p1234689z55,s7-89",
+        "m12345p33s333,m406-",
+    ];
+
+    /// 全員テンパイ
+    #[test]
+    fn all_tenpai_moves_no_points() {
+        let (pingju, _) = exhausted(without_nagashi_mangan(), ALL_TENPAI, SILENT);
+        assert_eq!(pingju.kind, PingjuKind::Exhaustive);
+        assert_eq!(shown_seats(&pingju), SEATS);
+        assert_eq!(fenpei_of(&pingju), [0; 4]);
+    }
+
+    /// 全員ノーテン
+    #[test]
+    fn all_noten_moves_no_points() {
+        let (pingju, _) = exhausted(without_nagashi_mangan(), ALL_NOTEN, SILENT);
+        assert_eq!(pingju.kind, PingjuKind::Exhaustive);
+        assert!(shown_seats(&pingju).is_empty());
+        assert_eq!(fenpei_of(&pingju), [0; 4]);
+    }
+
+    /// 2人テンパイ
+    #[test]
+    fn two_tenpai_split_the_penalty() {
+        let (pingju, _) = exhausted(without_nagashi_mangan(), DEALER_AND_NORTH_TENPAI, SILENT);
+        assert_eq!(shown_seats(&pingju), [Wind::East, Wind::North]);
+        assert_eq!(fenpei_of(&pingju), [1500, -1500, -1500, 1500]);
+    }
+
+    /// 形式テンパイとならない牌姿
+    #[test]
+    fn a_wait_on_a_fifth_tile_is_not_tenpai() {
+        let hands = [
+            "m123p456s789z1111",
+            "m99p12306z277,m345-",
+            "m3p1234689z55,s7-89",
+            "m12345p33s333,m406-",
+        ];
+        let (pingju, _) = exhausted(without_nagashi_mangan(), hands, SILENT);
+        assert_eq!(shown_seats(&pingju), [Wind::North]);
+        assert_eq!(fenpei_of(&pingju), [-1000, -1000, -1000, 3000]);
+    }
+
+    fn noten_declaration() -> Rule {
+        Rule {
+            noten_declaration: true,
+            ..without_nagashi_mangan()
+        }
+    }
+
+    /// ノーテン宣言ありの場合、宣言なしをノーテンとみなすこと
+    #[test]
+    fn an_undeclared_tenpai_counts_as_noten() {
+        let declared = [Reply::None, Reply::Daopai, Reply::Daopai, Reply::Daopai];
+        let (pingju, _) = exhausted(noten_declaration(), ALL_TENPAI, declared);
+        assert_eq!(shown_seats(&pingju), [Wind::South, Wind::West, Wind::North]);
+        assert_eq!(fenpei_of(&pingju), [-3000, 1000, 1000, 1000]);
+    }
+
+    /// ノーテン宣言であってもリーチ者の手牌は公開すること
+    #[test]
+    fn a_riichi_hand_is_shown_without_a_declaration() {
+        let hands = ["m22p12366s406789*", "", "", ""];
+        let (pingju, _) = exhausted(noten_declaration(), hands, SILENT);
+        assert!(pingju.shoupai[Wind::East].is_some());
+    }
+
+    fn without_noten_penalty(dealer_continuation: DealerContinuation) -> Rule {
+        Rule {
+            noten_penalty: false,
+            dealer_continuation,
+            ..without_nagashi_mangan()
+        }
+    }
+
+    /// ノーテン罰なし
+    #[test]
+    fn no_points_move_without_the_noten_penalty() {
+        let rule = without_noten_penalty(DealerContinuation::Tenpai);
+        let (pingju, _) = exhausted(rule, DEALER_AND_NORTH_TENPAI, SILENT);
+        assert_eq!(shown_seats(&pingju), [Wind::East]);
+        assert_eq!(fenpei_of(&pingju), [0; 4]);
+    }
+
+    const RIICHI_AND_OPEN: [&str; 4] = [
+        "m567999s4466777",
+        "m05p123s56z333*,s8888",
+        "m11p789s06,z555-,p406-",
+        "",
+    ];
+
+    /// ノーテン罰なしのルールの場合、リーチ者と親以外は手牌を開かないこと
+    #[test]
+    fn without_the_penalty_only_riichi_and_the_dealer_show() {
+        let rule = without_noten_penalty(DealerContinuation::Tenpai);
+        let (pingju, _) = exhausted(rule, RIICHI_AND_OPEN, SILENT);
+        assert_eq!(shown_seats(&pingju), [Wind::East, Wind::South]);
+    }
+
+    /// ノーテン罰なしで和了連荘のルールの場合、リーチ者以外は手牌を開かないこと
+    #[test]
+    fn without_the_penalty_and_with_win_continuation_only_riichi_shows() {
+        let rule = without_noten_penalty(DealerContinuation::Win);
+        let (pingju, _) = exhausted(rule, RIICHI_AND_OPEN, SILENT);
+        assert_eq!(shown_seats(&pingju), [Wind::South]);
+    }
+
+    fn continuation(dealer_continuation: DealerContinuation) -> Rule {
+        Rule {
+            dealer_continuation,
+            ..without_nagashi_mangan()
+        }
+    }
+
+    /// テンパイ連荘
+    #[test]
+    fn a_tenpai_dealer_continues() {
+        let (_, jushu) = exhausted(without_nagashi_mangan(), DEALER_AND_NORTH_TENPAI, SILENT);
+        assert_eq!(jushu, 0);
+    }
+
+    /// ノーテン親流れ
+    #[test]
+    fn a_noten_dealer_passes_the_turn() {
+        let (_, jushu) = exhausted(without_nagashi_mangan(), ALL_NOTEN, SILENT);
+        assert_eq!(jushu, 1);
+    }
+
+    /// 和了連荘の場合、親のテンパイでも輪荘すること
+    #[test]
+    fn a_tenpai_dealer_rotates_with_win_continuation() {
+        let rule = continuation(DealerContinuation::Win);
+        let (_, jushu) = exhausted(rule, DEALER_AND_NORTH_TENPAI, SILENT);
+        assert_eq!(jushu, 1);
+    }
+
+    /// ノーテン連荘の場合、親がノーテンでも連荘すること
+    #[test]
+    fn a_noten_dealer_continues_with_noten_continuation() {
+        let rule = continuation(DealerContinuation::Noten);
+        let (_, jushu) = exhausted(rule, ALL_NOTEN, SILENT);
+        assert_eq!(jushu, 0);
+    }
+
+    /// 一局戦の場合、親がノーテンでも連荘すること
+    #[test]
+    fn a_noten_dealer_continues_in_a_one_round_match() {
+        let rule = Rule {
+            game_length: GameLength::OneRound,
+            ..without_nagashi_mangan()
+        };
+        let (_, jushu) = exhausted(rule, ALL_NOTEN, SILENT);
+        assert_eq!(jushu, 0);
+    }
+
+    /// 2人が流し満貫
+    #[test]
+    fn two_seats_score_nagashi_mangan() {
+        let mut game = init_game(Param {
+            placed: &[(118, "z1"), (119, "m1"), (120, "p2"), (121, "s2")],
+            ..Param::default()
+        });
+        drain(&mut game, 4);
+        pass(&mut game);
+        let mut step = None;
+        for (wind, name) in SEATS.into_iter().zip(["z1", "m1", "p2", "s2"]) {
+            step = Some(tsumokiri_passed(&mut game, wind, name));
+        }
+        let pingju = pingju_in(&step.unwrap().delivered);
+        assert_eq!(pingju.kind, PingjuKind::NagashiMangan);
+        assert_eq!(fenpei_of(&pingju), [8000, 4000, -6000, -6000]);
+    }
 }
