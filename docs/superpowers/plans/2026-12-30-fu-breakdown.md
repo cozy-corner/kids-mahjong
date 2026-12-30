@@ -17,7 +17,7 @@
 - 画面側で符を計算し直さない（行の合計を出すだけ）。
 - 牌の絵は手牌の実際の牌（赤5は赤5）。
 - 日本語の表示はひらがなと数字だけ。
-- 名前: `majiang-core` の `get_hudi`（`lib/hule.js`）は合計の `fu` だけを持ち、内訳がない。`HudiRow`・`HudiItem` は独自の名前で、語は `hudi`・`kezi`・`danqi`・`kanzhang`・`bianzhang`・`zimo`・`rong`・`menqian`・`fulou`・`qiduizi` を使う。コアの変更の後は `check-names` を実行する。
+- 名前: `majiang-core` の `get_hudi`（`lib/hule.js`）は合計の `fu` だけを持ち、内訳がない。`HudiRow`・`HudiItem` は独自の名前で、語は `hudi`・`kezi`・`jiangpai`・`danqi`・`kanzhang`・`bianzhang`・`zimo`・`rong`・`menqian`・`fulou`・`qiduizi` を使う。コアの変更の後は `check-names` を実行する。
 - 完了の前に `mise run check`。
 
 ## Review Focus
@@ -45,7 +45,7 @@
 pub enum HudiItem {
     Base, MenqianRong, Zimo, FulouRong,
     Kezi, FulouKezi, RongKezi, // 槓子も含む
-    Pair, Kanzhang, Bianzhang, Danqi, Qiduizi,
+    Jiangpai, Kanzhang, Bianzhang, Danqi, Qiduizi,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -54,7 +54,7 @@ pub struct HudiRow { /* フィールドは非公開。コアだけが作る */ }
 impl HudiRow {
     pub fn item(&self) -> HudiItem;
     pub fn fu(&self) -> u8;
-    /// 理牌順。牌を持たない項目は空。
+    /// 数字順で、赤5は同じ数字の先（`concealed_tiles()` と同じ）。和了牌が同じ牌の中にあれば最後。牌を持たない項目は空。
     pub fn tiles(&self) -> &[Tile];
     /// 待ちの行と `RongKezi` の行で、和了牌が `tiles` の何番目か。
     pub fn winning(&self) -> Option<usize>;
@@ -62,7 +62,7 @@ impl HudiRow {
 ```
 
 - `HuleResult` に `pub hudi: Vec<HudiRow>` を足す（役満は空）。
-- 行の順: `Base`、`MenqianRong`/`Zimo`/`FulouRong`、刻子・槓子（面子の分け方の順。手の内が先、副露が後）、`Pair`、待ち。`Qiduizi` は1行だけ。
+- 行の順: `Base`、`MenqianRong`/`Zimo`/`FulouRong`、刻子・槓子（面子の分け方の順。手の内が先、副露が後）、`Jiangpai`、待ち。`Qiduizi` は1行だけ。
 
 - [ ] **Step 1: `hule.rs` の `mod tests` に失敗するテストを書く**
 
@@ -90,18 +90,18 @@ fn row(item: HudiItem, fu: u8, tiles: &str, winning: Option<usize>) -> (HudiItem
 
 | テスト名 | 手牌 / 和了 | 期待する行 |
 |---------|-------------|-----------|
-| `a_closed_ron_lists_every_source_of_fu` | `m46p234s789z66777` / ロン `m0` | `Base 20`、`MenqianRong 10`、`Kezi 8 "z7 z7 z7"`、`Pair 2 "z6 z6"`、`Kanzhang 2 "m4 m0 m6" winning 1` |
-| `red_fives_stay_in_their_group` | `m055p234s78z66777` / ロン `s9` | `Base 20`、`MenqianRong 10`、`Kezi 4 "m5 m5 m0"`、`Kezi 8 "z7 z7 z7"`、`Pair 2 "z6 z6"` |
+| `a_closed_ron_lists_every_source_of_fu` | `m46p234s789z66777` / ロン `m0` | `Base 20`、`MenqianRong 10`、`Kezi 8 "z7 z7 z7"`、`Jiangpai 2 "z6 z6"`、`Kanzhang 2 "m4 m0 m6" winning 1` |
+| `red_fives_stay_in_their_group` | `m055p234s78z66777` / ロン `s9` | `Base 20`、`MenqianRong 10`、`Kezi 4 "m0 m5 m5"`、`Kezi 8 "z7 z7 z7"`、`Jiangpai 2 "z6 z6"` |
 | `a_pinfu_tsumo_has_only_the_base` | `m23p456s789m567z44m1` / ツモ | `Base 20` |
-| `a_single_wait_on_a_value_pair_makes_two_rows` | `m123567p456s789z11` / ツモ | `Base 20`、`Zimo 2`、`Pair 2 "z1 z1"`、`Danqi 2 "z1 z1" winning 1` |
+| `a_single_wait_on_a_value_pair_makes_two_rows` | `m123567p456s789z11` / ツモ | `Base 20`、`Zimo 2`、`Jiangpai 2 "z1 z1"`、`Danqi 2 "z1 z1" winning 1` |
 | `an_open_ron_without_fu_is_raised_to_thirty` | `m34p456s678p88,m567-` / ロン `m2` | `Base 20`、`FulouRong 10` |
 | `a_triplet_completed_by_ron_counts_as_open` | `m234s678s33z66,p222=` / ロン `z6` | `Base 20`、`RongKezi 4 "z6 z6 z6" winning 2`、`FulouKezi 2 "p2 p2 p2"` |
 | `a_concealed_quad_and_an_edge_wait` | `m12p456s789z44,z7777` / ロン `m3` | `Base 20`、`MenqianRong 10`、`Kezi 32 "z7 z7 z7 z7"`、`Bianzhang 2 "m1 m2 m3" winning 2` |
-| `the_winning_tile_is_marked_only_in_the_wait` | `m46m555s789z66777` / ロン `m5` | `Base 20`、`MenqianRong 10`、`Kezi 4 "m5 m5 m5"`（winning なし）、`Kezi 8 "z7 z7 z7"`、`Pair 2 "z6 z6"`、`Kanzhang 2 "m4 m5 m6" winning 1` |
+| `the_winning_tile_is_marked_only_in_the_wait` | `m46m555s789z66777` / ロン `m5` | `Base 20`、`MenqianRong 10`、`Kezi 4 "m5 m5 m5"`（winning なし）、`Kezi 8 "z7 z7 z7"`、`Jiangpai 2 "z6 z6"`、`Kanzhang 2 "m4 m5 m6" winning 1` |
 | `seven_pairs_are_one_row` | `m2255p88s1166z115z5` / ツモ | `Qiduizi 25` |
 | `a_yakuman_has_no_rows` | `m123p55z55566677` / ロン `z7` | 空 |
 
-`open` の刻子（`p222=`）は、手の内の順子より後に並ぶ。
+副露の刻子（`p222=`）は、手の内の刻子より後に並ぶ。`the_winning_tile_is_marked_only_in_the_wait` は、嵌張（合計46）と双碰（合計42）がどちらも50符の同点で、先に見つかる嵌張の読みが残ることに頼る。
 
 - [ ] **Step 2: 失敗を確認する**
 
@@ -111,7 +111,7 @@ Expected: `HudiItem` と `hudi` がないのでコンパイルエラー
 - [ ] **Step 3: 内訳を作る**
 
 - `hudi.rs`: `get_hudi` は、内訳（項目・符・面子の番号）を先に作り、`fu` をその合計の切り上げにする。合計の求め方を2つ持たない。`pinghu` は、ツモの2符を足す前の合計が20の門前。戻り値を `(Hudi, Vec<…>)` にし、`Hudi` は `Copy` のままにする。
-- 牌の割り当て: `hand.concealed_tiles()`（ロンは和了牌を含まない。ツモは和了牌を1枚除く）から、行の順に取る。和了牌は先に取り分けて、待ちの面子か `RongKezi` に入れる。`Pair` と `Danqi` は同じ2枚。副露（暗槓を含む）は、分け方の末尾の `melds.len()` 個が `hand.melds()` と同じ順なので、`Meld::tiles()` を使う。
+- 牌の割り当て: `hand.concealed_tiles()`（ロンは和了牌を含まない。ツモは和了牌を1枚除く）から、行の順に取る。和了牌は先に取り分けて、待ちの面子か `RongKezi` に入れる。`Jiangpai` と `Danqi` は同じ2枚。副露（暗槓を含む）は、分け方の末尾の `melds.len()` 個が `hand.melds()` と同じ順なので、`Meld::tiles()` を使う。
 - `hule.rs`: `regular_result` に `hand` と和了牌を渡して `HuleResult.hudi` を埋める。七対子は `Qiduizi` の1行、役満は空。
 - `lib.rs`: `HudiItem`・`HudiRow` を公開する。
 
@@ -176,7 +176,7 @@ const rows: Hule['hudi'] = [
   { item: 'Base', fu: 20, tiles: [] },
   { item: 'MenqianRong', fu: 10, tiles: [] },
   { item: 'Kezi', fu: 8, tiles: ['z7', 'z7', 'z7'] },
-  { item: 'Pair', fu: 2, tiles: ['z6', 'z6'] },
+  { item: 'Jiangpai', fu: 2, tiles: ['z6', 'z6'] },
   { item: 'Kanzhang', fu: 2, tiles: ['m4', 'm0', 'm6'], winning: 1 },
 ];
 const cells = (c: string) => [...document.querySelectorAll(`.hudi ${c}`)].map((e) => e.textContent);
@@ -193,6 +193,12 @@ it('shows the tiles behind each part of the fu', () => {
 it('drops the arrow when nothing is rounded', () => {
   dialog().hule(hule({ fu: 30, hudi: [{ item: 'Base', fu: 20, tiles: [] }, { item: 'FulouRong', fu: 10, tiles: [] }] }), board());
   expect(text('.hudi .total')).toBe('あわせて 30 ふ');
+});
+
+it('shows seven pairs as a single row', () => {
+  dialog().hule(hule({ fu: 25, hudi: [{ item: 'Qiduizi', fu: 25, tiles: [] }] }), board());
+  expect(cells('.name')).toEqual(['7くみ']);
+  expect(document.querySelector('.hudi .total')).toBeNull();
 });
 
 it('replaces the rows of the last win, and clears them for a yakuman', () => {
@@ -213,7 +219,7 @@ Expected: FAIL
 - [ ] **Step 4: 画面を実装する**
 
 - `index.html`: `table.hupai` のすぐ下に `<table class="hudi" role="presentation"></table>`。
-- `dialog.ts`: `_hudi(hule: Hule)`。行は `.tiles`・`.name`・`.fu` の3セル。和了牌の `.pai` に `winning`。最後の行は `.total`（`colSpan = 3`）。`hudi` が空なら何も出さない。
+- `dialog.ts`: `_hudi(hule: Hule)`。行は `.tiles`・`.name`・`.fu` の3セル。和了牌の `.pai` に `winning`。最後の行は `.total`（`colSpan = 3`）。`hudi` が空なら何も出さない。`Qiduizi` のときは `.total` の行を出さない。
 - 言葉:
 
 | `HudiItem` | ja | en |
@@ -225,7 +231,7 @@ Expected: FAIL
 | `Kezi` | （空） | （空） |
 | `FulouKezi` | ないた | Called |
 | `RongKezi` | ろんで そろえた | Completed by ron |
-| `Pair` | あたま | Pair |
+| `Jiangpai` | あたま | Pair |
 | `Kanzhang` | まんなか まち | Middle wait |
 | `Bianzhang` | はし まち | Edge wait |
 | `Danqi` | ひとつ まち | Single wait |
@@ -239,7 +245,7 @@ Expected: すべて成功
 
 - [ ] **Step 5: 実際の画面で確かめる**
 
-`mise run dev` で起動し、和了まで進めて、PC とスマホ横向きの大きさで、内訳が読め、下の持ち点までスクロールできることを確かめる。
+worktree に `mise.local.toml` がなければ、本体のものを写す（コミットしない）。`mise run dev` で起動し、牌の絵がある状態で和了まで進めて、PC とスマホ横向きの大きさで、内訳が読め、下の持ち点までスクロールできることを確かめる。
 
 - [ ] **Step 6: `mise run check` を通してコミット**
 
