@@ -273,7 +273,7 @@ impl Game {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::choice::{Diyizimo, NengRong};
+    use crate::choice::{Diyizimo, NGang, NengRong};
     use crate::game::{Player, Response, State, Step, StepError, Utterance};
     use crate::hand::Discard;
     use crate::hand::DiscardFrom;
@@ -2495,5 +2495,165 @@ mod tests {
         let pingju = pingju_in(&step.unwrap().delivered);
         assert_eq!(pingju.kind, PingjuKind::NagashiMangan);
         assert_eq!(fenpei_of(&pingju), [8000, 4000, -6000, -6000]);
+    }
+
+    /// ツモ和了(不正応答)
+    #[test]
+    fn a_tsumo_without_a_winning_tile_is_rejected() {
+        let mut game = init_game(Param {
+            shoupai: [WAITS_Z1_Z2, "", "", ""],
+            zimo: &["z3"],
+            ..Param::default()
+        });
+        pass(&mut game);
+        assert_invalid(&mut game, Wind::East, Reply::Hule);
+    }
+
+    const WITH_PON_OF_S8: &str = "m123p456z1122,s888+";
+
+    /// カン(不正応答)
+    #[test]
+    fn a_kakan_without_the_tile_is_rejected() {
+        let mut game = init_game(Param {
+            shoupai: [WITH_PON_OF_S8, "", "", ""],
+            zimo: &["s7"],
+            ..Param::default()
+        });
+        pass(&mut game);
+        assert_invalid(&mut game, Wind::East, Reply::Gang(kan("s888+8")));
+    }
+
+    /// 5つめのカンができないこと
+    #[test]
+    fn a_fifth_kakan_is_rejected() {
+        let mut game = init_game(Param {
+            shoupai: [WITH_PON_OF_S8, "", "", ""],
+            zimo: &["s8"],
+            ..Param::default()
+        });
+        ju(&mut game).n_gang = NGang::new(4).unwrap();
+        pass(&mut game);
+        assert_invalid(&mut game, Wind::East, Reply::Gang(kan("s888+8")));
+    }
+
+    /// 東家が `name` をツモ切りした局面。
+    fn after_the_dealers_discard(mut game: Game, name: &str) -> Game {
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, tsumokiri(name));
+        game
+    }
+
+    fn with_hand(wind: Wind, notation: &'static str, zimo: &'static [&'static str]) -> Game {
+        let mut shoupai = [""; 4];
+        shoupai[SEATS.iter().position(|&w| w == wind).unwrap()] = notation;
+        init_game(Param {
+            shoupai,
+            zimo,
+            ..Param::default()
+        })
+    }
+
+    const CAN_KAN_M1: &str = "m111234p567s3378";
+
+    /// カン(不正応答)
+    #[test]
+    fn a_daiminkan_of_another_tile_is_rejected() {
+        let game = with_hand(Wind::North, CAN_KAN_M1, &["m2"]);
+        let mut game = after_the_dealers_discard(game, "m2");
+        assert_invalid(&mut game, Wind::North, Reply::Fulou(call("m1111+")));
+    }
+
+    /// 5つめのカンができないこと
+    #[test]
+    fn a_fifth_daiminkan_is_rejected() {
+        let mut game = with_hand(Wind::North, CAN_KAN_M1, &["m1"]);
+        ju(&mut game).n_gang = NGang::new(4).unwrap();
+        let mut game = after_the_dealers_discard(game, "m1");
+        assert_invalid(&mut game, Wind::North, Reply::Fulou(call("m1111+")));
+    }
+
+    /// ポン(不正応答)
+    #[test]
+    fn a_pon_of_another_tile_is_rejected() {
+        let game = with_hand(Wind::West, "m112345p567s3378", &["m2"]);
+        let mut game = after_the_dealers_discard(game, "m2");
+        assert_invalid(&mut game, Wind::West, Reply::Fulou(call("m111=")));
+    }
+
+    /// チー(不正応答)
+    #[test]
+    fn a_chi_of_another_tile_is_rejected() {
+        let game = with_hand(Wind::South, "m112345p567s3378", &["m5"]);
+        let mut game = after_the_dealers_discard(game, "m5");
+        assert_invalid(&mut game, Wind::South, Reply::Fulou(call("m456-")));
+    }
+
+    /// 対面はチーできないこと
+    #[test]
+    fn the_seat_across_cannot_chi() {
+        let game = with_hand(Wind::West, "m1234p456s789z111", &["m2"]);
+        let mut game = after_the_dealers_discard(game, "m2");
+        assert_invalid(&mut game, Wind::West, Reply::Fulou(call("m12-3")));
+        assert_invalid(&mut game, Wind::West, Reply::Fulou(call("m2-34")));
+    }
+
+    /// ポンとチーの競合はポンを優先
+    #[test]
+    fn pon_takes_priority_over_chi() {
+        let game = init_game(Param {
+            shoupai: ["", "m23567p456s889z11", "m11789p123s11289", ""],
+            zimo: &["m1"],
+            ..Param::default()
+        });
+        let mut game = after_the_dealers_discard(game, "m1");
+        let step = set_reply(
+            &mut game,
+            [
+                Reply::None,
+                Reply::Fulou(call("m1-23")),
+                Reply::Fulou(call("m111=")),
+                Reply::None,
+            ],
+        );
+        assert_eq!(step.utterances, [(Wind::West, Utterance::Peng)]);
+        assert!(step.delivered.iter().all(|(_, message)| matches!(
+            message,
+            Message::Fulou(f) if f.menfeng == Wind::West
+        )));
+    }
+
+    /// チー・ポン → 打牌(不正応答)
+    #[test]
+    fn a_swap_call_discard_is_rejected() {
+        let game = with_hand(Wind::South, "m23456p456s889z11", &["m1"]);
+        let mut game = after_the_dealers_discard(game, "m1");
+        reply_from(&mut game, Wind::South, Reply::Fulou(call("m1-23")));
+        assert_invalid(&mut game, Wind::South, from_hand("m4"));
+    }
+
+    /// ロン和了(不正応答)
+    #[test]
+    fn a_chankan_without_a_wait_is_rejected() {
+        let mut game = init_game(Param {
+            shoupai: ["m45p456s11789,m111+", "", "", "m33456p123s67899"],
+            zimo: &["m1"],
+            ..Param::default()
+        });
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, Reply::Gang(kan("m111+1")));
+        assert_invalid(&mut game, Wind::North, Reply::Hule);
+    }
+
+    /// 暗槓は槍槓できない
+    #[test]
+    fn an_ankan_cannot_be_robbed() {
+        let mut game = init_game(Param {
+            shoupai: ["m11145p456s11789", "", "", "m23456p123s67899"],
+            zimo: &["m1"],
+            ..Param::default()
+        });
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, Reply::Gang(kan("m1111")));
+        assert_invalid(&mut game, Wind::North, Reply::Hule);
     }
 }
