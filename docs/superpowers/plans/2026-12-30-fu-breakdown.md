@@ -58,6 +58,8 @@ impl HudiRow {
     pub fn tiles(&self) -> &[Tile];
     /// 待ちの行と `RongKezi` の行で、和了牌が `tiles` の何番目か。
     pub fn hulepai(&self) -> Option<usize>;
+    /// 鳴いた組と暗槓の行の副露。
+    pub fn fulou(&self) -> Option<Meld>;
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -171,7 +173,7 @@ Expected: すべて成功
 **Interfaces:**
 - Consumes: Task 1 の `HuleResult.detail`（`HuleDetail::Han` の `han` と `hudi`、符は `hudi.fu()`）
 - Produces:
-  - `notation.rs`: `pub enum HudiItem`（Task 1 と同じ variant 名）、`pub struct HudiRow { item: HudiItem, fu: u8, tiles: Vec<String>, hulepai: Option<u8> }`（`hulepai` は `None` なら出さない）。`Msg::Hule` に `hudi: Vec<HudiRow>` と `hudi_total: Option<u8>`（役満は、`hudi` が空で `hudi_total` を出さない）。
+  - `notation.rs`: `pub enum HudiItem`（Task 1 と同じ variant 名）、`pub struct HudiRow { item: HudiItem, fu: u8, tiles: Vec<String>, hulepai: Option<u8>, fulou: Option<String> }`（`hulepai` と `fulou` は `None` なら出さない。`fulou` は鳴いた組と暗槓の副露の表記で、画面は `mianzi.ts` で手牌と同じに描く）。`Msg::Hule` に `hudi: Vec<HudiRow>` と `hudi_total: Option<u8>`（役満は、`hudi` が空で `hudi_total` を出さない）。
   - `Dictionary` に `hudi: Record<wire.HudiItem, string>`、`hudi_gang: Record<'Ankezi' | 'FulouKezi', string>`、`total: string`
 
 - [ ] **Step 1: 通知のテストを直して失敗させる**

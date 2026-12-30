@@ -683,6 +683,31 @@ mod tests {
     }
 
     #[test]
+    fn only_the_rows_of_melds_carry_their_meld() {
+        let win = Win::Ron(ron("m1", Relative::Across));
+        let result = hule(&hand("m23z55,p222=,z7777,s333-"), win, &param())
+            .unwrap()
+            .unwrap();
+        let HuleDetail::Han { hudi, .. } = result.detail else {
+            panic!("役満");
+        };
+        let melds: Vec<_> = hudi
+            .rows()
+            .iter()
+            .map(|r| (r.item(), r.fulou().map(|m| m.to_string())))
+            .filter(|(_, m)| m.is_some())
+            .collect();
+        assert_eq!(
+            melds,
+            [
+                (HudiItem::FulouKezi, Some("p222=".to_string())),
+                (HudiItem::Ankezi, Some("z7777".to_string())),
+                (HudiItem::FulouKezi, Some("s333-".to_string())),
+            ]
+        );
+    }
+
+    #[test]
     fn outranks_compares_score_then_value_then_fu() {
         let yakuman = HuleValue::Yakuman(YakumanCount::from(YakumanMultiple::Single));
         let r = |score, han, fu| (score, total(han, fu));
