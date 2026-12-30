@@ -21,6 +21,7 @@ export type Dictionary = {
   hupai: Record<YakuName, string>;
   pingju: Record<PingjuName, string>;
   hudi: Record<HudiItem, string>;
+  hudi_gang: Record<'Ankezi' | 'FulouKezi', string>;
   total: string;
   say_text: Record<UtteranceName, string>;
   button: Record<UtteranceName | 'cansel' | 'daopai' | 'pingju', string>;

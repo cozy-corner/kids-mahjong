@@ -64,11 +64,22 @@ const cells = (c: string) => [...document.querySelectorAll(`.hudi ${c}`)].map((e
 describe('HuleDialog', () => {
   it('shows the tiles behind each part of the fu', () => {
     dialog().hule(hule({ fu: 50, hudi: rows, hudi_total: 42 }), board());
-    expect(cells('.name')).toEqual(['きほん', 'なかずに ろん', '', 'あたま', 'まんなか まち']);
+    expect(cells('.name')).toEqual(['ふーてい', 'めんぜんかふ', 'あんこ', 'じゃんとう', 'かんちゃん']);
     expect(cells('.fu')).toEqual(['20', '10', '8', '2', '2']);
     expect(document.querySelectorAll('.hudi .pai')).toHaveLength(8);
     expect($('.hudi .hulepai').dataset.pai).toBe('m0');
     expect(text('.hudi .total')).toBe('あわせて 42 → 50 ふ');
+  });
+
+  it('calls a set of four a kan', () => {
+    const hudi: Hule['hudi'] = [
+      { item: 'Ankezi', fu: 16, tiles: ['z7', 'z7', 'z7', 'z7'] },
+      { item: 'FulouKezi', fu: 8, tiles: ['p2', 'p2', 'p2', 'p2'] },
+      { item: 'FulouKezi', fu: 2, tiles: ['s2', 's2', 's2'] },
+      { item: 'RongKezi', fu: 4, tiles: ['z6', 'z6', 'z6'], hulepai: 2 },
+    ];
+    dialog().hule(hule({ fu: 50, hudi_total: 50, hudi }), board());
+    expect(cells('.name')).toEqual(['あんかん', 'みんかん', 'みんこ', 'みんこ']);
   });
 
   it('drops the arrow when nothing is rounded', () => {

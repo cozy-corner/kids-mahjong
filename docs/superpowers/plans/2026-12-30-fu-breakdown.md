@@ -23,7 +23,7 @@
 ## Review Focus
 
 1. 赤5が面子に入る、または和了牌が赤5 → 内訳の絵でも、その面子の赤5が赤5になる（Task 1）。
-2. 役牌の雀頭の単騎待ち → `あたま` と `ひとつ まち` の2行で、同じ2枚を出す（Task 1）。
+2. 役牌の雀頭の単騎待ち → `じゃんとう` と `たんき` の2行で、同じ2枚を出す（Task 1）。
 3. 同じ牌が待ちの面子と別の面子の両方にある → 和了牌の印は待ちの行だけに付く（Task 1）。
 4. 1つの打牌で2人が和了する → 2人目の画面に1人目の行が残らない（Task 2）。
 5. 通常の和了の後に役満が出る → 内訳が消える（Task 2）。
@@ -172,7 +172,7 @@ Expected: すべて成功
 - Consumes: Task 1 の `HuleResult.detail`（`HuleDetail::Han` の `han` と `hudi`、符は `hudi.fu()`）
 - Produces:
   - `notation.rs`: `pub enum HudiItem`（Task 1 と同じ variant 名）、`pub struct HudiRow { item: HudiItem, fu: u8, tiles: Vec<String>, hulepai: Option<u8> }`（`hulepai` は `None` なら出さない）。`Msg::Hule` に `hudi: Vec<HudiRow>` と `hudi_total: Option<u8>`（役満は、`hudi` が空で `hudi_total` を出さない）。
-  - `Dictionary` に `hudi: Record<wire.HudiItem, string>` と `total: string`
+  - `Dictionary` に `hudi: Record<wire.HudiItem, string>`、`hudi_gang: Record<'Ankezi' | 'FulouKezi', string>`、`total: string`
 
 - [ ] **Step 1: 通知のテストを直して失敗させる**
 
@@ -202,7 +202,7 @@ const cells = (c: string) => [...document.querySelectorAll(`.hudi ${c}`)].map((e
 
 it('shows the tiles behind each part of the fu', () => {
   dialog().hule(hule({ fu: 50, hudi: rows, hudi_total: 42 }), board());
-  expect(cells('.name')).toEqual(['きほん', 'なかずに ろん', '', 'あたま', 'まんなか まち']);
+  expect(cells('.name')).toEqual(['ふーてい', 'めんぜんかふ', 'あんこ', 'じゃんとう', 'かんちゃん']);
   expect(cells('.fu')).toEqual(['20', '10', '8', '2', '2']);
   expect(document.querySelectorAll('.hudi .pai')).toHaveLength(8);
   expect($('.hudi .hulepai').dataset.pai).toBe('m0');
@@ -243,20 +243,21 @@ Expected: FAIL
 
 | `HudiItem` | ja | en |
 |-----------|----|----|
-| `Fudi` | きほん | Base |
-| `MenqianRong` | なかずに ろん | Closed ron |
-| `Zimo` | つも | Tsumo |
+| `Fudi` | ふーてい | Base |
+| `MenqianRong` | めんぜんかふ | Closed ron |
+| `Zimo` | つもふ | Tsumo |
 | `FulouRong` | ないて ろん | Open ron |
-| `Ankezi` | （空） | （空） |
-| `FulouKezi` | ないた | Called |
-| `RongKezi` | ろんで そろえた | Completed by ron |
-| `Jiangpai` | あたま | Pair |
-| `Kanzhang` | まんなか まち | Middle wait |
-| `Bianzhang` | はし まち | Edge wait |
-| `Danqi` | ひとつ まち | Single wait |
+| `Ankezi` | あんこ | Concealed triplet |
+| `FulouKezi` | みんこ | Open triplet |
+| `RongKezi` | みんこ | Open triplet |
+| `Jiangpai` | じゃんとう | Pair |
+| `Kanzhang` | かんちゃん | Middle wait |
+| `Bianzhang` | ぺんちゃん | Edge wait |
+| `Danqi` | たんき | Single wait |
 | `Qiduizi` | 7くみ | Seven pairs |
 
   `total`: ja `あわせて`、en `Total`。
+  4枚の `Ankezi`・`FulouKezi` は `hudi_gang`: ja `あんかん`／`みんかん`、en `Concealed kan`／`Open kan`。
 - CSS: `.hule-dialog .hudi` は中央寄せで、`.hupai` より小さい文字（`board.css` 18px、`tablet.css` 16px）。牌の高さは `board.css` 35px、`tablet.css` 28px。`.hulepai` は枠線で目立たせる。
 
 Run: `cd web && npm test && npm run typecheck && npm run build`
