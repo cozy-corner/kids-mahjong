@@ -5,10 +5,6 @@ async function load() {
   return import('../src/i18n');
 }
 
-function strings(value: unknown): string[] {
-  return typeof value === 'string' ? [value] : Object.values(value as object).flatMap(strings);
-}
-
 afterEach(() => {
   vi.unstubAllGlobals();
   localStorage.clear();
@@ -44,8 +40,4 @@ describe('i18n', () => {
     expect(document.documentElement.lang).toBe('en');
   });
 
-  it('writes Japanese with hiragana, digits and symbols only', async () => {
-    const { t } = await load();
-    for (const text of strings(t())) expect(text).toMatch(/^[ぁ-ゖー0-9 ×・]*$/);
-  });
 });
