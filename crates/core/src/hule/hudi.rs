@@ -90,7 +90,7 @@ pub struct HudiRow {
     item: HudiItem,
     fu: u8,
     tiles: Vec<Tile>,
-    winning: Option<usize>,
+    hulepai: Option<usize>,
 }
 
 impl HudiRow {
@@ -110,8 +110,8 @@ impl HudiRow {
     }
 
     /// 待ちの行と `RongKezi` の行で、和了牌が `tiles` の何番目か。
-    pub fn winning(&self) -> Option<usize> {
-        self.winning
+    pub fn hulepai(&self) -> Option<usize> {
+        self.hulepai
     }
 }
 
@@ -140,7 +140,7 @@ impl HudiList {
                 item: HudiItem::Qiduizi,
                 fu,
                 tiles: Vec::new(),
-                winning: None,
+                hulepai: None,
             }],
             total: fu,
         }
@@ -250,7 +250,7 @@ fn concealed_group(shape: Shape, pool: &mut Vec<Tile>, mut win: Option<Tile>) ->
         let at = kinds
             .iter()
             .rposition(|&k| k == w.kind())
-            .expect("the waiting group holds the winning tile");
+            .expect("the waiting group holds the hulepai tile");
         kinds.remove(at);
         at
     });
@@ -290,7 +290,7 @@ pub(super) fn hudi_list(
                     item: p.item,
                     fu: p.fu,
                     tiles: Vec::new(),
-                    winning: None,
+                    hulepai: None,
                 };
             };
             let group = groups[i];
@@ -309,17 +309,17 @@ pub(super) fn hudi_list(
                 p.item,
                 HudiItem::Kanzhang | HudiItem::Bianzhang | HudiItem::Danqi | HudiItem::RongKezi
             );
-            let winning = win.filter(|_| marked).map(|w| {
+            let hulepai = win.filter(|_| marked).map(|w| {
                 tiles
                     .iter()
                     .rposition(|&t| t == w)
-                    .expect("the waiting group holds the winning tile")
+                    .expect("the waiting group holds the hulepai tile")
             });
             HudiRow {
                 item: p.item,
                 fu: p.fu,
                 tiles,
-                winning,
+                hulepai,
             }
         })
         .collect();

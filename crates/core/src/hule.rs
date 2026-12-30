@@ -399,7 +399,7 @@ mod tests {
             .iter()
             .map(|r| {
                 let tiles: Vec<_> = r.tiles().iter().map(|t| t.to_string()).collect();
-                (r.item(), r.fu(), tiles.join(" "), r.winning())
+                (r.item(), r.fu(), tiles.join(" "), r.hulepai())
             })
             .collect()
     }
