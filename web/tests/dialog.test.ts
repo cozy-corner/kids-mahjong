@@ -82,6 +82,18 @@ describe('HuleDialog', () => {
     expect(cells('.name')).toEqual(['あんかん', 'みんかん', 'みんこ', 'みんこ']);
   });
 
+  it('draws a called set and a concealed kan as in the hand', () => {
+    const hudi: Hule['hudi'] = [
+      { item: 'FulouKezi', fu: 2, tiles: ['p2', 'p2', 'p2'], fulou: 'p222=' },
+      { item: 'Ankezi', fu: 32, tiles: ['z7', 'z7', 'z7', 'z7'], fulou: 'z7777' },
+    ];
+    dialog().hule(hule({ fu: 60, hudi_total: 54, hudi }), board());
+    expect(document.querySelectorAll('.hudi .rotate')).toHaveLength(1);
+    const backs = [...document.querySelectorAll<HTMLElement>('.hudi .pai')].map((e) => e.dataset.pai);
+    expect(backs).toEqual(['p2', 'p2', 'p2', '_', 'z7', 'z7', '_']);
+    expect(cells('.name')).toEqual(['みんこ', 'あんかん']);
+  });
+
   it('drops the arrow when nothing is rounded', () => {
     const hudi: Hule['hudi'] = [
       { item: 'Fudi', fu: 20, tiles: [] },

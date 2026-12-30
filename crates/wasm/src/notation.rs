@@ -107,7 +107,7 @@ pub enum HudiItem {
     Qiduizi,
 }
 
-/// 符の内訳の1行。`hulepai` は、和了牌が `tiles` の何番目か。
+/// 符の内訳の1行。`hulepai` は、和了牌が `tiles` の何番目か。`fulou` は副露の表記。
 #[allow(missing_docs)]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 pub struct HudiRow {
@@ -116,6 +116,8 @@ pub struct HudiRow {
     tiles: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     hulepai: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    fulou: Option<String>,
 }
 
 /// 流局の名前。
@@ -447,6 +449,7 @@ fn hudi_row(row: &mahjong_core::HudiRow) -> HudiRow {
         hulepai: row
             .hulepai()
             .map(|at| u8::try_from(at).expect("a group has at most 4 tiles")),
+        fulou: row.fulou().map(mianzi),
     }
 }
 

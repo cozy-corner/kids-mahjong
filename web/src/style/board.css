@@ -448,6 +448,11 @@
   text-align: right;
 }
 
+/* 加槓は横向きの2枚が重なり、牌の高さを超える */
+.hule-dialog .hudi .tiles:has(.rotate .pai + .pai) {
+  padding-top: calc(var(--pai-height) * 3 / 7);
+}
+
 .hule-dialog .hudi .hulepai {
   margin: 0 3px;
   outline: 3px solid #ff0;

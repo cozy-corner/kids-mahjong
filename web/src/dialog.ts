@@ -4,6 +4,7 @@ import { diff_text } from './diff_text';
 import { hide, show } from './fadein';
 import type * as wire from './generated/mahjong_wasm';
 import { t } from './i18n';
+import { mianzi } from './mianzi';
 import type { Pai } from './pai';
 import { Shan } from './shan';
 import { Shoupai } from './shoupai';
@@ -92,11 +93,11 @@ export class HuleDialog {
   }
 
   private _hudi({ hudi, hudi_total, fu }: Hule): void {
-    const rows = hudi.map(({ item, fu, tiles, hulepai }) => {
+    const rows = hudi.map(({ item, fu, tiles, hulepai, fulou }) => {
       const pai = tiles.map((p) => this._pai(p));
       if (hulepai !== undefined) pai[hulepai].classList.add('hulepai');
       const cell = this._cell('tiles', '');
-      cell.append(...pai);
+      cell.append(...(fulou ? [mianzi(this._pai)(fulou)] : pai));
       const row = document.createElement('tr');
       const kan = tiles.length === 4 && (item === 'Ankezi' || item === 'FulouKezi');
       const name = kan ? t().hudi_gang[item] : t().hudi[item];

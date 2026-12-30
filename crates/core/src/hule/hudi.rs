@@ -1,6 +1,7 @@
 use super::mianzi::{Exposure, Group, Shape, Wait};
 use super::param::Completion;
 use crate::hand::HandBody;
+use crate::meld::Meld;
 use crate::rule::Rule;
 use crate::seat::Wind;
 use crate::tile::{Rank, Tile, TileKind};
@@ -91,6 +92,7 @@ pub struct HudiRow {
     fu: u8,
     tiles: Vec<Tile>,
     hulepai: Option<usize>,
+    fulou: Option<Meld>,
 }
 
 impl HudiRow {
@@ -112,6 +114,11 @@ impl HudiRow {
     /// 待ちの行と `RongKezi` の行で、和了牌が `tiles` の何番目か。
     pub fn hulepai(&self) -> Option<usize> {
         self.hulepai
+    }
+
+    /// 鳴いた組と暗槓の行の副露。手の内の組の行は `None`。
+    pub fn fulou(&self) -> Option<Meld> {
+        self.fulou
     }
 }
 
@@ -147,6 +154,7 @@ impl HudiList {
                 fu,
                 tiles: Vec::new(),
                 hulepai: None,
+                fulou: None,
             }],
             total: fu,
             fu: Fu::SEVEN_PAIRS,
@@ -299,6 +307,7 @@ pub(super) fn hudi_list(
                     fu: p.fu,
                     tiles: Vec::new(),
                     hulepai: None,
+                    fulou: None,
                 };
             };
             let group = groups[i];
@@ -328,6 +337,7 @@ pub(super) fn hudi_list(
                 fu: p.fu,
                 tiles,
                 hulepai,
+                fulou: i.checked_sub(first_meld).map(|m| hand.melds()[m]),
             }
         })
         .collect();
