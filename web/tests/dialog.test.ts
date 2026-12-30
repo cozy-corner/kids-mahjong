@@ -59,7 +59,7 @@ const rows: Hule['hudi'] = [
   { item: 'Jiangpai', fu: 2, tiles: ['z6', 'z6'] },
   { item: 'Kanzhang', fu: 2, tiles: ['m4', 'm0', 'm6'], hulepai: 1 },
 ];
-const total = () => [...document.querySelectorAll('.hudi .total td')].map((e) => e.textContent);
+const total = () => [...document.querySelectorAll('.hudi .total')].map((r) => [...r.children].map((e) => e.textContent));
 const cells = (c: string) => [...document.querySelectorAll(`.hudi tr:not(.total) ${c}`)].map((e) => e.textContent);
 
 describe('HuleDialog', () => {
@@ -69,7 +69,7 @@ describe('HuleDialog', () => {
     expect(cells('.fu')).toEqual(['20', '10', '8', '2', '2']);
     expect(document.querySelectorAll('.hudi .pai')).toHaveLength(8);
     expect($('.hudi .hulepai').dataset.pai).toBe('m0');
-    expect(total()).toEqual(['', 'あわせて 42 →', '50', 'ふ']);
+    expect(total()).toEqual([['', 'あわせて', '42', ''], ['', '→', '50', 'ふ']]);
   });
 
   it('calls a set of four a kan', () => {
@@ -98,13 +98,13 @@ describe('HuleDialog', () => {
   it('raises an open ron without fu to thirty without a row for it', () => {
     const hudi: Hule['hudi'] = [{ item: 'Fudi', fu: 20, tiles: [] }];
     dialog().hule(hule({ fu: 30, hudi_total: 20, hudi }), board());
-    expect(total()).toEqual(['', 'あわせて 20 →', '30', 'ふ']);
+    expect(total()).toEqual([['', 'あわせて', '20', ''], ['', '→', '30', 'ふ']]);
   });
 
   it('drops the arrow when nothing is rounded', () => {
     const hudi: Hule['hudi'] = [{ item: 'Fudi', fu: 20, tiles: [] }];
     dialog().hule(hule({ fu: 20, hudi_total: 20, hudi }), board());
-    expect(total()).toEqual(['', 'あわせて', '20', 'ふ']);
+    expect(total()).toEqual([['', 'あわせて', '20', 'ふ']]);
   });
 
   it('names the two winds of a double wind pair', () => {
