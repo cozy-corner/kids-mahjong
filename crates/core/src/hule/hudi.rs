@@ -35,25 +35,25 @@ pub(super) struct Hudi {
     pub(super) pinghu: bool,
 }
 
-fn pair_fu(kind: TileKind, round_wind: Wind, seat_wind: Wind, rule: &Rule) -> u8 {
+/// 雀頭の符の項目。1項目は2符。
+fn pair_fu(kind: TileKind, round_wind: Wind, seat_wind: Wind, rule: &Rule) -> Vec<HudiItem> {
     let TileKind::Honor(honor) = kind else {
-        return 0;
+        return Vec::new();
     };
-    let mut fu = 0;
+    let mut items = Vec::new();
     if honor == round_wind.honor() {
-        fu += 2;
+        items.push(HudiItem::Zhuangfeng);
     }
     if honor == seat_wind.honor() {
-        fu += 2;
+        items.push(HudiItem::Menfeng);
     }
     if honor.is_dragon() {
-        fu += 2;
+        items.push(HudiItem::Jiangpai);
     }
-    if rule.double_wind_pair_two_fu && fu > 2 {
-        2
-    } else {
-        fu
+    if rule.double_wind_pair_two_fu && items.len() > 1 {
+        return vec![HudiItem::Jiangpai];
     }
+    items
 }
 
 /// 符の内訳の項目。`Ankezi`・`FulouKezi` は槓子も含む。
@@ -71,11 +71,11 @@ pub enum HudiItem {
     FulouKezi,
     /// ロンで完成した刻子。
     RongKezi,
-    /// 符のつく雀頭。
+    /// 三元牌の雀頭。連風牌を2符にする設定では、連風牌の雀頭も。
     Jiangpai,
-    /// 連風牌の雀頭が4符のときの、場風の2符。
+    /// 場風の雀頭。
     Zhuangfeng,
-    /// 連風牌の雀頭が4符のときの、自風の2符。
+    /// 自風の雀頭。
     Menfeng,
     /// 嵌張待ち。
     Kanzhang,
@@ -201,14 +201,8 @@ pub(super) fn get_hudi(
     for (i, g) in groups.iter().enumerate() {
         match g.shape {
             Shape::Pair(kind) => {
-                let fu = pair_fu(kind, round_wind, seat_wind, rule);
-                // 4符になるのは、場風と自風が重なる牌だけ。
-                if fu == 4 {
-                    jiangpai.push(part(HudiItem::Zhuangfeng, 2, Some(i)));
-                    jiangpai.push(part(HudiItem::Menfeng, 2, Some(i)));
-                } else if fu > 0 {
-                    jiangpai.push(part(HudiItem::Jiangpai, fu, Some(i)));
-                }
+                let items = pair_fu(kind, round_wind, seat_wind, rule);
+                jiangpai.extend(items.into_iter().map(|item| part(item, 2, Some(i))));
                 if g.wait.is_some() {
                     waits.push(part(HudiItem::Danqi, 2, Some(i)));
                 }
