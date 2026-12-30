@@ -114,11 +114,16 @@ export class HuleDialog {
     if (hudi_total !== undefined && hudi[0]?.item !== 'Qiduizi') {
       // 1の位がある合計だけが切り上げ。鳴いて符がないロンの 20 → 30 は切り上げではない
       const up = hudi_total % 10 ? [t().roundup] : [];
-      const sum = hudi_total === fu ? [fu] : [hudi_total, '→', ...up, fu];
-      const total = this._cell('total', [t().total, ...sum, t().fu].join(' '));
-      total.colSpan = 3;
+      const before = hudi_total === fu ? [] : [hudi_total, '→', ...up];
       const row = document.createElement('tr');
-      row.append(total);
+      row.className = 'total';
+      // 最後の数字を、各行の符と同じ列に置く
+      row.append(
+        this._cell('tiles', ''),
+        this._cell('name', [t().total, ...before].join(' ')),
+        this._cell('fu', String(fu)),
+        this._cell('unit', t().fu),
+      );
       rows.push(row);
     }
 
