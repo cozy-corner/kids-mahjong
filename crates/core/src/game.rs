@@ -1635,10 +1635,15 @@ mod tests {
         ju.diyizimo = Diyizimo::No;
     }
 
+    fn player_id(game: &Game, menfeng: Wind) -> PlayerId {
+        Seating::new(game.shared.qijia, game.shared.round.jushu).player_id(menfeng)
+    }
+
     /// 全席の返答を、門風の順に渡して、次の通知まで進める。
     fn set_reply(game: &mut Game, replies: [Reply; 4]) -> Step {
+        let ids = SEATS.map(|wind| player_id(game, wind));
         let mut step = None;
-        for (id, reply) in PlayerId::ALL.into_iter().zip(replies) {
+        for (id, reply) in ids.into_iter().zip(replies) {
             step = Some(game.step(Some((id, reply))).unwrap());
         }
         step.unwrap()
@@ -1868,7 +1873,7 @@ mod tests {
     }
 
     fn assert_invalid(game: &mut Game, wind: Wind, reply: Reply) {
-        let id = PlayerId::ALL[SEATS.iter().position(|&w| w == wind).unwrap()];
+        let id = player_id(game, wind);
         assert_eq!(game.step(Some((id, reply))), Err(StepError::InvalidReply));
     }
 
