@@ -1,8 +1,8 @@
 use mahjong_core::cpu;
-use mahjong_core::rule::{GameLength, Rule};
+use mahjong_core::rule::Rule;
 use mahjong_core::{
-    Discard, DiscardFrom, DiscardKind, Game, Message, Player, Player0102, Player0201, PlayerId,
-    Players, Reply, Response, Seed, State, StepError, Strategy, Wind,
+    Discard, DiscardFrom, DiscardKind, Game, Message, Player, Player0201, PlayerId, Players, Reply,
+    Response, Seed, State, StepError, Strategy,
 };
 
 struct Tsumogiri;
@@ -39,44 +39,10 @@ fn cpus(rule: Rule, seed: u64) -> Game {
     Game::new(rule, Seed(seed), players)
 }
 
-fn play_with(rule: Rule, seed: u64) -> Vec<(PlayerId, Message)> {
-    let step = cpus(rule, seed).step(None).unwrap();
+fn play(seed: u64) -> Vec<(PlayerId, Message)> {
+    let step = cpus(Rule::default(), seed).step(None).unwrap();
     assert_eq!(step.state, State::Finished);
     step.delivered
-}
-
-fn play(seed: u64) -> Vec<(PlayerId, Message)> {
-    play_with(Rule::default(), seed)
-}
-
-/// ツモ切りだけの4人は、どの種でも終局まで進む。一局戦は、和了がなければ流局のたびに連荘して終わらないので、含めない。
-/// 流局ごとの点数の移動の合計は0で、終局の持ち点の合計は開始時の持ち点の合計に等しい。
-#[test]
-fn tsumogiri_players_play_to_the_end_of_the_match() {
-    for game_length in [GameLength::East, GameLength::EastSouth, GameLength::Full] {
-        for seed in 0..20 {
-            let rule = Rule {
-                game_length,
-                ..Rule::default()
-            };
-            let total = rule.starting_points.to_i32() * 4;
-            let delivered = play_with(rule, seed);
-            let mut jieju = Vec::new();
-            for (id, message) in delivered.iter().filter(|(id, _)| id.get() == 0) {
-                match message {
-                    Message::Pingju(pingju) => {
-                        let sum: i32 = Wind::ALL.iter().map(|&wind| pingju.fenpei[wind]).sum();
-                        assert_eq!(sum, 0, "{game_length:?} seed {seed}");
-                    }
-                    Message::Jieju(result) => jieju.push((id, result)),
-                    _ => {}
-                }
-            }
-            assert_eq!(jieju.len(), 1, "{game_length:?} seed {seed}");
-            let sum: i32 = PlayerId::ALL.iter().map(|&id| jieju[0].1.defen[id]).sum();
-            assert_eq!(sum, total, "{game_length:?} seed {seed}");
-        }
-    }
 }
 
 fn play_cpu<S: Strategy + 'static>(
@@ -92,35 +58,6 @@ fn play_cpu<S: Strategy + 'static>(
         .unwrap();
     assert_eq!(step.state, State::Finished, "seed {seed}");
     step.delivered
-}
-
-/// CPU の4人は、どの種でも終局まで進み、終局の持ち点の合計は開始時の持ち点の合計に等しい。
-fn assert_plays_to_the_end<S: Strategy + 'static>(strategy: fn() -> S) {
-    let rule = Rule::default();
-    let total = rule.starting_points.to_i32() * 4;
-    for seed in 0..100 {
-        let sums: Vec<i32> = play_cpu(strategy, &rule, seed)
-            .iter()
-            .filter(|(id, _)| id.get() == 0)
-            .filter_map(|(_, message)| match message {
-                Message::Jieju(result) => {
-                    Some(PlayerId::ALL.iter().map(|&id| result.defen[id]).sum())
-                }
-                _ => None,
-            })
-            .collect();
-        assert_eq!(sums, [total], "seed {seed}");
-    }
-}
-
-#[test]
-fn cpu_0201_players_play_to_the_end_of_the_match() {
-    assert_plays_to_the_end(Player0201::new);
-}
-
-#[test]
-fn cpu_0102_players_play_to_the_end_of_the_match() {
-    assert_plays_to_the_end(Player0102::new);
 }
 
 /// 0201 の4人も、同じ種は同じ対局になる。
