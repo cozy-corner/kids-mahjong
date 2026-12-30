@@ -484,8 +484,22 @@ mod tests {
             [
                 row(Fudi, 20, "", None),
                 row(Zimo, 2, "", None),
-                row(Jiangpai, 2, "z1 z1", None),
+                row(Zhuangfeng, 2, "z1 z1", None),
                 row(Danqi, 2, "z1 z1", Some(1)),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_seat_wind_pair_is_named_by_its_wind() {
+        use HudiItem::*;
+        assert_eq!(
+            rows("m123567p456s789z22", Win::Tsumo),
+            [
+                row(Fudi, 20, "", None),
+                row(Zimo, 2, "", None),
+                row(Menfeng, 2, "z2 z2", None),
+                row(Danqi, 2, "z2 z2", Some(1)),
             ]
         );
     }
