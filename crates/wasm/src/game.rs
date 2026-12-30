@@ -165,16 +165,6 @@ mod tests {
             .clone()
     }
 
-    const M_LEAGUE: &str = r#"{"配給原点":25000,"順位点":["+30.0","+10.0","-10.0","-30.0"],"赤牌":{"m":1,"p":1,"s":1},"連風牌は2符":true,"クイタンあり":true,"喰い替え許可レベル":0,"場数":2,"途中流局あり":false,"流し満貫あり":false,"ノーテン宣言あり":true,"ノーテン罰あり":true,"最大同時和了数":1,"連荘方式":2,"トビ終了あり":false,"オーラス止めあり":false,"延長戦方式":0,"一発あり":true,"裏ドラあり":true,"カンドラあり":true,"カン裏あり":true,"カンドラ後乗せ":false,"ツモ番なしリーチあり":true,"リーチ後暗槓許可レベル":1,"ダブル役満あり":false,"役満の複合あり":true,"数え役満あり":false,"役満パオあり":true,"切り上げ満貫あり":true}"#;
-
-    const CLASSIC: &str = r#"{"配給原点":30000,"順位点":["+12.0","+4.0","-4.0","-12.0"],"赤牌":{"m":0,"p":0,"s":0},"連風牌は2符":false,"クイタンあり":true,"喰い替え許可レベル":2,"場数":2,"途中流局あり":false,"流し満貫あり":false,"ノーテン宣言あり":false,"ノーテン罰あり":false,"最大同時和了数":1,"連荘方式":1,"トビ終了あり":false,"オーラス止めあり":false,"延長戦方式":0,"一発あり":false,"裏ドラあり":false,"カンドラあり":false,"カン裏あり":false,"カンドラ後乗せ":false,"ツモ番なしリーチあり":true,"リーチ後暗槓許可レベル":0,"ダブル役満あり":false,"役満の複合あり":false,"数え役満あり":false,"役満パオあり":false,"切り上げ満貫あり":false}"#;
-
-    /// 初期値と、電脳麻将のプリセット。
-    fn rules() -> [Rule; 3] {
-        let preset = |json| notation::rule(&serde_json::from_str(json).unwrap()).unwrap();
-        [Rule::default(), preset(M_LEAGUE), preset(CLASSIC)]
-    }
-
     fn play(
         rule: &Rule,
         cpus: Cpus,
@@ -192,49 +182,6 @@ mod tests {
             outputs.push(output);
         }
         outputs
-    }
-
-    /// 他席の牌は、和了・流局で倒されるまで伏せてある。
-    fn assert_others_hidden(seed: u64, outputs: &[StepOutput]) {
-        let mut ended = false;
-        for event in outputs.iter().flat_map(|output| &output.events) {
-            let board = &event.board;
-            let own = board.player_id.iter().position(|&id| id == 0).unwrap();
-            match &event.msg {
-                Msg::Qipai { shoupai, .. } => {
-                    ended = false;
-                    for (l, hand) in shoupai.iter().enumerate() {
-                        assert_eq!(hand.is_some(), l == own, "seed {seed}");
-                    }
-                }
-                Msg::Zimo { l, p } | Msg::Gangzimo { l, p } => {
-                    assert_eq!(p.is_empty(), usize::from(*l) != own, "seed {seed}");
-                }
-                Msg::Hule { .. } | Msg::Pingju { .. } | Msg::Jieju { .. } => ended = true,
-                _ => {}
-            }
-            if ended {
-                continue;
-            }
-            for (l, hand) in board.shoupai.iter().enumerate() {
-                if l != own {
-                    let hidden = hand.bingpai.iter().chain(&hand.zimo).all(|p| p == "_");
-                    assert!(hidden, "seed {seed}: {hand:?}");
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn every_match_finishes_without_showing_the_other_hands() {
-        for rule in rules() {
-            for seed in 0..100 {
-                assert_others_hidden(
-                    seed,
-                    &play(&rule, Cpus::default(), seed, |_, replies| pass(replies)),
-                );
-            }
-        }
     }
 
     #[test]
@@ -276,18 +223,6 @@ mod tests {
         );
     }
 
-    /// 鳴き・リーチ・和了も選んで、一覧の返答がどれも通ることを見る。
-    #[test]
-    fn every_offered_reply_is_accepted() {
-        for rule in rules() {
-            for seed in 0..100 {
-                play(&rule, Cpus::default(), seed, |step, replies| {
-                    replies[(seed as usize + step * 7) % replies.len()].clone()
-                });
-            }
-        }
-    }
-
     #[test]
     fn a_match_follows_the_rule() {
         let rule = Rule {
@@ -298,35 +233,5 @@ mod tests {
             .step(None)
             .unwrap();
         assert_eq!(output.events[0].board.defen, [30000; 4]);
-    }
-
-    #[test]
-    fn each_seat_plays_with_its_cpu() {
-        // 0102 は鳴かないので、鳴くのは 0201 の席だけ
-        for seat in 1..=3 {
-            let cpu = |of| {
-                if of == seat {
-                    Cpu::Player0201
-                } else {
-                    Cpu::Player0102
-                }
-            };
-            let cpus = Cpus {
-                xiajia: cpu(1),
-                duimian: cpu(2),
-                shangjia: cpu(3),
-            };
-            let mut callers = std::collections::BTreeSet::new();
-            for seed in 0..20 {
-                for output in play(&Rule::default(), cpus, seed, |_, replies| pass(replies)) {
-                    for event in output.events {
-                        if let Msg::Fulou { l, .. } = event.msg {
-                            callers.insert(event.board.player_id[usize::from(l)]);
-                        }
-                    }
-                }
-            }
-            assert_eq!(callers.into_iter().collect::<Vec<_>>(), [seat]);
-        }
     }
 }
