@@ -284,6 +284,7 @@ mod tests {
     use crate::message::testing::{call, kan};
     use crate::message::{Hule, PingjuKind, Zimo as ZimoMessage};
     use crate::rng::Seed;
+    use crate::rule::DealerContinuation;
     use crate::rule::{GameLength, Rule, SimultaneousWins};
     use crate::seat::Players;
     use crate::tile::Tile;
@@ -2145,5 +2146,132 @@ mod tests {
         pass(&mut game);
         reply_from(&mut game, Wind::East, tsumokiri("m4"));
         assert_invalid(&mut game, Wind::North, Reply::Hule);
+    }
+
+    /// 次の局の局数と本場。
+    fn next_round(game: &Game) -> (u8, u16) {
+        assert!(matches!(game.phase, Phase::Qipai(_)));
+        let round = game.shared.round;
+        (round.jushu.get(), round.deposits.honba)
+    }
+
+    fn after_dealer_tsumo(rule: Rule) -> Game {
+        let mut game = init_game(Param {
+            rule,
+            shoupai: [WAITS_Z1_Z2, "", "", ""],
+            zimo: &["z1"],
+            ..Param::default()
+        });
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, Reply::Hule);
+        pass(&mut game);
+        game
+    }
+
+    /// 子の和了は輪荘
+    #[test]
+    fn a_non_dealers_win_rotates_the_dealer() {
+        let mut game = init_game(Param {
+            shoupai: ["", WAITS_Z1_Z2, "", ""],
+            zimo: &["z1"],
+            ..Param::default()
+        });
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, tsumokiri("z1"));
+        reply_from(&mut game, Wind::South, Reply::Hule);
+        pass(&mut game);
+        assert_eq!(next_round(&game), (1, 0));
+    }
+
+    /// 親の和了は連荘
+    #[test]
+    fn the_dealers_win_keeps_the_dealer() {
+        assert_eq!(next_round(&after_dealer_tsumo(Rule::default())), (0, 1));
+    }
+
+    /// 連荘なしの場合は親の和了があっても輪荘
+    #[test]
+    fn the_dealers_win_rotates_without_continuation() {
+        let rule = Rule {
+            dealer_continuation: DealerContinuation::None,
+            ..Rule::default()
+        };
+        assert_eq!(next_round(&after_dealer_tsumo(rule)).0, 1);
+    }
+
+    fn defen_of(game: &Game) -> [i32; 4] {
+        PlayerId::ALL.map(|id| game.shared.defen[id])
+    }
+
+    const ONE_DEPOSIT_EACH: Deposits = Deposits {
+        honba: 1,
+        riichi_sticks: 1,
+    };
+
+    /// ダブロンは親の和了があれば連荘 / ダブロンで連荘
+    #[test]
+    fn a_double_ron_with_the_dealer_keeps_the_dealer() {
+        let mut game = init_game(Param {
+            shoupai: ["m23p456s789z11122", "", "m23p789s546z33344", ""],
+            zimo: &["m2", "m1"],
+            baopai: Some("s9"),
+            defen: Some([25000, 25000, 25000, 24000]),
+            deposits: ONE_DEPOSIT_EACH,
+            ..Param::default()
+        });
+        pass(&mut game);
+        tsumokiri_passed(&mut game, Wind::East, "m2");
+        reply_from(&mut game, Wind::South, tsumokiri("m1"));
+        set_reply(
+            &mut game,
+            [Reply::Hule, Reply::None, Reply::Hule, Reply::None],
+        );
+        pass(&mut game);
+        assert_eq!(defen_of(&game), [25000, 23400, 27600, 24000]);
+        assert_eq!(game.shared.round.deposits, Deposits::default());
+        pass(&mut game);
+        assert_eq!(defen_of(&game), [28900, 19500, 27600, 24000]);
+        assert_eq!(next_round(&game), (0, 2));
+        assert_eq!(game.shared.round.deposits.riichi_sticks, 0);
+    }
+
+    /// 親のツモ和了
+    #[test]
+    fn the_dealers_tsumo_moves_the_points_and_deposits() {
+        let mut game = init_game(Param {
+            shoupai: ["m345567p111s3368", "", "", ""],
+            zimo: &["s7"],
+            baopai: Some("p2"),
+            defen: Some([25000, 25000, 25000, 24000]),
+            deposits: ONE_DEPOSIT_EACH,
+            ..Param::default()
+        });
+        ju(&mut game).diyizimo = Diyizimo::No;
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, Reply::Hule);
+        pass(&mut game);
+        assert_eq!(defen_of(&game), [28400, 24200, 24200, 23200]);
+        assert_eq!(next_round(&game), (0, 2));
+        assert_eq!(game.shared.round.deposits.riichi_sticks, 0);
+    }
+
+    /// 子のロン和了
+    #[test]
+    fn a_non_dealers_ron_moves_the_points_and_deposits() {
+        let mut game = init_game(Param {
+            shoupai: ["", "m345567p111s66z11", "", ""],
+            zimo: &["s7"],
+            baopai: Some("p2"),
+            defen: Some([25000, 25000, 25000, 24000]),
+            deposits: ONE_DEPOSIT_EACH,
+            ..Param::default()
+        });
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, from_hand("z1"));
+        reply_from(&mut game, Wind::South, Reply::Hule);
+        pass(&mut game);
+        assert_eq!(defen_of(&game), [23100, 27900, 25000, 24000]);
+        assert_eq!(next_round(&game), (1, 0));
+        assert_eq!(game.shared.round.deposits.riichi_sticks, 0);
     }
 }
