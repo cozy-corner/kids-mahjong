@@ -120,6 +120,7 @@ impl HudiRow {
 pub struct HudiList {
     rows: Vec<HudiRow>,
     total: u8,
+    fu: Fu,
 }
 
 impl HudiList {
@@ -133,6 +134,11 @@ impl HudiList {
         self.total
     }
 
+    /// 切り上げた後の符。
+    pub fn fu(&self) -> Fu {
+        self.fu
+    }
+
     pub(super) fn qiduizi() -> HudiList {
         let fu = Fu::SEVEN_PAIRS.get();
         HudiList {
@@ -143,6 +149,7 @@ impl HudiList {
                 hulepai: None,
             }],
             total: fu,
+            fu: Fu::SEVEN_PAIRS,
         }
     }
 }
@@ -269,6 +276,7 @@ fn concealed_group(shape: Shape, pool: &mut Vec<Tile>, mut win: Option<Tile>) ->
 
 /// `parts` に、手牌の実際の牌を割り当てる。`groups` の末尾は `hand` の副露と同じ順。
 pub(super) fn hudi_list(
+    fu: Fu,
     parts: &[Part],
     groups: &[Group],
     hand: &HandBody,
@@ -326,6 +334,7 @@ pub(super) fn hudi_list(
     HudiList {
         rows,
         total: sum(parts),
+        fu,
     }
 }
 

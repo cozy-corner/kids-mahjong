@@ -98,9 +98,9 @@ mod tests {
     use crate::testing::{daiminkan, pon};
     use mahjong_core::rule::Rule;
     use mahjong_core::{
-        Dapai, Deposits, Discard, DiscardFrom, DiscardKind, Fu, Fulou, Han, Hand, Hule, HuleResult,
-        HuleValue, Jushu, Kaigang, Kaiju, Message, Pingju, PingjuKind, PlayerId, Qipai, Round,
-        Seats, Tile, Zimo,
+        Dapai, Deposits, Discard, DiscardFrom, DiscardKind, Fulou, Hand, Hule, HuleDetail,
+        HuleResult, Jushu, Kaigang, Kaiju, Message, Pingju, PingjuKind, PlayerId, Qipai, Round,
+        Seats, Tile, YakumanCount, YakumanMultiple, Zimo,
     };
 
     fn tile(s: &str) -> Tile {
@@ -260,13 +260,9 @@ mod tests {
                 fubaopai: None,
                 result: HuleResult {
                     yaku: Vec::new(),
-                    value: HuleValue::Han {
-                        han: Han::new(1).unwrap(),
-                        fu: Fu::new(40).unwrap(),
-                    },
+                    detail: HuleDetail::Yakuman(YakumanCount::from(YakumanMultiple::Single)),
                     score: 1300,
                     fenpei: Seats::from([-1300, 1300, 0, 0]),
-                    hudi: None,
                 },
             }));
             let seen = board(&core);

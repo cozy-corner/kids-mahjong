@@ -73,35 +73,56 @@ pub enum HuleValue {
     Yakuman(YakumanCount),
 }
 
+/// 和了の価値の根拠。符の内訳は、翻と符で決まる和了だけが持つ。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum HuleDetail {
+    /// 翻と符で決まる和了。
+    Han {
+        /// 合計の翻。
+        han: Han,
+        /// 符の内訳。
+        hudi: HudiList,
+    },
+    /// 役満。
+    Yakuman(YakumanCount),
+}
+
 /// 和了の結果。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HuleResult {
     /// 成立した役と、それぞれの翻・役満の倍数。通常の和了ではドラ・赤ドラ・裏ドラも含み、役満の和了では役満の役だけを含む。
     pub yaku: Vec<(Yaku, Value)>,
-    /// 和了の価値（翻と符、または役満の倍数）。
-    pub value: HuleValue,
+    /// 翻と符の内訳、または役満の倍数。
+    pub detail: HuleDetail,
     /// 和了者が受け取る基本の点数。積み棒・供託を含まない。
     pub score: i32,
     /// 席ごとの点数の増減。和了者は受け取り（積み棒・供託を含む）、支払う席は負の値になる。
     pub fenpei: Seats<i32>,
-    /// 符の内訳。役満は持たない。
-    pub hudi: Option<HudiList>,
 }
 
 impl HuleResult {
-    fn outranks(&self, other: &HuleResult) -> bool {
-        match self.score.cmp(&other.score) {
-            Ordering::Greater => true,
-            Ordering::Less => false,
-            Ordering::Equal => match (self.value, other.value) {
-                (HuleValue::Yakuman(_), HuleValue::Han { .. }) => true,
-                (HuleValue::Han { .. }, HuleValue::Yakuman(_)) => false,
-                (HuleValue::Yakuman(_), HuleValue::Yakuman(_)) => true,
-                (HuleValue::Han { han: a, fu: f }, HuleValue::Han { han: b, fu: g }) => {
-                    (a, f) > (b, g)
-                }
+    /// 和了の価値（翻と符、または役満の倍数）。
+    pub fn value(&self) -> HuleValue {
+        match &self.detail {
+            HuleDetail::Han { han, hudi } => HuleValue::Han {
+                han: *han,
+                fu: hudi.fu(),
             },
+            HuleDetail::Yakuman(count) => HuleValue::Yakuman(*count),
         }
+    }
+}
+
+fn outranks((score, value): (i32, HuleValue), (other_score, other): (i32, HuleValue)) -> bool {
+    match score.cmp(&other_score) {
+        Ordering::Greater => true,
+        Ordering::Less => false,
+        Ordering::Equal => match (value, other) {
+            (HuleValue::Yakuman(_), HuleValue::Han { .. }) => true,
+            (HuleValue::Han { .. }, HuleValue::Yakuman(_)) => false,
+            (HuleValue::Yakuman(_), HuleValue::Yakuman(_)) => true,
+            (HuleValue::Han { han: a, fu: f }, HuleValue::Han { han: b, fu: g }) => (a, f) > (b, g),
+        },
     }
 }
 
@@ -204,7 +225,10 @@ pub fn hule(hand: &HandBody, win: Win, param: &HuleParam) -> Result<Option<HuleR
         }));
     let mut best: Option<HuleResult> = None;
     for result in results {
-        if best.as_ref().is_none_or(|b| result.outranks(b)) {
+        if best
+            .as_ref()
+            .is_none_or(|b| outranks((result.score, result.value()), (b.score, b.value())))
+        {
             best = Some(result);
         }
     }
@@ -221,7 +245,7 @@ fn regular_result(
     param: &HuleParam,
 ) -> Option<HuleResult> {
     let ron = win.ron();
-    let (fu, hand_yaku, hudi) = match reading {
+    let (hand_yaku, hudi) = match reading {
         Reading::Regular(groups) => {
             let (hudi, parts) = hudi::get_hudi(
                 groups,
@@ -231,11 +255,10 @@ fn regular_result(
                 &param.rule,
             );
             let yaku = hupai::regular_yaku(groups, hudi, tile_set, win.completion(), param);
-            let list = hudi::hudi_list(&parts, groups, hand, win_tile, win.completion());
-            (hudi.fu, yaku, list)
+            let list = hudi::hudi_list(hudi.fu, &parts, groups, hand, win_tile, win.completion());
+            (yaku, list)
         }
         Reading::SevenPairs => (
-            Fu::SEVEN_PAIRS,
             hupai::seven_pairs_yaku(tile_set, win.completion()),
             HudiList::qiduizi(),
         ),
@@ -248,7 +271,10 @@ fn regular_result(
     );
     yaku.extend(dora.iter().copied());
     let defen = defen::get_defen(
-        defen::Base::Han { han: total, fu },
+        defen::Base::Han {
+            han: total,
+            fu: hudi.fu(),
+        },
         &param.rule,
         ron.map(|r| r.from),
         param.seat_wind,
@@ -256,10 +282,9 @@ fn regular_result(
     );
     Some(HuleResult {
         yaku: yaku.into_iter().map(|(y, n)| (y, Value::Han(n))).collect(),
-        value: HuleValue::Han { han: total, fu },
+        detail: HuleDetail::Han { han: total, hudi },
         score: defen.score,
         fenpei: defen.fenpei,
-        hudi: Some(hudi),
     })
 }
 
@@ -309,10 +334,9 @@ fn yakuman_result(yakuman: Yakuman, melds: &[Meld], win: Win, param: &HuleParam)
             .into_iter()
             .map(|(y, n)| (y, Value::Yakuman(n)))
             .collect(),
-        value: HuleValue::Yakuman(total),
+        detail: HuleDetail::Yakuman(total),
         score: defen.score,
         fenpei: defen.fenpei,
-        hudi: None,
     }
 }
 
@@ -392,7 +416,9 @@ mod tests {
 
     fn rows(h: &str, win: Win) -> Vec<Row> {
         let result = hule(&hand(h), win, &param()).unwrap().unwrap();
-        let hudi = result.hudi.unwrap();
+        let HuleDetail::Han { hudi, .. } = result.detail else {
+            panic!("役満");
+        };
         let sum: u32 = hudi.rows().iter().map(|r| u32::from(r.fu())).sum();
         assert_eq!(u32::from(hudi.total()), sum);
         hudi.rows()
@@ -526,15 +552,6 @@ mod tests {
     }
 
     #[test]
-    fn a_yakuman_has_no_rows() {
-        let win = Win::Ron(ron("z7", Relative::Next));
-        let result = hule(&hand("m123p55z55566677"), win, &param())
-            .unwrap()
-            .unwrap();
-        assert_eq!(result.hudi, None);
-    }
-
-    #[test]
     fn a_double_wind_pair_is_one_row() {
         use HudiItem::*;
         for (double_wind_pair_two_fu, fu) in [(false, 4), (true, 2)] {
@@ -554,13 +571,10 @@ mod tests {
             let result = hule(&hand("m123p456s789m45z11m6"), Win::Tsumo, &param)
                 .unwrap()
                 .unwrap();
-            let rows: Vec<_> = result
-                .hudi
-                .unwrap()
-                .rows()
-                .iter()
-                .map(|r| (r.item(), r.fu()))
-                .collect();
+            let HuleDetail::Han { hudi, .. } = result.detail else {
+                panic!("役満");
+            };
+            let rows: Vec<_> = hudi.rows().iter().map(|r| (r.item(), r.fu())).collect();
             assert_eq!(rows, [(Base, 20), (Zimo, 2), (Jiangpai, fu)]);
         }
     }
@@ -619,7 +633,7 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(r.yaku, [(Yaku::Lizhi, han(1))]);
-        assert_eq!((r.value, r.score), (total(1, 40), 1300));
+        assert_eq!((r.value(), r.score), (total(1, 40), 1300));
     }
 
     #[test]
@@ -670,23 +684,16 @@ mod tests {
 
     #[test]
     fn outranks_compares_score_then_value_then_fu() {
-        let result = |score, value| HuleResult {
-            yaku: Vec::new(),
-            value,
-            score,
-            fenpei: Seats::default(),
-            hudi: None,
-        };
         let yakuman = HuleValue::Yakuman(YakumanCount::from(YakumanMultiple::Single));
-        let r = |score, han, fu| result(score, total(han, fu));
-        assert!(r(8000, 2, 30).outranks(&r(7700, 4, 30)));
-        assert!(!r(7700, 4, 30).outranks(&r(8000, 2, 30)));
-        assert!(r(8000, 4, 30).outranks(&r(8000, 3, 70)));
-        assert!(r(8000, 4, 40).outranks(&r(8000, 4, 30)));
-        assert!(!r(8000, 4, 30).outranks(&r(8000, 4, 30)));
-        assert!(result(8000, yakuman).outranks(&r(8000, 4, 30)));
-        assert!(!r(8000, 4, 30).outranks(&result(8000, yakuman)));
-        assert!(result(32000, yakuman).outranks(&result(32000, yakuman)));
+        let r = |score, han, fu| (score, total(han, fu));
+        assert!(outranks(r(8000, 2, 30), r(7700, 4, 30)));
+        assert!(!outranks(r(7700, 4, 30), r(8000, 2, 30)));
+        assert!(outranks(r(8000, 4, 30), r(8000, 3, 70)));
+        assert!(outranks(r(8000, 4, 40), r(8000, 4, 30)));
+        assert!(!outranks(r(8000, 4, 30), r(8000, 4, 30)));
+        assert!(outranks((8000, yakuman), r(8000, 4, 30)));
+        assert!(!outranks(r(8000, 4, 30), (8000, yakuman)));
+        assert!(outranks((32000, yakuman), (32000, yakuman)));
     }
 
     #[test]
@@ -757,7 +764,7 @@ mod tests {
                 (Yaku::Yibeikou, han(1))
             ]
         );
-        assert_eq!((r.value, r.score), (total(3, 30), 3900));
+        assert_eq!((r.value(), r.score), (total(3, 30), 3900));
         assert_eq!(r.fenpei, Seats::from([-3900, 3900, 0, 0]));
     }
 
@@ -817,7 +824,7 @@ mod tests {
             let sum = yaku.iter().map(|(_, n)| n).sum();
             let yaku: Vec<_> = yaku.iter().map(|&(y, n)| (y, han(n))).collect();
             assert_eq!(r.yaku, yaku, "{h}");
-            assert_eq!((r.value, r.score), (total(sum, fu), score), "{h}");
+            assert_eq!((r.value(), r.score), (total(sum, fu), score), "{h}");
             assert_eq!(r.fenpei, Seats::from([0, score, 0, -score]), "{h}");
         }
     }
@@ -827,11 +834,11 @@ mod tests {
         let p = param_with(&["p9"], None);
         let win = Win::Ron(ron("s8", Relative::Across));
         let r = hule(&hand("m115599p2233s8z22"), win, &p).unwrap().unwrap();
-        assert_eq!((r.value, r.score), (total(2, 25), 1600));
+        assert_eq!((r.value(), r.score), (total(2, 25), 1600));
         let r = hule(&hand("m2255p88s1166z3355"), Win::Tsumo, &p)
             .unwrap()
             .unwrap();
-        assert_eq!((r.value, r.score), (total(3, 25), 3200));
+        assert_eq!((r.value(), r.score), (total(3, 25), 3200));
     }
 
     #[test]
@@ -856,7 +863,7 @@ mod tests {
                 (Yaku::Fubaopai, han(2)),
             ]
         );
-        assert_eq!(r.value, total(15, 40));
+        assert_eq!(r.value(), total(15, 40));
         assert_eq!(r.fenpei, Seats::from([-16000, 32000, -8000, -8000]));
     }
 

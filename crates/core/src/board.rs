@@ -456,12 +456,12 @@ impl Board {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::Meld;
     use crate::hand::testing::{after_zimo, waiting_zimo};
-    use crate::hule::{Deposits, HuleResult, HuleValue};
+    use crate::hule::{Deposits, HuleDetail, HuleResult};
     use crate::message::Placing;
     use crate::rule::{RankPoint, Rule};
-    use crate::yaku::{Han, Value, Yaku};
-    use crate::{Fu, Meld};
+    use crate::yaku::{YakumanCount, YakumanMultiple};
 
     fn id(n: u8) -> PlayerId {
         PlayerId::new(n).unwrap()
@@ -581,14 +581,10 @@ mod tests {
 
     fn result(fenpei: [i32; 4]) -> HuleResult {
         HuleResult {
-            yaku: vec![(Yaku::Duanyaojiu, Value::Han(Han::new(1).unwrap()))],
-            value: HuleValue::Han {
-                han: Han::new(2).unwrap(),
-                fu: Fu::new(30).unwrap(),
-            },
+            yaku: Vec::new(),
+            detail: HuleDetail::Yakuman(YakumanCount::from(YakumanMultiple::Single)),
             score: 2000,
             fenpei: Seats::from(fenpei),
-            hudi: None,
         }
     }
 
