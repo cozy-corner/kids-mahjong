@@ -58,8 +58,8 @@ fn pair_fu(kind: TileKind, round_wind: Wind, seat_wind: Wind, rule: &Rule) -> u8
 /// 符の内訳の項目。`Ankezi`・`FulouKezi` は槓子も含む。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum HudiItem {
-    /// 基本の符。
-    Base,
+    /// 副底。基本の20符。
+    Fudi,
     /// 門前のロン。
     MenqianRong,
     /// ツモ。
@@ -217,7 +217,7 @@ pub(super) fn get_hudi(
             },
         }
     }
-    let mut parts = vec![part(HudiItem::Base, 20, None)];
+    let mut parts = vec![part(HudiItem::Fudi, 20, None)];
     parts.extend(kezi);
     parts.extend(jiangpai);
     parts.extend(waits);

@@ -444,7 +444,7 @@ mod tests {
         assert_eq!(
             rows_on_ron("m46p234s789z66777", "m0"),
             [
-                row(Base, 20, "", None),
+                row(Fudi, 20, "", None),
                 row(MenqianRong, 10, "", None),
                 row(Ankezi, 8, "z7 z7 z7", None),
                 row(Jiangpai, 2, "z6 z6", None),
@@ -459,7 +459,7 @@ mod tests {
         assert_eq!(
             rows_on_ron("m055p234s78z66777", "s9"),
             [
-                row(Base, 20, "", None),
+                row(Fudi, 20, "", None),
                 row(MenqianRong, 10, "", None),
                 row(Ankezi, 4, "m0 m5 m5", None),
                 row(Ankezi, 8, "z7 z7 z7", None),
@@ -472,7 +472,7 @@ mod tests {
     fn a_pinfu_tsumo_has_only_the_base() {
         assert_eq!(
             rows("m23p456s789m567z44m1", Win::Tsumo),
-            [row(HudiItem::Base, 20, "", None)]
+            [row(HudiItem::Fudi, 20, "", None)]
         );
     }
 
@@ -482,7 +482,7 @@ mod tests {
         assert_eq!(
             rows("m123567p456s789z11", Win::Tsumo),
             [
-                row(Base, 20, "", None),
+                row(Fudi, 20, "", None),
                 row(Zimo, 2, "", None),
                 row(Jiangpai, 2, "z1 z1", None),
                 row(Danqi, 2, "z1 z1", Some(1)),
@@ -495,7 +495,7 @@ mod tests {
         use HudiItem::*;
         assert_eq!(
             rows_on_ron("m34p456s678p88,m567-", "m2"),
-            [row(Base, 20, "", None), row(FulouRong, 10, "", None)]
+            [row(Fudi, 20, "", None), row(FulouRong, 10, "", None)]
         );
     }
 
@@ -505,7 +505,7 @@ mod tests {
         assert_eq!(
             rows_on_ron("m234s678s33z66,p222=", "z6"),
             [
-                row(Base, 20, "", None),
+                row(Fudi, 20, "", None),
                 row(RongKezi, 4, "z6 z6 z6", Some(2)),
                 row(FulouKezi, 2, "p2 p2 p2", None),
             ]
@@ -518,7 +518,7 @@ mod tests {
         assert_eq!(
             rows_on_ron("m12p456s789z44,z7777", "m3"),
             [
-                row(Base, 20, "", None),
+                row(Fudi, 20, "", None),
                 row(MenqianRong, 10, "", None),
                 row(Ankezi, 32, "z7 z7 z7 z7", None),
                 row(Bianzhang, 2, "m1 m2 m3", Some(2)),
@@ -533,7 +533,7 @@ mod tests {
         assert_eq!(
             rows_on_ron("m46m555s789z66777", "m5"),
             [
-                row(Base, 20, "", None),
+                row(Fudi, 20, "", None),
                 row(MenqianRong, 10, "", None),
                 row(Ankezi, 4, "m5 m5 m5", None),
                 row(Ankezi, 8, "z7 z7 z7", None),
@@ -575,7 +575,7 @@ mod tests {
                 panic!("役満");
             };
             let rows: Vec<_> = hudi.rows().iter().map(|r| (r.item(), r.fu())).collect();
-            assert_eq!(rows, [(Base, 20), (Zimo, 2), (Jiangpai, fu)]);
+            assert_eq!(rows, [(Fudi, 20), (Zimo, 2), (Jiangpai, fu)]);
         }
     }
 
@@ -585,7 +585,7 @@ mod tests {
         assert_eq!(
             rows_on_ron("m23p456s789z66,z7777-", "m4"),
             [
-                row(Base, 20, "", None),
+                row(Fudi, 20, "", None),
                 row(FulouKezi, 16, "z7 z7 z7 z7", None),
                 row(Jiangpai, 2, "z6 z6", None),
             ]
@@ -598,7 +598,7 @@ mod tests {
         assert_eq!(
             rows_on_ron("m23p99s789z777,p550=", "m4"),
             [
-                row(Base, 20, "", None),
+                row(Fudi, 20, "", None),
                 row(Ankezi, 8, "z7 z7 z7", None),
                 row(FulouKezi, 2, "p0 p5 p5", None),
             ]
@@ -611,7 +611,7 @@ mod tests {
         assert_eq!(
             rows("m40556p234s789z66m5", Win::Tsumo),
             [
-                row(Base, 20, "", None),
+                row(Fudi, 20, "", None),
                 row(Zimo, 2, "", None),
                 row(Ankezi, 4, "m0 m5 m5", None),
                 row(Jiangpai, 2, "z6 z6", None),
