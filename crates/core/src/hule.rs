@@ -534,6 +534,78 @@ mod tests {
         assert_eq!(result.hudi, None);
     }
 
+    #[test]
+    fn a_double_wind_pair_is_one_row() {
+        use HudiItem::*;
+        for (double_wind_pair_two_fu, fu) in [(false, 4), (true, 2)] {
+            let rule = Rule {
+                double_wind_pair_two_fu,
+                ..Rule::default()
+            };
+            let param = HuleParam::new(
+                rule,
+                Wind::East,
+                Wind::East,
+                tiles(&["z2"]),
+                None,
+                Deposits::default(),
+            )
+            .unwrap();
+            let result = hule(&hand("m123p456s789m45z11m6"), Win::Tsumo, &param)
+                .unwrap()
+                .unwrap();
+            let rows: Vec<_> = result
+                .hudi
+                .unwrap()
+                .rows()
+                .iter()
+                .map(|r| (r.item(), r.fu()))
+                .collect();
+            assert_eq!(rows, [(Base, 20), (Zimo, 2), (Jiangpai, fu)]);
+        }
+    }
+
+    #[test]
+    fn an_open_quad_is_listed_as_open() {
+        use HudiItem::*;
+        assert_eq!(
+            rows_on_ron("m23p456s789z66,z7777-", "m4"),
+            [
+                row(Base, 20, "", None),
+                row(FulouKezi, 16, "z7 z7 z7 z7", None),
+                row(Jiangpai, 2, "z6 z6", None),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_called_red_five_comes_first_in_its_triplet() {
+        use HudiItem::*;
+        assert_eq!(
+            rows_on_ron("m23p99s789z777,p550=", "m4"),
+            [
+                row(Base, 20, "", None),
+                row(Ankezi, 8, "z7 z7 z7", None),
+                row(FulouKezi, 2, "p0 p5 p5", None),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_drawn_five_does_not_take_the_red_five_away() {
+        use HudiItem::*;
+        assert_eq!(
+            rows("m40556p234s789z66m5", Win::Tsumo),
+            [
+                row(Base, 20, "", None),
+                row(Zimo, 2, "", None),
+                row(Ankezi, 4, "m0 m5 m5", None),
+                row(Jiangpai, 2, "z6 z6", None),
+                row(Kanzhang, 2, "m4 m5 m6", Some(1)),
+            ]
+        );
+    }
+
     fn yaku_of(h: &str, win: Win, param: &HuleParam) -> Vec<(Yaku, Value)> {
         hule(&hand(h), win, param).unwrap().unwrap().yaku
     }
