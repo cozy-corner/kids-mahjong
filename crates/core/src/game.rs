@@ -2349,6 +2349,7 @@ mod tests {
     #[test]
     fn two_tenpai_split_the_penalty() {
         let (pingju, _) = exhausted(without_nagashi_mangan(), DEALER_AND_NORTH_TENPAI, SILENT);
+        assert_eq!(pingju.kind, PingjuKind::Exhaustive);
         assert_eq!(shown_seats(&pingju), [Wind::East, Wind::North]);
         assert_eq!(fenpei_of(&pingju), [1500, -1500, -1500, 1500]);
     }
