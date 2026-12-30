@@ -98,7 +98,9 @@ export class HuleDialog {
       const cell = this._cell('tiles', '');
       cell.append(...pai);
       const row = document.createElement('tr');
-      row.append(cell, this._cell('name', t().hudi[item]), this._cell('fu', String(fu)));
+      const kan = tiles.length === 4 && (item === 'Ankezi' || item === 'FulouKezi');
+      const name = kan ? t().hudi_gang[item] : t().hudi[item];
+      row.append(cell, this._cell('name', name), this._cell('fu', String(fu)));
       return row;
     });
 
