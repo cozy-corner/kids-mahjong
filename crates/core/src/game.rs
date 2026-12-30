@@ -273,7 +273,7 @@ impl Game {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::choice::Diyizimo;
+    use crate::choice::{Diyizimo, NengRong};
     use crate::game::{Player, Response, State, Step, StepError, Utterance};
     use crate::hand::Discard;
     use crate::hand::DiscardFrom;
@@ -2091,5 +2091,59 @@ mod tests {
         pass(&mut game);
         reply_from(&mut game, Wind::East, Reply::Gang(kan("m1111")));
         assert!(!has_kaigang(&pass(&mut game)));
+    }
+
+    /// m1・m4 を待つ聴牌。
+    const WAITS_M1_M4: &str = "m23p456s789z11122";
+
+    /// 東家が `discard` をし、南家が m4 をツモ切りした局面。東家はまだ返答していない。
+    fn before_a_ron_on_m4(mut game: Game, discard: Reply) -> Game {
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, discard);
+        pass(&mut game);
+        reply_from(&mut game, Wind::South, tsumokiri("m4"));
+        game
+    }
+
+    /// テンパイ時に和了牌が河にある場合、フリテンとなること
+    #[test]
+    fn a_winning_tile_in_the_own_river_makes_the_seat_furiten() {
+        let game = init_game(Param {
+            shoupai: [WAITS_M1_M4, "", "", ""],
+            zimo: &["m1", "m4"],
+            ..Param::default()
+        });
+        let mut game = before_a_ron_on_m4(game, tsumokiri("m1"));
+        assert_invalid(&mut game, Wind::East, Reply::Hule);
+    }
+
+    /// 打牌によりフリテンが解除されること
+    #[test]
+    fn a_discard_releases_the_furiten() {
+        let mut game = init_game(Param {
+            shoupai: [WAITS_M1_M4, "", "", ""],
+            zimo: &["z5", "m4"],
+            ..Param::default()
+        });
+        ju(&mut game).neng_rong[Wind::East] = NengRong::Furiten;
+        let mut game = before_a_ron_on_m4(game, tsumokiri("z5"));
+        let step = reply_from(&mut game, Wind::East, Reply::Hule);
+        assert_eq!(hule_of(&step).menfeng, Wind::East);
+    }
+
+    /// 和了見逃しでフリテンになること
+    #[test]
+    fn missing_a_chankan_makes_the_seat_furiten() {
+        let mut game = init_game(Param {
+            shoupai: ["m45p456s11789,m111+", "", "", "m23456p123s67899"],
+            zimo: &["m1"],
+            gangzimo: &["m4"],
+            ..Param::default()
+        });
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, Reply::Gang(kan("m111+1")));
+        pass(&mut game);
+        reply_from(&mut game, Wind::East, tsumokiri("m4"));
+        assert_invalid(&mut game, Wind::North, Reply::Hule);
     }
 }
