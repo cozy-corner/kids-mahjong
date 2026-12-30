@@ -50,7 +50,8 @@ fn pair_fu(kind: TileKind, round_wind: Wind, seat_wind: Wind, rule: &Rule) -> Ve
     if honor.is_dragon() {
         items.push(HudiItem::Jiangpai);
     }
-    if rule.double_wind_pair_two_fu && items.len() > 1 {
+    let double_wind = honor == round_wind.honor() && honor == seat_wind.honor();
+    if rule.double_wind_pair_two_fu && double_wind {
         return vec![HudiItem::Jiangpai];
     }
     items
