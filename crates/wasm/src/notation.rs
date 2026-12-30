@@ -987,6 +987,7 @@ mod tests {
                 },
                 score: 1300,
                 fenpei: Seats::from([-1300, 0, 1300, 0]),
+                hudi: None,
             },
         });
         assert_eq!(
