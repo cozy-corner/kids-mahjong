@@ -2751,4 +2751,49 @@ mod tests {
         let rule = rule_with_wins(SimultaneousWins::HeadBump);
         assert_eq!(double_chankan(rule), [Wind::South]);
     }
+
+    /// ハイテイ・ツモ
+    #[test]
+    fn haitei_is_a_yaku_for_an_open_hand() {
+        let mut game = init_game(Param {
+            shoupai: ["m123p456s789z4,z333=", "", "", ""],
+            placed: &[(121, "z4")],
+            ..Param::default()
+        });
+        drain(&mut game, 1);
+        pass(&mut game);
+        let step = reply_from(&mut game, Wind::East, Reply::Hule);
+        assert_eq!(hule_of(&step).menfeng, Wind::East);
+    }
+
+    /// 南家が m1・z4 のツモ順の後で、ツモ和了する。
+    fn south_tsumo_of_z4(notation: &'static str) {
+        let mut game = with_hand(Wind::South, notation, &["m1", "z4"]);
+        ju(&mut game).diyizimo = Diyizimo::No;
+        pass(&mut game);
+        tsumokiri_passed(&mut game, Wind::East, "m1");
+        let step = reply_from(&mut game, Wind::South, Reply::Hule);
+        assert_eq!(hule_of(&step).menfeng, Wind::South);
+    }
+
+    /// 場風のみ・ツモ
+    #[test]
+    fn the_round_wind_alone_allows_tsumo() {
+        south_tsumo_of_z4("m123p456s789z4,z111=");
+    }
+
+    /// 自風のみ・ツモ
+    #[test]
+    fn the_seat_wind_alone_allows_tsumo() {
+        south_tsumo_of_z4("m123p456s789z4,z222=");
+    }
+
+    /// 場風のみ・ロン
+    #[test]
+    fn the_round_wind_alone_allows_ron() {
+        let game = with_hand(Wind::South, "m123p456s789z4,z111=", &["z4"]);
+        let mut game = after_the_dealers_discard(game, "z4");
+        let step = reply_from(&mut game, Wind::South, Reply::Hule);
+        assert_eq!(hule_of(&step).menfeng, Wind::South);
+    }
 }
