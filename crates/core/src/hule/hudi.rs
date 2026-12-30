@@ -73,6 +73,10 @@ pub enum HudiItem {
     RongKezi,
     /// 符のつく雀頭。
     Jiangpai,
+    /// 連風牌の雀頭が4符のときの、場風の2符。
+    Zhuangfeng,
+    /// 連風牌の雀頭が4符のときの、自風の2符。
+    Menfeng,
     /// 嵌張待ち。
     Kanzhang,
     /// 辺張待ち。
@@ -198,7 +202,11 @@ pub(super) fn get_hudi(
         match g.shape {
             Shape::Pair(kind) => {
                 let fu = pair_fu(kind, round_wind, seat_wind, rule);
-                if fu > 0 {
+                // 4符になるのは、場風と自風が重なる牌だけ。
+                if fu == 4 {
+                    jiangpai.push(part(HudiItem::Zhuangfeng, 2, Some(i)));
+                    jiangpai.push(part(HudiItem::Menfeng, 2, Some(i)));
+                } else if fu > 0 {
                     jiangpai.push(part(HudiItem::Jiangpai, fu, Some(i)));
                 }
                 if g.wait.is_some() {

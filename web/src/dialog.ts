@@ -24,9 +24,8 @@ function manguan_name(manguan: number): string {
   return '';
 }
 
-function hudi_name(item: wire.HudiItem, fu: number, tiles: string[], yaojiu?: boolean): string {
-  const { hudi, hudi_gang, yaojiu: terminal, zhongzhang, double } = t();
-  if (item === 'Jiangpai' && fu === 4) return `${double} ${hudi[item]}`;
+function hudi_name(item: wire.HudiItem, tiles: string[], yaojiu?: boolean): string {
+  const { hudi, hudi_gang, yaojiu: terminal, zhongzhang } = t();
   if (item !== 'Ankezi' && item !== 'FulouKezi' && item !== 'RongKezi') return hudi[item];
   const name = tiles.length === 4 && item !== 'RongKezi' ? hudi_gang[item] : hudi[item];
   return `${yaojiu ? terminal : zhongzhang} ${name}`;
@@ -107,7 +106,7 @@ export class HuleDialog {
       const cell = this._cell('tiles', '');
       cell.append(...(fulou ? [mianzi(this._pai)(fulou)] : pai));
       const row = document.createElement('tr');
-      row.append(cell, this._cell('name', hudi_name(item, fu, tiles, yaojiu)), this._cell('fu', String(fu)));
+      row.append(cell, this._cell('name', hudi_name(item, tiles, yaojiu)), this._cell('fu', String(fu)));
       return row;
     });
 

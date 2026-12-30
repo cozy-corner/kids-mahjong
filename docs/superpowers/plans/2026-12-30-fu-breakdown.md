@@ -44,7 +44,7 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum HudiItem {
     Fudi, MenqianRong, Zimo,
-    Ankezi, FulouKezi, RongKezi, // Ankezi・FulouKezi は槓子も含む
+    Zhuangfeng, Menfeng, Ankezi, FulouKezi, RongKezi, // Ankezi・FulouKezi は槓子も含む
     Jiangpai, Kanzhang, Bianzhang, Danqi, Qiduizi,
 }
 
@@ -87,7 +87,7 @@ impl HuleResult {
 ```
 
 - `HuleResult` の `value` フィールドを `pub detail: HuleDetail` に置き換え、`HuleValue` は `value()` で返す。内訳は翻と符の和了だけが持つ。
-- 行の順: `Fudi`、`MenqianRong`/`Zimo`、刻子・槓子（面子の分け方の順。手の内が先、副露が後）、`Jiangpai`、待ち。`Qiduizi` は1行だけ。
+- 行の順: `Fudi`、`MenqianRong`/`Zimo`、刻子・槓子（面子の分け方の順。手の内が先、副露が後）、`Jiangpai`（4符の連風牌は `Zhuangfeng`・`Menfeng` の2行）、待ち。`Qiduizi` は1行だけ。
 
 - [ ] **Step 1: `hule.rs` の `mod tests` に失敗するテストを書く**
 

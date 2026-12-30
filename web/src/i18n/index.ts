@@ -26,7 +26,6 @@ export type Dictionary = {
   roundup: string;
   yaojiu: string;
   zhongzhang: string;
-  double: string;
   say_text: Record<UtteranceName, string>;
   button: Record<UtteranceName | 'cansel' | 'daopai' | 'pingju', string>;
   feng: [string, string, string, string];

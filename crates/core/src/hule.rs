@@ -552,7 +552,7 @@ mod tests {
     }
 
     #[test]
-    fn a_double_wind_pair_is_one_row() {
+    fn a_double_wind_pair_of_four_fu_is_split_by_wind() {
         use HudiItem::*;
         for (double_wind_pair_two_fu, fu) in [(false, 4), (true, 2)] {
             let rule = Rule {
@@ -575,7 +575,13 @@ mod tests {
                 panic!("役満");
             };
             let rows: Vec<_> = hudi.rows().iter().map(|r| (r.item(), r.fu())).collect();
-            assert_eq!(rows, [(Fudi, 20), (Zimo, 2), (Jiangpai, fu)]);
+            let mut expected = vec![(Fudi, 20), (Zimo, 2)];
+            if fu == 4 {
+                expected.extend([(Zhuangfeng, 2), (Menfeng, 2)]);
+            } else {
+                expected.push((Jiangpai, fu));
+            }
+            assert_eq!(rows, expected);
         }
     }
 
