@@ -7,8 +7,9 @@ use mahjong_core::rule::{
 use mahjong_core::tile::TileCount;
 use mahjong_core::{
     Call, Discard, DiscardFrom, DiscardKind, Discarded, Dragon, FanpaiKind, FourWinds, GuoshiWait,
-    HandBody, Heavenly, HuleValue, JiulianWait, Kan, LastTile, Meld, Message, OpenHand, ParseError,
-    PingjuKind, PlayerId, Relative, SiankeWait, Tile, Value, Wind, Yaku, YakumanCount,
+    HandBody, Heavenly, HudiItem as CoreHudiItem, HuleDetail, HuleValue, JiulianWait, Kan,
+    LastTile, Meld, Message, OpenHand, ParseError, PingjuKind, PlayerId, Relative, SiankeWait,
+    Tile, Value, Wind, Yaku, YakumanCount,
 };
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -86,6 +87,35 @@ pub enum YakuName {
     Baopai,
     Hongpai,
     Fubaopai,
+}
+
+/// 符の内訳の項目。
+#[allow(missing_docs)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Tsify)]
+pub enum HudiItem {
+    Fudi,
+    MenqianRong,
+    Zimo,
+    FulouRong,
+    Ankezi,
+    FulouKezi,
+    RongKezi,
+    Jiangpai,
+    Kanzhang,
+    Bianzhang,
+    Danqi,
+    Qiduizi,
+}
+
+/// 符の内訳の1行。`hulepai` は、和了牌が `tiles` の何番目か。
+#[allow(missing_docs)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
+pub struct HudiRow {
+    item: HudiItem,
+    fu: u8,
+    tiles: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    hulepai: Option<u8>,
 }
 
 /// 流局の名前。
@@ -192,6 +222,9 @@ pub enum Msg {
         defen: i32,
         hupai: Vec<Hupai>,
         fenpei: [i32; 4],
+        hudi: Vec<HudiRow>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        hudi_total: Option<u8>,
     },
     Pingju {
         name: PingjuName,
@@ -330,6 +363,13 @@ pub fn msg(message: &Message, own: Wind) -> Msg {
                 HuleValue::Han { han, fu } => (Some(fu.get()), Some(han.get()), None),
                 HuleValue::Yakuman(count) => (None, None, Some(count.get())),
             };
+            let (hudi, hudi_total) = match &hule.result.detail {
+                HuleDetail::Han { hudi, .. } => (
+                    hudi.rows().iter().map(hudi_row).collect(),
+                    Some(hudi.total()),
+                ),
+                HuleDetail::Yakuman(_) => (Vec::new(), None),
+            };
             Msg::Hule {
                 l: l(hule.menfeng),
                 shoupai: shoupai(&hule.shoupai),
@@ -341,6 +381,8 @@ pub fn msg(message: &Message, own: Wind) -> Msg {
                 defen: hule.result.score,
                 hupai: hule.result.yaku.iter().map(hupai).collect(),
                 fenpei: Wind::ALL.map(|wind| hule.result.fenpei[wind]),
+                hudi,
+                hudi_total,
             }
         }
         Message::Pingju(pingju) => Msg::Pingju {
@@ -381,6 +423,30 @@ fn hupai(&(yaku, value): &(Yaku, Value)) -> Hupai {
         name: yaku_name(yaku),
         fanshu,
         damanguan,
+    }
+}
+
+fn hudi_row(row: &mahjong_core::HudiRow) -> HudiRow {
+    HudiRow {
+        item: match row.item() {
+            CoreHudiItem::Fudi => HudiItem::Fudi,
+            CoreHudiItem::MenqianRong => HudiItem::MenqianRong,
+            CoreHudiItem::Zimo => HudiItem::Zimo,
+            CoreHudiItem::FulouRong => HudiItem::FulouRong,
+            CoreHudiItem::Ankezi => HudiItem::Ankezi,
+            CoreHudiItem::FulouKezi => HudiItem::FulouKezi,
+            CoreHudiItem::RongKezi => HudiItem::RongKezi,
+            CoreHudiItem::Jiangpai => HudiItem::Jiangpai,
+            CoreHudiItem::Kanzhang => HudiItem::Kanzhang,
+            CoreHudiItem::Bianzhang => HudiItem::Bianzhang,
+            CoreHudiItem::Danqi => HudiItem::Danqi,
+            CoreHudiItem::Qiduizi => HudiItem::Qiduizi,
+        },
+        fu: row.fu(),
+        tiles: tiles(row.tiles()),
+        hulepai: row
+            .hulepai()
+            .map(|at| u8::try_from(at).expect("a group has at most 4 tiles")),
     }
 }
 
@@ -1012,7 +1078,15 @@ mod tests {
                 },
                 "baojia": 0, "fubaopai": ["p0"], "fu": 50, "fanshu": 2, "defen": 3200,
                 "hupai": [{"name": "FanpaiRed", "fanshu": 1}, {"name": "Hongpai", "fanshu": 1}],
-                "fenpei": [-3200, 0, 3200, 0]
+                "fenpei": [-3200, 0, 3200, 0],
+                "hudi": [
+                    {"item": "Fudi", "fu": 20, "tiles": []},
+                    {"item": "MenqianRong", "fu": 10, "tiles": []},
+                    {"item": "Ankezi", "fu": 8, "tiles": ["z7", "z7", "z7"]},
+                    {"item": "Jiangpai", "fu": 2, "tiles": ["z6", "z6"]},
+                    {"item": "Kanzhang", "fu": 2, "tiles": ["m4", "m0", "m6"], "hulepai": 1}
+                ],
+                "hudi_total": 42
             }})
         );
         let pingju = Message::Pingju(Pingju {

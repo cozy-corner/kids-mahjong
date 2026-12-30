@@ -211,7 +211,7 @@ describe('Board', () => {
 
   const winner = open(['m4', 'm5', 'm6'], 'm7');
   const result = board({ shoupai: [board().shoupai[0], winner, hidden(13), hidden(13)] });
-  const hule = { hule: { l: 1, shoupai: winner, baojia: null, fubaopai: null, defen: 1000, hupai: [], fenpei: [0, 0, 0, 0] } } as wire.Msg;
+  const hule = { hule: { l: 1, shoupai: winner, baojia: null, fubaopai: null, defen: 1000, hupai: [], fenpei: [0, 0, 0, 0], hudi: [] } } as wire.Msg;
 
   it('opens the winning hand 400ms after the win', () => {
     vi.useFakeTimers();
@@ -259,7 +259,7 @@ describe('sounds', () => {
   const make = () => new Board(root, pai, (name) => played.push(name));
   const winner = open(['m4', 'm5', 'm6'], 'm7');
   const win = (damanguan?: number) =>
-    ({ hule: { l: 1, shoupai: winner, baojia: null, fubaopai: null, damanguan, defen: 32000, hupai: [], fenpei: [0, 0, 0, 0] } }) as wire.Msg;
+    ({ hule: { l: 1, shoupai: winner, baojia: null, fubaopai: null, damanguan, defen: 32000, hupai: [], fenpei: [0, 0, 0, 0], hudi: [] } }) as wire.Msg;
 
   beforeEach(() => {
     played.length = 0;

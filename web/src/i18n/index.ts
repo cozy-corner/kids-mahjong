@@ -1,4 +1,4 @@
-import type { PingjuName, UtteranceName, YakuName } from '../generated/mahjong_wasm';
+import type { HudiItem, PingjuName, UtteranceName, YakuName } from '../generated/mahjong_wasm';
 import { en } from './en';
 import { ja } from './ja';
 
@@ -20,6 +20,8 @@ export type Dictionary = {
   suit: Record<Suit, string>;
   hupai: Record<YakuName, string>;
   pingju: Record<PingjuName, string>;
+  hudi: Record<HudiItem, string>;
+  total: string;
   say_text: Record<UtteranceName, string>;
   button: Record<UtteranceName | 'cansel' | 'daopai' | 'pingju', string>;
   feng: [string, string, string, string];
