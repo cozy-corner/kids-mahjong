@@ -96,7 +96,6 @@ pub enum HudiItem {
     Fudi,
     MenqianRong,
     Zimo,
-    FulouRong,
     Ankezi,
     FulouKezi,
     RongKezi,
@@ -107,7 +106,7 @@ pub enum HudiItem {
     Qiduizi,
 }
 
-/// 符の内訳の1行。`hulepai` は、和了牌が `tiles` の何番目か。`fulou` は副露の表記。
+/// 符の内訳の1行。`hulepai` は、和了牌が `tiles` の何番目か。`fulou` は副露の表記。`yaojiu` は刻子・槓子の牌が幺九牌か。
 #[allow(missing_docs)]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 pub struct HudiRow {
@@ -118,6 +117,9 @@ pub struct HudiRow {
     hulepai: Option<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
     fulou: Option<String>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    #[tsify(optional)]
+    yaojiu: bool,
 }
 
 /// 流局の名前。
@@ -434,7 +436,6 @@ fn hudi_row(row: &mahjong_core::HudiRow) -> HudiRow {
             CoreHudiItem::Fudi => HudiItem::Fudi,
             CoreHudiItem::MenqianRong => HudiItem::MenqianRong,
             CoreHudiItem::Zimo => HudiItem::Zimo,
-            CoreHudiItem::FulouRong => HudiItem::FulouRong,
             CoreHudiItem::Ankezi => HudiItem::Ankezi,
             CoreHudiItem::FulouKezi => HudiItem::FulouKezi,
             CoreHudiItem::RongKezi => HudiItem::RongKezi,
@@ -450,6 +451,7 @@ fn hudi_row(row: &mahjong_core::HudiRow) -> HudiRow {
             .hulepai()
             .map(|at| u8::try_from(at).expect("a group has at most 4 tiles")),
         fulou: row.fulou().map(mianzi),
+        yaojiu: row.yaojiu(),
     }
 }
 
@@ -1085,7 +1087,7 @@ mod tests {
                 "hudi": [
                     {"item": "Fudi", "fu": 20, "tiles": []},
                     {"item": "MenqianRong", "fu": 10, "tiles": []},
-                    {"item": "Ankezi", "fu": 8, "tiles": ["z7", "z7", "z7"]},
+                    {"item": "Ankezi", "fu": 8, "tiles": ["z7", "z7", "z7"], "yaojiu": true},
                     {"item": "Jiangpai", "fu": 2, "tiles": ["z6", "z6"]},
                     {"item": "Kanzhang", "fu": 2, "tiles": ["m4", "m0", "m6"], "hulepai": 1}
                 ],

@@ -24,6 +24,14 @@ function manguan_name(manguan: number): string {
   return '';
 }
 
+function hudi_name(item: wire.HudiItem, fu: number, tiles: string[], yaojiu?: boolean): string {
+  const { hudi, hudi_gang, yaojiu: terminal, zhongzhang, double } = t();
+  if (item === 'Jiangpai' && fu === 4) return `${double} ${hudi[item]}`;
+  if (item !== 'Ankezi' && item !== 'FulouKezi' && item !== 'RongKezi') return hudi[item];
+  const name = tiles.length === 4 && item !== 'RongKezi' ? hudi_gang[item] : hudi[item];
+  return `${yaojiu ? terminal : zhongzhang} ${name}`;
+}
+
 export class HuleDialog {
   constructor(
     private readonly _root: HTMLElement,
@@ -93,21 +101,21 @@ export class HuleDialog {
   }
 
   private _hudi({ hudi, hudi_total, fu }: Hule): void {
-    const rows = hudi.map(({ item, fu, tiles, hulepai, fulou }) => {
+    const rows = hudi.map(({ item, fu, tiles, hulepai, fulou, yaojiu }) => {
       const pai = tiles.map((p) => this._pai(p));
       if (hulepai !== undefined) pai[hulepai].classList.add('hulepai');
       const cell = this._cell('tiles', '');
       cell.append(...(fulou ? [mianzi(this._pai)(fulou)] : pai));
       const row = document.createElement('tr');
-      const kan = tiles.length === 4 && (item === 'Ankezi' || item === 'FulouKezi');
-      const name = kan ? t().hudi_gang[item] : t().hudi[item];
-      row.append(cell, this._cell('name', name), this._cell('fu', String(fu)));
+      row.append(cell, this._cell('name', hudi_name(item, fu, tiles, yaojiu)), this._cell('fu', String(fu)));
       return row;
     });
 
     // 七対子は切り上げないので、合計の行は内訳の繰り返しになる
     if (hudi_total !== undefined && hudi[0]?.item !== 'Qiduizi') {
-      const sum = hudi_total === fu ? [fu] : [hudi_total, '→', fu];
+      // 1の位がある合計だけが切り上げ。鳴いて符がないロンの 20 → 30 は切り上げではない
+      const up = hudi_total % 10 ? [t().roundup] : [];
+      const sum = hudi_total === fu ? [fu] : [hudi_total, '→', ...up, fu];
       const total = this._cell('total', [t().total, ...sum, t().fu].join(' '));
       total.colSpan = 3;
       const row = document.createElement('tr');
