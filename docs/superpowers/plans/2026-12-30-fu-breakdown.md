@@ -17,7 +17,7 @@
 - 画面側で符を計算しない。足し算も切り上げもせず、コアが渡す合計と符を出す。
 - 牌の絵は手牌の実際の牌（赤5は赤5）。
 - 日本語の表示はひらがなと数字だけ。
-- 名前: `majiang-core` の `get_hudi`（`lib/hule.js`）は合計の `fu` だけを持ち、内訳がない。`HuleDetail`・`HudiList`・`HudiRow`・`HudiItem`・`hudi_total` は独自の名前で、語は `hudi`・`kezi`・`ankezi`・`jiangpai`・`danqi`・`kanzhang`・`bianzhang`・`zimo`・`rong`・`menqian`・`fulou`・`qiduizi` を使う。コアの変更の後は `check-names` を実行する。
+- 名前: `majiang-core` の `get_hudi`（`lib/hule.js`）は合計の `fu` だけを持ち、内訳がない。`HuleDetail`・`HudiList`・`HudiRow`・`HudiItem`・`hudi_total` は独自の名前で、語は `hudi`・`kezi`・`ankezi`・`jiangpai`・`danqi`・`kanzhang`・`bianzhang`・`fudi`・`zimo`・`rong`・`menqian`・`fulou`・`qiduizi` を使う。コアの変更の後は `check-names` を実行する。
 - 完了の前に `mise run check`。
 
 ## Review Focus
@@ -43,7 +43,7 @@
 ```rust
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum HudiItem {
-    Base, MenqianRong, Zimo, FulouRong,
+    Fudi, MenqianRong, Zimo, FulouRong,
     Ankezi, FulouKezi, RongKezi, // Ankezi・FulouKezi は槓子も含む
     Jiangpai, Kanzhang, Bianzhang, Danqi, Qiduizi,
 }
@@ -83,7 +83,7 @@ impl HuleResult {
 ```
 
 - `HuleResult` の `value` フィールドを `pub detail: HuleDetail` に置き換え、`HuleValue` は `value()` で返す。内訳は翻と符の和了だけが持つ。
-- 行の順: `Base`、`MenqianRong`/`Zimo`/`FulouRong`、刻子・槓子（面子の分け方の順。手の内が先、副露が後）、`Jiangpai`、待ち。`Qiduizi` は1行だけ。
+- 行の順: `Fudi`、`MenqianRong`/`Zimo`/`FulouRong`、刻子・槓子（面子の分け方の順。手の内が先、副露が後）、`Jiangpai`、待ち。`Qiduizi` は1行だけ。
 
 - [ ] **Step 1: `hule.rs` の `mod tests` に失敗するテストを書く**
 
@@ -112,14 +112,14 @@ fn row(item: HudiItem, fu: u8, tiles: &str, hulepai: Option<usize>) -> (HudiItem
 
 | テスト名 | 手牌 / 和了 | 期待する行 |
 |---------|-------------|-----------|
-| `a_closed_ron_lists_every_source_of_fu` | `m46p234s789z66777` / ロン `m0` | `Base 20`、`MenqianRong 10`、`Ankezi 8 "z7 z7 z7"`、`Jiangpai 2 "z6 z6"`、`Kanzhang 2 "m4 m0 m6" hulepai 1` |
-| `red_fives_stay_in_their_group` | `m055p234s78z66777` / ロン `s9` | `Base 20`、`MenqianRong 10`、`Ankezi 4 "m0 m5 m5"`、`Ankezi 8 "z7 z7 z7"`、`Jiangpai 2 "z6 z6"` |
-| `a_pinfu_tsumo_has_only_the_base` | `m23p456s789m567z44m1` / ツモ | `Base 20` |
-| `a_single_wait_on_a_value_pair_makes_two_rows` | `m123567p456s789z11` / ツモ | `Base 20`、`Zimo 2`、`Jiangpai 2 "z1 z1"`、`Danqi 2 "z1 z1" hulepai 1` |
-| `an_open_ron_without_fu_is_raised_to_thirty` | `m34p456s678p88,m567-` / ロン `m2` | `Base 20`、`FulouRong 10` |
-| `a_triplet_completed_by_ron_counts_as_open` | `m234s678s33z66,p222=` / ロン `z6` | `Base 20`、`RongKezi 4 "z6 z6 z6" hulepai 2`、`FulouKezi 2 "p2 p2 p2"` |
-| `a_concealed_quad_and_an_edge_wait` | `m12p456s789z44,z7777` / ロン `m3` | `Base 20`、`MenqianRong 10`、`Ankezi 32 "z7 z7 z7 z7"`、`Bianzhang 2 "m1 m2 m3" hulepai 2` |
-| `the_winning_tile_is_marked_only_in_the_wait` | `m46m555s789z66777` / ロン `m5` | `Base 20`、`MenqianRong 10`、`Ankezi 4 "m5 m5 m5"`（hulepai なし）、`Ankezi 8 "z7 z7 z7"`、`Jiangpai 2 "z6 z6"`、`Kanzhang 2 "m4 m5 m6" hulepai 1` |
+| `a_closed_ron_lists_every_source_of_fu` | `m46p234s789z66777` / ロン `m0` | `Fudi 20`、`MenqianRong 10`、`Ankezi 8 "z7 z7 z7"`、`Jiangpai 2 "z6 z6"`、`Kanzhang 2 "m4 m0 m6" hulepai 1` |
+| `red_fives_stay_in_their_group` | `m055p234s78z66777` / ロン `s9` | `Fudi 20`、`MenqianRong 10`、`Ankezi 4 "m0 m5 m5"`、`Ankezi 8 "z7 z7 z7"`、`Jiangpai 2 "z6 z6"` |
+| `a_pinfu_tsumo_has_only_the_base` | `m23p456s789m567z44m1` / ツモ | `Fudi 20` |
+| `a_single_wait_on_a_value_pair_makes_two_rows` | `m123567p456s789z11` / ツモ | `Fudi 20`、`Zimo 2`、`Jiangpai 2 "z1 z1"`、`Danqi 2 "z1 z1" hulepai 1` |
+| `an_open_ron_without_fu_is_raised_to_thirty` | `m34p456s678p88,m567-` / ロン `m2` | `Fudi 20`、`FulouRong 10` |
+| `a_triplet_completed_by_ron_counts_as_open` | `m234s678s33z66,p222=` / ロン `z6` | `Fudi 20`、`RongKezi 4 "z6 z6 z6" hulepai 2`、`FulouKezi 2 "p2 p2 p2"` |
+| `a_concealed_quad_and_an_edge_wait` | `m12p456s789z44,z7777` / ロン `m3` | `Fudi 20`、`MenqianRong 10`、`Ankezi 32 "z7 z7 z7 z7"`、`Bianzhang 2 "m1 m2 m3" hulepai 2` |
+| `the_winning_tile_is_marked_only_in_the_wait` | `m46m555s789z66777` / ロン `m5` | `Fudi 20`、`MenqianRong 10`、`Ankezi 4 "m5 m5 m5"`（hulepai なし）、`Ankezi 8 "z7 z7 z7"`、`Jiangpai 2 "z6 z6"`、`Kanzhang 2 "m4 m5 m6" hulepai 1` |
 | `seven_pairs_are_one_row` | `m2255p88s1166z115z5` / ツモ | `Qiduizi 25` |
 
 副露の刻子（`p222=`）は、手の内の刻子より後に並ぶ。`the_winning_tile_is_marked_only_in_the_wait` は、嵌張（合計46）と双碰（合計42）がどちらも50符の同点で、先に見つかる嵌張の読みが残ることに頼る。
@@ -176,7 +176,7 @@ Expected: すべて成功
 
 - [ ] **Step 1: 通知のテストを直して失敗させる**
 
-`the_end_of_a_hand_is_written`（手 `m46p234s789z66777` のロン `m0` を `hule()` に通した結果を使う）の期待する JSON に `hudi` と `hudi_total` を足し、`hudi[0]` が `{"item": "Base", "fu": 20, "tiles": []}`、`hudi[4]` が `{"item": "Kanzhang", "fu": 2, "tiles": ["m4", "m0", "m6"], "hulepai": 1}`、`hudi_total` が `42` であることを確かめる。
+`the_end_of_a_hand_is_written`（手 `m46p234s789z66777` のロン `m0` を `hule()` に通した結果を使う）の期待する JSON に `hudi` と `hudi_total` を足し、`hudi[0]` が `{"item": "Fudi", "fu": 20, "tiles": []}`、`hudi[4]` が `{"item": "Kanzhang", "fu": 2, "tiles": ["m4", "m0", "m6"], "hulepai": 1}`、`hudi_total` が `42` であることを確かめる。
 
 Run: `cargo test --locked -p mahjong-wasm`
 Expected: FAIL
@@ -192,7 +192,7 @@ Expected: PASS
 
 ```ts
 const rows: Hule['hudi'] = [
-  { item: 'Base', fu: 20, tiles: [] },
+  { item: 'Fudi', fu: 20, tiles: [] },
   { item: 'MenqianRong', fu: 10, tiles: [] },
   { item: 'Ankezi', fu: 8, tiles: ['z7', 'z7', 'z7'] },
   { item: 'Jiangpai', fu: 2, tiles: ['z6', 'z6'] },
@@ -210,7 +210,7 @@ it('shows the tiles behind each part of the fu', () => {
 });
 
 it('drops the arrow when nothing is rounded', () => {
-  dialog().hule(hule({ fu: 30, hudi_total: 30, hudi: [{ item: 'Base', fu: 20, tiles: [] }, { item: 'FulouRong', fu: 10, tiles: [] }] }), board());
+  dialog().hule(hule({ fu: 30, hudi_total: 30, hudi: [{ item: 'Fudi', fu: 20, tiles: [] }, { item: 'FulouRong', fu: 10, tiles: [] }] }), board());
   expect(text('.hudi .total')).toBe('あわせて 30 ふ');
 });
 
@@ -243,7 +243,7 @@ Expected: FAIL
 
 | `HudiItem` | ja | en |
 |-----------|----|----|
-| `Base` | きほん | Base |
+| `Fudi` | きほん | Base |
 | `MenqianRong` | なかずに ろん | Closed ron |
 | `Zimo` | つも | Tsumo |
 | `FulouRong` | ないて ろん | Open ron |
