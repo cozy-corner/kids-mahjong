@@ -1886,4 +1886,55 @@ mod tests {
         let waiting_zimo = after_zimo.gang(kan("z1111"));
         assert_eq!(waiting_zimo.to_notation(), "m123p456s789z2,z1111");
     }
+
+    /// 5枚目の牌を含む配牌で例外が発生すること
+    #[test]
+    #[should_panic(expected = "同じ牌は手の内に4枚まで")]
+    fn a_deal_with_a_fifth_tile_panics() {
+        let tiles = [
+            "m1", "m1", "m1", "m1", "m1", "p1", "p2", "p3", "s1", "s2", "s3", "z1", "z1",
+        ];
+        WaitingZimo::new(tiles.map(tile));
+    }
+
+    /// 副露なしの場合にインスタンスが生成できること
+    #[test]
+    fn a_hand_is_read_in_any_order() {
+        assert_eq!(hand("z7654s987p654m321").to_notation(), "m123p456s789z4567");
+    }
+
+    /// ツモ牌を再現してインスタンスを生成すること(副露あり)
+    #[test]
+    fn the_drawn_tile_is_kept_beside_a_meld() {
+        roundtrip("m12p345s678z23m3,z111=");
+    }
+
+    /// 副露面子を正規化してインスタンスを生成すること(チー)
+    #[test]
+    fn a_chi_in_a_hand_is_normalized() {
+        for (given, want) in [("m403-", "m3-40"), ("m304-", "m34-0"), ("m345-", "m345-")] {
+            let h = hand(&format!("m123p456s789z2,{given}"));
+            assert_eq!(h.to_notation(), format!("m123p456s789z2,{want}"));
+        }
+    }
+
+    /// 副露面子を正規化してインスタンスを生成すること(カン)
+    #[test]
+    fn a_kan_in_a_hand_is_normalized() {
+        for (given, want) in [
+            ("s0555=", "s5505="),
+            ("s0050=", "s5000="),
+            ("s0505", "s5500"),
+        ] {
+            let h = hand(&format!("m123p456s789z2,{given}"));
+            assert_eq!(h.to_notation(), format!("m123p456s789z2,{want}"));
+        }
+    }
+
+    /// リーチ後にも副露できること(チェックしない)
+    #[test]
+    fn fulou_after_riichi_is_not_checked() {
+        let h = after("m123p456s789z4567*", |h| h.fulou(call("m1-23")));
+        assert_eq!(h.to_notation(), "m1p456s789z4567*,m1-23,");
+    }
 }
