@@ -119,7 +119,7 @@ fn action_dapai(
 }
 
 fn action_fulou(strategy: &impl Strategy, player: &player::Player, fulou: &Fulou) -> Reply {
-    if fulou.menfeng != player.menfeng() || matches!(fulou.fulou, Call::Daiminkan(_)) {
+    if fulou.menfeng != player.menfeng() || matches!(fulou.m, Call::Daiminkan(_)) {
         Reply::None
     } else {
         let (discard, kind) = strategy.select_dapai(player);

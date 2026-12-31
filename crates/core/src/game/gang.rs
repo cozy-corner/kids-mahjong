@@ -26,7 +26,7 @@ pub(super) fn enter(mut ju: Ju, lunban: Wind, kan: Kan, shared: &mut Shared) -> 
     ju.n_gang = ju.n_gang.increment();
     let message = Message::Gang(message::Gang {
         menfeng: lunban,
-        fulou: kan,
+        m: kan,
     });
     let messages = ju.to_all(&message);
     let phase = Phase::Gang(Gang { ju, lunban, kan });

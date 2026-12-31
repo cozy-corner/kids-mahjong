@@ -107,7 +107,7 @@ impl Player {
 
     fn after_gang(&mut self, gang: &Gang) {
         self.diyizimo = Diyizimo::No;
-        if let (true, Kan::Kakan(kakan)) = (gang.menfeng != self.menfeng(), gang.fulou)
+        if let (true, Kan::Kakan(kakan)) = (gang.menfeng != self.menfeng(), gang.m)
             && self.is_waiting_on(kakan.added())
         {
             self.neng_rong = NengRong::Furiten;
@@ -206,7 +206,7 @@ impl Player {
                     Win::Ron(ron)
                 })
             }
-            Message::Gang(gang) if gang.menfeng != own => match gang.fulou {
+            Message::Gang(gang) if gang.menfeng != own => match gang.m {
                 Kan::Kakan(kakan) => Some(Win::Chankan(ron(kakan.added(), gang.menfeng))),
                 Kan::Ankan(_) => None,
             },

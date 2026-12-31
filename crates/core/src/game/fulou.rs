@@ -32,10 +32,7 @@ pub(super) fn enter(
         ju.gang = true;
         ju.n_gang = ju.n_gang.increment();
     }
-    let message = Message::Fulou(message::Fulou {
-        menfeng,
-        fulou: call,
-    });
+    let message = Message::Fulou(message::Fulou { menfeng, m: call });
     let messages = ju.to_all(&message);
     let phase = Phase::Fulou(Fulou {
         ju,
