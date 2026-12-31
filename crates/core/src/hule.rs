@@ -10,9 +10,9 @@ mod yakuman;
 use std::cmp::Ordering;
 use std::fmt;
 
+use crate::fulou::Fulou;
 use crate::hand::TileCounts;
 use crate::hand::{HandBody, HandCounts};
-use crate::mianzi::Mianzi;
 use crate::seat::{Seats, Wind};
 use crate::tile::{Tile, TileCount, TileKind};
 use crate::yaku::{Han, Heavenly, Value, Yaku, YakumanCount, YakumanMultiple};
@@ -140,10 +140,10 @@ fn sum_han(han: impl IntoIterator<Item = Han>) -> Option<Han> {
     Some(add_han(first, han))
 }
 
-fn is_kan(mianzi: &Mianzi) -> bool {
+fn is_kan(fulou: &Fulou) -> bool {
     matches!(
-        mianzi,
-        Mianzi::Daiminkan(_) | Mianzi::Kakan(_) | Mianzi::Ankan(_)
+        fulou,
+        Fulou::Daiminkan(_) | Fulou::Kakan(_) | Fulou::Ankan(_)
     )
 }
 
@@ -296,7 +296,7 @@ fn regular_result(
     })
 }
 
-fn yakuman_result(yakuman: Yakuman, melds: &[Mianzi], win: Win, param: &HuleParam) -> HuleResult {
+fn yakuman_result(yakuman: Yakuman, melds: &[Fulou], win: Win, param: &HuleParam) -> HuleResult {
     let rule = &param.rule;
     let count = |n| {
         if rule.double_yakuman {
@@ -363,9 +363,9 @@ pub(crate) fn hule_mianzi_count(hand: &impl HandBody, win: TileKind) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fulou::Relative;
     use crate::hand::Hand;
     use crate::hand::HandCounts;
-    use crate::mianzi::Relative;
     use crate::rule::Rule;
     use crate::seat::Wind;
     use crate::yaku::{Dragon, FanpaiKind, LastTile};
@@ -686,7 +686,7 @@ mod tests {
     }
 
     #[test]
-    fn mianzi_tiles_count_toward_the_fifth_tile() {
+    fn fulou_tiles_count_toward_the_fifth_tile() {
         let h = hand("m234s789z11p45,p555=");
         let p = param();
         assert_eq!(
@@ -713,7 +713,7 @@ mod tests {
     }
 
     #[test]
-    fn only_the_rows_of_melds_carry_their_mianzi() {
+    fn only_the_rows_of_melds_carry_their_fulou() {
         let win = Win::Ron(ron("m1", Relative::Across));
         let result = hule(&hand("m23z55,p222=,z7777,s333-"), win, &param())
             .unwrap()

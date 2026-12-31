@@ -6,10 +6,10 @@ use mahjong_core::rule::{
 };
 use mahjong_core::tile::TileCount;
 use mahjong_core::{
-    Call, Discard, DiscardFrom, DiscardKind, Discarded, Dragon, FanpaiKind, FourWinds, GuoshiWait,
-    HandBody, Heavenly, HudiItem as CoreHudiItem, HuleDetail, HuleValue, JiulianWait, Kan,
-    LastTile, Message, Mianzi, OpenHand, ParseError, PingjuKind, PlayerId, Relative, SiankeWait,
-    Tile, Value, Wind, Yaku, YakumanCount,
+    Call, Discard, DiscardFrom, DiscardKind, Discarded, Dragon, FanpaiKind, FourWinds, Fulou,
+    GuoshiWait, HandBody, Heavenly, HudiItem as CoreHudiItem, HuleDetail, HuleValue, JiulianWait,
+    Kan, LastTile, Message, OpenHand, ParseError, PingjuKind, PlayerId, Relative, SiankeWait, Tile,
+    Value, Wind, Yaku, YakumanCount,
 };
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -283,8 +283,8 @@ pub(crate) fn discard(discard: Discard, kind: DiscardKind) -> String {
     p
 }
 
-pub(crate) fn mianzi(mianzi: impl Into<Mianzi>) -> String {
-    mianzi.into().to_string()
+pub(crate) fn mianzi(fulou: impl Into<Fulou>) -> String {
+    fulou.into().to_string()
 }
 
 pub(crate) fn tiles(tiles: &[Tile]) -> Vec<String> {
@@ -355,11 +355,11 @@ pub fn msg(message: &Message, own: Wind) -> Msg {
         },
         Message::Fulou(fulou) => Msg::Fulou {
             l: l(fulou.menfeng),
-            m: mianzi(fulou.mianzi),
+            m: mianzi(fulou.fulou),
         },
         Message::Gang(gang) => Msg::Gang {
             l: l(gang.menfeng),
-            m: mianzi(gang.mianzi),
+            m: mianzi(gang.fulou),
         },
         Message::Kaigang(kaigang) => Msg::Kaigang {
             baopai: kaigang.baopai.to_string(),
@@ -560,16 +560,16 @@ pub fn reply(reply: &Reply) -> Result<mahjong_core::Reply, ParseError> {
     Ok(match reply {
         Reply::Hule { .. } => Core::Hule,
         Reply::Daopai { .. } => Core::Daopai,
-        Reply::Gang { gang } => Core::Gang(match Mianzi::parse(gang)? {
-            Mianzi::Kakan(m) => Kan::Kakan(m),
-            Mianzi::Ankan(m) => Kan::Ankan(m),
-            _ => return Err(ParseError::InvalidMianzi),
+        Reply::Gang { gang } => Core::Gang(match Fulou::parse(gang)? {
+            Fulou::Kakan(m) => Kan::Kakan(m),
+            Fulou::Ankan(m) => Kan::Ankan(m),
+            _ => return Err(ParseError::InvalidFulou),
         }),
-        Reply::Fulou { fulou } => Core::Fulou(match Mianzi::parse(fulou)? {
-            Mianzi::Chi(m) => Call::Chi(m),
-            Mianzi::Peng(m) => Call::Peng(m),
-            Mianzi::Daiminkan(m) => Call::Daiminkan(m),
-            _ => return Err(ParseError::InvalidMianzi),
+        Reply::Fulou { fulou } => Core::Fulou(match Fulou::parse(fulou)? {
+            Fulou::Chi(m) => Call::Chi(m),
+            Fulou::Peng(m) => Call::Peng(m),
+            Fulou::Daiminkan(m) => Call::Daiminkan(m),
+            _ => return Err(ParseError::InvalidFulou),
         }),
         Reply::Dapai { dapai } => {
             let (p, kind) = match dapai.strip_suffix('*') {
@@ -1033,15 +1033,15 @@ mod tests {
         });
         assert_eq!(json_of(dapai), json!({"dapai": {"l": 2, "p": "s1_*"}}));
         let chi = chi("m1-23");
-        let fulou = Message::Fulou(mahjong_core::Fulou {
+        let fulou = Message::Fulou(mahjong_core::FulouMessage {
             menfeng: Wind::North,
-            mianzi: chi.into(),
+            fulou: chi.into(),
         });
         assert_eq!(json_of(fulou), json!({"fulou": {"l": 3, "m": "m1-23"}}));
         let ankan = ankan("z1111");
         let gang = Message::Gang(Gang {
             menfeng: Wind::East,
-            mianzi: ankan.into(),
+            fulou: ankan.into(),
         });
         assert_eq!(json_of(gang), json!({"gang": {"l": 0, "m": "z1111"}}));
         let kaigang = Message::Kaigang(Kaigang { baopai: tile("z7") });

@@ -1,7 +1,7 @@
 //! 向聴数と待ち牌の計算。
 
+use crate::fulou::FulouCount;
 use crate::hand::{HandBody, HandCounts, TileCounts, WaitingZimo};
-use crate::mianzi::MianziCount;
 use crate::tile::{Honor, Suit, Tile, TileCount, TileKind};
 
 /// 向聴数。聴牌になるまでに必要な、牌の入れ替えの最少回数。和了形は -1、聴牌は 0。範囲は -1〜13。
@@ -153,7 +153,7 @@ fn split_suit(suit: &mut [u8; SUIT_LEN], n: usize) -> Split {
     max
 }
 
-fn all_groups(counts: &TileCounts, melds: MianziCount, has_pair: bool) -> Shanten {
+fn all_groups(counts: &TileCounts, melds: FulouCount, has_pair: bool) -> Shanten {
     let mut splits = [Split::default(); 3];
     for (split, suit) in splits.iter_mut().zip(Suit::ALL) {
         *split = split_suit(&mut counts.suit_counts(suit), 0);
@@ -185,7 +185,7 @@ fn all_groups(counts: &TileCounts, melds: MianziCount, has_pair: bool) -> Shante
     min
 }
 
-fn regular(counts: &TileCounts, melds: MianziCount, drawn_from_mianzi: bool) -> Shanten {
+fn regular(counts: &TileCounts, melds: FulouCount, drawn_from_fulou: bool) -> Shanten {
     let mut min = all_groups(counts, melds, false);
     for kind in TileKind::all() {
         let mut work = *counts;
@@ -194,7 +194,7 @@ fn regular(counts: &TileCounts, melds: MianziCount, drawn_from_mianzi: bool) -> 
             min = min.min(all_groups(&work, melds, true));
         }
     }
-    if min == Shanten::COMPLETE && drawn_from_mianzi {
+    if min == Shanten::COMPLETE && drawn_from_fulou {
         return Shanten::TENPAI;
     }
     min
@@ -235,11 +235,7 @@ fn chiitoi(counts: &TileCounts) -> Shanten {
 
 /// 面子と雀頭で作る一般形の向聴数を返す。
 pub fn xiangting_regular(hand: &impl HandBody) -> Shanten {
-    regular(
-        hand.kind_counts(),
-        hand.mianzi_count(),
-        hand.drawn_from_mianzi(),
-    )
+    regular(hand.kind_counts(), hand.n_fulou(), hand.drawn_from_fulou())
 }
 
 /// 国士無双の向聴数を返す。副露があれば `None`。
@@ -254,20 +250,16 @@ pub fn xiangting_chiitoi(hand: &impl HandBody) -> Option<Shanten> {
 
 /// 一般形・国士無双・七対子のうち、最も小さい向聴数を返す。
 pub fn xiangting(hand: &impl HandBody) -> Shanten {
-    xiangting_counts(
-        hand.kind_counts(),
-        hand.mianzi_count(),
-        hand.drawn_from_mianzi(),
-    )
+    xiangting_counts(hand.kind_counts(), hand.n_fulou(), hand.drawn_from_fulou())
 }
 
 /// 手の内の牌の枚数と副露の数から、一般形・国士無双・七対子のうち最も小さい向聴数を返す。手牌から牌を抜き差しした形の向聴数を求めるときに使う。
 pub(crate) fn xiangting_counts(
     counts: &TileCounts,
-    melds: MianziCount,
-    drawn_from_mianzi: bool,
+    melds: FulouCount,
+    drawn_from_fulou: bool,
 ) -> Shanten {
-    let mut min = regular(counts, melds, drawn_from_mianzi);
+    let mut min = regular(counts, melds, drawn_from_fulou);
     if melds.get() == 0 {
         min = min.min(kokushi(counts)).min(chiitoi(counts));
     }
@@ -276,7 +268,7 @@ pub(crate) fn xiangting_counts(
 
 /// ツモ待ちの手牌の待ち牌を返す。引くと向聴数が下がる牌の種類を並べる。
 pub fn tingpai(hand: &WaitingZimo) -> Vec<Tile> {
-    let melds = hand.mianzi_count();
+    let melds = hand.n_fulou();
     let counts = *hand.kind_counts();
     let current = xiangting_counts(&counts, melds, false);
     let mut waits = Vec::new();

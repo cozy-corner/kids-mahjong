@@ -5,12 +5,12 @@
 pub mod board;
 pub mod choice;
 pub mod cpu;
+pub mod fulou;
 pub mod game;
 pub mod hand;
 pub mod he;
 pub mod hule;
 pub mod message;
-pub mod mianzi;
 pub mod player;
 pub mod rng;
 pub mod rule;
@@ -25,6 +25,9 @@ pub mod yaku;
 pub use board::{Board, OpenHand};
 pub use choice::{Diyizimo, NGang, NengRong};
 pub use cpu::{Player0102, Player0201, Strategy};
+pub use fulou::{
+    Ankan, Call, Chi, Daiminkan, Fulou, FulouCount, FulouTiles, Kakan, Kan, Peng, Relative,
+};
 pub use game::{Game, Player, Response, State, Step, StepError, Utterance};
 pub use hand::{
     AfterFulou, AfterZimo, Discard, DiscardFrom, DiscardKind, FulouShoupai, Hand, HandBody,
@@ -36,11 +39,8 @@ pub use hule::{
     HuleResult, HuleValue, Riichi, RiichiKind, Ron, Win, hule,
 };
 pub use message::{
-    Dapai, Fulou, Gang, Hule, Jieju, Kaigang, Kaiju, Message, Pingju, PingjuKind, Placing, Qipai,
-    QipaiAll, Reply, Zimo, ZimoAll,
-};
-pub use mianzi::{
-    Ankan, Call, Chi, Daiminkan, Kakan, Kan, Mianzi, MianziCount, MianziTiles, Peng, Relative,
+    Dapai, Fulou as FulouMessage, Gang, Hule, Jieju, Kaigang, Kaiju, Message, Pingju, PingjuKind,
+    Placing, Qipai, QipaiAll, Reply, Zimo, ZimoAll,
 };
 pub use rng::{Rng, Seed};
 pub use seat::{PlayerId, Players, Seats, Wind};

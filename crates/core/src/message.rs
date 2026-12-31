@@ -1,8 +1,8 @@
 //! 対局の通知と返答。
 
+use crate::fulou::{Call, Kan};
 use crate::hand::{AfterZimo, Discard, DiscardKind, Hand, WaitingZimo};
 use crate::hule::HuleResult;
-use crate::mianzi::{Call, Kan};
 use crate::rule::{RankPoint, Rule};
 use crate::seat::{PlayerId, Players, Seats, Wind};
 use crate::seating::Round;
@@ -80,7 +80,7 @@ pub struct Fulou {
     /// 副露した席。
     pub menfeng: Wind,
     /// 副露の面子。
-    pub mianzi: Call,
+    pub fulou: Call,
 }
 
 /// 加槓・暗槓。
@@ -89,7 +89,7 @@ pub struct Gang {
     /// カンした席。
     pub menfeng: Wind,
     /// カンの面子。
-    pub mianzi: Kan,
+    pub fulou: Kan,
 }
 
 /// カンドラの表示。
@@ -300,10 +300,11 @@ mod tests {
 #[cfg(test)]
 pub(crate) mod testing {
     use super::*;
+    use crate::FulouMessage;
+    use crate::fulou::Fulou;
     use crate::hand::testing::waiting_zimo;
     use crate::hand::{Discard, DiscardFrom, DiscardKind};
     use crate::hule::Deposits;
-    use crate::mianzi::Mianzi;
     use crate::seating::{Jushu, Round};
 
     pub(crate) fn tile(s: &str) -> Tile {
@@ -320,18 +321,18 @@ pub(crate) mod testing {
     }
 
     pub(crate) fn call(s: &str) -> Call {
-        match Mianzi::parse(s).unwrap() {
-            Mianzi::Chi(m) => Call::Chi(m),
-            Mianzi::Peng(m) => Call::Peng(m),
-            Mianzi::Daiminkan(m) => Call::Daiminkan(m),
+        match Fulou::parse(s).unwrap() {
+            Fulou::Chi(m) => Call::Chi(m),
+            Fulou::Peng(m) => Call::Peng(m),
+            Fulou::Daiminkan(m) => Call::Daiminkan(m),
             m => panic!("副露ではない: {m}"),
         }
     }
 
     pub(crate) fn kan(s: &str) -> Kan {
-        match Mianzi::parse(s).unwrap() {
-            Mianzi::Kakan(m) => Kan::Kakan(m),
-            Mianzi::Ankan(m) => Kan::Ankan(m),
+        match Fulou::parse(s).unwrap() {
+            Fulou::Kakan(m) => Kan::Kakan(m),
+            Fulou::Ankan(m) => Kan::Ankan(m),
             m => panic!("カンではない: {m}"),
         }
     }
@@ -367,17 +368,17 @@ pub(crate) mod testing {
         })
     }
 
-    pub(crate) fn fulou(menfeng: Wind, mianzi: &str) -> Message {
-        Message::Fulou(Fulou {
+    pub(crate) fn fulou(menfeng: Wind, fulou: &str) -> Message {
+        Message::Fulou(FulouMessage {
             menfeng,
-            mianzi: call(mianzi),
+            fulou: call(fulou),
         })
     }
 
-    pub(crate) fn gang(menfeng: Wind, mianzi: &str) -> Message {
+    pub(crate) fn gang(menfeng: Wind, fulou: &str) -> Message {
         Message::Gang(Gang {
             menfeng,
-            mianzi: kan(mianzi),
+            fulou: kan(fulou),
         })
     }
 

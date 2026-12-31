@@ -310,9 +310,9 @@ mod tests {
     use super::super::tests::HanTable;
     use super::super::{Deposits, Ron, hule};
     use super::*;
+    use crate::fulou::Relative;
     use crate::hand::Hand;
     use crate::hand::HandBody;
-    use crate::mianzi::Relative;
     use crate::rule::Rule;
     use crate::seat::Wind;
     use crate::yaku::Value;

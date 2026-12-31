@@ -1,7 +1,7 @@
 //! 河。
 
+use crate::fulou::{Call, Relative};
 use crate::hand::{Discard, DiscardKind};
-use crate::mianzi::{Call, Relative};
 use crate::tile::{Tile, TileKind};
 
 /// 河に捨てられた牌1枚。
@@ -73,8 +73,8 @@ impl<'a> IntoIterator for &'a He {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fulou::Fulou;
     use crate::hand::DiscardFrom;
-    use crate::mianzi::Mianzi;
 
     fn tile(s: &str) -> Tile {
         Tile::parse(s).unwrap()
@@ -88,10 +88,10 @@ mod tests {
     }
 
     fn call(s: &str) -> Call {
-        match Mianzi::parse(s).unwrap() {
-            Mianzi::Chi(m) => Call::Chi(m),
-            Mianzi::Peng(m) => Call::Peng(m),
-            Mianzi::Daiminkan(m) => Call::Daiminkan(m),
+        match Fulou::parse(s).unwrap() {
+            Fulou::Chi(m) => Call::Chi(m),
+            Fulou::Peng(m) => Call::Peng(m),
+            Fulou::Daiminkan(m) => Call::Daiminkan(m),
             m => panic!("副露ではない: {m}"),
         }
     }

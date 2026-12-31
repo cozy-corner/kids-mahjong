@@ -1,7 +1,7 @@
 use super::mianzi::{Exposure, Group, Shape, Wait};
 use super::param::Completion;
+use crate::fulou::Fulou;
 use crate::hand::HandBody;
-use crate::mianzi::Mianzi;
 use crate::rule::Rule;
 use crate::seat::Wind;
 use crate::tile::{Rank, Tile, TileKind};
@@ -95,7 +95,7 @@ pub struct HudiRow {
     fu: u8,
     tiles: Vec<Tile>,
     hulepai: Option<usize>,
-    fulou: Option<Mianzi>,
+    fulou: Option<Fulou>,
     yaojiu: bool,
 }
 
@@ -121,7 +121,7 @@ impl HudiRow {
     }
 
     /// 鳴いた組と暗槓の行の副露。手の内の組の行は `None`。
-    pub fn fulou(&self) -> Option<Mianzi> {
+    pub fn fulou(&self) -> Option<Fulou> {
         self.fulou
     }
 
@@ -310,7 +310,7 @@ pub(super) fn hudi_list(
         let at = pool.iter().position(|&t| t == win_tile);
         pool.remove(at.expect("the hand holds the drawn tile"));
     }
-    let first_mianzi = groups.len() - hand.melds().len();
+    let first_fulou = groups.len() - hand.melds().len();
     let mut taken: Vec<Option<Vec<Tile>>> = vec![None; groups.len()];
     let rows = parts
         .iter()
@@ -328,7 +328,7 @@ pub(super) fn hudi_list(
             let group = groups[i];
             let win = group.wait.map(|_| win_tile);
             let tiles = taken[i]
-                .get_or_insert_with(|| match i.checked_sub(first_mianzi) {
+                .get_or_insert_with(|| match i.checked_sub(first_fulou) {
                     Some(m) => {
                         let mut tiles: Vec<Tile> = hand.melds()[m].tiles().into_iter().collect();
                         tiles.sort_by_key(|t| (t.kind(), !t.is_red()));
@@ -352,7 +352,7 @@ pub(super) fn hudi_list(
                 fu: p.fu,
                 tiles,
                 hulepai,
-                fulou: i.checked_sub(first_mianzi).map(|m| hand.melds()[m]),
+                fulou: i.checked_sub(first_fulou).map(|m| hand.melds()[m]),
                 yaojiu: matches!(group.shape, Shape::Kezi(_) | Shape::Gangzi(_))
                     && group.shape.has_yaojiu(),
             }

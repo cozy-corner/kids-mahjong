@@ -1,14 +1,15 @@
 //! 卓の情報。席から見える範囲の通知を積み上げて作る。
 
+use crate::fulou::{Call, Fulou, Kan};
 use crate::hand::{
     AfterZimo, Discard, DiscardFrom, DiscardKind, Hand, WaitingZimo, dapai_shoupai, fulou_shoupai,
     gang_shoupai,
 };
 use crate::he::He;
 use crate::message::{
-    Dapai, Fulou, Gang, Hule, Jieju, Kaigang, Kaiju, Message, Pingju, PingjuKind, Qipai, Zimo,
+    Dapai, Fulou as FulouMessage, Gang, Hule, Jieju, Kaigang, Kaiju, Message, Pingju, PingjuKind,
+    Qipai, Zimo,
 };
-use crate::mianzi::{Call, Kan, Mianzi};
 use crate::seat::{PlayerId, Players, Seats, Wind};
 use crate::seating::{Jushu, Round, Seating};
 use crate::shan::TilesLeft;
@@ -19,7 +20,7 @@ const HAND_SIZE: u8 = 13;
 /// 他席の手牌。副露と、伏せた牌の数と、リーチの有無だけが見える。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OpenHand {
-    melds: Vec<Mianzi>,
+    melds: Vec<Fulou>,
     concealed: u8,
     zimo: bool,
     riichi: bool,
@@ -36,7 +37,7 @@ impl OpenHand {
     }
 
     /// 副露の列。
-    pub fn melds(&self) -> &[Mianzi] {
+    pub fn melds(&self) -> &[Fulou] {
         &self.melds
     }
 
@@ -91,7 +92,7 @@ impl OpenHand {
                 let index = self
                     .melds
                     .iter()
-                    .position(|m| *m == Mianzi::Peng(kakan.peng()))
+                    .position(|m| *m == Fulou::Peng(kakan.peng()))
                     .expect("元のポンがない");
                 self.melds[index] = kan.into();
             }
@@ -316,16 +317,16 @@ impl Board {
         deal.lizhi = (dapai.kind == DiscardKind::Riichi).then_some(dapai.menfeng);
     }
 
-    fn fulou(&mut self, fulou: &Fulou) {
+    fn fulou(&mut self, fulou: &FulouMessage) {
         self.lizhi();
         let own = self.own();
         let deal = self.deal_mut();
         let from = deal.lunban.expect("打牌した席がある");
-        deal.he[from].fulou(fulou.mianzi);
+        deal.he[from].fulou(fulou.fulou);
         deal.lunban = Some(fulou.menfeng);
-        deal.open[fulou.menfeng].fulou(fulou.mianzi);
+        deal.open[fulou.menfeng].fulou(fulou.fulou);
         if fulou.menfeng == own {
-            deal.shoupai = Board::fulou_shoupai(deal.shoupai.clone(), fulou.mianzi);
+            deal.shoupai = Board::fulou_shoupai(deal.shoupai.clone(), fulou.fulou);
         }
     }
 
@@ -333,9 +334,9 @@ impl Board {
         let own = self.own();
         let deal = self.deal_mut();
         deal.lunban = Some(gang.menfeng);
-        deal.open[gang.menfeng].gang(gang.mianzi);
+        deal.open[gang.menfeng].gang(gang.fulou);
         if gang.menfeng == own {
-            deal.shoupai = Board::gang_shoupai(deal.shoupai.clone(), gang.mianzi);
+            deal.shoupai = Board::gang_shoupai(deal.shoupai.clone(), gang.fulou);
         }
     }
 
@@ -452,7 +453,7 @@ impl Board {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Mianzi;
+    use crate::Fulou;
     use crate::hand::HandBody;
     use crate::hand::testing::{after_zimo, waiting_zimo};
     use crate::hule::{Deposits, HuleDetail, HuleResult};
@@ -473,18 +474,18 @@ mod tests {
     }
 
     fn call(s: &str) -> Call {
-        match Mianzi::parse(s).unwrap() {
-            Mianzi::Chi(m) => Call::Chi(m),
-            Mianzi::Peng(m) => Call::Peng(m),
-            Mianzi::Daiminkan(m) => Call::Daiminkan(m),
+        match Fulou::parse(s).unwrap() {
+            Fulou::Chi(m) => Call::Chi(m),
+            Fulou::Peng(m) => Call::Peng(m),
+            Fulou::Daiminkan(m) => Call::Daiminkan(m),
             m => panic!("副露ではない: {m}"),
         }
     }
 
     fn kan(s: &str) -> Kan {
-        match Mianzi::parse(s).unwrap() {
-            Mianzi::Kakan(m) => Kan::Kakan(m),
-            Mianzi::Ankan(m) => Kan::Ankan(m),
+        match Fulou::parse(s).unwrap() {
+            Fulou::Kakan(m) => Kan::Kakan(m),
+            Fulou::Ankan(m) => Kan::Ankan(m),
             m => panic!("カンではない: {m}"),
         }
     }
@@ -563,16 +564,16 @@ mod tests {
     }
 
     fn fulou(board: &mut Board, menfeng: Wind, m: &str) {
-        board.apply(&Message::Fulou(Fulou {
+        board.apply(&Message::Fulou(FulouMessage {
             menfeng,
-            mianzi: call(m),
+            fulou: call(m),
         }));
     }
 
     fn gang(board: &mut Board, menfeng: Wind, m: &str) {
         board.apply(&Message::Gang(Gang {
             menfeng,
-            mianzi: kan(m),
+            fulou: kan(m),
         }));
     }
 
@@ -796,7 +797,7 @@ mod tests {
         assert_eq!(board.lunban(), Some(Wind::West));
         assert_eq!(
             board.open_hand(Wind::West).melds(),
-            [Mianzi::parse("m111=").unwrap()]
+            [Fulou::parse("m111=").unwrap()]
         );
         assert_eq!(board.open_hand(Wind::West).concealed(), 11);
     }
@@ -834,14 +835,14 @@ mod tests {
 
     /// gang(gang)
     #[test]
-    fn gang_adds_a_mianzi() {
+    fn gang_adds_a_fulou() {
         let mut board = init_board();
         zimo(&mut board, OWN, "m1");
         gang(&mut board, OWN, "m1111");
         assert_eq!(board.shoupai().to_notation(), "p456s789z1122,m1111");
         assert_eq!(
             board.open_hand(OWN).melds(),
-            [Mianzi::parse("m1111").unwrap()]
+            [Fulou::parse("m1111").unwrap()]
         );
         assert_eq!(board.open_hand(OWN).concealed(), 10);
     }
@@ -869,7 +870,7 @@ mod tests {
         gang(&mut board, Wind::West, "p444-4");
         assert_eq!(
             board.open_hand(Wind::West).melds(),
-            [Mianzi::parse("p444-4").unwrap()]
+            [Fulou::parse("p444-4").unwrap()]
         );
         assert_eq!(board.open_hand(Wind::West).concealed(), 10);
     }
