@@ -10,7 +10,7 @@ use crate::fulou::{Call, Kan, Relative};
 use crate::game::{self, Response};
 use crate::hand::{Discard, DiscardKind, Hand, WaitingZimo, dapai_shoupai};
 use crate::hule::Win;
-use crate::message::{Dapai, Fulou, Gang, Message, Reply, Zimo};
+use crate::message::{Dapai, Fulou as FulouMessage, Gang, Message, Reply, Zimo};
 use crate::player;
 use crate::seat::Wind;
 use crate::tile::Tile;
@@ -118,7 +118,7 @@ fn action_dapai(
     }
 }
 
-fn action_fulou(strategy: &impl Strategy, player: &player::Player, fulou: &Fulou) -> Reply {
+fn action_fulou(strategy: &impl Strategy, player: &player::Player, fulou: &FulouMessage) -> Reply {
     if fulou.menfeng != player.menfeng() || matches!(fulou.m, Call::Daiminkan(_)) {
         Reply::None
     } else {
