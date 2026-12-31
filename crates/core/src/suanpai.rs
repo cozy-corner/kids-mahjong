@@ -48,8 +48,8 @@ impl SuanPai {
             } else {
                 model.open_hand(menfeng).melds().to_vec()
             };
-            for meld in melds {
-                for &tile in meld.tiles().as_slice() {
+            for mianzi in melds {
+                for &tile in mianzi.tiles().as_slice() {
                     suanpai.decrease(tile);
                 }
             }

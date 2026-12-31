@@ -1,18 +1,18 @@
-use mahjong_core::{Ankan, Chi, Daiminkan, Kakan, Meld, Peng};
+use mahjong_core::{Ankan, Chi, Daiminkan, Kakan, Mianzi, Peng};
 
-macro_rules! meld_of {
+macro_rules! mianzi_of {
     ($name:ident, $variant:ident) => {
         pub fn $name(s: &str) -> $variant {
-            match Meld::parse(s) {
-                Ok(Meld::$variant(meld)) => meld,
+            match Mianzi::parse(s) {
+                Ok(Mianzi::$variant(mianzi)) => mianzi,
                 other => panic!("{s} is not a {}: {other:?}", stringify!($name)),
             }
         }
     };
 }
 
-meld_of!(chi, Chi);
-meld_of!(peng, Peng);
-meld_of!(daiminkan, Daiminkan);
-meld_of!(kakan, Kakan);
-meld_of!(ankan, Ankan);
+mianzi_of!(chi, Chi);
+mianzi_of!(peng, Peng);
+mianzi_of!(daiminkan, Daiminkan);
+mianzi_of!(kakan, Kakan);
+mianzi_of!(ankan, Ankan);

@@ -4,8 +4,8 @@ use super::pingju::no_hands;
 use super::{Phase, Shared, Utterance, dapai, gang, pingju};
 use crate::choice::{Diyizimo, allow_lizhi_with, allow_pingju, get_dapai, get_gang_mianzi};
 use crate::hand::DiscardKind;
-use crate::meld::Meld;
 use crate::message::{Message, PingjuKind, Reply, ZimoAll};
+use crate::mianzi::Mianzi;
 use crate::seat::{PlayerId, Seats, Wind};
 use std::collections::VecDeque;
 
@@ -33,12 +33,12 @@ pub(super) fn zimo(mut ju: Ju, lunban: Wind, shared: &mut Shared) -> Phase {
     phase
 }
 
-pub(super) fn gangzimo(mut ju: Ju, lunban: Wind, meld: Meld, shared: &mut Shared) -> Phase {
+pub(super) fn gangzimo(mut ju: Ju, lunban: Wind, mianzi: Mianzi, shared: &mut Shared) -> Phase {
     ju.diyizimo = Diyizimo::No;
     ju.yifa = Seats::from([false; 4]);
     let tile = ju.shan.gangzimo();
     ju.shoupai[lunban] = zimo_hand(ju.shoupai[lunban].clone(), tile);
-    if !shared.rule.kan_dora_delayed || matches!(meld, Meld::Ankan(_)) {
+    if !shared.rule.kan_dora_delayed || matches!(mianzi, Mianzi::Ankan(_)) {
         ju.kaigang(shared);
     }
     let all = ZimoAll {

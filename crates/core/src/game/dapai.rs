@@ -7,9 +7,9 @@ use crate::choice::{
 };
 use crate::hand::{Discard, DiscardKind, Hand, HandBody, dapai_shoupai};
 use crate::hule::RiichiKind;
-use crate::meld::Meld;
-use crate::meld::{Call, Relative};
 use crate::message::{self, Message, PingjuKind, Reply};
+use crate::mianzi::Mianzi;
+use crate::mianzi::{Call, Relative};
 use crate::rule::SimultaneousWins;
 use crate::seat::{PlayerId, Seats, Wind};
 use crate::xiangting::{tingpai, xiangting};
@@ -78,7 +78,7 @@ fn is_four_kan_draw(ju: &Ju) -> bool {
         ju.shoupai[wind]
             .melds()
             .iter()
-            .filter(|meld| !matches!(meld, Meld::Chi(_) | Meld::Peng(_)))
+            .filter(|mianzi| !matches!(mianzi, Mianzi::Chi(_) | Mianzi::Peng(_)))
             .count()
     };
     ju.n_gang.is_max() && Wind::ALL.iter().all(|&wind| kans(wind) < 4)

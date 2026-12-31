@@ -2,7 +2,7 @@ use super::{Strategy, after_dapai, riichi_seats};
 use crate::hand::gang_shoupai;
 use crate::hand::{Discard, DiscardKind, Hand};
 use crate::hule::Win;
-use crate::meld::{Call, Kan, Relative};
+use crate::mianzi::{Call, Kan, Relative};
 use crate::player::Player;
 use crate::suanpai::SuanPai;
 use crate::tile::Tile;

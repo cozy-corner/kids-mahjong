@@ -9,8 +9,8 @@ pub mod game;
 pub mod hand;
 pub mod he;
 pub mod hule;
-pub mod meld;
 pub mod message;
+pub mod mianzi;
 pub mod player;
 pub mod rng;
 pub mod rule;
@@ -35,12 +35,12 @@ pub use hule::{
     Deposits, Fu, HudiItem, HudiList, HudiRow, HuleDetail, HuleError, HuleParam, HuleParamError,
     HuleResult, HuleValue, Riichi, RiichiKind, Ron, Win, hule,
 };
-pub use meld::{
-    Ankan, Call, Chi, Daiminkan, Kakan, Kan, Meld, MeldCount, MeldTiles, Peng, Relative,
-};
 pub use message::{
     Dapai, Fulou, Gang, Hule, Jieju, Kaigang, Kaiju, Message, Pingju, PingjuKind, Placing, Qipai,
     QipaiAll, Reply, Zimo, ZimoAll,
+};
+pub use mianzi::{
+    Ankan, Call, Chi, Daiminkan, Kakan, Kan, Mianzi, MianziCount, MianziTiles, Peng, Relative,
 };
 pub use rng::{Rng, Seed};
 pub use seat::{PlayerId, Players, Seats, Wind};

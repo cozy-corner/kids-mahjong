@@ -2,7 +2,7 @@ use super::hupai::{TileSet, kezi, n_gangzi};
 use super::mianzi::{Group, Reading, Shape};
 use super::param::{Completion, Win};
 use crate::hand::TileCounts;
-use crate::meld::{Meld, Relative};
+use crate::mianzi::{Mianzi, Relative};
 use crate::tile::{Honor, TileKind};
 use crate::yaku::{FourWinds, GuoshiWait, JiulianWait, SiankeWait, Yaku, YakumanMultiple};
 
@@ -143,13 +143,13 @@ fn jiulianbaodeng(counts: &TileCounts, win: TileKind) -> Option<(Yaku, YakumanMu
     shape.then_some(entry)
 }
 
-fn called_honor(meld: &Meld) -> Option<(Honor, Option<Relative>)> {
-    let (tile, from) = match meld {
-        Meld::Chi(_) => return None,
-        Meld::Peng(m) => (m.tiles()[0], Some(m.from())),
-        Meld::Daiminkan(m) => (m.called(), Some(m.from())),
-        Meld::Kakan(m) => (m.added(), Some(m.peng().from())),
-        Meld::Ankan(m) => (m.tiles()[0], None),
+fn called_honor(mianzi: &Mianzi) -> Option<(Honor, Option<Relative>)> {
+    let (tile, from) = match mianzi {
+        Mianzi::Chi(_) => return None,
+        Mianzi::Peng(m) => (m.tiles()[0], Some(m.from())),
+        Mianzi::Daiminkan(m) => (m.called(), Some(m.from())),
+        Mianzi::Kakan(m) => (m.added(), Some(m.peng().from())),
+        Mianzi::Ankan(m) => (m.tiles()[0], None),
     };
     match tile.kind() {
         TileKind::Honor(honor) => Some((honor, from)),
@@ -157,7 +157,7 @@ fn called_honor(meld: &Meld) -> Option<(Honor, Option<Relative>)> {
     }
 }
 
-pub(super) fn pao(melds: &[Meld], yaku: Yaku) -> Option<Relative> {
+pub(super) fn pao(melds: &[Mianzi], yaku: Yaku) -> Option<Relative> {
     let (pick, needed): (fn(Honor) -> bool, usize) = match yaku {
         Yaku::Dasanyuan => (Honor::is_dragon, 3),
         Yaku::Sixihu(FourWinds::Big) => (Honor::is_wind, 4),
@@ -178,7 +178,7 @@ pub(super) fn pao(melds: &[Meld], yaku: Yaku) -> Option<Relative> {
 
 pub(super) fn shape_yakuman(
     counts: &TileCounts,
-    melds: &[Meld],
+    melds: &[Mianzi],
     win: TileKind,
 ) -> Option<(Yaku, YakumanMultiple)> {
     if !melds.is_empty() {
@@ -466,7 +466,7 @@ mod tests {
     }
 
     #[test]
-    fn the_last_called_meld_makes_pao() {
+    fn the_last_called_mianzi_makes_pao() {
         let no_pao = Rule {
             yakuman_pao: false,
             ..Rule::default()
@@ -498,7 +498,7 @@ mod tests {
     }
 
     #[test]
-    fn pao_follows_meld_order() {
+    fn pao_follows_mianzi_order() {
         let dasanyuan = [
             ("m2234,z5555,z666-,z777+", Some(Relative::Next)),
             ("m2234,z555-,z6666,z777+", Some(Relative::Next)),

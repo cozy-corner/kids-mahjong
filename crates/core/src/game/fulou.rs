@@ -3,8 +3,8 @@ use super::{Phase, Shared, dapai, zimo};
 use crate::choice::{Diyizimo, get_dapai};
 use crate::hand::fulou_shoupai;
 use crate::hand::{DiscardKind, Hand};
-use crate::meld::Call;
 use crate::message::{self, Message, Reply};
+use crate::mianzi::Call;
 use crate::seat::{PlayerId, Seats, Wind};
 
 /// 副露を通知して、返答を待つ状態。
@@ -34,7 +34,7 @@ pub(super) fn enter(
     }
     let message = Message::Fulou(message::Fulou {
         menfeng,
-        meld: call,
+        mianzi: call,
     });
     let messages = ju.to_all(&message);
     let phase = Phase::Fulou(Fulou {

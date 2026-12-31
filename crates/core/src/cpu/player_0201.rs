@@ -4,7 +4,7 @@ use crate::hand::{
     gang_shoupai,
 };
 use crate::hule::Win;
-use crate::meld::{Call, Kan, Meld, MeldCount, Relative};
+use crate::mianzi::{Call, Kan, Mianzi, MianziCount, Relative};
 use crate::player::Player;
 use crate::seat::Wind;
 use crate::suanpai::SuanPai;
@@ -25,9 +25,9 @@ impl YakuShanten {
 
 struct Shape {
     counts: TileCounts,
-    melds: Vec<Meld>,
-    meld_count: MeldCount,
-    drawn_from_meld: bool,
+    melds: Vec<Mianzi>,
+    mianzi_count: MianziCount,
+    drawn_from_mianzi: bool,
 }
 
 impl Shape {
@@ -35,17 +35,19 @@ impl Shape {
         Shape {
             counts: *hand.kind_counts(),
             melds: hand.melds(),
-            meld_count: hand.meld_count(),
-            drawn_from_meld: hand.drawn_from_meld(),
+            mianzi_count: hand.mianzi_count(),
+            drawn_from_mianzi: hand.drawn_from_mianzi(),
         }
     }
 
     fn is_menqian(&self) -> bool {
-        self.melds.iter().all(|meld| matches!(meld, Meld::Ankan(_)))
+        self.melds
+            .iter()
+            .all(|mianzi| matches!(mianzi, Mianzi::Ankan(_)))
     }
 
     fn shanten(&self) -> Shanten {
-        xiangting_counts(&self.counts, self.meld_count, self.drawn_from_meld)
+        xiangting_counts(&self.counts, self.mianzi_count, self.drawn_from_mianzi)
     }
 
     fn with(&self, edit: impl FnOnce(&mut TileCounts)) -> Shape {
@@ -59,8 +61,8 @@ impl Shape {
     }
 }
 
-fn meld_kinds(meld: &Meld) -> impl Iterator<Item = TileKind> {
-    meld.tiles().into_iter().map(|tile| tile.kind())
+fn mianzi_kinds(mianzi: &Mianzi) -> impl Iterator<Item = TileKind> {
+    mianzi.tiles().into_iter().map(|tile| tile.kind())
 }
 
 fn wait_count(count: TileCount) -> TileCount {
@@ -84,7 +86,7 @@ fn xiangting_duanyao(player: &Player, shape: &Shape) -> YakuShanten {
     if shape
         .melds
         .iter()
-        .any(|meld| meld_kinds(meld).any(TileKind::is_yaojiu))
+        .any(|mianzi| mianzi_kinds(mianzi).any(TileKind::is_yaojiu))
     {
         return YakuShanten::Infinity;
     }
@@ -97,7 +99,11 @@ fn xiangting_duanyao(player: &Player, shape: &Shape) -> YakuShanten {
 }
 
 fn xiangting_duidui(shape: &Shape) -> YakuShanten {
-    if shape.melds.iter().any(|meld| matches!(meld, Meld::Chi(_))) {
+    if shape
+        .melds
+        .iter()
+        .any(|mianzi| matches!(mianzi, Mianzi::Chi(_)))
+    {
         return YakuShanten::Infinity;
     }
     let mut n_kezi = i8::try_from(shape.melds.len()).expect("副露は4つまで");
@@ -123,7 +129,7 @@ fn xiangting_yise(shape: &Shape, suit: Suit) -> YakuShanten {
     if shape
         .melds
         .iter()
-        .any(|meld| !meld_kinds(meld).all(in_suit))
+        .any(|mianzi| !mianzi_kinds(mianzi).all(in_suit))
     {
         return YakuShanten::Infinity;
     }
@@ -160,7 +166,7 @@ fn xiangting_fanpai(
         n_fanpai += shape
             .melds
             .iter()
-            .filter(|meld| meld_kinds(meld).next() == Some(kind))
+            .filter(|mianzi| mianzi_kinds(mianzi).next() == Some(kind))
             .count();
     }
     if n_fanpai > 0 {
@@ -211,7 +217,7 @@ impl Player0201 {
             .filter(|&kind| shape.counts[kind].get() < 4)
             .filter(|&kind| {
                 let drawn = Shape {
-                    drawn_from_meld: false,
+                    drawn_from_mianzi: false,
                     ..shape.with(|counts| counts[kind] = wait_count(counts[kind]))
                 };
                 self.xiangting(player, suanpai, &drawn) < n
@@ -635,7 +641,7 @@ mod tests {
     }
 
     #[test]
-    fn xiangting_of_a_fanpai_meld() {
+    fn xiangting_of_a_fanpai_mianzi() {
         let table = Table::new("m123p456s789z1123");
         assert_eq!(table.xiangting("m123p456s789z23,z111="), finite(0));
     }
