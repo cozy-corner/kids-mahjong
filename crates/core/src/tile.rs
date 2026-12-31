@@ -166,7 +166,7 @@ pub(crate) const HONOR_LETTER: char = 'z';
 
 const RED_DIGIT: char = '0';
 
-pub(crate) const KIND_COUNT: usize = 34;
+pub(crate) const N_KIND: usize = 34;
 
 impl TileKind {
     pub(crate) fn all() -> impl Iterator<Item = TileKind> {
@@ -211,20 +211,20 @@ impl TileKind {
 
 /// 同じ牌種の枚数。0〜4を表す。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
-pub struct TileCount(u8);
+pub struct NPai(u8);
 
-impl TileCount {
+impl NPai {
     /// 0枚。
-    pub const ZERO: TileCount = TileCount(0);
+    pub const ZERO: NPai = NPai(0);
     /// 1枚。
-    pub const ONE: TileCount = TileCount(1);
+    pub const ONE: NPai = NPai(1);
     /// 2枚。
-    pub const TWO: TileCount = TileCount(2);
+    pub const TWO: NPai = NPai(2);
     const MAX: u8 = 4;
 
     /// `n` から枚数を作る。4を超えれば `None`。
-    pub fn new(n: u8) -> Option<TileCount> {
-        (n <= TileCount::MAX).then_some(TileCount(n))
+    pub fn new(n: u8) -> Option<NPai> {
+        (n <= NPai::MAX).then_some(NPai(n))
     }
 
     /// 枚数を数値で返す。
@@ -233,13 +233,13 @@ impl TileCount {
     }
 
     /// 枚数を足す。合計が4を超えれば `None`。
-    pub fn checked_add(self, other: TileCount) -> Option<TileCount> {
-        self.0.checked_add(other.0).and_then(TileCount::new)
+    pub fn checked_add(self, other: NPai) -> Option<NPai> {
+        self.0.checked_add(other.0).and_then(NPai::new)
     }
 
     /// 枚数を引く。0未満になれば `None`。
-    pub fn checked_sub(self, other: TileCount) -> Option<TileCount> {
-        self.0.checked_sub(other.0).map(TileCount)
+    pub fn checked_sub(self, other: NPai) -> Option<NPai> {
+        self.0.checked_sub(other.0).map(NPai)
     }
 }
 
@@ -412,7 +412,7 @@ mod tests {
     fn rank_wraps_to_the_next() {
         assert_eq!(Rank::new(9).unwrap().next_wrapping(), Rank::new(1).unwrap());
         assert_eq!(Rank::new(4).unwrap().next_wrapping(), Rank::new(5).unwrap());
-        assert_eq!(TileKind::all().count(), KIND_COUNT);
+        assert_eq!(TileKind::all().count(), N_KIND);
     }
 
     /// 一萬 → 二萬 / 九萬 → 一萬 / 赤五萬 → 六萬 / 東 → 南 / 北 → 東 / 白 → 發 / 中 → 白（筒子・索子も同じ）
@@ -440,15 +440,15 @@ mod tests {
     }
 
     #[test]
-    fn tile_count_is_range_checked() {
-        assert!(TileCount::new(5).is_none());
-        assert!(TileCount::new(255).is_none());
-        assert_eq!(TileCount::new(4).unwrap().get(), 4);
-        assert_eq!(TileCount::new(0), Some(TileCount::ZERO));
-        let four = TileCount::new(4).unwrap();
-        assert_eq!(four.checked_add(TileCount::ONE), None);
-        assert_eq!(TileCount::ONE.checked_add(TileCount::TWO).unwrap().get(), 3);
-        assert_eq!(TileCount::ONE.checked_sub(TileCount::TWO), None);
-        assert_eq!(four.checked_sub(TileCount::TWO), Some(TileCount::TWO));
+    fn n_pai_is_range_checked() {
+        assert!(NPai::new(5).is_none());
+        assert!(NPai::new(255).is_none());
+        assert_eq!(NPai::new(4).unwrap().get(), 4);
+        assert_eq!(NPai::new(0), Some(NPai::ZERO));
+        let four = NPai::new(4).unwrap();
+        assert_eq!(four.checked_add(NPai::ONE), None);
+        assert_eq!(NPai::ONE.checked_add(NPai::TWO).unwrap().get(), 3);
+        assert_eq!(NPai::ONE.checked_sub(NPai::TWO), None);
+        assert_eq!(four.checked_sub(NPai::TWO), Some(NPai::TWO));
     }
 }

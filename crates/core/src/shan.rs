@@ -172,7 +172,7 @@ mod tests {
     use super::*;
     use crate::rng::Seed;
     use crate::rule::RedTiles;
-    use crate::tile::TileCount;
+    use crate::tile::NPai;
 
     fn shan_with(rule: &Rule) -> Shan {
         Shan::new(rule, &mut Rng::new(Seed(0)))
@@ -189,7 +189,7 @@ mod tests {
     }
 
     fn counts(m: u8, p: u8, s: u8) -> RedTiles {
-        let count = |n| TileCount::new(n).unwrap();
+        let count = |n| NPai::new(n).unwrap();
         RedTiles::new(count(m), count(p), count(s))
     }
 

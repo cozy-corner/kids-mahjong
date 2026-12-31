@@ -1,33 +1,33 @@
 //! ルール設定。
 
-use crate::tile::TileCount;
+use crate::tile::NPai;
 
 /// 色ごとの赤5の枚数。各色0〜4枚。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RedTiles {
-    man: TileCount,
-    pin: TileCount,
-    sou: TileCount,
+    man: NPai,
+    pin: NPai,
+    sou: NPai,
 }
 
 impl RedTiles {
     /// 色ごとの赤5の枚数から作る。
-    pub fn new(man: TileCount, pin: TileCount, sou: TileCount) -> RedTiles {
+    pub fn new(man: NPai, pin: NPai, sou: NPai) -> RedTiles {
         RedTiles { man, pin, sou }
     }
 
     /// 萬子の赤5の枚数。
-    pub fn man(self) -> TileCount {
+    pub fn man(self) -> NPai {
         self.man
     }
 
     /// 筒子の赤5の枚数。
-    pub fn pin(self) -> TileCount {
+    pub fn pin(self) -> NPai {
         self.pin
     }
 
     /// 索子の赤5の枚数。
-    pub fn sou(self) -> TileCount {
+    pub fn sou(self) -> NPai {
         self.sou
     }
 }
@@ -265,7 +265,7 @@ impl Default for Rule {
                 fourth: RankPoint::Tenths(-200),
             },
             double_wind_pair_two_fu: false,
-            red_tiles: RedTiles::new(TileCount::ONE, TileCount::ONE, TileCount::ONE),
+            red_tiles: RedTiles::new(NPai::ONE, NPai::ONE, NPai::ONE),
             open_tanyao: true,
             kuikae: Kuikae::Forbidden,
             game_length: GameLength::EastSouth,
@@ -313,10 +313,7 @@ mod tests {
             .unwrap()
         );
         assert!(!r.double_wind_pair_two_fu);
-        assert_eq!(
-            r.red_tiles,
-            RedTiles::new(TileCount::ONE, TileCount::ONE, TileCount::ONE)
-        );
+        assert_eq!(r.red_tiles, RedTiles::new(NPai::ONE, NPai::ONE, NPai::ONE));
         assert!(r.open_tanyao);
         assert_eq!(r.kuikae, Kuikae::Forbidden);
         assert_eq!(r.game_length, GameLength::EastSouth);
@@ -347,10 +344,10 @@ mod tests {
     fn red_tiles_hold_checked_counts_per_suit() {
         let d = Rule::default().red_tiles;
         assert_eq!((d.man().get(), d.pin().get(), d.sou().get()), (1, 1, 1));
-        let count = |n| TileCount::new(n).unwrap();
+        let count = |n| NPai::new(n).unwrap();
         let r = RedTiles::new(count(2), count(1), count(0));
         assert_eq!((r.man().get(), r.pin().get(), r.sou().get()), (2, 1, 0));
-        assert!(TileCount::new(5).is_none());
+        assert!(NPai::new(5).is_none());
     }
 
     #[test]

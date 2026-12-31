@@ -1,9 +1,9 @@
 //! 手牌の型と、その表記の読み書き。
 
-use crate::fulou::{Ankan, Call, Chi, Daiminkan, Fulou, FulouCount, Kakan, Kan, Peng, Relative};
+use crate::fulou::{Ankan, Call, Chi, Daiminkan, Fulou, Kakan, Kan, NFulou, Peng, Relative};
 use crate::rule::Kuikae;
 use crate::tile::{
-    HONOR_LETTER, Honor, KIND_COUNT, NumberTile, ParseError, Rank, Suit, Tile, TileCount, TileKind,
+    HONOR_LETTER, Honor, N_KIND, NPai, NumberTile, ParseError, Rank, Suit, Tile, TileKind,
 };
 use std::ops::{Index, IndexMut};
 
@@ -37,11 +37,11 @@ pub enum DiscardKind {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct TileCounts([TileCount; KIND_COUNT]);
+pub(crate) struct TileCounts([NPai; N_KIND]);
 
 impl TileCounts {
     pub(crate) fn new() -> TileCounts {
-        TileCounts([TileCount::ZERO; KIND_COUNT])
+        TileCounts([NPai::ZERO; N_KIND])
     }
 
     pub(crate) fn slot(kind: TileKind) -> usize {
@@ -67,7 +67,7 @@ impl TileCounts {
         }
     }
 
-    pub(crate) fn iter(&self) -> impl Iterator<Item = (TileKind, TileCount)> + '_ {
+    pub(crate) fn iter(&self) -> impl Iterator<Item = (TileKind, NPai)> + '_ {
         TileKind::all().map(|kind| (kind, self[kind]))
     }
 
@@ -82,25 +82,25 @@ impl TileCounts {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) struct RedCounts {
-    man: TileCount,
-    pin: TileCount,
-    sou: TileCount,
+    man: NPai,
+    pin: NPai,
+    sou: NPai,
 }
 
 impl RedCounts {
-    pub(crate) fn new(man: TileCount, pin: TileCount, sou: TileCount) -> RedCounts {
+    pub(crate) fn new(man: NPai, pin: NPai, sou: NPai) -> RedCounts {
         RedCounts { man, pin, sou }
     }
 
     fn add(&mut self, suit: Suit) -> Result<(), ParseError> {
         self[suit] = self[suit]
-            .checked_add(TileCount::ONE)
+            .checked_add(NPai::ONE)
             .ok_or(ParseError::TooMany)?;
         Ok(())
     }
 
     pub(crate) fn take(&mut self, suit: Suit) -> bool {
-        match self[suit].checked_sub(TileCount::ONE) {
+        match self[suit].checked_sub(NPai::ONE) {
             Some(rest) => {
                 self[suit] = rest;
                 true
@@ -111,9 +111,9 @@ impl RedCounts {
 }
 
 impl Index<Suit> for RedCounts {
-    type Output = TileCount;
+    type Output = NPai;
 
-    fn index(&self, suit: Suit) -> &TileCount {
+    fn index(&self, suit: Suit) -> &NPai {
         match suit {
             Suit::Man => &self.man,
             Suit::Pin => &self.pin,
@@ -123,7 +123,7 @@ impl Index<Suit> for RedCounts {
 }
 
 impl IndexMut<Suit> for RedCounts {
-    fn index_mut(&mut self, suit: Suit) -> &mut TileCount {
+    fn index_mut(&mut self, suit: Suit) -> &mut NPai {
         match suit {
             Suit::Man => &mut self.man,
             Suit::Pin => &mut self.pin,
@@ -133,15 +133,15 @@ impl IndexMut<Suit> for RedCounts {
 }
 
 impl Index<TileKind> for TileCounts {
-    type Output = TileCount;
+    type Output = NPai;
 
-    fn index(&self, kind: TileKind) -> &TileCount {
+    fn index(&self, kind: TileKind) -> &NPai {
         &self.0[TileCounts::slot(kind)]
     }
 }
 
 impl IndexMut<TileKind> for TileCounts {
-    fn index_mut(&mut self, kind: TileKind) -> &mut TileCount {
+    fn index_mut(&mut self, kind: TileKind) -> &mut NPai {
         &mut self.0[TileCounts::slot(kind)]
     }
 }
@@ -224,7 +224,7 @@ mod sealed {
 
 use sealed::{Bingpai, Drawn, Sealed};
 
-fn capacity(n_fulou: FulouCount) -> usize {
+fn capacity(n_fulou: NFulou) -> usize {
     FULL_HAND - usize::from(n_fulou.get()) * 3
 }
 
@@ -307,7 +307,7 @@ impl Bingpai {
         let Ok(called) = NumberTile::try_from(tile) else {
             return Vec::new();
         };
-        let Some(after) = FulouCount::new(meld_len + 1) else {
+        let Some(after) = NFulou::new(meld_len + 1) else {
             return Vec::new();
         };
         if from != Relative::Prev {
@@ -469,7 +469,7 @@ impl Bingpai {
     fn increase(&mut self, tile: Tile) {
         let kind = tile.kind();
         let count = self.counts[kind]
-            .checked_add(TileCount::ONE)
+            .checked_add(NPai::ONE)
             .expect("同じ牌は手の内に4枚まで");
         if let (true, TileKind::Number(suit, _)) = (tile.is_red(), kind) {
             self.reds.add(suit).expect("赤牌は手の内に4枚まで");
@@ -480,7 +480,7 @@ impl Bingpai {
     /// 手の内から1枚取り除く。手の内になければ、手牌を変えず false を返す。
     fn decrease(&mut self, tile: Tile) -> bool {
         let kind = tile.kind();
-        let Some(rest) = self.counts[kind].checked_sub(TileCount::ONE) else {
+        let Some(rest) = self.counts[kind].checked_sub(NPai::ONE) else {
             return false;
         };
         if let TileKind::Number(suit, rank) = kind {
@@ -635,7 +635,7 @@ impl Hand {
             return Err(ParseError::InvalidFulou);
         }
 
-        let n_fulou = FulouCount::new(melds.len()).ok_or(ParseError::TooMany)?;
+        let n_fulou = NFulou::new(melds.len()).ok_or(ParseError::TooMany)?;
         let capacity = capacity(n_fulou);
         if tiles.len() > capacity {
             return Err(ParseError::TooMany);
@@ -644,7 +644,7 @@ impl Hand {
         let mut bingpai = Bingpai::new();
         for t in &tiles {
             bingpai.counts[t.kind()] = bingpai.counts[t.kind()]
-                .checked_add(TileCount::ONE)
+                .checked_add(NPai::ONE)
                 .ok_or(ParseError::TooMany)?;
             if let (true, TileKind::Number(suit, _)) = (t.is_red(), t.kind()) {
                 bingpai.reds.add(suit)?;
@@ -654,7 +654,7 @@ impl Hand {
         for m in &melds {
             for t in m.tiles() {
                 total[t.kind()] = total[t.kind()]
-                    .checked_add(TileCount::ONE)
+                    .checked_add(NPai::ONE)
                     .ok_or(ParseError::TooMany)?;
             }
         }
@@ -1055,8 +1055,8 @@ pub trait HandBody: Sealed {
 }
 
 pub(crate) trait HandCounts: HandBody {
-    fn n_fulou(&self) -> FulouCount {
-        FulouCount::new(self.meld_len()).expect("副露は4つまで")
+    fn n_fulou(&self) -> NFulou {
+        NFulou::new(self.meld_len()).expect("副露は4つまで")
     }
 
     fn kind_counts(&self) -> &TileCounts {
@@ -1421,16 +1421,13 @@ mod tests {
     fn tile_counts_hold_each_kind_separately() {
         let mut counts = TileCounts::new();
         for (i, kind) in TileKind::all().enumerate() {
-            counts[kind] = TileCount::new(u8::try_from(i % 5).unwrap()).unwrap();
+            counts[kind] = NPai::new(u8::try_from(i % 5).unwrap()).unwrap();
         }
         for (i, (kind, n)) in counts.iter().enumerate() {
             assert_eq!(n.get(), u8::try_from(i % 5).unwrap());
             assert_eq!(counts[kind], n);
         }
-        assert_eq!(
-            counts.total(),
-            (0..KIND_COUNT).map(|i| i % 5).sum::<usize>()
-        );
+        assert_eq!(counts.total(), (0..N_KIND).map(|i| i % 5).sum::<usize>());
         let first_sou = TileKind::Number(Suit::Sou, Rank::ALL[0]);
         assert_eq!(counts.suit_counts(Suit::Sou)[0], counts[first_sou].get());
     }
@@ -1440,8 +1437,8 @@ mod tests {
         let mut reds = RedCounts::default();
         assert!(!reds.take(Suit::Man));
         assert_eq!(reds.add(Suit::Pin), Ok(()));
-        assert_eq!(reds[Suit::Pin], TileCount::ONE);
-        assert_eq!(reds[Suit::Man], TileCount::ZERO);
+        assert_eq!(reds[Suit::Pin], NPai::ONE);
+        assert_eq!(reds[Suit::Man], NPai::ZERO);
         assert!(reds.take(Suit::Pin));
         assert!(!reds.take(Suit::Pin));
         for _ in 0..4 {
