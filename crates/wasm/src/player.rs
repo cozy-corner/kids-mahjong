@@ -2,7 +2,7 @@
 
 use crate::notation::{self, Dash, Empty, Reply};
 use mahjong_core::player::Player;
-use mahjong_core::{Call, Dapai, Discard, DiscardKind, Fulou, Message};
+use mahjong_core::{Call, Dapai, Discard, DiscardKind, Fulou, HandBody, Message};
 
 const HULE: Reply = Reply::Hule { hule: Dash::Dash };
 const DAOPAI: Reply = Reply::Daopai { daopai: Dash::Dash };

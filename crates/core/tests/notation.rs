@@ -1,4 +1,5 @@
 use mahjong_core::Hand;
+use mahjong_core::HandBody;
 
 fn roundtrip(s: &str) {
     assert_eq!(Hand::from_notation(s).unwrap().to_notation(), s, "{s}");

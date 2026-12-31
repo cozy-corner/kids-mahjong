@@ -292,7 +292,7 @@ pub(crate) fn tiles(tiles: &[Tile]) -> Vec<String> {
 }
 
 /// 見えている手牌。
-pub(crate) fn shoupai(hand: &HandBody) -> Shoupai {
+pub(crate) fn shoupai(hand: &impl HandBody) -> Shoupai {
     let mut bingpai = hand.concealed_tiles();
     let zimo = hand.drawn_tile();
     if let Some(pos) = zimo.and_then(|zimo| bingpai.iter().position(|&t| t == zimo)) {
@@ -393,7 +393,7 @@ pub fn msg(message: &Message, own: Wind) -> Msg {
         }
         Message::Pingju(pingju) => Msg::Pingju {
             name: pingju_name(pingju.kind),
-            shoupai: Wind::ALL.map(|wind| pingju.shoupai[wind].as_deref().map(shoupai)),
+            shoupai: Wind::ALL.map(|wind| pingju.shoupai[wind].as_ref().map(shoupai)),
             fenpei: Wind::ALL.map(|wind| pingju.fenpei[wind]),
         },
         Message::Jieju(jieju) => Msg::Jieju {

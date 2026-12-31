@@ -5,7 +5,7 @@ use crate::rule::Kuikae;
 use crate::tile::{
     HONOR_LETTER, Honor, KIND_COUNT, NumberTile, ParseError, Rank, Suit, Tile, TileCount, TileKind,
 };
-use std::ops::{Deref, Index, IndexMut};
+use std::ops::{Index, IndexMut};
 
 const FULL_HAND: usize = 14;
 
@@ -152,17 +152,25 @@ enum Drawn {
     Meld,
 }
 
-/// 手牌の、状態によらない部分。手の内の牌・副露・ツモ牌・リーチの有無を持つ。
-/// 状態は `WaitingZimo`・`AfterZimo`・`AfterFulou` の型で表し、状態を進める操作はその型にだけある。
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HandBody {
-    counts: TileCounts,
-    reds: RedCounts,
-    melds: Vec<Meld>,
-    meld_count: MeldCount,
-    drawn: Option<Drawn>,
-    riichi: bool,
+mod sealed {
+    use super::{Drawn, Meld, MeldCount, RedCounts, TileCounts};
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Body {
+        pub(super) counts: TileCounts,
+        pub(super) reds: RedCounts,
+        pub(super) melds: Vec<Meld>,
+        pub(super) meld_count: MeldCount,
+        pub(super) drawn: Option<Drawn>,
+        pub(super) riichi: bool,
+    }
+
+    pub trait Sealed {
+        fn body(&self) -> &Body;
+    }
 }
+
+use sealed::{Body, Sealed};
 
 fn capacity(melds: MeldCount) -> usize {
     FULL_HAND - usize::from(melds.get()) * 3
@@ -192,8 +200,8 @@ fn parse_tiles(s: &str) -> Result<Vec<Tile>, ParseError> {
     }
 }
 
-impl HandBody {
-    fn from_notation(s: &str) -> Result<HandBody, ParseError> {
+impl Body {
+    fn from_notation(s: &str) -> Result<Body, ParseError> {
         let mut parts = s.split(',');
         let concealed = parts.next().unwrap_or_default();
         let (concealed, riichi) = match concealed.strip_suffix('*') {
@@ -233,7 +241,7 @@ impl HandBody {
             None
         };
 
-        let mut hand = HandBody {
+        let mut hand = Body {
             counts: TileCounts::new(),
             reds: RedCounts::default(),
             melds,
@@ -260,47 +268,14 @@ impl HandBody {
         Ok(hand)
     }
 
-    /// リーチをかけているか。
-    pub fn is_riichi(&self) -> bool {
-        self.riichi
-    }
-
-    /// 副露の列を、表記の順に返す。
-    pub fn melds(&self) -> &[Meld] {
-        &self.melds
-    }
-
-    pub(crate) fn meld_count(&self) -> MeldCount {
-        self.meld_count
-    }
-
-    pub(crate) fn kind_counts(&self) -> &TileCounts {
-        &self.counts
-    }
-
-    pub(crate) fn has_drawn(&self) -> bool {
-        self.drawn.is_some()
-    }
-
-    pub(crate) fn awaits_tile(&self) -> bool {
-        let concealed = self.counts.total();
-        self.drawn.is_none() && capacity(self.meld_count) == concealed + 1
-    }
-
-    pub(crate) fn drawn_from_meld(&self) -> bool {
-        self.drawn == Some(Drawn::Meld)
-    }
-
-    /// ツモった牌。ツモ牌がない手牌と、副露直後の手牌は `None`。
-    pub fn drawn_tile(&self) -> Option<Tile> {
+    fn drawn_tile(&self) -> Option<Tile> {
         match self.drawn {
             Some(Drawn::Tile(tile)) => Some(tile),
             _ => None,
         }
     }
 
-    /// 副露していない牌。理牌順で、ツモ牌も含む。
-    pub fn concealed_tiles(&self) -> Vec<Tile> {
+    fn concealed_tiles(&self) -> Vec<Tile> {
         let mut tiles = Vec::new();
         let mut reds = self.reds;
         for (kind, n) in self.counts.iter() {
@@ -314,8 +289,7 @@ impl HandBody {
         tiles
     }
 
-    /// 手牌を表記に書き出す。`from_notation` で読み直すと同じ手牌になる。
-    pub fn to_notation(&self) -> String {
+    fn to_notation(&self) -> String {
         let mut tiles = self.concealed_tiles();
         let mut separate = None;
         if let Some(Drawn::Tile(drawn)) = self.drawn
@@ -352,9 +326,8 @@ impl HandBody {
     }
 }
 
-impl HandBody {
-    /// 門前か。副露がないか、暗槓だけなら true。
-    pub fn is_menqian(&self) -> bool {
+impl Body {
+    fn is_menqian(&self) -> bool {
         self.melds.iter().all(|m| matches!(m, Meld::Ankan(_)))
     }
 
@@ -624,7 +597,7 @@ impl HandBody {
     }
 }
 
-impl HandBody {
+impl Body {
     fn dapai(&mut self, discard: Discard, kind: DiscardKind) {
         assert!(self.decrease(discard.tile), "手の内にない牌");
         self.drawn = None;
@@ -676,18 +649,18 @@ impl HandBody {
 /// ツモ待ちの手牌。牌を引く前で、ツモ牌も副露直後の牌もない。
 /// 牌を引く（`zimo`）か、他家の打牌を副露する（`chi`・`pon`・`daiminkan`）。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct WaitingZimo(HandBody);
+pub struct WaitingZimo(Body);
 
 /// ツモ後の手牌。ツモ牌がある。打牌（`dapai`）か、カン（`gang`）をする。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AfterZimo {
-    body: HandBody,
+    body: Body,
     tile: Tile,
 }
 
 /// 副露直後の手牌。副露した牌がある。打牌（`dapai`）だけをする。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AfterFulou(HandBody);
+pub struct AfterFulou(Body);
 
 /// 手牌。状態ごとの型のどれか。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -705,7 +678,7 @@ impl Hand {
     /// 牌が不正なら `ParseError::InvalidTile`。副露が不正なとき、またはリーチなのに暗槓以外の副露があるときは `ParseError::InvalidMeld`。
     /// 手の内の枚数が副露の数に対して多すぎるとき、または同じ牌が5枚以上のときは `ParseError::TooMany`。
     pub fn from_notation(s: &str) -> Result<Hand, ParseError> {
-        let body = HandBody::from_notation(s)?;
+        let body = Body::from_notation(s)?;
         Ok(match body.drawn {
             None => Hand::WaitingZimo(WaitingZimo(body)),
             Some(Drawn::Tile(tile)) => Hand::AfterZimo(AfterZimo::new(body, tile)),
@@ -717,7 +690,7 @@ impl Hand {
 impl WaitingZimo {
     /// 配牌の13枚から、副露のないツモ待ちの手牌を作る。同じ牌が5枚以上なら panic する。
     pub fn new(tiles: [Tile; 13]) -> WaitingZimo {
-        let mut body = HandBody {
+        let mut body = Body {
             counts: TileCounts::new(),
             reds: RedCounts::default(),
             melds: Vec::new(),
@@ -765,7 +738,7 @@ impl WaitingZimo {
 }
 
 impl AfterZimo {
-    fn new(mut body: HandBody, tile: Tile) -> AfterZimo {
+    fn new(mut body: Body, tile: Tile) -> AfterZimo {
         body.drawn = Some(Drawn::Tile(tile));
         AfterZimo { body, tile }
     }
@@ -812,41 +785,96 @@ impl AfterFulou {
     }
 }
 
-impl Deref for WaitingZimo {
-    type Target = HandBody;
+/// 手牌の読み取り。状態は `WaitingZimo`・`AfterZimo`・`AfterFulou` の型で表し、状態を進める操作はその型にだけある。
+pub trait HandBody: Sealed {
+    /// リーチをかけているか。
+    fn is_riichi(&self) -> bool {
+        self.body().riichi
+    }
 
-    fn deref(&self) -> &HandBody {
+    /// 副露の列を、表記の順に返す。
+    fn melds(&self) -> Vec<Meld> {
+        self.body().melds.clone()
+    }
+
+    /// 門前か。副露がないか、暗槓だけなら true。
+    fn is_menqian(&self) -> bool {
+        self.body().is_menqian()
+    }
+
+    /// ツモった牌。ツモ牌がない手牌と、副露直後の手牌は `None`。
+    fn drawn_tile(&self) -> Option<Tile> {
+        self.body().drawn_tile()
+    }
+
+    /// 副露していない牌。理牌順で、ツモ牌も含む。
+    fn concealed_tiles(&self) -> Vec<Tile> {
+        self.body().concealed_tiles()
+    }
+
+    /// 手牌を表記に書き出す。`from_notation` で読み直すと同じ手牌になる。
+    fn to_notation(&self) -> String {
+        self.body().to_notation()
+    }
+}
+
+pub(crate) trait HandCounts: HandBody {
+    fn meld_count(&self) -> MeldCount {
+        self.body().meld_count
+    }
+
+    fn kind_counts(&self) -> &TileCounts {
+        &self.body().counts
+    }
+
+    fn has_drawn(&self) -> bool {
+        self.body().drawn.is_some()
+    }
+
+    fn awaits_tile(&self) -> bool {
+        let body = self.body();
+        body.drawn.is_none() && capacity(body.meld_count) == body.counts.total() + 1
+    }
+
+    fn drawn_from_meld(&self) -> bool {
+        self.body().drawn == Some(Drawn::Meld)
+    }
+}
+
+impl<T: HandBody> HandCounts for T {}
+
+impl Sealed for WaitingZimo {
+    fn body(&self) -> &Body {
         &self.0
     }
 }
 
-impl Deref for AfterZimo {
-    type Target = HandBody;
-
-    fn deref(&self) -> &HandBody {
+impl Sealed for AfterZimo {
+    fn body(&self) -> &Body {
         &self.body
     }
 }
 
-impl Deref for AfterFulou {
-    type Target = HandBody;
-
-    fn deref(&self) -> &HandBody {
+impl Sealed for AfterFulou {
+    fn body(&self) -> &Body {
         &self.0
     }
 }
 
-impl Deref for Hand {
-    type Target = HandBody;
-
-    fn deref(&self) -> &HandBody {
+impl Sealed for Hand {
+    fn body(&self) -> &Body {
         match self {
-            Hand::WaitingZimo(hand) => hand,
-            Hand::AfterZimo(hand) => hand,
-            Hand::AfterFulou(hand) => hand,
+            Hand::WaitingZimo(hand) => hand.body(),
+            Hand::AfterZimo(hand) => hand.body(),
+            Hand::AfterFulou(hand) => hand.body(),
         }
     }
 }
+
+impl HandBody for WaitingZimo {}
+impl HandBody for AfterZimo {}
+impl HandBody for AfterFulou {}
+impl HandBody for Hand {}
 
 impl From<WaitingZimo> for Hand {
     fn from(hand: WaitingZimo) -> Hand {

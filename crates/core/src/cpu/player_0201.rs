@@ -1,5 +1,5 @@
 use super::{Strategy, after_dapai, riichi_seats};
-use crate::hand::{Discard, DiscardKind, Hand, HandBody, TileCounts, WaitingZimo};
+use crate::hand::{Discard, DiscardKind, Hand, HandBody, HandCounts, TileCounts, WaitingZimo};
 use crate::hule::Win;
 use crate::meld::{Call, Kan, Meld, MeldCount, Relative};
 use crate::player::Player;
@@ -20,15 +20,15 @@ impl YakuShanten {
     }
 }
 
-struct Shape<'a> {
+struct Shape {
     counts: TileCounts,
-    melds: &'a [Meld],
+    melds: Vec<Meld>,
     meld_count: MeldCount,
     drawn_from_meld: bool,
 }
 
-impl<'a> Shape<'a> {
-    fn of(hand: &'a HandBody) -> Shape<'a> {
+impl Shape {
+    fn of(hand: &impl HandBody) -> Shape {
         Shape {
             counts: *hand.kind_counts(),
             melds: hand.melds(),
@@ -45,10 +45,14 @@ impl<'a> Shape<'a> {
         xiangting_counts(&self.counts, self.meld_count, self.drawn_from_meld)
     }
 
-    fn with(&self, edit: impl FnOnce(&mut TileCounts)) -> Shape<'a> {
+    fn with(&self, edit: impl FnOnce(&mut TileCounts)) -> Shape {
         let mut counts = self.counts;
         edit(&mut counts);
-        Shape { counts, ..*self }
+        Shape {
+            counts,
+            melds: self.melds.clone(),
+            ..*self
+        }
     }
 }
 

@@ -457,6 +457,7 @@ impl Board {
 mod tests {
     use super::*;
     use crate::Meld;
+    use crate::hand::HandBody;
     use crate::hand::testing::{after_zimo, waiting_zimo};
     use crate::hule::{Deposits, HuleDetail, HuleResult};
     use crate::message::Placing;
