@@ -15,7 +15,7 @@
 - 完了の前に `cargo fmt --check`、`cargo test --locked`、`cargo clippy --locked --all-targets -- -D warnings` を通す。`web/` で `npm test`、`npm run typecheck`、`npm run build` も通す。
 - コミットは Conventional Commits の件名だけ。trailer を付けない。
 - コミットの前に `check-names` で名前を確かめる。
-- PR は2つ。Task 1 が PR 1（設計書とこの計画を含む）。PR 1 がマージされてから、`origin/main` から Task 2・3 の PR 2 を作る。
+- PR は2つ。Task 1 が PR 1（設計書とこの計画を含む）。PR 1 がマージされてから、`origin/main` から Task 2 の PR 2 を作る。
 
 ## Review Focus
 
@@ -123,10 +123,3 @@ fn operations_missing_from_the_state_panic() {
 - [ ] **Step 3:** 型と3関数を実装し、呼び出し元を置き換える。`from_notation` の doc コメントの `Err` の条件も直す。
 - [ ] **Step 4:** Global Constraints の確認がすべて通ること。
 - [ ] **Step 5:** コミット: `refactor(core): give each hand state its own data`
-
-### Task 3: 以前の計画の手牌の説明を直す
-
-**Files:** Modify: `docs/superpowers/plans/2026-12-14-game-and-cpu.md`（Task 1 の Interfaces の、手牌の型の項）
-
-- [ ] **Step 1:** 型と操作の説明を、Task 1・2 の公開の Interfaces に合わせる。
-- [ ] **Step 2:** コミット: `docs: update the hand types in the game plan`
