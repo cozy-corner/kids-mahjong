@@ -153,7 +153,7 @@ fn split_suit(suit: &mut [u8; SUIT_LEN], n: usize) -> Split {
     max
 }
 
-fn all_groups(counts: &TileCounts, melds: FulouCount, has_pair: bool) -> Shanten {
+fn all_groups(counts: &TileCounts, n_fulou: FulouCount, has_pair: bool) -> Shanten {
     let mut splits = [Split::default(); 3];
     for (split, suit) in splits.iter_mut().zip(Suit::ALL) {
         *split = split_suit(&mut counts.suit_counts(suit), 0);
@@ -174,7 +174,7 @@ fn all_groups(counts: &TileCounts, melds: FulouCount, has_pair: bool) -> Shanten
         for p in [splits[1].a, splits[1].b] {
             for s in [splits[2].a, splits[2].b] {
                 let after_fulou = Groups {
-                    sets: melds.get(),
+                    sets: n_fulou.get(),
                     ..Groups::default()
                 };
                 let x = after_fulou + m + p + s + z;
@@ -185,13 +185,13 @@ fn all_groups(counts: &TileCounts, melds: FulouCount, has_pair: bool) -> Shanten
     min
 }
 
-fn regular(counts: &TileCounts, melds: FulouCount, drawn_from_fulou: bool) -> Shanten {
-    let mut min = all_groups(counts, melds, false);
+fn regular(counts: &TileCounts, n_fulou: FulouCount, drawn_from_fulou: bool) -> Shanten {
+    let mut min = all_groups(counts, n_fulou, false);
     for kind in TileKind::all() {
         let mut work = *counts;
         if let Some(rest) = work[kind].checked_sub(TileCount::TWO) {
             work[kind] = rest;
-            min = min.min(all_groups(&work, melds, true));
+            min = min.min(all_groups(&work, n_fulou, true));
         }
     }
     if min == Shanten::COMPLETE && drawn_from_fulou {
@@ -256,11 +256,11 @@ pub fn xiangting(hand: &impl HandBody) -> Shanten {
 /// 手の内の牌の枚数と副露の数から、一般形・国士無双・七対子のうち最も小さい向聴数を返す。手牌から牌を抜き差しした形の向聴数を求めるときに使う。
 pub(crate) fn xiangting_counts(
     counts: &TileCounts,
-    melds: FulouCount,
+    n_fulou: FulouCount,
     drawn_from_fulou: bool,
 ) -> Shanten {
-    let mut min = regular(counts, melds, drawn_from_fulou);
-    if melds.get() == 0 {
+    let mut min = regular(counts, n_fulou, drawn_from_fulou);
+    if n_fulou.get() == 0 {
         min = min.min(kokushi(counts)).min(chiitoi(counts));
     }
     min
@@ -268,9 +268,9 @@ pub(crate) fn xiangting_counts(
 
 /// ツモ待ちの手牌の待ち牌を返す。引くと向聴数が下がる牌の種類を並べる。
 pub fn tingpai(hand: &WaitingZimo) -> Vec<Tile> {
-    let melds = hand.n_fulou();
+    let n_fulou = hand.n_fulou();
     let counts = *hand.kind_counts();
-    let current = xiangting_counts(&counts, melds, false);
+    let current = xiangting_counts(&counts, n_fulou, false);
     let mut waits = Vec::new();
     for kind in TileKind::all() {
         let mut with = counts;
@@ -278,7 +278,7 @@ pub fn tingpai(hand: &WaitingZimo) -> Vec<Tile> {
             continue;
         };
         with[kind] = more;
-        if xiangting_counts(&with, melds, false) < current {
+        if xiangting_counts(&with, n_fulou, false) < current {
             waits.push(Tile::plain(kind));
         }
     }

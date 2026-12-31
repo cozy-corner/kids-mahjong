@@ -224,8 +224,8 @@ mod sealed {
 
 use sealed::{Bingpai, Drawn, Sealed};
 
-fn capacity(melds: FulouCount) -> usize {
-    FULL_HAND - usize::from(melds.get()) * 3
+fn capacity(n_fulou: FulouCount) -> usize {
+    FULL_HAND - usize::from(n_fulou.get()) * 3
 }
 
 fn parse_tiles(s: &str) -> Result<Vec<Tile>, ParseError> {
