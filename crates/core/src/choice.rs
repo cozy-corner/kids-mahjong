@@ -1,6 +1,8 @@
 //! ルールに従う選択肢。手牌とルールから、いま選べる操作を求める。
 
-use crate::hand::{AfterZimo, Discard, DiscardFrom, DiscardKind, Hand, WaitingZimo};
+use crate::hand::{
+    AfterZimo, Discard, DiscardFrom, DiscardKind, Hand, HandBody, HandCounts, WaitingZimo,
+};
 use crate::hule::{Deposits, HuleParam, Riichi, RiichiKind, Ron, Win, hule, hule_mianzi_count};
 use crate::meld::{Chi, Daiminkan, Kan, Pon, Relative};
 use crate::rule::{RiichiAnkan, Rule};

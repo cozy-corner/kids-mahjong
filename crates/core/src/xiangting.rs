@@ -1,6 +1,6 @@
 //! 向聴数と待ち牌の計算。
 
-use crate::hand::{HandBody, TileCounts, WaitingZimo};
+use crate::hand::{HandBody, HandCounts, TileCounts, WaitingZimo};
 use crate::meld::MeldCount;
 use crate::tile::{Honor, Suit, Tile, TileCount, TileKind};
 
@@ -234,7 +234,7 @@ fn chiitoi(counts: &TileCounts) -> Shanten {
 }
 
 /// 面子と雀頭で作る一般形の向聴数を返す。
-pub fn xiangting_regular(hand: &HandBody) -> Shanten {
+pub fn xiangting_regular(hand: &impl HandBody) -> Shanten {
     regular(
         hand.kind_counts(),
         hand.meld_count(),
@@ -243,17 +243,17 @@ pub fn xiangting_regular(hand: &HandBody) -> Shanten {
 }
 
 /// 国士無双の向聴数を返す。副露があれば `None`。
-pub fn xiangting_kokushi(hand: &HandBody) -> Option<Shanten> {
+pub fn xiangting_kokushi(hand: &impl HandBody) -> Option<Shanten> {
     hand.melds().is_empty().then(|| kokushi(hand.kind_counts()))
 }
 
 /// 七対子の向聴数を返す。副露があれば `None`。
-pub fn xiangting_chiitoi(hand: &HandBody) -> Option<Shanten> {
+pub fn xiangting_chiitoi(hand: &impl HandBody) -> Option<Shanten> {
     hand.melds().is_empty().then(|| chiitoi(hand.kind_counts()))
 }
 
 /// 一般形・国士無双・七対子のうち、最も小さい向聴数を返す。
-pub fn xiangting(hand: &HandBody) -> Shanten {
+pub fn xiangting(hand: &impl HandBody) -> Shanten {
     xiangting_counts(
         hand.kind_counts(),
         hand.meld_count(),

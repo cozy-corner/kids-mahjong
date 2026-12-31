@@ -2,7 +2,7 @@
 
 use crate::board::Board;
 use crate::choice::{self, Diyizimo, NGang, NengRong};
-use crate::hand::{Discard, Hand};
+use crate::hand::{Discard, Hand, HandBody};
 use crate::he::He;
 use crate::hule::{Ron, Win};
 use crate::meld::{Chi, Daiminkan, Kan, Pon, Relative};

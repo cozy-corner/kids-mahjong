@@ -194,6 +194,7 @@ mod tests {
     };
     use super::*;
     use crate::hand::Hand;
+    use crate::hand::HandBody;
     use crate::rule::Rule;
     use crate::seat::{Seats, Wind};
     use crate::tile::Tile;
@@ -522,7 +523,7 @@ mod tests {
             assert_eq!(pao(&melds, big), expected, "{hand}");
         }
         let little = Hand::from_notation("m22z11,z222+,z333+,z444-").unwrap();
-        assert_eq!(pao(little.melds(), Yaku::Sixihu(FourWinds::Little)), None);
+        assert_eq!(pao(&little.melds(), Yaku::Sixihu(FourWinds::Little)), None);
     }
 
     #[test]

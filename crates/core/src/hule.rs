@@ -10,8 +10,8 @@ mod yakuman;
 use std::cmp::Ordering;
 use std::fmt;
 
-use crate::hand::HandBody;
 use crate::hand::TileCounts;
+use crate::hand::{HandBody, HandCounts};
 use crate::meld::Meld;
 use crate::seat::{Seats, Wind};
 use crate::tile::{Tile, TileCount, TileKind};
@@ -144,7 +144,7 @@ fn is_kan(meld: &Meld) -> bool {
     matches!(meld, Meld::Daiminkan(_) | Meld::Kakan(_) | Meld::Ankan(_))
 }
 
-fn check_situation(hand: &HandBody, win: Win, param: &HuleParam) -> Result<(), HuleError> {
+fn check_situation(hand: &impl HandBody, win: Win, param: &HuleParam) -> Result<(), HuleError> {
     if param.riichi.is_some() != hand.is_riichi() {
         return Err(HuleError::RiichiMismatch);
     }
@@ -165,7 +165,7 @@ fn check_situation(hand: &HandBody, win: Win, param: &HuleParam) -> Result<(), H
     Ok(())
 }
 
-fn winning_counts(hand: &HandBody, win: Win) -> Result<(TileCounts, Tile), HuleError> {
+fn winning_counts(hand: &impl HandBody, win: Win) -> Result<(TileCounts, Tile), HuleError> {
     let mut counts = *hand.kind_counts();
     let Some(Ron { tile, .. }) = win.ron() else {
         let drawn = hand.drawn_tile().ok_or(HuleError::TileCount)?;
@@ -192,7 +192,11 @@ fn winning_counts(hand: &HandBody, win: Win) -> Result<(TileCounts, Tile), HuleE
 
 /// 手牌が和了しているかを判定し、複数の解釈のうち最も点の高いものを返す。
 /// 手牌・和了の種類・場の条件が矛盾していれば `Err`。正しい手牌だが和了でない（役がない場合を含む）ときは `Ok(None)`。
-pub fn hule(hand: &HandBody, win: Win, param: &HuleParam) -> Result<Option<HuleResult>, HuleError> {
+pub fn hule(
+    hand: &impl HandBody,
+    win: Win,
+    param: &HuleParam,
+) -> Result<Option<HuleResult>, HuleError> {
     check_situation(hand, win, param)?;
     let (counts, win_tile) = winning_counts(hand, win)?;
     let ron = win.ron();
@@ -203,12 +207,13 @@ pub fn hule(hand: &HandBody, win: Win, param: &HuleParam) -> Result<Option<HuleR
     let dora = hupai::dora_yaku(&tiles, param);
     let tile_set = hupai::TileSet::new(&tiles);
 
-    let readings = mianzi::readings(&counts, hand.melds(), win_tile.kind());
-    let shape = yakuman::shape_yakuman(&counts, hand.melds(), win_tile.kind());
+    let melds = hand.melds();
+    let readings = mianzi::readings(&counts, &melds, win_tile.kind());
+    let shape = yakuman::shape_yakuman(&counts, &melds, win_tile.kind());
     let results = readings
         .iter()
         .filter_map(|reading| match yakuman::yakuman(reading, &tile_set, win) {
-            Some(yakuman) => Some(yakuman_result(yakuman, hand.melds(), win, param)),
+            Some(yakuman) => Some(yakuman_result(yakuman, &melds, win, param)),
             None => regular_result(
                 reading,
                 &situational,
@@ -221,7 +226,7 @@ pub fn hule(hand: &HandBody, win: Win, param: &HuleParam) -> Result<Option<HuleR
         })
         .chain(shape.map(|shape| {
             let yakuman = Yakuman::with_shape(win, shape);
-            yakuman_result(yakuman, hand.melds(), win, param)
+            yakuman_result(yakuman, &melds, win, param)
         }));
     let mut best: Option<HuleResult> = None;
     for result in results {
@@ -240,7 +245,7 @@ fn regular_result(
     situational: &HanList,
     dora: &HanList,
     tile_set: &hupai::TileSet,
-    (hand, win_tile): (&HandBody, Tile),
+    (hand, win_tile): (&impl HandBody, Tile),
     win: Win,
     param: &HuleParam,
 ) -> Option<HuleResult> {
@@ -341,20 +346,22 @@ fn yakuman_result(yakuman: Yakuman, melds: &[Meld], win: Win, param: &HuleParam)
 }
 
 /// 手牌に `win` を足した和了形の、面子の分け方の数。一般形・七対子・国士無双・九蓮宝燈を数える。`win` を足すと同じ牌が5枚になるなら0。
-pub(crate) fn hule_mianzi_count(hand: &HandBody, win: TileKind) -> usize {
+pub(crate) fn hule_mianzi_count(hand: &impl HandBody, win: TileKind) -> usize {
     let mut counts = *hand.kind_counts();
     let Some(more) = counts[win].checked_add(TileCount::ONE) else {
         return 0;
     };
     counts[win] = more;
-    let shape = yakuman::shape_yakuman(&counts, hand.melds(), win);
-    mianzi::readings(&counts, hand.melds(), win).len() + usize::from(shape.is_some())
+    let melds = hand.melds();
+    let shape = yakuman::shape_yakuman(&counts, &melds, win);
+    mianzi::readings(&counts, &melds, win).len() + usize::from(shape.is_some())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::hand::Hand;
+    use crate::hand::HandCounts;
     use crate::meld::Relative;
     use crate::rule::Rule;
     use crate::seat::Wind;
@@ -975,7 +982,7 @@ mod tests {
         let win = Tile::parse("m5").unwrap().kind();
         let mut counts = *hand.kind_counts();
         counts[win] = counts[win].checked_add(TileCount::ONE).unwrap();
-        assert_eq!(mianzi::hule_mianzi(&counts, hand.melds(), win).len(), 1);
+        assert_eq!(mianzi::hule_mianzi(&counts, &hand.melds(), win).len(), 1);
         assert_eq!(hule_mianzi_count(&hand, win), 2);
     }
 

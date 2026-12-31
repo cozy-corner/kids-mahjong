@@ -1,5 +1,6 @@
 mod common;
 
+use mahjong_core::HandBody;
 use mahjong_core::{HuleDetail, hule};
 
 #[test]

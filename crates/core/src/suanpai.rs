@@ -1,6 +1,6 @@
 //! 牌数の把握。見えている牌から、残りの枚数・牌の価値・捨て牌の危険度を数える。
 
-use crate::hand::{RedCounts, TileCounts};
+use crate::hand::{HandBody, RedCounts, TileCounts};
 use crate::he::Discarded;
 use crate::player::Player;
 use crate::seat::{Seats, Wind};
@@ -46,7 +46,7 @@ impl SuanPai {
             let melds = if menfeng == suanpai.menfeng {
                 player.shoupai().melds()
             } else {
-                model.open_hand(menfeng).melds()
+                model.open_hand(menfeng).melds().to_vec()
             };
             for meld in melds {
                 for &tile in meld.tiles().as_slice() {

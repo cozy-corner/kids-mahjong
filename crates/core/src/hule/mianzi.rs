@@ -226,12 +226,13 @@ pub(super) fn readings(counts: &TileCounts, melds: &[Meld], win: TileKind) -> Ve
 mod tests {
     use super::*;
     use crate::hand::Hand;
+    use crate::hand::{HandBody, HandCounts};
     use crate::tile::Tile;
 
     fn decompose(hand: &str, win: &str) -> Vec<Vec<Group>> {
         let hand = Hand::from_notation(hand).unwrap();
         let win = Tile::parse(win).unwrap().kind();
-        hule_mianzi(hand.kind_counts(), hand.melds(), win)
+        hule_mianzi(hand.kind_counts(), &hand.melds(), win)
     }
 
     #[test]
@@ -254,7 +255,7 @@ mod tests {
             let hand = Hand::from_notation(hand).unwrap();
             let r = readings(
                 hand.kind_counts(),
-                hand.melds(),
+                &hand.melds(),
                 hand.drawn_tile().unwrap().kind(),
             );
             let pairs = r

@@ -5,7 +5,7 @@ use super::{Phase, Shared, Utterance, fulou, pingju, zimo};
 use crate::choice::{
     Diyizimo, NengRong, allow_no_daopai, get_chi_mianzi, get_daiminkan_mianzi, get_peng_mianzi,
 };
-use crate::hand::{Discard, DiscardKind, Hand};
+use crate::hand::{Discard, DiscardKind, Hand, HandBody};
 use crate::hule::RiichiKind;
 use crate::meld::Meld;
 use crate::meld::{Call, Relative};

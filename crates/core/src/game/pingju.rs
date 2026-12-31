@@ -2,7 +2,7 @@ use super::ju::Ju;
 use super::last;
 use super::{Phase, Shared};
 use crate::choice::is_tenpai;
-use crate::hand::Hand;
+use crate::hand::{Hand, HandBody};
 use crate::message::{self, Message, PingjuKind, Reply};
 use crate::rule::{DealerContinuation, GameLength};
 use crate::seat::{Seats, Wind};

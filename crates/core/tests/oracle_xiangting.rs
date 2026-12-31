@@ -1,5 +1,6 @@
 mod common;
 
+use mahjong_core::HandBody;
 use mahjong_core::{xiangting, xiangting_chiitoi, xiangting_kokushi, xiangting_regular};
 
 fn check(json: &str) -> usize {
