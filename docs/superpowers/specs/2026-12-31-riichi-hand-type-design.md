@@ -15,46 +15,67 @@
 ## 型
 
 ```rust
-pub struct Menqian { concealed: Concealed, ankans: Vec<Ankan> }
-pub struct Riichi  { concealed: Concealed, ankans: Vec<Ankan> }
-pub struct Fulou   { concealed: Concealed, melds: OpenMelds }
-pub struct Zimo<S> { hand: S, tile: Tile }
+pub struct MenqianShoupai { concealed: Concealed, ankans: Vec<Ankan> }
+pub struct RiichiShoupai  { concealed: Concealed, ankans: Vec<Ankan> }
+pub struct FulouShoupai   { concealed: Concealed, melds: OpenMelds }
+pub struct ZimoShoupai<S> { hand: S, tile: Tile }
 
-pub enum WaitingZimo { Menqian(Menqian), Fulou(Fulou), Riichi(Riichi) }
-pub enum AfterZimo   { Menqian(Zimo<Menqian>), Fulou(Zimo<Fulou>), Riichi(Zimo<Riichi>) }
+pub enum WaitingZimo { Menqian(MenqianShoupai), Fulou(FulouShoupai), Riichi(RiichiShoupai) }
+pub enum AfterZimo {
+    Menqian(ZimoShoupai<MenqianShoupai>),
+    Fulou(ZimoShoupai<FulouShoupai>),
+    Riichi(ZimoShoupai<RiichiShoupai>),
+}
 pub struct AfterFulou { concealed: Concealed, melds: Vec<Meld>, called: /* チーかポン */ }
 ```
 
 - `OpenMelds` は、鳴いた面子を1つ以上含む副露の列。順は表記のまま。
 - `AfterFulou` は、直前の副露をチーかポンとして持つ。大明槓・暗槓の直後の形は表せない。
 - `riichi: bool`、`drawn: Option`、`meld_count` はなくなる。
+- 上の型はすべて `HandBody` を実装する。3つの型から `WaitingZimo` へ、`ZimoShoupai` から `AfterZimo` へ `From` で変換できる。
 
 ## 遷移
 
 ```rust
-Menqian::zimo(self, Tile)  -> Zimo<Menqian>
-Fulou::zimo(self, Tile)    -> Zimo<Fulou>
-Riichi::zimo(self, Tile)   -> Zimo<Riichi>
-Menqian::fulou(self, Call) -> Hand   // チー・ポンは AfterFulou、大明槓は WaitingZimo::Fulou
-Fulou::fulou(self, Call)   -> Hand
+MenqianShoupai::zimo(self, Tile) -> ZimoShoupai<MenqianShoupai>   // Fulou・Riichi も同じ形
+MenqianShoupai::fulou(self, Call) -> Hand   // チー・ポンは AfterFulou、大明槓は WaitingZimo::Fulou
+FulouShoupai::fulou(self, Call) -> Hand
 
-Zimo<Menqian>::dapai(self, Discard, DiscardKind) -> WaitingZimo  // Menqian か Riichi
-Zimo<Menqian>::gang(self, Ankan)  -> Menqian
-Zimo<Fulou>::dapai(self, Discard) -> Fulou
-Zimo<Fulou>::gang(self, Kan)      -> Fulou
-Zimo<Riichi>::dapai(self)         -> Riichi   // ツモ切り
-Zimo<Riichi>::gang(self)          -> Riichi   // ツモ牌の暗槓
+ZimoShoupai<MenqianShoupai>::dapai(self, Discard, DiscardKind) -> WaitingZimo  // Menqian か Riichi
+ZimoShoupai<MenqianShoupai>::gang(self, Ankan) -> MenqianShoupai
+ZimoShoupai<FulouShoupai>::dapai(self, Discard) -> FulouShoupai
+ZimoShoupai<FulouShoupai>::gang(self, Kan) -> FulouShoupai
+ZimoShoupai<RiichiShoupai>::dapai(self) -> RiichiShoupai   // ツモ切り
+ZimoShoupai<RiichiShoupai>::gang(self) -> RiichiShoupai    // ツモ牌の暗槓
 
-AfterFulou::dapai(self, Discard)  -> Fulou
+AfterFulou::dapai(self, Discard) -> FulouShoupai
 ```
 
-`Hand` を持つ側（卓）は、`match` で中の型を取り出して遷移させる。
+外側の型に残るのは、`WaitingZimo::new`・`zimo`・`get_chi_mianzi`・`get_peng_mianzi`・`get_daiminkan_mianzi`、`AfterZimo::zimo`・`get_dapai`・`get_gang_mianzi`、`AfterFulou::get_dapai`。リーチ中の候補は今のまま。
+
+通知や候補の値で手牌を進める分岐は、`hand.rs` のクレート内の3関数に集める。`board.rs` と `game/ju.rs` の同じ分岐は、これに置き換える。
+
+```rust
+fn dapai_shoupai(hand: Hand, discard: Discard, kind: DiscardKind) -> WaitingZimo
+fn fulou_shoupai(hand: WaitingZimo, call: Call) -> Hand
+fn gang_shoupai(hand: AfterZimo, kan: Kan) -> WaitingZimo
+```
 
 ## 読み取り
 
-- `HandBody` を trait にする。`xiangting`・`hule`・画面への変換などは、これを受ける。
-- `melds()` は、副露の列を値で返す。
-- 候補を返す関数は、`WaitingZimo`・`AfterZimo`・`AfterFulou` に残す。リーチ中の扱いは今のまま。
+```rust
+pub trait HandBody {
+    fn is_riichi(&self) -> bool;
+    fn melds(&self) -> Vec<Meld>;
+    fn is_menqian(&self) -> bool;
+    fn drawn_tile(&self) -> Option<Tile>;
+    fn concealed_tiles(&self) -> Vec<Tile>;
+    fn to_notation(&self) -> String;
+}
+```
+
+- 外のクレートは実装できない。`Deref` は消し、`xiangting`・`hule`・画面への変換などは `&impl HandBody` を受ける。
+- クレート内だけで使う読み取り（`meld_count`・`kind_counts`・`has_drawn`・`awaits_tile`・`drawn_from_meld`）は公開しない。
 
 ## 表記の読み込み
 
@@ -69,23 +90,9 @@ AfterFulou::dapai(self, Discard)  -> Fulou
 - ツモ牌が手の内にあること
 - `OpenMelds` に鳴いた面子があること（検査する型）
 
-実行時の確認も2つ残る。通知の打牌・槓がその型にない操作のときと、リーチ中の暗槓でツモ牌が4枚ないときは、panic する。
-
-## テスト
-
-- 消す: `fulou_after_riichi_is_not_checked`、`dapai_after_riichi_may_discard_from_hand`。
-- 直す: `ankan_is_allowed_in_riichi` を、ツモ牌の暗槓にする。
-- 足す: 表記と各遷移の結果が、上の型になること。当てはまる型のない表記が `Err` になること。
+実行時の確認も残る。3関数は、打牌待ちでない手への打牌、門前でない手の `Riichi`、リーチ中のツモ切りでない打牌、リーチ中の副露、門前の加槓、リーチ中のツモ牌の暗槓でない槓で panic する。`ZimoShoupai<RiichiShoupai>::gang` は、ツモ牌が4枚なければ panic する。
 
 ## やらないこと
 
 - 他席の手牌 `OpenHand` は変えない。`riichi: bool` と副露を持つので、リーチと副露を同時に持つ値は表せるまま。
 - 暗槓で待ちが変わらないかと、リーチ宣言の聴牌の確認は、`choice.rs` に置いたまま。
-
-## 合わせて直す文書
-
-`docs/superpowers/plans/2026-12-14-game-and-cpu.md` の、手牌の操作の説明。
-
-## 実装に任せること
-
-型の名前（`check-names` で確かめる）。
