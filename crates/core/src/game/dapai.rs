@@ -1,17 +1,17 @@
 use super::hule::{self, Cause};
 use super::ju::{Fengpai, Ju, OTHERS};
-use super::pingju::no_hands;
+use super::pingju::no_shoupai;
 use super::{Phase, Shared, Utterance, fulou, pingju, zimo};
 use crate::choice::{
     Diyizimo, NengRong, allow_no_daopai, get_chi_mianzi, get_daiminkan_mianzi, get_peng_mianzi,
 };
 use crate::fulou::Fulou;
 use crate::fulou::{Call, Relative};
-use crate::hand::{Discard, DiscardKind, Hand, HandBody, dapai_shoupai};
 use crate::hule::RiichiKind;
 use crate::message::{self, Message, PingjuKind, Reply};
 use crate::rule::SimultaneousWins;
 use crate::seat::{PlayerId, Seats, Wind};
+use crate::shoupai::{Discard, DiscardKind, Shoupai, ShoupaiView, dapai_shoupai};
 use crate::xiangting::{tingpai, xiangting};
 
 /// 打牌を通知して、返答を待つ状態。
@@ -34,7 +34,7 @@ pub(super) fn enter(
     if !ju.shoupai[lunban].is_riichi() {
         ju.neng_rong[lunban] = NengRong::Yes;
     }
-    let hand = Hand::from(dapai_shoupai(ju.shoupai[lunban].clone(), discard, kind));
+    let shoupai = Shoupai::from(dapai_shoupai(ju.shoupai[lunban].clone(), discard, kind));
     ju.he[lunban].dapai(discard, kind);
     if kind == DiscardKind::Riichi {
         ju.lizhi[lunban] = Some(if ju.diyizimo == Diyizimo::Yes {
@@ -44,7 +44,7 @@ pub(super) fn enter(
         });
         ju.yifa[lunban] = shared.rule.ippatsu;
     }
-    if let Hand::WaitingZimo(waiting) = &hand
+    if let Shoupai::WaitingZimo(waiting) = &shoupai
         && xiangting(waiting).get() == 0
         && tingpai(waiting)
             .into_iter()
@@ -52,7 +52,7 @@ pub(super) fn enter(
     {
         ju.neng_rong[lunban] = NengRong::Furiten;
     }
-    ju.shoupai[lunban] = hand;
+    ju.shoupai[lunban] = shoupai;
     if ju.gang {
         ju.kaigang(shared);
     }
@@ -94,23 +94,22 @@ impl Dapai {
                     && allow_no_daopai(&shared.rule, &self.ju.shoupai[menfeng], paishu));
         };
         let tile = self.discard.tile;
-        let hand = &self.ju.shoupai[menfeng];
+        let shoupai = &self.ju.shoupai[menfeng];
         match reply {
             Reply::None => true,
             Reply::Hule => self
                 .ju
                 .allow_hule(shared, menfeng, self.lunban, Cause::Dapai(tile)),
-            Reply::Daopai => allow_no_daopai(&shared.rule, hand, paishu),
+            Reply::Daopai => allow_no_daopai(&shared.rule, shoupai, paishu),
             Reply::Fulou(Call::Chi(chi)) => {
                 menfeng == self.lunban.shift(Relative::Next)
-                    && get_chi_mianzi(&shared.rule, hand, tile, Relative::Prev, paishu)
+                    && get_chi_mianzi(&shared.rule, shoupai, tile, Relative::Prev, paishu)
                         .is_some_and(|chis| chis.contains(&chi))
             }
-            Reply::Fulou(Call::Peng(peng)) => {
-                get_peng_mianzi(hand, tile, from, paishu).is_some_and(|pengs| pengs.contains(&peng))
-            }
+            Reply::Fulou(Call::Peng(peng)) => get_peng_mianzi(shoupai, tile, from, paishu)
+                .is_some_and(|pengs| pengs.contains(&peng)),
             Reply::Fulou(Call::Daiminkan(kan)) => {
-                get_daiminkan_mianzi(hand, tile, from, paishu, self.ju.n_gang)
+                get_daiminkan_mianzi(shoupai, tile, from, paishu, self.ju.n_gang)
                     .is_some_and(|kans| kans.contains(&kan))
             }
             Reply::Gang(_) | Reply::Dapai(..) => false,
@@ -129,7 +128,7 @@ impl Dapai {
             shared.say(wind, Utterance::Rong);
         }
         if winners.len() == 3 && shared.rule.simultaneous_wins == SimultaneousWins::Double {
-            let mut shoupai = no_hands();
+            let mut shoupai = no_shoupai();
             for &wind in &winners {
                 shoupai[wind] = Some(ju.shoupai[wind].clone());
             }
@@ -150,11 +149,11 @@ impl Dapai {
         if ju.diyizimo == Diyizimo::Yes && lunban == Wind::North {
             ju.diyizimo = Diyizimo::No;
             if matches!(ju.fengpai, Fengpai::Same(_)) {
-                return pingju::abortive(ju, PingjuKind::FourWinds, no_hands(), shared);
+                return pingju::abortive(ju, PingjuKind::FourWinds, no_shoupai(), shared);
             }
         }
         if shared.rule.abortive_draws && is_four_kan_draw(&ju) {
-            return pingju::abortive(ju, PingjuKind::FourKan, no_hands(), shared);
+            return pingju::abortive(ju, PingjuKind::FourKan, no_shoupai(), shared);
         }
         if ju.shan.paishu().is_empty() {
             return pingju::enter(ju, shared);

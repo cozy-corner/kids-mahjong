@@ -81,7 +81,7 @@ pub fn board(board: &mahjong_core::Board) -> Board {
         }),
         shoupai: Wind::ALL
             .map(|wind| match board.revealed(wind) {
-                Some(hand) => notation::shoupai(hand),
+                Some(shoupai) => notation::shoupai(shoupai),
                 None if wind == own => notation::shoupai(board.shoupai()),
                 None => notation::hidden(board.open_hand(wind)),
             })
@@ -98,9 +98,9 @@ mod tests {
     use crate::testing::{daiminkan, peng};
     use mahjong_core::rule::Rule;
     use mahjong_core::{
-        Dapai, Deposits, Discard, DiscardFrom, DiscardKind, FulouMessage, Hand, Hule, HuleDetail,
+        Dapai, Deposits, Discard, DiscardFrom, DiscardKind, FulouMessage, Hule, HuleDetail,
         HuleResult, Jushu, Kaigang, Kaiju, Message, Pingju, PingjuKind, PlayerId, Qipai, Round,
-        Seats, Tile, YakumanCount, YakumanMultiple, Zimo,
+        Seats, Shoupai, Tile, YakumanCount, YakumanMultiple, Zimo,
     };
 
     fn tile(s: &str) -> Tile {
@@ -114,7 +114,8 @@ mod tests {
             rule: Rule::default(),
             qijia: PlayerId::ALL[0],
         });
-        let Hand::WaitingZimo(shoupai) = Hand::from_notation("z11m40p123s789z567").unwrap() else {
+        let Shoupai::WaitingZimo(shoupai) = Shoupai::from_notation("z11m40p123s789z567").unwrap()
+        else {
             panic!("ツモ待ちでない");
         };
         core.apply(&Message::Qipai(Qipai {
@@ -248,7 +249,8 @@ mod tests {
     #[test]
     fn a_winning_hand_is_shown_with_the_tile_only_on_zimo() {
         for (baojia, winning) in [(Some(Wind::East), None), (None, Some("z2"))] {
-            let Hand::WaitingZimo(shoupai) = Hand::from_notation("m123p456s789z1112").unwrap()
+            let Shoupai::WaitingZimo(shoupai) =
+                Shoupai::from_notation("m123p456s789z1112").unwrap()
             else {
                 panic!("ツモ待ちでない");
             };
@@ -279,7 +281,7 @@ mod tests {
             shoupai: Seats::from([
                 None,
                 None,
-                Some(Hand::from_notation("m123p456s789z1112").unwrap()),
+                Some(Shoupai::from_notation("m123p456s789z1112").unwrap()),
                 None,
             ]),
             fenpei: Seats::from([-1000, -1000, 3000, -1000]),

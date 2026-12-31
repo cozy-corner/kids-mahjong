@@ -1,12 +1,12 @@
 use super::{Strategy, after_dapai, riichi_seats};
 use crate::fulou::{Call, Fulou, Kan, NFulou, Relative};
-use crate::hand::{
-    Discard, DiscardKind, Hand, HandBody, HandCounts, TileCounts, WaitingZimo, fulou_shoupai,
-    gang_shoupai,
-};
 use crate::hule::Win;
 use crate::player::Player;
 use crate::seat::Wind;
+use crate::shoupai::{
+    Discard, DiscardKind, Shoupai, ShoupaiCounts, ShoupaiView, TileCounts, WaitingZimo,
+    fulou_shoupai, gang_shoupai,
+};
 use crate::suanpai::SuanPai;
 use crate::tile::{Honor, NPai, Suit, Tile, TileKind};
 use crate::xiangting::{Shanten, xiangting, xiangting_counts};
@@ -31,12 +31,12 @@ struct Shape {
 }
 
 impl Shape {
-    fn of(hand: &impl HandBody) -> Shape {
+    fn of(shoupai: &impl ShoupaiView) -> Shape {
         Shape {
-            counts: *hand.kind_counts(),
-            melds: hand.melds(),
-            n_fulou: hand.n_fulou(),
-            drawn_from_fulou: hand.drawn_from_fulou(),
+            counts: *shoupai.kind_counts(),
+            melds: shoupai.melds(),
+            n_fulou: shoupai.n_fulou(),
+            drawn_from_fulou: shoupai.drawn_from_fulou(),
         }
     }
 
@@ -210,8 +210,8 @@ impl Player0201 {
         .fold(YakuShanten::Infinity, YakuShanten::min)
     }
 
-    fn tingpai(&self, player: &Player, suanpai: &SuanPai, hand: &WaitingZimo) -> Vec<TileKind> {
-        let shape = Shape::of(hand);
+    fn tingpai(&self, player: &Player, suanpai: &SuanPai, shoupai: &WaitingZimo) -> Vec<TileKind> {
+        let shape = Shape::of(shoupai);
         let n = self.xiangting(player, suanpai, &shape);
         TileKind::all()
             .filter(|&kind| shape.counts[kind].get() < 4)
@@ -232,23 +232,23 @@ impl Strategy for Player0201 {
     }
 
     fn select_pingju(&self, player: &Player) -> bool {
-        let hand = player.shoupai();
-        xiangting(hand).get() >= 4 && player.allow_pingju(hand)
+        let shoupai = player.shoupai();
+        xiangting(shoupai).get() >= 4 && player.allow_pingju(shoupai)
     }
 
     fn select_fulou(&self, player: &Player, tile: Tile, from: Relative) -> Option<Call> {
-        let hand = player.shoupai();
-        let Hand::WaitingZimo(waiting) = hand else {
+        let shoupai = player.shoupai();
+        let Shoupai::WaitingZimo(waiting) = shoupai else {
             return None;
         };
         let suanpai = SuanPai::new(player);
-        let n = self.xiangting(player, &suanpai, &Shape::of(hand));
+        let n = self.xiangting(player, &suanpai, &Shape::of(shoupai));
         if !riichi_seats(player).is_empty() && n > YakuShanten::finite(1) {
             return None;
         }
 
         for kan in player
-            .get_daiminkan_mianzi(hand, tile, from)
+            .get_daiminkan_mianzi(shoupai, tile, from)
             .unwrap_or_default()
         {
             let call = Call::Daiminkan(kan);
@@ -265,8 +265,12 @@ impl Strategy for Player0201 {
         if n == YakuShanten::finite(0) {
             return None;
         }
-        let pengs = player.get_peng_mianzi(hand, tile, from).unwrap_or_default();
-        let chis = player.get_chi_mianzi(hand, tile, from).unwrap_or_default();
+        let pengs = player
+            .get_peng_mianzi(shoupai, tile, from)
+            .unwrap_or_default();
+        let chis = player
+            .get_chi_mianzi(shoupai, tile, from)
+            .unwrap_or_default();
         pengs
             .into_iter()
             .map(Call::Peng)
@@ -281,17 +285,17 @@ impl Strategy for Player0201 {
     }
 
     fn select_gang(&self, player: &Player) -> Option<Kan> {
-        let hand = player.shoupai();
-        let Hand::AfterZimo(drawn) = hand else {
+        let shoupai = player.shoupai();
+        let Shoupai::AfterZimo(drawn) = shoupai else {
             return None;
         };
         let suanpai = SuanPai::new(player);
-        let n = self.xiangting(player, &suanpai, &Shape::of(hand));
+        let n = self.xiangting(player, &suanpai, &Shape::of(shoupai));
         if !riichi_seats(player).is_empty() && n > YakuShanten::finite(0) {
             return None;
         }
         player
-            .get_gang_mianzi(hand)
+            .get_gang_mianzi(shoupai)
             .unwrap_or_default()
             .into_iter()
             .find(|&kan| {
@@ -304,8 +308,8 @@ impl Strategy for Player0201 {
     }
 
     fn select_dapai(&self, player: &Player) -> (Discard, DiscardKind) {
-        let hand = player.shoupai();
-        let candidates = player.get_dapai(hand).expect("打牌できる手牌");
+        let shoupai = player.shoupai();
+        let candidates = player.get_dapai(shoupai).expect("打牌できる手牌");
         let suanpai = SuanPai::new(player);
 
         let riichi_seats = riichi_seats(player);
@@ -322,12 +326,12 @@ impl Strategy for Player0201 {
             candidates.iter().copied().min_by_key(|d| weixian(d.tile))
         };
 
-        let n = self.xiangting(player, &suanpai, &Shape::of(hand));
+        let n = self.xiangting(player, &suanpai, &Shape::of(shoupai));
         let mut dapai = None;
         let mut max = 0.0;
         for &discard in &candidates {
             dapai.get_or_insert(discard);
-            let after = after_dapai(hand, discard);
+            let after = after_dapai(shoupai, discard);
             if self.xiangting(player, &suanpai, &Shape::of(&after)) > n {
                 continue;
             }
@@ -349,7 +353,7 @@ impl Strategy for Player0201 {
             dapai = anquan;
         }
 
-        let kind = if player.allow_lizhi_with(hand, dapai) {
+        let kind = if player.allow_lizhi_with(shoupai, dapai) {
             DiscardKind::Riichi
         } else {
             DiscardKind::Normal
@@ -365,11 +369,11 @@ impl Strategy for Player0201 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hand::DiscardFrom;
     use crate::hule::Ron;
     use crate::message::Message;
     use crate::message::testing::{self, call, kan, tile, zimo};
     use crate::rule::Rule;
+    use crate::shoupai::DiscardFrom;
 
     const OWN: Wind = Wind::East;
 
@@ -379,11 +383,11 @@ mod tests {
     }
 
     impl Table {
-        fn new(own_hand: &str) -> Table {
-            Table::with(Rule::default(), own_hand, "m1")
+        fn new(own_shoupai: &str) -> Table {
+            Table::with(Rule::default(), own_shoupai, "m1")
         }
 
-        fn with(rule: Rule, own_hand: &str, baopai: &str) -> Table {
+        fn with(rule: Rule, own_shoupai: &str, baopai: &str) -> Table {
             let Message::Kaiju(kaiju) = testing::kaiju(rule) else {
                 unreachable!()
             };
@@ -391,12 +395,12 @@ mod tests {
                 player: Player::new(&kaiju),
                 cpu: Player0201::new(),
             };
-            table.feed(&testing::qipai(Wind::East, 0, baopai, own_hand));
+            table.feed(&testing::qipai(Wind::East, 0, baopai, own_shoupai));
             table
         }
 
-        fn drawn(own_hand: &str, drawn: &str) -> Table {
-            let mut table = Table::new(own_hand);
+        fn drawn(own_shoupai: &str, drawn: &str) -> Table {
+            let mut table = Table::new(own_shoupai);
             table.draw(drawn);
             table
         }
@@ -414,17 +418,20 @@ mod tests {
         }
 
         fn xiangting(&self, notation: &str) -> YakuShanten {
-            let hand = Hand::from_notation(notation).unwrap();
-            self.cpu
-                .xiangting(&self.player, &SuanPai::new(&self.player), &Shape::of(&hand))
+            let shoupai = Shoupai::from_notation(notation).unwrap();
+            self.cpu.xiangting(
+                &self.player,
+                &SuanPai::new(&self.player),
+                &Shape::of(&shoupai),
+            )
         }
 
         fn tingpai(&self, notation: &str) -> Vec<TileKind> {
-            let Hand::WaitingZimo(hand) = Hand::from_notation(notation).unwrap() else {
+            let Shoupai::WaitingZimo(shoupai) = Shoupai::from_notation(notation).unwrap() else {
                 panic!("ツモ待ちの手牌でない: {notation}");
             };
             self.cpu
-                .tingpai(&self.player, &SuanPai::new(&self.player), &hand)
+                .tingpai(&self.player, &SuanPai::new(&self.player), &shoupai)
         }
 
         fn select_fulou(&self, menfeng: Wind, s: &str) -> Option<Call> {

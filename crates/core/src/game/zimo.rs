@@ -1,12 +1,12 @@
 use super::hule::{self, Cause};
-use super::ju::{Ju, zimo_hand};
-use super::pingju::no_hands;
+use super::ju::{Ju, zimo_shoupai};
+use super::pingju::no_shoupai;
 use super::{Phase, Shared, Utterance, dapai, gang, pingju};
 use crate::choice::{Diyizimo, allow_lizhi_with, allow_pingju, get_dapai, get_gang_mianzi};
 use crate::fulou::Fulou;
-use crate::hand::DiscardKind;
 use crate::message::{Message, PingjuKind, Reply, ZimoAll};
 use crate::seat::{PlayerId, Seats, Wind};
+use crate::shoupai::DiscardKind;
 use std::collections::VecDeque;
 
 /// ツモ（嶺上ツモを含む）を通知して、返答を待つ状態。
@@ -18,7 +18,7 @@ pub(super) struct Zimo {
 
 pub(super) fn zimo(mut ju: Ju, lunban: Wind, shared: &mut Shared) -> Phase {
     let tile = ju.shan.zimo();
-    ju.shoupai[lunban] = zimo_hand(ju.shoupai[lunban].clone(), tile);
+    ju.shoupai[lunban] = zimo_shoupai(ju.shoupai[lunban].clone(), tile);
     let all = ZimoAll {
         menfeng: lunban,
         tile,
@@ -37,7 +37,7 @@ pub(super) fn gangzimo(mut ju: Ju, lunban: Wind, fulou: Fulou, shared: &mut Shar
     ju.diyizimo = Diyizimo::No;
     ju.yifa = Seats::from([false; 4]);
     let tile = ju.shan.gangzimo();
-    ju.shoupai[lunban] = zimo_hand(ju.shoupai[lunban].clone(), tile);
+    ju.shoupai[lunban] = zimo_shoupai(ju.shoupai[lunban].clone(), tile);
     if !shared.rule.kan_dora_delayed || matches!(fulou, Fulou::Ankan(_)) {
         ju.kaigang(shared);
     }
@@ -61,25 +61,25 @@ impl Zimo {
         if menfeng != self.lunban {
             return reply == Reply::None;
         }
-        let hand = &self.ju.shoupai[menfeng];
+        let shoupai = &self.ju.shoupai[menfeng];
         match reply {
             Reply::Hule => self.ju.allow_hule(shared, menfeng, self.lunban, self.cause),
             Reply::Gang(kan) => {
-                get_gang_mianzi(&shared.rule, hand, self.ju.shan.paishu(), self.ju.n_gang)
+                get_gang_mianzi(&shared.rule, shoupai, self.ju.shan.paishu(), self.ju.n_gang)
                     .is_some_and(|kans| kans.contains(&kan))
             }
             Reply::Dapai(discard, kind) => {
-                get_dapai(&shared.rule, hand).is_some_and(|d| d.contains(&discard))
+                get_dapai(&shared.rule, shoupai).is_some_and(|d| d.contains(&discard))
                     && (kind == DiscardKind::Normal
                         || allow_lizhi_with(
                             &shared.rule,
-                            hand,
+                            shoupai,
                             discard,
                             self.ju.shan.paishu(),
                             shared.defen[id],
                         ))
             }
-            Reply::Daopai => allow_pingju(&shared.rule, hand, self.ju.diyizimo),
+            Reply::Daopai => allow_pingju(&shared.rule, shoupai, self.ju.diyizimo),
             Reply::None | Reply::Fulou(_) => false,
         }
     }
@@ -102,7 +102,7 @@ impl Zimo {
                 dapai::enter(ju, lunban, discard, kind, shared)
             }
             Reply::Daopai => {
-                let mut shoupai = no_hands();
+                let mut shoupai = no_shoupai();
                 shoupai[lunban] = Some(ju.shoupai[lunban].clone());
                 pingju::abortive(ju, PingjuKind::KyuushuKyuuhai, shoupai, shared)
             }

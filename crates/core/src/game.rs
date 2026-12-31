@@ -276,10 +276,6 @@ mod tests {
     use crate::choice::{Diyizimo, NGang, NengRong};
     use crate::fulou::{Call, Kan, Relative};
     use crate::game::{Player, Response, State, Step, StepError, Utterance};
-    use crate::hand::Discard;
-    use crate::hand::DiscardFrom;
-    use crate::hand::DiscardKind;
-    use crate::hand::Hand;
     use crate::hule::Deposits;
     use crate::message::testing::{call, kan};
     use crate::message::{Hule, PingjuKind, Zimo as ZimoMessage};
@@ -287,6 +283,10 @@ mod tests {
     use crate::rule::DealerContinuation;
     use crate::rule::{GameLength, Rule, SimultaneousWins};
     use crate::seat::Players;
+    use crate::shoupai::Discard;
+    use crate::shoupai::DiscardFrom;
+    use crate::shoupai::DiscardKind;
+    use crate::shoupai::Shoupai;
     use crate::tile::Tile;
     use crate::yaku::Yaku;
     use crate::yaku::{Heavenly, LastTile};
@@ -318,7 +318,7 @@ mod tests {
     }
 
     /// 4席の配牌（表記）と、ツモ順の位置（0〜51が配牌、52からが配牌の後のツモ、122からが王牌）に置く牌を決めた山。残りの牌は並べ順に埋める。
-    fn wall(hands: [&str; 4], placed: &[(usize, &str)]) -> Vec<Tile> {
+    fn wall(shoupai: [&str; 4], placed: &[(usize, &str)]) -> Vec<Tile> {
         let mut deck: Vec<Tile> = Vec::new();
         for suit in ["m", "p", "s"] {
             for n in 1..=9 {
@@ -339,8 +339,8 @@ mod tests {
             deck.remove(at);
             slots[index] = Some(t);
         };
-        for (seat, hand) in hands.iter().enumerate() {
-            for (i, t) in tiles(hand).into_iter().enumerate() {
+        for (seat, shoupai) in shoupai.iter().enumerate() {
+            for (i, t) in tiles(shoupai).into_iter().enumerate() {
                 place(&mut slots, seat * 13 + i, t);
             }
         }
@@ -567,8 +567,8 @@ mod tests {
             )),
             _ => Response::Reply(Reply::None),
         });
-        let hands = ["m123456p123s789z1", "m123456p123z555z2", "", ""];
-        let wall = wall(hands, &[(52, "z2")]);
+        let shoupai = ["m123456p123s789z1", "m123456p123z555z2", "", ""];
+        let wall = wall(shoupai, &[(52, "z2")]);
         let mut game = game(wall, [east, wins_on_dapai(), cpu(), cpu()]);
         let Step {
             delivered,
@@ -592,8 +592,11 @@ mod tests {
 
     /// 最後の打牌（南家の70回目のツモ切り）を、西家が止めて待つ。西家は z5 と m9 のシャンポン待ち。
     fn game_at_last_discard() -> Game {
-        let hands = ["", "", "m123p456s789z55m99", ""];
-        let wall = wall(hands, &[(121, "z5"), (122, "m9"), (123, "m9"), (124, "z5")]);
+        let shoupai = ["", "", "m123p456s789z55m99", ""];
+        let wall = wall(
+            shoupai,
+            &[(121, "z5"), (122, "m9"), (123, "m9"), (124, "z5")],
+        );
         let mut n_zimo = 0;
         let west: Behavior = Box::new(move |msg| {
             if matches!(msg, Message::Zimo(_)) {
@@ -858,8 +861,8 @@ mod tests {
             noten_declaration: true,
             ..Rule::default()
         };
-        let south_hand = "m123456p123s789z1";
-        let wall = wall(["", south_hand, "", ""], &[]);
+        let south_shoupai = "m123456p123s789z1";
+        let wall = wall(["", south_shoupai, "", ""], &[]);
         let mut n_zimo = 0;
         let south: Behavior = Box::new(move |msg| {
             if matches!(msg, Message::Zimo(_)) {
@@ -1175,10 +1178,10 @@ mod tests {
     /// 九種九牌の配牌。幺九牌が9種類ある。
     const NINE_KINDS: &str = "m19p19s19z123m2345";
 
-    fn kyuushu_game(rule: Rule, hand: &str) -> Game {
+    fn kyuushu_game(rule: Rule, shoupai: &str) -> Game {
         game_with(
             rule,
-            wall([hand, "", "", ""], &[(52, "m7")]),
+            wall([shoupai, "", "", ""], &[(52, "m7")]),
             [pending_on_own_zimo(), cpu(), cpu(), cpu()],
         )
     }
@@ -1338,13 +1341,13 @@ mod tests {
     }
 
     fn four_kans_wall() -> Vec<Tile> {
-        let hands = [
+        let shoupai = [
             "z111m123789p123s9",
             "z222m123789p123s9",
             "z333m123789p123s9",
             "z444m123789p123s9",
         ];
-        wall(hands, &[(52, "z1"), (53, "z2"), (54, "z3"), (55, "z4")])
+        wall(shoupai, &[(52, "z1"), (53, "z2"), (54, "z3"), (55, "z4")])
     }
 
     fn four_kans_players() -> [Behavior; 4] {
@@ -1415,9 +1418,9 @@ mod tests {
     /// 三家和: 3人が同じ打牌にロンすると、和了せずに流局する。
     #[test]
     fn triple_ron_ends_the_round_as_no_game() {
-        let hands = ["", WAITS_P1_P4, "m123456p23s11z666", "m123456p23z11z777"];
+        let shoupai = ["", WAITS_P1_P4, "m123456p23s11z666", "m123456p23z11z777"];
         let mut game = game(
-            wall(hands, &[(52, "p4")]),
+            wall(shoupai, &[(52, "p4")]),
             [cpu(), wins_on_dapai(), wins_on_dapai(), wins_on_dapai()],
         );
         let Step {
@@ -1440,10 +1443,10 @@ mod tests {
     /// 三家和は、途中流局なしでも、ダブロンまでのルールなら流局になる。
     #[test]
     fn triple_ron_ends_the_round_even_without_abortive_draws() {
-        let hands = ["", WAITS_P1_P4, "m123456p23s11z666", "m123456p23z11z777"];
+        let shoupai = ["", WAITS_P1_P4, "m123456p23s11z666", "m123456p23z11z777"];
         let mut game = game_with(
             without_abortive_draws(),
-            wall(hands, &[(52, "p4")]),
+            wall(shoupai, &[(52, "p4")]),
             [cpu(), wins_on_dapai(), wins_on_dapai(), wins_on_dapai()],
         );
         assert_eq!(
@@ -1617,7 +1620,7 @@ mod tests {
         let ju = ju(&mut game);
         for (wind, notation) in SEATS.into_iter().zip(param.shoupai) {
             let notation = if notation.is_empty() { NOTEN } else { notation };
-            ju.shoupai[wind] = Hand::from_notation(notation).unwrap();
+            ju.shoupai[wind] = Shoupai::from_notation(notation).unwrap();
         }
         game
     }
@@ -2367,13 +2370,13 @@ mod tests {
     /// 形式テンパイとならない牌姿
     #[test]
     fn a_wait_on_a_fifth_tile_is_not_tenpai() {
-        let hands = [
+        let shoupai = [
             "m123p456s789z1111",
             "m99p12306z277,m345-",
             "m3p1234689z55,s7-89",
             "m12345p33s333,m406-",
         ];
-        let (pingju, _) = exhausted_pingju(without_nagashi_mangan(), hands, SILENT);
+        let (pingju, _) = exhausted_pingju(without_nagashi_mangan(), shoupai, SILENT);
         assert_eq!(shown_seats(&pingju), [Wind::North]);
         assert_eq!(fenpei_of(&pingju), [-1000, -1000, -1000, 3000]);
     }
@@ -2397,8 +2400,8 @@ mod tests {
     /// ノーテン宣言であってもリーチ者の手牌は公開すること
     #[test]
     fn a_riichi_hand_is_shown_without_a_declaration() {
-        let hands = ["m22p12366s406789*", "", "", ""];
-        let (pingju, _) = exhausted_pingju(noten_declaration(), hands, SILENT);
+        let shoupai = ["m22p12366s406789*", "", "", ""];
+        let (pingju, _) = exhausted_pingju(noten_declaration(), shoupai, SILENT);
         assert!(pingju.shoupai[Wind::East].is_some());
     }
 

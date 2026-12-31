@@ -2,10 +2,10 @@ use super::hule::{self, Cause};
 use super::ju::Ju;
 use super::{Phase, Shared, Utterance, zimo};
 use crate::fulou::Kan;
-use crate::hand::Hand;
-use crate::hand::gang_shoupai;
 use crate::message::{self, Message, Reply};
 use crate::seat::{PlayerId, Wind};
+use crate::shoupai::Shoupai;
+use crate::shoupai::gang_shoupai;
 
 /// 槓を通知して、返答を待つ状態。
 pub(super) struct Gang {
@@ -15,10 +15,10 @@ pub(super) struct Gang {
 }
 
 pub(super) fn enter(mut ju: Ju, lunban: Wind, kan: Kan, shared: &mut Shared) -> Phase {
-    let Hand::AfterZimo(hand) = ju.shoupai[lunban].clone() else {
+    let Shoupai::AfterZimo(shoupai) = ju.shoupai[lunban].clone() else {
         panic!("ツモ牌がある");
     };
-    ju.shoupai[lunban] = gang_shoupai(hand, kan).into();
+    ju.shoupai[lunban] = gang_shoupai(shoupai, kan).into();
     if ju.gang {
         ju.kaigang(shared);
     }

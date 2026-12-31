@@ -4,24 +4,24 @@ use super::Shared;
 use super::hule::Cause;
 use crate::choice::{Diyizimo, NGang, NengRong, allow_hule};
 use crate::fulou::Relative;
-use crate::hand::Hand;
 use crate::he::He;
 use crate::hule::{RiichiKind, Ron, Win};
 use crate::message::{Kaigang, Message, Reply};
 use crate::seat::{PlayerId, Seats, Wind};
 use crate::seating::Seating;
 use crate::shan::Shan;
+use crate::shoupai::Shoupai;
 use crate::tile::{Tile, TileKind};
 use crate::xiangting::xiangting;
 use crate::yaku::Heavenly;
 
 pub(super) const OTHERS: [Relative; 3] = [Relative::Next, Relative::Across, Relative::Prev];
 
-pub(super) fn zimo_hand(hand: Hand, tile: Tile) -> Hand {
-    let Hand::WaitingZimo(hand) = hand else {
+pub(super) fn zimo_shoupai(shoupai: Shoupai, tile: Tile) -> Shoupai {
+    let Shoupai::WaitingZimo(shoupai) = shoupai else {
         panic!("ツモ牌か副露直後の牌がある");
     };
-    hand.zimo(tile).into()
+    shoupai.zimo(tile).into()
 }
 
 /// 四風連打になりうるか。第一ツモ巡の打牌が、同じ風牌だけで続いているあいだ `Same`。
@@ -55,7 +55,7 @@ impl Fengpai {
 pub(super) struct Ju {
     pub(super) seating: Seating,
     pub(super) shan: Shan,
-    pub(super) shoupai: Seats<Hand>,
+    pub(super) shoupai: Seats<Shoupai>,
     pub(super) he: Seats<He>,
     pub(super) diyizimo: Diyizimo,
     pub(super) fengpai: Fengpai,
@@ -143,10 +143,10 @@ impl Ju {
     }
 
     fn miss_ron(&mut self, menfeng: Wind, tile: Tile) {
-        let Hand::WaitingZimo(hand) = &self.shoupai[menfeng] else {
+        let Shoupai::WaitingZimo(shoupai) = &self.shoupai[menfeng] else {
             panic!("ツモ牌か副露直後の牌がない");
         };
-        if xiangting(&hand.clone().zimo(tile)).get() == -1 {
+        if xiangting(&shoupai.clone().zimo(tile)).get() == -1 {
             self.neng_rong[menfeng] = NengRong::Furiten;
         }
     }

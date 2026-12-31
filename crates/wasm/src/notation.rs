@@ -7,9 +7,9 @@ use mahjong_core::rule::{
 use mahjong_core::tile::NPai;
 use mahjong_core::{
     Call, Discard, DiscardFrom, DiscardKind, Discarded, Dragon, FanpaiKind, FourWinds, Fulou,
-    GuoshiWait, HandBody, Heavenly, HudiItem as CoreHudiItem, HuleDetail, HuleValue, JiulianWait,
-    Kan, LastTile, Message, OpenHand, ParseError, PingjuKind, PlayerId, Relative, SiankeWait, Tile,
-    Value, Wind, Yaku, YakumanCount,
+    GuoshiWait, Heavenly, HudiItem as CoreHudiItem, HuleDetail, HuleValue, JiulianWait, Kan,
+    LastTile, Message, OpenHand, ParseError, PingjuKind, PlayerId, Relative, ShoupaiView,
+    SiankeWait, Tile, Value, Wind, Yaku, YakumanCount,
 };
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -292,29 +292,29 @@ pub(crate) fn tiles(tiles: &[Tile]) -> Vec<String> {
 }
 
 /// 見えている手牌。
-pub(crate) fn shoupai(hand: &impl HandBody) -> Shoupai {
-    let mut bingpai = hand.concealed_tiles();
-    let zimo = hand.drawn_tile();
+pub(crate) fn shoupai(shoupai: &impl ShoupaiView) -> Shoupai {
+    let mut bingpai = shoupai.concealed_tiles();
+    let zimo = shoupai.drawn_tile();
     if let Some(pos) = zimo.and_then(|zimo| bingpai.iter().position(|&t| t == zimo)) {
         bingpai.remove(pos);
     }
     Shoupai {
         bingpai: tiles(&bingpai),
         zimo: zimo.map(|t| t.to_string()),
-        fulou: hand.melds().iter().map(ToString::to_string).collect(),
-        lizhi: hand.is_riichi(),
+        fulou: shoupai.melds().iter().map(ToString::to_string).collect(),
+        lizhi: shoupai.is_riichi(),
     }
 }
 
 /// 伏せた手牌。
-pub(crate) fn hidden(hand: &OpenHand) -> Shoupai {
-    let zimo = hand.has_zimo();
-    let concealed = usize::from(hand.concealed()) - usize::from(zimo);
+pub(crate) fn hidden(shoupai: &OpenHand) -> Shoupai {
+    let zimo = shoupai.has_zimo();
+    let concealed = usize::from(shoupai.concealed()) - usize::from(zimo);
     Shoupai {
         bingpai: vec!["_".to_string(); concealed],
         zimo: zimo.then(|| "_".to_string()),
-        fulou: hand.melds().iter().map(ToString::to_string).collect(),
-        lizhi: hand.is_riichi(),
+        fulou: shoupai.melds().iter().map(ToString::to_string).collect(),
+        lizhi: shoupai.is_riichi(),
     }
 }
 
@@ -869,8 +869,8 @@ mod tests {
     };
     use mahjong_core::tile::NPai;
     use mahjong_core::{
-        Deposits, Gang, Hand, Hule, HuleParam, HuleResult, Jieju, Jushu, Kaigang, Kaiju, Pingju,
-        Placing, PlayerId, Players, QipaiAll, Relative, Ron, Round, Seats, WaitingZimo, Win,
+        Deposits, Gang, Hule, HuleParam, HuleResult, Jieju, Jushu, Kaigang, Kaiju, Pingju, Placing,
+        PlayerId, Players, QipaiAll, Relative, Ron, Round, Seats, Shoupai, WaitingZimo, Win,
         ZimoAll, hule,
     };
     use serde_json::{Value as Json, json};
@@ -880,9 +880,9 @@ mod tests {
     }
 
     fn waiting(s: &str) -> WaitingZimo {
-        match Hand::from_notation(s).unwrap() {
-            Hand::WaitingZimo(hand) => hand,
-            hand => panic!("ツモ待ちでない: {hand:?}"),
+        match Shoupai::from_notation(s).unwrap() {
+            Shoupai::WaitingZimo(shoupai) => shoupai,
+            shoupai => panic!("ツモ待ちでない: {shoupai:?}"),
         }
     }
 
@@ -1048,7 +1048,7 @@ mod tests {
         assert_eq!(json_of(kaigang), json!({"kaigang": {"baopai": "z7"}}));
     }
 
-    fn ron_result(hand: &str, win: &str) -> HuleResult {
+    fn ron_result(shoupai: &str, win: &str) -> HuleResult {
         let param = HuleParam::new(
             Rule::default(),
             Wind::East,
@@ -1062,7 +1062,7 @@ mod tests {
             tile: tile(win),
             from: Relative::Across,
         });
-        hule(&Hand::from_notation(hand).unwrap(), win, &param)
+        hule(&Shoupai::from_notation(shoupai).unwrap(), win, &param)
             .unwrap()
             .unwrap()
     }

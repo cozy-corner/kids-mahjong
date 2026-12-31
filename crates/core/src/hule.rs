@@ -11,9 +11,9 @@ use std::cmp::Ordering;
 use std::fmt;
 
 use crate::fulou::Fulou;
-use crate::hand::TileCounts;
-use crate::hand::{HandBody, HandCounts};
 use crate::seat::{Seats, Wind};
+use crate::shoupai::TileCounts;
+use crate::shoupai::{ShoupaiCounts, ShoupaiView};
 use crate::tile::{NPai, Tile, TileKind};
 use crate::yaku::{Han, Heavenly, Value, Yaku, YakumanCount, YakumanMultiple};
 pub use hudi::{Fu, HudiItem, HudiList, HudiRow};
@@ -147,38 +147,42 @@ fn is_kan(fulou: &Fulou) -> bool {
     )
 }
 
-fn check_situation(hand: &impl HandBody, win: Win, param: &HuleParam) -> Result<(), HuleError> {
-    if param.riichi.is_some() != hand.is_riichi() {
+fn check_situation(
+    shoupai: &impl ShoupaiView,
+    win: Win,
+    param: &HuleParam,
+) -> Result<(), HuleError> {
+    if param.riichi.is_some() != shoupai.is_riichi() {
         return Err(HuleError::RiichiMismatch);
     }
     if param.riichi.as_ref().is_some_and(|r| r.ippatsu) && win == Win::Rinshan {
         return Err(HuleError::IppatsuOnRinshan);
     }
-    if win == Win::Rinshan && !hand.melds().iter().any(is_kan) {
+    if win == Win::Rinshan && !shoupai.melds().iter().any(is_kan) {
         return Err(HuleError::RinshanWithoutKan);
     }
     if let Win::Heavenly(heavenly) = win {
         if (heavenly == Heavenly::Tenhou) != (param.seat_wind == Wind::East) {
             return Err(HuleError::HeavenlySeat);
         }
-        if param.riichi.is_some() || !hand.melds().is_empty() || param.dora.len() > 1 {
+        if param.riichi.is_some() || !shoupai.melds().is_empty() || param.dora.len() > 1 {
             return Err(HuleError::HeavenlyInterrupted);
         }
     }
     Ok(())
 }
 
-fn winning_counts(hand: &impl HandBody, win: Win) -> Result<(TileCounts, Tile), HuleError> {
-    let mut counts = *hand.kind_counts();
+fn winning_counts(shoupai: &impl ShoupaiView, win: Win) -> Result<(TileCounts, Tile), HuleError> {
+    let mut counts = *shoupai.kind_counts();
     let Some(Ron { tile, .. }) = win.ron() else {
-        let drawn = hand.drawn_tile().ok_or(HuleError::TileCount)?;
+        let drawn = shoupai.drawn_tile().ok_or(HuleError::TileCount)?;
         return Ok((counts, drawn));
     };
-    if !hand.awaits_tile() {
+    if !shoupai.awaits_tile() {
         return Err(HuleError::TileCount);
     }
     let kind = tile.kind();
-    let in_melds = hand
+    let in_melds = shoupai
         .melds()
         .iter()
         .flat_map(|m| m.tiles())
@@ -196,21 +200,21 @@ fn winning_counts(hand: &impl HandBody, win: Win) -> Result<(TileCounts, Tile), 
 /// 手牌が和了しているかを判定し、複数の解釈のうち最も点の高いものを返す。
 /// 手牌・和了の種類・場の条件が矛盾していれば `Err`。正しい手牌だが和了でない（役がない場合を含む）ときは `Ok(None)`。
 pub fn hule(
-    hand: &impl HandBody,
+    shoupai: &impl ShoupaiView,
     win: Win,
     param: &HuleParam,
 ) -> Result<Option<HuleResult>, HuleError> {
-    check_situation(hand, win, param)?;
-    let (counts, win_tile) = winning_counts(hand, win)?;
+    check_situation(shoupai, win, param)?;
+    let (counts, win_tile) = winning_counts(shoupai, win)?;
     let ron = win.ron();
-    let mut tiles = hand.concealed_tiles();
-    tiles.extend(hand.melds().iter().flat_map(|m| m.tiles()));
+    let mut tiles = shoupai.concealed_tiles();
+    tiles.extend(shoupai.melds().iter().flat_map(|m| m.tiles()));
     tiles.extend(ron.map(|r| r.tile));
     let situational = hupai::situational_yaku(param, win);
     let dora = hupai::dora_yaku(&tiles, param);
     let tile_set = hupai::TileSet::new(&tiles);
 
-    let melds = hand.melds();
+    let melds = shoupai.melds();
     let readings = mianzi::readings(&counts, &melds, win_tile.kind());
     let shape = yakuman::shape_yakuman(&counts, &melds, win_tile.kind());
     let results = readings
@@ -222,7 +226,7 @@ pub fn hule(
                 &situational,
                 &dora,
                 &tile_set,
-                (hand, win_tile),
+                (shoupai, win_tile),
                 win,
                 param,
             ),
@@ -248,7 +252,7 @@ fn regular_result(
     situational: &HanList,
     dora: &HanList,
     tile_set: &hupai::TileSet,
-    (hand, win_tile): (&impl HandBody, Tile),
+    (shoupai, win_tile): (&impl ShoupaiView, Tile),
     win: Win,
     param: &HuleParam,
 ) -> Option<HuleResult> {
@@ -263,7 +267,8 @@ fn regular_result(
                 &param.rule,
             );
             let yaku = hupai::regular_yaku(groups, hudi, tile_set, win.completion(), param);
-            let list = hudi::hudi_list(hudi.fu, &parts, groups, hand, win_tile, win.completion());
+            let list =
+                hudi::hudi_list(hudi.fu, &parts, groups, shoupai, win_tile, win.completion());
             (yaku, list)
         }
         Reading::SevenPairs => (
@@ -349,13 +354,13 @@ fn yakuman_result(yakuman: Yakuman, melds: &[Fulou], win: Win, param: &HuleParam
 }
 
 /// 手牌に `win` を足した和了形の、面子の分け方の数。一般形・七対子・国士無双・九蓮宝燈を数える。`win` を足すと同じ牌が5枚になるなら0。
-pub(crate) fn n_hule_mianzi(hand: &impl HandBody, win: TileKind) -> usize {
-    let mut counts = *hand.kind_counts();
+pub(crate) fn n_hule_mianzi(shoupai: &impl ShoupaiView, win: TileKind) -> usize {
+    let mut counts = *shoupai.kind_counts();
     let Some(more) = counts[win].checked_add(NPai::ONE) else {
         return 0;
     };
     counts[win] = more;
-    let melds = hand.melds();
+    let melds = shoupai.melds();
     let shape = yakuman::shape_yakuman(&counts, &melds, win);
     mianzi::readings(&counts, &melds, win).len() + usize::from(shape.is_some())
 }
@@ -364,10 +369,10 @@ pub(crate) fn n_hule_mianzi(hand: &impl HandBody, win: TileKind) -> usize {
 mod tests {
     use super::*;
     use crate::fulou::Relative;
-    use crate::hand::Hand;
-    use crate::hand::HandCounts;
     use crate::rule::Rule;
     use crate::seat::Wind;
+    use crate::shoupai::Shoupai;
+    use crate::shoupai::ShoupaiCounts;
     use crate::yaku::{Dragon, FanpaiKind, LastTile};
 
     pub(super) type HanTable = &'static [(Yaku, u8)];
@@ -418,14 +423,14 @@ mod tests {
         }
     }
 
-    fn hand(s: &str) -> Hand {
-        Hand::from_notation(s).unwrap()
+    fn shoupai(s: &str) -> Shoupai {
+        Shoupai::from_notation(s).unwrap()
     }
 
     type Row = (HudiItem, u8, String, Option<usize>);
 
     fn rows(h: &str, win: Win) -> Vec<Row> {
-        let result = hule(&hand(h), win, &param()).unwrap().unwrap();
+        let result = hule(&shoupai(h), win, &param()).unwrap().unwrap();
         let HuleDetail::Han { hudi, .. } = result.detail else {
             panic!("役満");
         };
@@ -592,7 +597,7 @@ mod tests {
                 Deposits::default(),
             )
             .unwrap();
-            let result = hule(&hand("m123p456s789m45z11m6"), Win::Tsumo, &param)
+            let result = hule(&shoupai("m123p456s789m45z11m6"), Win::Tsumo, &param)
                 .unwrap()
                 .unwrap();
             let HuleDetail::Han { hudi, .. } = result.detail else {
@@ -651,15 +656,18 @@ mod tests {
     }
 
     fn yaku_of(h: &str, win: Win, param: &HuleParam) -> Vec<(Yaku, Value)> {
-        hule(&hand(h), win, param).unwrap().unwrap().yaku
+        hule(&shoupai(h), win, param).unwrap().unwrap().yaku
     }
 
     #[test]
     fn winning_without_yaku_is_no_win() {
         let win = Win::Ron(ron("z3", Relative::Next));
-        assert_eq!(hule(&hand("m123p456s789m11z33"), win, &param()), Ok(None));
+        assert_eq!(
+            hule(&shoupai("m123p456s789m11z33"), win, &param()),
+            Ok(None)
+        );
         let p = param_with(&["z1"], riichi(RiichiKind::Single, false, &["p9"]));
-        let r = hule(&hand("m123p456s789m11z33*"), win, &p)
+        let r = hule(&shoupai("m123p456s789m11z33*"), win, &p)
             .unwrap()
             .unwrap();
         assert_eq!(r.yaku, [(Yaku::Lizhi, han(1))]);
@@ -677,17 +685,17 @@ mod tests {
             ("m234p456m66p555,s7-89,", Win::Tsumo),
         ];
         for (h, win) in cases {
-            assert_eq!(hule(&hand(h), win, &p), Err(HuleError::TileCount), "{h}");
+            assert_eq!(hule(&shoupai(h), win, &p), Err(HuleError::TileCount), "{h}");
         }
         assert_eq!(
-            hule(&hand("m234s789z11p55556"), ron_p5, &p),
+            hule(&shoupai("m234s789z11p55556"), ron_p5, &p),
             Err(HuleError::FifthTile)
         );
     }
 
     #[test]
     fn fulou_tiles_count_toward_the_fifth_tile() {
-        let h = hand("m234s789z11p45,p555=");
+        let h = shoupai("m234s789z11p45,p555=");
         let p = param();
         assert_eq!(
             hule(&h, Win::Ron(ron("p5", Relative::Next)), &p),
@@ -698,7 +706,7 @@ mod tests {
 
     #[test]
     fn open_tanyao_follows_the_rule() {
-        let h = hand("m2366p345678,s2-34");
+        let h = shoupai("m2366p345678,s2-34");
         let win = Win::Ron(ron("m4", Relative::Next));
         let r = hule(&h, win, &param()).unwrap().unwrap();
         assert_eq!(r.yaku, [(Yaku::Duanyaojiu, han(1))]);
@@ -715,7 +723,7 @@ mod tests {
     #[test]
     fn only_the_rows_of_melds_carry_their_fulou() {
         let win = Win::Ron(ron("m1", Relative::Across));
-        let result = hule(&hand("m23z55,p222=,z7777,s333-"), win, &param())
+        let result = hule(&shoupai("m23z55,p222=,z7777,s333-"), win, &param())
             .unwrap()
             .unwrap();
         let HuleDetail::Han { hudi, .. } = result.detail else {
@@ -740,7 +748,7 @@ mod tests {
     #[test]
     fn an_open_ron_without_fu_counts_thirty_from_a_total_of_twenty() {
         let win = Win::Ron(ron("m2", Relative::Across));
-        let result = hule(&hand("m34p456s678p88,m567-"), win, &param())
+        let result = hule(&shoupai("m34p456s678p88,m567-"), win, &param())
             .unwrap()
             .unwrap();
         let HuleDetail::Han { hudi, .. } = result.detail else {
@@ -752,7 +760,7 @@ mod tests {
     #[test]
     fn triplet_rows_say_whether_the_tile_is_a_terminal_or_honor() {
         let win = Win::Ron(ron("z6", Relative::Across));
-        let result = hule(&hand("m234s678s33z66,p222="), win, &param())
+        let result = hule(&shoupai("m234s678s33z66,p222="), win, &param())
             .unwrap()
             .unwrap();
         let HuleDetail::Han { hudi, .. } = result.detail else {
@@ -811,7 +819,7 @@ mod tests {
             ),
         ];
         for (h, win, p, err) in cases {
-            assert_eq!(hule(&hand(h), win, p), Err(err), "{h}");
+            assert_eq!(hule(&shoupai(h), win, p), Err(err), "{h}");
         }
     }
 
@@ -832,14 +840,14 @@ mod tests {
             [(Yaku::Haidi(LastTile::Houtei), han(1))]
         );
         assert_eq!(
-            hule(&hand("m23p456s789m11z333"), Win::Ron(m4), &p),
+            hule(&shoupai("m23p456s789m11z333"), Win::Ron(m4), &p),
             Ok(None)
         );
     }
 
     #[test]
     fn highest_reading_wins() {
-        let h = hand("m22233344p234s66");
+        let h = shoupai("m22233344p234s66");
         let r = hule(&h, Win::Ron(ron("m4", Relative::Prev)), &param())
             .unwrap()
             .unwrap();
@@ -905,7 +913,7 @@ mod tests {
             ),
         ];
         for (h, tile, yaku, fu, score) in cases {
-            let r = hule(&hand(h), Win::Ron(ron(tile, Relative::Across)), &param())
+            let r = hule(&shoupai(h), Win::Ron(ron(tile, Relative::Across)), &param())
                 .unwrap()
                 .unwrap();
             let sum = yaku.iter().map(|(_, n)| n).sum();
@@ -920,9 +928,11 @@ mod tests {
     fn seven_pairs_have_25_fu() {
         let p = param_with(&["p9"], None);
         let win = Win::Ron(ron("s8", Relative::Across));
-        let r = hule(&hand("m115599p2233s8z22"), win, &p).unwrap().unwrap();
+        let r = hule(&shoupai("m115599p2233s8z22"), win, &p)
+            .unwrap()
+            .unwrap();
         assert_eq!((r.value(), r.score), (total(2, 25), 1600));
-        let r = hule(&hand("m2255p88s1166z3355"), Win::Tsumo, &p)
+        let r = hule(&shoupai("m2255p88s1166z3355"), Win::Tsumo, &p)
             .unwrap()
             .unwrap();
         assert_eq!((r.value(), r.score), (total(3, 25), 3200));
@@ -934,7 +944,7 @@ mod tests {
             &["z4", "m4"],
             riichi(RiichiKind::Double, true, &["z7", "p1"]),
         );
-        let r = hule(&hand("m055p456s789z111z5z5*"), Win::Haitei, &p)
+        let r = hule(&shoupai("m055p456s789z111z5z5*"), Win::Haitei, &p)
             .unwrap()
             .unwrap();
         assert_eq!(
@@ -954,9 +964,9 @@ mod tests {
         assert_eq!(r.fenpei, Seats::from([-16000, 32000, -8000, -8000]));
     }
 
-    fn n_mianzi(hand: &str, win: &str) -> usize {
-        let hand = Hand::from_notation(hand).unwrap();
-        n_hule_mianzi(&hand, Tile::parse(win).unwrap().kind())
+    fn n_mianzi(shoupai: &str, win: &str) -> usize {
+        let shoupai = Shoupai::from_notation(shoupai).unwrap();
+        n_hule_mianzi(&shoupai, Tile::parse(win).unwrap().kind())
     }
 
     #[test]
@@ -981,12 +991,12 @@ mod tests {
 
     #[test]
     fn n_hule_mianzi_counts_chuuren_on_top_of_regular_readings() {
-        let hand = Hand::from_notation("m1112345678999").unwrap();
+        let shoupai = Shoupai::from_notation("m1112345678999").unwrap();
         let win = Tile::parse("m5").unwrap().kind();
-        let mut counts = *hand.kind_counts();
+        let mut counts = *shoupai.kind_counts();
         counts[win] = counts[win].checked_add(NPai::ONE).unwrap();
-        assert_eq!(mianzi::hule_mianzi(&counts, &hand.melds(), win).len(), 1);
-        assert_eq!(n_hule_mianzi(&hand, win), 2);
+        assert_eq!(mianzi::hule_mianzi(&counts, &shoupai.melds(), win).len(), 1);
+        assert_eq!(n_hule_mianzi(&shoupai, win), 2);
     }
 
     fn seats_param(rule: Rule, round: Wind, seat: Wind, dora: &str) -> HuleParam {
@@ -1002,7 +1012,7 @@ mod tests {
         score: i32,
         fenpei: [i32; 4],
     ) {
-        let r = hule(&hand(h), win, param).unwrap().unwrap();
+        let r = hule(&shoupai(h), win, param).unwrap().unwrap();
         let yaku: Vec<_> = yaku.iter().map(|&(y, n)| (y, han(n))).collect();
         assert_eq!(r.yaku, yaku);
         assert_eq!((r.value(), r.score), (total(value.0, value.1), score));
@@ -1253,7 +1263,7 @@ mod tests {
     fn an_open_pinfu_is_no_win() {
         let param = seats_param(Rule::default(), Wind::East, Wind::South, "m6");
         let win = Win::Ron(ron("p9", Relative::Across));
-        assert_eq!(hule(&hand("z33m234456p78,s1-23"), win, &param), Ok(None));
+        assert_eq!(hule(&shoupai("z33m234456p78,s1-23"), win, &param), Ok(None));
     }
 
     /// ドラ: ドラのみでの和了は不可
@@ -1261,6 +1271,6 @@ mod tests {
     fn dora_alone_is_no_win() {
         let param = seats_param(Rule::default(), Wind::East, Wind::South, "m2");
         let win = Win::Ron(ron("s3", Relative::Across));
-        assert_eq!(hule(&hand("m344556s24678z66"), win, &param), Ok(None));
+        assert_eq!(hule(&shoupai("m344556s24678z66"), win, &param), Ok(None));
     }
 }

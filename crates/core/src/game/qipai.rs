@@ -1,11 +1,11 @@
 use super::ju::{Fengpai, Ju};
 use super::{Phase, Shared};
 use crate::choice::{Diyizimo, NGang, NengRong};
-use crate::hand::{Hand, WaitingZimo};
 use crate::he::He;
 use crate::message::{Message, QipaiAll};
 use crate::seat::{Seats, Wind};
 use crate::seating::Seating;
+use crate::shoupai::{Shoupai, WaitingZimo};
 
 pub(super) fn qipai(shared: &mut Shared) -> Phase {
     let mut shan = shared.new_shan();
@@ -22,7 +22,7 @@ pub(super) fn qipai(shared: &mut Shared) -> Phase {
     let ju = Ju {
         seating,
         shan,
-        shoupai: Seats::from(Wind::ALL.map(|wind| Hand::from(waiting[wind].clone()))),
+        shoupai: Seats::from(Wind::ALL.map(|wind| Shoupai::from(waiting[wind].clone()))),
         he: Seats::from_fn(He::new),
         diyizimo: Diyizimo::Yes,
         fengpai: if shared.rule.abortive_draws {

@@ -1,9 +1,9 @@
 use super::{Strategy, after_dapai, riichi_seats};
 use crate::fulou::{Call, Kan, Relative};
-use crate::hand::gang_shoupai;
-use crate::hand::{Discard, DiscardKind, Hand};
 use crate::hule::Win;
 use crate::player::Player;
+use crate::shoupai::gang_shoupai;
+use crate::shoupai::{Discard, DiscardKind, Shoupai};
 use crate::suanpai::SuanPai;
 use crate::tile::Tile;
 use crate::xiangting::{tingpai, xiangting};
@@ -25,8 +25,8 @@ impl Strategy for Player0102 {
     }
 
     fn select_pingju(&self, player: &Player) -> bool {
-        let hand = player.shoupai();
-        xiangting(hand).get() >= 4 && player.allow_pingju(hand)
+        let shoupai = player.shoupai();
+        xiangting(shoupai).get() >= 4 && player.allow_pingju(shoupai)
     }
 
     fn select_fulou(&self, _player: &Player, _tile: Tile, _from: Relative) -> Option<Call> {
@@ -34,21 +34,21 @@ impl Strategy for Player0102 {
     }
 
     fn select_gang(&self, player: &Player) -> Option<Kan> {
-        let hand = player.shoupai();
-        let Hand::AfterZimo(drawn) = hand else {
+        let shoupai = player.shoupai();
+        let Shoupai::AfterZimo(drawn) = shoupai else {
             return None;
         };
-        let n = xiangting(hand);
+        let n = xiangting(shoupai);
         player
-            .get_gang_mianzi(hand)
+            .get_gang_mianzi(shoupai)
             .unwrap_or_default()
             .into_iter()
             .find(|&kan| xiangting(&gang_shoupai(drawn.clone(), kan)) == n)
     }
 
     fn select_dapai(&self, player: &Player) -> (Discard, DiscardKind) {
-        let hand = player.shoupai();
-        let candidates = player.get_dapai(hand).expect("打牌できる手牌");
+        let shoupai = player.shoupai();
+        let candidates = player.get_dapai(shoupai).expect("打牌できる手牌");
         let suanpai = SuanPai::new(player);
 
         let riichi_seats = riichi_seats(player);
@@ -65,12 +65,12 @@ impl Strategy for Player0102 {
             candidates.iter().copied().min_by_key(|d| weixian(d.tile))
         };
 
-        let n = xiangting(hand);
+        let n = xiangting(shoupai);
         let mut dapai = None;
         let mut max = 0.0;
         for &discard in &candidates {
             dapai.get_or_insert(discard);
-            let after = after_dapai(hand, discard);
+            let after = after_dapai(shoupai, discard);
             if xiangting(&after) > n {
                 continue;
             }
@@ -91,7 +91,7 @@ impl Strategy for Player0102 {
             dapai = anquan;
         }
 
-        let kind = if player.allow_lizhi_with(hand, dapai) {
+        let kind = if player.allow_lizhi_with(shoupai, dapai) {
             DiscardKind::Riichi
         } else {
             DiscardKind::Normal
@@ -107,12 +107,12 @@ impl Strategy for Player0102 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hand::DiscardFrom;
     use crate::hule::Ron;
     use crate::message::Message;
     use crate::message::testing::{self, kan, tile, zimo};
     use crate::rule::Rule;
     use crate::seat::Wind;
+    use crate::shoupai::DiscardFrom;
 
     const OWN: Wind = Wind::East;
 
@@ -122,11 +122,11 @@ mod tests {
     }
 
     impl Table {
-        fn new(own_hand: &str) -> Table {
-            Table::with(own_hand, "m1")
+        fn new(own_shoupai: &str) -> Table {
+            Table::with(own_shoupai, "m1")
         }
 
-        fn with(own_hand: &str, baopai: &str) -> Table {
+        fn with(own_shoupai: &str, baopai: &str) -> Table {
             let Message::Kaiju(kaiju) = testing::kaiju(Rule::default()) else {
                 unreachable!()
             };
@@ -134,12 +134,12 @@ mod tests {
                 player: Player::new(&kaiju),
                 cpu: Player0102::new(),
             };
-            table.feed(&testing::qipai(Wind::East, 0, baopai, own_hand));
+            table.feed(&testing::qipai(Wind::East, 0, baopai, own_shoupai));
             table
         }
 
-        fn drawn(own_hand: &str, drawn: &str) -> Table {
-            let mut table = Table::new(own_hand);
+        fn drawn(own_shoupai: &str, drawn: &str) -> Table {
+            let mut table = Table::new(own_shoupai);
             table.draw(drawn);
             table
         }

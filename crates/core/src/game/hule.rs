@@ -4,11 +4,11 @@ use super::ju::Ju;
 use super::last;
 use super::{Phase, Shared};
 use crate::fulou::Kakan;
-use crate::hand::Hand;
 use crate::hule::{HuleParam, Riichi, Win, hule};
 use crate::message::{self, Message, Reply};
 use crate::rule::{DealerContinuation, GameLength};
 use crate::seat::Wind;
+use crate::shoupai::Shoupai;
 use crate::tile::Tile;
 
 #[derive(Debug, Clone, Copy)]
@@ -51,7 +51,7 @@ fn announce(
 ) -> Phase {
     let menfeng = winners.pop_front().unwrap_or(lunban);
     let win = ju.win_for(menfeng, lunban, cause);
-    let hand = ju.shoupai[menfeng].clone();
+    let shoupai = ju.shoupai[menfeng].clone();
     let ura_dora = ju.shan.fubaopai().map(<[Tile]>::to_vec);
     let fubaopai = ju.lizhi[menfeng].and(ura_dora.clone());
     let riichi = ju.lizhi[menfeng].map(|kind| Riichi {
@@ -68,14 +68,14 @@ fn announce(
         shared.round.deposits,
     )
     .expect("場の条件がルールに合う");
-    let result = hule(&hand, win, &param)
+    let result = hule(&shoupai, win, &param)
         .expect("和了の種類と場の条件が手牌に合う")
         .expect("和了の検査を通した手牌に役がある");
-    let (shoupai, baojia) = match (hand, win) {
-        (Hand::WaitingZimo(hand), Win::Ron(ron) | Win::Chankan(ron) | Win::Houtei(ron)) => {
-            (hand.zimo(ron.tile), Some(lunban))
+    let (shoupai, baojia) = match (shoupai, win) {
+        (Shoupai::WaitingZimo(shoupai), Win::Ron(ron) | Win::Chankan(ron) | Win::Houtei(ron)) => {
+            (shoupai.zimo(ron.tile), Some(lunban))
         }
-        (Hand::AfterZimo(hand), _) => (hand, None),
+        (Shoupai::AfterZimo(shoupai), _) => (shoupai, None),
         _ => panic!("和了の種類が手牌に合う"),
     };
     let dealer_stays = shared.rule.dealer_continuation != DealerContinuation::None

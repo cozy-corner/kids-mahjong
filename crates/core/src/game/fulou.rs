@@ -2,10 +2,10 @@ use super::ju::Ju;
 use super::{Phase, Shared, dapai, zimo};
 use crate::choice::{Diyizimo, get_dapai};
 use crate::fulou::Call;
-use crate::hand::fulou_shoupai;
-use crate::hand::{DiscardKind, Hand};
 use crate::message::{self, Message, Reply};
 use crate::seat::{PlayerId, Seats, Wind};
+use crate::shoupai::fulou_shoupai;
+use crate::shoupai::{DiscardKind, Shoupai};
 
 /// 副露を通知して、返答を待つ状態。
 pub(super) struct Fulou {
@@ -24,10 +24,10 @@ pub(super) fn enter(
     ju.diyizimo = Diyizimo::No;
     ju.yifa = Seats::from([false; 4]);
     ju.he[from].fulou(call);
-    let Hand::WaitingZimo(hand) = ju.shoupai[menfeng].clone() else {
+    let Shoupai::WaitingZimo(shoupai) = ju.shoupai[menfeng].clone() else {
         panic!("ツモ牌か副露直後の牌がある");
     };
-    ju.shoupai[menfeng] = fulou_shoupai(hand, call);
+    ju.shoupai[menfeng] = fulou_shoupai(shoupai, call);
     if matches!(call, Call::Daiminkan(_)) {
         ju.gang = true;
         ju.n_gang = ju.n_gang.increment();

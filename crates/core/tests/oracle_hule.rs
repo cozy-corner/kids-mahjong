@@ -1,6 +1,6 @@
 mod common;
 
-use mahjong_core::HandBody;
+use mahjong_core::ShoupaiView;
 use mahjong_core::{HuleDetail, hule};
 
 #[test]
@@ -9,8 +9,8 @@ fn all_hule_cases() {
     assert_eq!(cases.len(), 10000);
     let mut checked = 0;
     for (i, c) in cases.iter().enumerate() {
-        let n = c.hand.to_notation();
-        let actual = hule(&c.hand, c.win, &c.param).unwrap();
+        let n = c.shoupai.to_notation();
+        let actual = hule(&c.shoupai, c.win, &c.param).unwrap();
         match (&c.expected, actual) {
             (None, actual) => assert_eq!(actual, None, "#{i} {n}"),
             (Some(e), Some(a)) => {

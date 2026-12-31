@@ -311,10 +311,10 @@ mod tests {
     use super::super::{Deposits, Ron, hule};
     use super::*;
     use crate::fulou::Relative;
-    use crate::hand::Hand;
-    use crate::hand::HandBody;
     use crate::rule::Rule;
     use crate::seat::Wind;
+    use crate::shoupai::Shoupai;
+    use crate::shoupai::ShoupaiView;
     use crate::yaku::Value;
 
     fn win(ron: Option<&str>) -> Win {
@@ -331,7 +331,7 @@ mod tests {
         }
     }
 
-    fn yaku_of(hand: &str, ron: Option<&str>) -> Option<Vec<(Yaku, Value)>> {
+    fn yaku_of(shoupai: &str, ron: Option<&str>) -> Option<Vec<(Yaku, Value)>> {
         let param = HuleParam::new(
             Rule::default(),
             Wind::East,
@@ -341,7 +341,7 @@ mod tests {
             Deposits::default(),
         )
         .unwrap();
-        let r = hule(&Hand::from_notation(hand).unwrap(), win(ron), &param).unwrap()?;
+        let r = hule(&Shoupai::from_notation(shoupai).unwrap(), win(ron), &param).unwrap()?;
         Some(
             r.yaku
                 .into_iter()
@@ -425,8 +425,8 @@ mod tests {
             ("m1113456677778", Some("m9="), &[(Yaku::Qingyise, 6)]),
             ("p2344555,p12-3,p7-89", Some("p1="), &[(Yaku::Qingyise, 5)]),
         ];
-        for &(hand, ron, expected) in cases {
-            assert_eq!(yaku_of(hand, ron), han(expected), "{hand}");
+        for &(shoupai, ron, expected) in cases {
+            assert_eq!(yaku_of(shoupai, ron), han(expected), "{shoupai}");
         }
     }
 
@@ -460,15 +460,15 @@ mod tests {
                 &[(Yaku::Menqianqing, 1), (Yaku::Qiduizi, 2)],
             ),
         ];
-        for &(hand, ron, expected) in cases {
-            assert_eq!(yaku_of(hand, ron), han(expected), "{hand}");
+        for &(shoupai, ron, expected) in cases {
+            assert_eq!(yaku_of(shoupai, ron), han(expected), "{shoupai}");
         }
     }
 
     #[test]
     fn half_flush_needs_one_suit_and_honors() {
         let set = |s: &str| {
-            let tiles: Vec<Tile> = Hand::from_notation(s).unwrap().concealed_tiles();
+            let tiles: Vec<Tile> = Shoupai::from_notation(s).unwrap().concealed_tiles();
             TileSet::new(&tiles)
         };
         assert!(set("s11224488z22557z7").hunyise());

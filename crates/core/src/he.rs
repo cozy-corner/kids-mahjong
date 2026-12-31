@@ -1,7 +1,7 @@
 //! 河。
 
 use crate::fulou::{Call, Relative};
-use crate::hand::{Discard, DiscardKind};
+use crate::shoupai::{Discard, DiscardKind};
 use crate::tile::{Tile, TileKind};
 
 /// 河に捨てられた牌1枚。
@@ -74,7 +74,7 @@ impl<'a> IntoIterator for &'a He {
 mod tests {
     use super::*;
     use crate::fulou::Fulou;
-    use crate::hand::DiscardFrom;
+    use crate::shoupai::DiscardFrom;
 
     fn tile(s: &str) -> Tile {
         Tile::parse(s).unwrap()
