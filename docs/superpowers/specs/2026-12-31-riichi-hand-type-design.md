@@ -1,55 +1,86 @@
-# リーチ中の手牌を型で区別する（issue 61）
+# 不正な手牌を型で表せないようにする（issue 61）
 
 ## 目的
 
-手牌がリーチ中かどうかは `HandBody` の `riichi: bool` だけにあり、型に出ていない。そのため、次の操作で不正な手牌が作れる。型で作れないようにする（AGENTS.md「型」）。
-
-- リーチ中の副露（`WaitingZimo::fulou`）
-- リーチ中の手出し（`AfterZimo::dapai`）
-- リーチ中の、ツモ牌と違う牌の暗槓（`AfterZimo::gang`）
-- 副露した手でのリーチ（`AfterZimo::dapai`・`AfterFulou::dapai` に `DiscardKind::Riichi`）
-- 表記の読み込みで、リーチ中の副露直後（`m123p456s789z45*,m1111,`）
+リーチの有無は `HandBody` の `riichi: bool` だけにあり、副露もツモ牌も全状態で共通のデータにある。そのため、不正な手牌が値として表せる。状態ごとに持てる中身を型で決めて、表せないようにする（AGENTS.md「型」）。
 
 ## 案
 
-| 案 | 形 | 得るもの・代償 |
-|---|---|---|
-| 1 | `Hand` に、リーチ中のツモ待ちとツモ後の2状態を足す | 型を見ればリーチが分かる。手牌を読むだけの箇所も両方を受ける形に直す |
-| 2（採用） | `Hand` は3状態のまま、`WaitingZimo`・`AfterZimo` の中を、門前・副露あり・リーチ中で分ける | 直すのは副露・打牌・槓を呼ぶ箇所。読むだけの箇所はほぼそのまま |
-| 3 | 型は変えず、各操作に `assert!` を足す | 変更は最小。型で区別できない |
-
-案2にする。issue の「型で区別」を満たし、直す箇所が案1より少ない。
-
-## 形
-
-`WaitingZimo` と `AfterZimo` の中を、門前・副露あり・リーチ中の3つの型に分け、`fulou`・`dapai`・`gang` は中の型にだけ置く。外側に残るのは、読み取り、`zimo`、候補を返す関数（リーチ中の扱いは今のまま）。
-
-| 手牌 | 副露 | 打牌 | 槓 |
+| 案 | 形 | 表せてしまうもの | 代償 |
 |---|---|---|---|
-| ツモ待ち・門前 | `fulou(call)` | | |
-| ツモ待ち・副露あり | `fulou(call)` | | |
-| ツモ待ち・リーチ中 | なし | | |
-| ツモ後・門前 | | `dapai(discard, kind)` | 暗槓だけ。門前のまま |
-| ツモ後・副露あり | | `dapai(discard)`。`kind` はない | `gang(kan)` |
-| ツモ後・リーチ中 | | 引数なし。ツモ切りだけ | 引数なし。ツモ牌の暗槓だけ。4枚なければ panic |
-| 副露直後 | | `dapai(discard)`。`kind` はない | |
+| 操作だけを型で分ける | 共通の `HandBody` を各型が包む | リーチと副露など、データのすべて | 変更は小さい。穴を検査で1つずつ塞ぐ |
+| A（採用） | データを状態ごとの型に分け、`HandBody` は読み取りの trait にする | 下の「型で表せずに残るもの」 | 読む関数の引数の型と、`melds()` の戻り値が変わる |
+| B | データを分け、読むときに `HandBody` の写しを作る | 写しがリーチとポンを同時に持てる | 読む関数はそのまま |
 
-- リーチを宣言できるのは、ツモ後・門前の型だけ。
-- `from_notation` は、表記の副露とリーチの印から3つの型を選ぶ。リーチ中の副露直後は `ParseError::InvalidMeld` にする。
-- `HandBody` の `riichi` と `is_riichi()` は残す。値は、手牌を作る操作が型と揃える。
-- 通知の打牌・槓で手牌を進める箇所は、手牌の型で分岐し、その型にない操作（副露した手のリーチ、リーチ中の手出しなど）なら panic する。
+## 型
+
+```rust
+pub struct Menqian { concealed: Concealed, ankans: Vec<Ankan> }
+pub struct Riichi  { concealed: Concealed, ankans: Vec<Ankan> }
+pub struct Fulou   { concealed: Concealed, melds: OpenMelds }
+pub struct Zimo<S> { hand: S, tile: Tile }
+
+pub enum WaitingZimo { Menqian(Menqian), Fulou(Fulou), Riichi(Riichi) }
+pub enum AfterZimo   { Menqian(Zimo<Menqian>), Fulou(Zimo<Fulou>), Riichi(Zimo<Riichi>) }
+pub struct AfterFulou { concealed: Concealed, melds: Vec<Meld>, called: /* チーかポン */ }
+```
+
+- `OpenMelds` は、鳴いた面子を1つ以上含む副露の列。順は表記のまま。
+- `AfterFulou` は、直前の副露をチーかポンとして持つ。大明槓・暗槓の直後の形は表せない。
+- `riichi: bool`、`drawn: Option`、`meld_count` はなくなる。
+
+## 遷移
+
+```rust
+Menqian::zimo(self, Tile)  -> Zimo<Menqian>
+Fulou::zimo(self, Tile)    -> Zimo<Fulou>
+Riichi::zimo(self, Tile)   -> Zimo<Riichi>
+Menqian::fulou(self, Call) -> Hand   // チー・ポンは AfterFulou、大明槓は WaitingZimo::Fulou
+Fulou::fulou(self, Call)   -> Hand
+
+Zimo<Menqian>::dapai(self, Discard, DiscardKind) -> WaitingZimo  // Menqian か Riichi
+Zimo<Menqian>::gang(self, Ankan)  -> Menqian
+Zimo<Fulou>::dapai(self, Discard) -> Fulou
+Zimo<Fulou>::gang(self, Kan)      -> Fulou
+Zimo<Riichi>::dapai(self)         -> Riichi   // ツモ切り
+Zimo<Riichi>::gang(self)          -> Riichi   // ツモ牌の暗槓
+
+AfterFulou::dapai(self, Discard)  -> Fulou
+```
+
+`Hand` を持つ側（卓）は、`match` で中の型を取り出して遷移させる。
+
+## 読み取り
+
+- `HandBody` を trait にする。`xiangting`・`hule`・画面への変換などは、これを受ける。
+- `melds()` は、副露の列を値で返す。
+- 候補を返す関数は、`WaitingZimo`・`AfterZimo`・`AfterFulou` に残す。リーチ中の扱いは今のまま。
+
+## 表記の読み込み
+
+`from_notation` は、表記が当てはまる型を作る。当てはまる型がなければ `Err`。リーチ中の副露直後と、鳴いた面子のない副露直後は、ここで `Err` になる。
+
+## 型で表せずに残るもの
+
+非公開のフィールドと、作る関数で守る。
+
+- 手の内の枚数と副露の数の対応、副露は4つまで
+- 同じ牌は4枚まで、赤は5の枚数まで
+- ツモ牌が手の内にあること
+- `OpenMelds` に鳴いた面子があること（検査する型）
+
+実行時の確認も2つ残る。通知の打牌・槓がその型にない操作のときと、リーチ中の暗槓でツモ牌が4枚ないときは、panic する。
 
 ## テスト
 
-- 消す: `fulou_after_riichi_is_not_checked`、`dapai_after_riichi_may_discard_from_hand`。電脳麻将の「チェックしない」仕様の移植で、型で書けなくなる。
-- 直す: `ankan_is_allowed_in_riichi` は、ツモ牌でない `m1111` を暗槓している。ツモ牌の暗槓にする。
-- 足す: 表記を読んだ手と、副露・打牌・槓のあとの手が、上の表の型になること。リーチ中の副露直後の表記が `Err` になること。
+- 消す: `fulou_after_riichi_is_not_checked`、`dapai_after_riichi_may_discard_from_hand`。
+- 直す: `ankan_is_allowed_in_riichi` を、ツモ牌の暗槓にする。
+- 足す: 表記と各遷移の結果が、上の型になること。当てはまる型のない表記が `Err` になること。
 
 ## やらないこと
 
-- 他席の手牌 `OpenHand` の `riichi: bool`。
-- 暗槓で待ちが変わらないかの確認。ルール設定によるので、`choice.rs` に置いたまま。
-- リーチ宣言の聴牌の確認。同じく `choice.rs` に置いたまま。
+- 他席の手牌 `OpenHand` は変えない。`riichi: bool` と副露を持つので、リーチと副露を同時に持つ値は表せるまま。
+- 暗槓で待ちが変わらないかと、リーチ宣言の聴牌の確認は、`choice.rs` に置いたまま。
 
 ## 合わせて直す文書
 
@@ -57,4 +88,4 @@
 
 ## 実装に任せること
 
-中の型と取り出す関数の名前（`check-names` で確かめる）。
+型の名前（`check-names` で確かめる）。
