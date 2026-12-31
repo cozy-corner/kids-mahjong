@@ -78,7 +78,7 @@ fn is_four_kan_draw(ju: &Ju) -> bool {
         ju.shoupai[wind]
             .melds()
             .iter()
-            .filter(|meld| !matches!(meld, Meld::Chi(_) | Meld::Pon(_)))
+            .filter(|meld| !matches!(meld, Meld::Chi(_) | Meld::Peng(_)))
             .count()
     };
     ju.n_gang.is_max() && Wind::ALL.iter().all(|&wind| kans(wind) < 4)
@@ -106,8 +106,8 @@ impl Dapai {
                     && get_chi_mianzi(&shared.rule, hand, tile, Relative::Prev, paishu)
                         .is_some_and(|chis| chis.contains(&chi))
             }
-            Reply::Fulou(Call::Pon(pon)) => {
-                get_peng_mianzi(hand, tile, from, paishu).is_some_and(|pons| pons.contains(&pon))
+            Reply::Fulou(Call::Peng(peng)) => {
+                get_peng_mianzi(hand, tile, from, paishu).is_some_and(|pengs| pengs.contains(&peng))
             }
             Reply::Fulou(Call::Daiminkan(kan)) => {
                 get_daiminkan_mianzi(hand, tile, from, paishu, self.ju.n_gang)
@@ -161,11 +161,11 @@ impl Dapai {
         }
         for relative in OTHERS {
             let menfeng = lunban.shift(relative);
-            if let Reply::Fulou(call @ (Call::Pon(_) | Call::Daiminkan(_))) =
+            if let Reply::Fulou(call @ (Call::Peng(_) | Call::Daiminkan(_))) =
                 ju.reply(shared, menfeng)
             {
                 let utterance = match call {
-                    Call::Pon(_) => Utterance::Peng,
+                    Call::Peng(_) => Utterance::Peng,
                     _ => Utterance::Gang,
                 };
                 shared.say(menfeng, utterance);

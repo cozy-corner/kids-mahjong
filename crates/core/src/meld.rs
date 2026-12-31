@@ -117,18 +117,18 @@ impl fmt::Display for Chi {
 
 /// ポン。他家の打牌と、手の内の2枚で作る同じ牌3枚の刻子。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct Pon {
+pub struct Peng {
     own: [Tile; 2],
     called: Tile,
     from: Relative,
 }
 
-impl Pon {
+impl Peng {
     /// ポンを作る。`own` は手の内から出した2枚、`called` は取った牌、`from` はその相手。3枚が同じ牌種でなければ `ParseError::InvalidMeld`。
-    pub fn new(mut own: [Tile; 2], called: Tile, from: Relative) -> Result<Pon, ParseError> {
+    pub fn new(mut own: [Tile; 2], called: Tile, from: Relative) -> Result<Peng, ParseError> {
         same_kind(&[own[0], own[1], called])?;
         own.sort_unstable();
-        Ok(Pon { own, called, from })
+        Ok(Peng { own, called, from })
     }
 
     /// 手の内から出した2枚。
@@ -152,7 +152,7 @@ impl Pon {
     }
 }
 
-impl fmt::Display for Pon {
+impl fmt::Display for Peng {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.called.kind().suit_letter())?;
         write_tiles(f, &self.own)?;
@@ -204,22 +204,22 @@ impl fmt::Display for Daiminkan {
 /// 加槓。ポンした3枚に、手の内の1枚を加えたカン。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Kakan {
-    pon: Pon,
+    peng: Peng,
     added: Tile,
 }
 
 impl Kakan {
     /// 加槓を作る。`added` がポンの牌と同じ牌種でなければ `ParseError::InvalidMeld`。
-    pub fn new(pon: Pon, added: Tile) -> Result<Kakan, ParseError> {
-        if added.kind() != pon.called.kind() {
+    pub fn new(peng: Peng, added: Tile) -> Result<Kakan, ParseError> {
+        if added.kind() != peng.called.kind() {
             return Err(ParseError::InvalidMeld);
         }
-        Ok(Kakan { pon, added })
+        Ok(Kakan { peng, added })
     }
 
     /// 加槓のもとになったポン。
-    pub fn pon(&self) -> Pon {
-        self.pon
+    pub fn peng(&self) -> Peng {
+        self.peng
     }
 
     /// ポンに加えた牌。
@@ -230,7 +230,7 @@ impl Kakan {
 
 impl fmt::Display for Kakan {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}{}", self.pon, self.added.digit())
+        write!(f, "{}{}", self.peng, self.added.digit())
     }
 }
 
@@ -267,7 +267,7 @@ pub enum Meld {
     /// チー。
     Chi(Chi),
     /// ポン。
-    Pon(Pon),
+    Peng(Peng),
     /// 大明槓。
     Daiminkan(Daiminkan),
     /// 加槓。
@@ -305,10 +305,10 @@ impl Meld {
                 Ok(Meld::Daiminkan(Daiminkan::new([a, b, c], d, from)?))
             }
             (Some(from), &[a, b, c], rest @ ([] | [_])) if same_kind(&[a, b, c]).is_ok() => {
-                let pon = Pon::new([a, b], c, from)?;
+                let peng = Peng::new([a, b], c, from)?;
                 match rest {
-                    [added] => Ok(Meld::Kakan(Kakan::new(pon, *added)?)),
-                    _ => Ok(Meld::Pon(pon)),
+                    [added] => Ok(Meld::Kakan(Kakan::new(peng, *added)?)),
+                    _ => Ok(Meld::Peng(peng)),
                 }
             }
             (Some(Relative::Prev), before, after) if !before.is_empty() => {
@@ -337,10 +337,10 @@ impl Meld {
     pub fn tiles(&self) -> MeldTiles {
         match self {
             Meld::Chi(m) => MeldTiles::Three([m.called, m.own[0], m.own[1]].map(Tile::from)),
-            Meld::Pon(m) => MeldTiles::Three(m.tiles()),
+            Meld::Peng(m) => MeldTiles::Three(m.tiles()),
             Meld::Daiminkan(m) => MeldTiles::Four([m.own[0], m.own[1], m.own[2], m.called]),
             Meld::Kakan(m) => {
-                let [a, b, c] = m.pon.tiles();
+                let [a, b, c] = m.peng.tiles();
                 MeldTiles::Four([a, b, c, m.added])
             }
             Meld::Ankan(m) => MeldTiles::Four(m.tiles),
@@ -354,7 +354,7 @@ pub enum Call {
     /// チー。
     Chi(Chi),
     /// ポン。
-    Pon(Pon),
+    Peng(Peng),
     /// 大明槓。
     Daiminkan(Daiminkan),
 }
@@ -365,9 +365,9 @@ impl From<Chi> for Call {
     }
 }
 
-impl From<Pon> for Call {
-    fn from(m: Pon) -> Call {
-        Call::Pon(m)
+impl From<Peng> for Call {
+    fn from(m: Peng) -> Call {
+        Call::Peng(m)
     }
 }
 
@@ -381,7 +381,7 @@ impl From<Call> for Meld {
     fn from(call: Call) -> Meld {
         match call {
             Call::Chi(m) => Meld::Chi(m),
-            Call::Pon(m) => Meld::Pon(m),
+            Call::Peng(m) => Meld::Peng(m),
             Call::Daiminkan(m) => Meld::Daiminkan(m),
         }
     }
@@ -473,7 +473,7 @@ impl fmt::Display for Meld {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Meld::Chi(m) => m.fmt(f),
-            Meld::Pon(m) => m.fmt(f),
+            Meld::Peng(m) => m.fmt(f),
             Meld::Daiminkan(m) => m.fmt(f),
             Meld::Kakan(m) => m.fmt(f),
             Meld::Ankan(m) => m.fmt(f),
@@ -508,7 +508,7 @@ mod tests {
     }
 
     #[test]
-    fn pon_keeps_the_called_tile_last() {
+    fn peng_keeps_the_called_tile_last() {
         let called_plain = Meld::parse("m055=").unwrap();
         assert_eq!(called_plain, Meld::parse("m505=").unwrap());
         assert_eq!(called_plain.to_string(), "m505=");
@@ -568,10 +568,10 @@ mod tests {
         assert!(Chi::new(n("m1"), [n("m2"), n("p3")]).is_err());
         assert!(Chi::new(n("m1"), [n("m2"), n("m4")]).is_err());
         assert!(Chi::new(n("m3"), [n("m1"), n("m2")]).is_ok());
-        assert!(Pon::new([t("m1"), t("m1")], t("m2"), Relative::Next).is_err());
+        assert!(Peng::new([t("m1"), t("m1")], t("m2"), Relative::Next).is_err());
         assert!(Ankan::new([t("z1"), t("z1"), t("z1"), t("z2")]).is_err());
-        let pon = Pon::new([t("m1"), t("m1")], t("m1"), Relative::Next).unwrap();
-        assert!(Kakan::new(pon, t("m2")).is_err());
+        let peng = Peng::new([t("m1"), t("m1")], t("m1"), Relative::Next).unwrap();
+        assert!(Kakan::new(peng, t("m2")).is_err());
     }
 
     /// p055=0 : 正常 => p505=0

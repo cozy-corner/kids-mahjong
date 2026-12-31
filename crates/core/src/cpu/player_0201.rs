@@ -259,10 +259,11 @@ impl Strategy for Player0201 {
         if n == YakuShanten::finite(0) {
             return None;
         }
-        let pons = player.get_peng_mianzi(hand, tile, from).unwrap_or_default();
+        let pengs = player.get_peng_mianzi(hand, tile, from).unwrap_or_default();
         let chis = player.get_chi_mianzi(hand, tile, from).unwrap_or_default();
-        pons.into_iter()
-            .map(Call::Pon)
+        pengs
+            .into_iter()
+            .map(Call::Peng)
             .chain(chis.into_iter().map(Call::Chi))
             .find(|&call| {
                 self.xiangting(

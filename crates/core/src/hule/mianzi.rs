@@ -155,7 +155,7 @@ fn meld_group(meld: &Meld) -> Group {
             let (suit, low) = m.lowest();
             Group::open(Shape::Shunzi(suit, low))
         }
-        Meld::Pon(m) => Group::open(Shape::Kezi(m.tiles()[0].kind())),
+        Meld::Peng(m) => Group::open(Shape::Kezi(m.tiles()[0].kind())),
         Meld::Daiminkan(m) => Group::open(Shape::Gangzi(m.called().kind())),
         Meld::Kakan(m) => Group::open(Shape::Gangzi(m.added().kind())),
         Meld::Ankan(m) => Group::concealed(Shape::Gangzi(m.tiles()[0].kind())),

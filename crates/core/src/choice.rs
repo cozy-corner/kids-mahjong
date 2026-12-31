@@ -5,7 +5,7 @@ use crate::hand::{
     dapai_shoupai, gang_shoupai,
 };
 use crate::hule::{Deposits, HuleParam, Riichi, RiichiKind, Ron, Win, hule, hule_mianzi_count};
-use crate::meld::{Chi, Daiminkan, Kan, Pon, Relative};
+use crate::meld::{Chi, Daiminkan, Kan, Peng, Relative};
 use crate::rule::{RiichiAnkan, Rule};
 use crate::seat::Wind;
 use crate::shan::TilesLeft;
@@ -93,12 +93,12 @@ pub fn get_peng_mianzi(
     tile: Tile,
     from: Relative,
     paishu: TilesLeft,
-) -> Option<Vec<Pon>> {
+) -> Option<Vec<Peng>> {
     let Hand::WaitingZimo(hand) = hand else {
         return None;
     };
-    let pons = hand.get_peng_mianzi(tile, from);
-    Some(if paishu.is_empty() { Vec::new() } else { pons })
+    let pengs = hand.get_peng_mianzi(tile, from);
+    Some(if paishu.is_empty() { Vec::new() } else { pengs })
 }
 
 /// 他家の打牌 `tile` を大明槓する候補。ツモ牌か副露直後の牌があれば `None`。
@@ -329,7 +329,7 @@ mod tests {
     fn call(s: &str) -> Call {
         match Meld::parse(s).unwrap() {
             Meld::Chi(m) => Call::Chi(m),
-            Meld::Pon(m) => Call::Pon(m),
+            Meld::Peng(m) => Call::Peng(m),
             Meld::Daiminkan(m) => Call::Daiminkan(m),
             m => panic!("副露ではない: {m}"),
         }
@@ -437,16 +437,16 @@ mod tests {
     #[test]
     fn get_peng_mianzi_ignores_kuikae() {
         let h = hand("m1112,p456-,z111=,s789-");
-        let pons = get_peng_mianzi(&h, tile("m1"), Relative::Next, paishu(1)).unwrap();
-        assert_eq!(melds(&pons), ["m111+"]);
+        let pengs = get_peng_mianzi(&h, tile("m1"), Relative::Next, paishu(1)).unwrap();
+        assert_eq!(melds(&pengs), ["m111+"]);
     }
 
     /// ハイテイは鳴けない
     #[test]
     fn get_peng_mianzi_needs_tiles_left() {
         let h = hand("m1112,p456-,z111=,s789-");
-        let pons = get_peng_mianzi(&h, tile("m1"), Relative::Next, paishu(0));
-        assert_eq!(pons, Some(Vec::new()));
+        let pengs = get_peng_mianzi(&h, tile("m1"), Relative::Next, paishu(0));
+        assert_eq!(pengs, Some(Vec::new()));
     }
 
     /// ツモした状態でポンできない

@@ -146,9 +146,9 @@ fn jiulianbaodeng(counts: &TileCounts, win: TileKind) -> Option<(Yaku, YakumanMu
 fn called_honor(meld: &Meld) -> Option<(Honor, Option<Relative>)> {
     let (tile, from) = match meld {
         Meld::Chi(_) => return None,
-        Meld::Pon(m) => (m.tiles()[0], Some(m.from())),
+        Meld::Peng(m) => (m.tiles()[0], Some(m.from())),
         Meld::Daiminkan(m) => (m.called(), Some(m.from())),
-        Meld::Kakan(m) => (m.added(), Some(m.pon().from())),
+        Meld::Kakan(m) => (m.added(), Some(m.peng().from())),
         Meld::Ankan(m) => (m.tiles()[0], None),
     };
     match tile.kind() {

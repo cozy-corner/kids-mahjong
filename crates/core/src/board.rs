@@ -72,7 +72,7 @@ impl OpenHand {
 
     fn fulou(&mut self, call: Call) {
         self.conceal_less(match call {
-            Call::Chi(_) | Call::Pon(_) => 2,
+            Call::Chi(_) | Call::Peng(_) => 2,
             Call::Daiminkan(_) => 3,
         });
         self.melds.push(call.into());
@@ -91,7 +91,7 @@ impl OpenHand {
                 let index = self
                     .melds
                     .iter()
-                    .position(|m| *m == Meld::Pon(kakan.pon()))
+                    .position(|m| *m == Meld::Peng(kakan.peng()))
                     .expect("元のポンがない");
                 self.melds[index] = kan.into();
             }
@@ -475,7 +475,7 @@ mod tests {
     fn call(s: &str) -> Call {
         match Meld::parse(s).unwrap() {
             Meld::Chi(m) => Call::Chi(m),
-            Meld::Pon(m) => Call::Pon(m),
+            Meld::Peng(m) => Call::Peng(m),
             Meld::Daiminkan(m) => Call::Daiminkan(m),
             m => panic!("副露ではない: {m}"),
         }
@@ -847,7 +847,7 @@ mod tests {
     }
 
     #[test]
-    fn kakan_replaces_the_pon_in_an_open_hand() {
+    fn kakan_replaces_the_peng_in_an_open_hand() {
         let mut board = init_board();
         zimo(&mut board, Wind::South, "");
         dapai(

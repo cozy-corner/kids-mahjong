@@ -322,7 +322,7 @@ pub(crate) mod testing {
     pub(crate) fn call(s: &str) -> Call {
         match Meld::parse(s).unwrap() {
             Meld::Chi(m) => Call::Chi(m),
-            Meld::Pon(m) => Call::Pon(m),
+            Meld::Peng(m) => Call::Peng(m),
             Meld::Daiminkan(m) => Call::Daiminkan(m),
             m => panic!("副露ではない: {m}"),
         }

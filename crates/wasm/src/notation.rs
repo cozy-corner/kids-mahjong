@@ -567,7 +567,7 @@ pub fn reply(reply: &Reply) -> Result<mahjong_core::Reply, ParseError> {
         }),
         Reply::Fulou { fulou } => Core::Fulou(match Meld::parse(fulou)? {
             Meld::Chi(m) => Call::Chi(m),
-            Meld::Pon(m) => Call::Pon(m),
+            Meld::Peng(m) => Call::Peng(m),
             Meld::Daiminkan(m) => Call::Daiminkan(m),
             _ => return Err(ParseError::InvalidMeld),
         }),
@@ -862,7 +862,7 @@ pub fn rule(rule: &Rule) -> Result<CoreRule, RuleError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{ankan, chi, pon};
+    use crate::testing::{ankan, chi, peng};
     use mahjong_core::rule::{
         DealerContinuation, Extension, GameLength, Kuikae, RankPoints, RedTiles, RiichiAnkan, Rule,
         SimultaneousWins, StartingPoints,
@@ -908,7 +908,7 @@ mod tests {
     #[test]
     fn reply_reads_each_notation() {
         let ankan = ankan("m5550");
-        let pon = pon("z111=");
+        let peng = peng("z111=");
         assert_eq!(
             core_reply(json!({"dapai": "m0_*"})),
             Some(Ok(mahjong_core::Reply::Dapai(
@@ -935,7 +935,7 @@ mod tests {
         );
         assert_eq!(
             core_reply(json!({"fulou": "z111="})),
-            Some(Ok(mahjong_core::Reply::Fulou(pon.into())))
+            Some(Ok(mahjong_core::Reply::Fulou(peng.into())))
         );
         assert_eq!(
             core_reply(json!({"hule": "-"})),

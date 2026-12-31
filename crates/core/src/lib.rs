@@ -36,7 +36,7 @@ pub use hule::{
     HuleResult, HuleValue, Riichi, RiichiKind, Ron, Win, hule,
 };
 pub use meld::{
-    Ankan, Call, Chi, Daiminkan, Kakan, Kan, Meld, MeldCount, MeldTiles, Pon, Relative,
+    Ankan, Call, Chi, Daiminkan, Kakan, Kan, Meld, MeldCount, MeldTiles, Peng, Relative,
 };
 pub use message::{
     Dapai, Fulou, Gang, Hule, Jieju, Kaigang, Kaiju, Message, Pingju, PingjuKind, Placing, Qipai,
