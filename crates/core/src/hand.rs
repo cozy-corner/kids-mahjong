@@ -1,6 +1,6 @@
 //! 手牌の型と、その表記の読み書き。
 
-use crate::meld::{Ankan, Call, Chi, Daiminkan, Kakan, Kan, Meld, MeldCount, Pon, Relative};
+use crate::meld::{Ankan, Call, Chi, Daiminkan, Kakan, Kan, Meld, MeldCount, Peng, Relative};
 use crate::rule::Kuikae;
 use crate::tile::{
     HONOR_LETTER, Honor, KIND_COUNT, NumberTile, ParseError, Rank, Suit, Tile, TileCount, TileKind,
@@ -147,23 +147,23 @@ impl IndexMut<TileKind> for TileCounts {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum ChiOrPon {
+enum ChiOrPeng {
     Chi(Chi),
-    Pon(Pon),
+    Peng(Peng),
 }
 
-impl ChiOrPon {
+impl ChiOrPeng {
     fn own(&self) -> Vec<Tile> {
         match self {
-            ChiOrPon::Chi(chi) => chi.own().map(Tile::from).to_vec(),
-            ChiOrPon::Pon(pon) => pon.own().to_vec(),
+            ChiOrPeng::Chi(chi) => chi.own().map(Tile::from).to_vec(),
+            ChiOrPeng::Peng(peng) => peng.own().to_vec(),
         }
     }
 
     fn meld(self) -> Meld {
         match self {
-            ChiOrPon::Chi(chi) => Meld::Chi(chi),
-            ChiOrPon::Pon(pon) => Meld::Pon(pon),
+            ChiOrPeng::Chi(chi) => Meld::Chi(chi),
+            ChiOrPeng::Peng(peng) => Meld::Peng(peng),
         }
     }
 
@@ -172,8 +172,8 @@ impl ChiOrPon {
             return Vec::new();
         }
         match self {
-            ChiOrPon::Pon(pon) => vec![pon.tiles()[0].kind()],
-            ChiOrPon::Chi(chi) => {
+            ChiOrPeng::Peng(peng) => vec![peng.tiles()[0].kind()],
+            ChiOrPeng::Chi(chi) => {
                 let called = Tile::from(chi.called()).kind();
                 let mut forbidden = vec![called];
                 if kuikae == Kuikae::Forbidden {
@@ -345,7 +345,7 @@ impl Bingpai {
         chis
     }
 
-    fn get_peng_mianzi(&self, tile: Tile, from: Relative) -> Vec<Pon> {
+    fn get_peng_mianzi(&self, tile: Tile, from: Relative) -> Vec<Peng> {
         let kind = tile.kind();
         let count = self.counts[kind].get();
         if count < 2 {
@@ -373,7 +373,7 @@ impl Bingpai {
         };
         pairs
             .into_iter()
-            .filter_map(|own| Pon::new(own, tile, from).ok())
+            .filter_map(|own| Peng::new(own, tile, from).ok())
             .collect()
     }
 
@@ -407,7 +407,7 @@ impl Bingpai {
         melds
             .iter()
             .filter_map(|meld| match meld {
-                Meld::Pon(pon) if pon.tiles()[0].kind() == kind => Kakan::new(*pon, added).ok(),
+                Meld::Peng(peng) if peng.tiles()[0].kind() == kind => Kakan::new(*peng, added).ok(),
                 _ => None,
             })
             .map(Kan::from)
@@ -583,7 +583,7 @@ pub enum AfterZimo {
 pub struct AfterFulou {
     bingpai: Bingpai,
     melds: Vec<Meld>,
-    called: ChiOrPon,
+    called: ChiOrPeng,
 }
 
 /// 手牌。状態ごとの型のどれか。
@@ -662,8 +662,8 @@ impl Hand {
                 return Err(ParseError::InvalidMeld);
             }
             let called = match melds.pop() {
-                Some(Meld::Chi(chi)) => ChiOrPon::Chi(chi),
-                Some(Meld::Pon(pon)) => ChiOrPon::Pon(pon),
+                Some(Meld::Chi(chi)) => ChiOrPeng::Chi(chi),
+                Some(Meld::Peng(peng)) => ChiOrPeng::Peng(peng),
                 _ => return Err(ParseError::InvalidMeld),
             };
             return Ok(Hand::AfterFulou(AfterFulou {
@@ -732,7 +732,7 @@ impl WaitingZimo {
     }
 
     /// 他家の打牌 `tile` をポンする候補。赤5を使う候補と使わない候補は別に返す。
-    pub fn get_peng_mianzi(&self, tile: Tile, from: Relative) -> Vec<Pon> {
+    pub fn get_peng_mianzi(&self, tile: Tile, from: Relative) -> Vec<Peng> {
         self.openable()
             .map_or_else(Vec::new, |(bingpai, _)| bingpai.get_peng_mianzi(tile, from))
     }
@@ -781,8 +781,8 @@ impl AfterZimo {
 /// 鳴いて副露する。チー・ポンは副露直後、大明槓はツモ待ちになる。手の内にない牌を使う場合は panic する。
 fn open(mut bingpai: Bingpai, mut melds: Vec<Meld>, call: Call) -> Hand {
     let called = match call {
-        Call::Chi(chi) => ChiOrPon::Chi(chi),
-        Call::Pon(pon) => ChiOrPon::Pon(pon),
+        Call::Chi(chi) => ChiOrPeng::Chi(chi),
+        Call::Peng(peng) => ChiOrPeng::Peng(peng),
         Call::Daiminkan(kan) => {
             assert!(bingpai.decrease_all(&kan.own()), "手の内にない牌");
             melds.push(call.into());
@@ -878,7 +878,7 @@ impl ZimoShoupai<FulouShoupai> {
                     .melds
                     .0
                     .iter()
-                    .position(|m| *m == Meld::Pon(kakan.pon()))
+                    .position(|m| *m == Meld::Peng(kakan.peng()))
                     .expect("元のポンがない");
                 assert!(hand.bingpai.decrease(kakan.added()), "手の内にない牌");
                 hand.melds.0[index] = kan.into();
@@ -1564,7 +1564,7 @@ mod tests {
         fn gang(&mut self, kan: Kan);
         fn get_dapai(&self, kuikae: Kuikae) -> Option<Vec<Discard>>;
         fn get_chi_mianzi(&self, tile: Tile, from: Relative, kuikae: Kuikae) -> Option<Vec<Chi>>;
-        fn get_peng_mianzi(&self, tile: Tile, from: Relative) -> Option<Vec<Pon>>;
+        fn get_peng_mianzi(&self, tile: Tile, from: Relative) -> Option<Vec<Peng>>;
         fn get_daiminkan_mianzi(&self, tile: Tile, from: Relative) -> Option<Vec<Daiminkan>>;
         fn get_gang_mianzi(&self) -> Option<Vec<Kan>>;
     }
@@ -1610,7 +1610,7 @@ mod tests {
             }
         }
 
-        fn get_peng_mianzi(&self, tile: Tile, from: Relative) -> Option<Vec<Pon>> {
+        fn get_peng_mianzi(&self, tile: Tile, from: Relative) -> Option<Vec<Peng>> {
             match self {
                 Hand::WaitingZimo(hand) => Some(hand.get_peng_mianzi(tile, from)),
                 _ => None,
@@ -1647,7 +1647,7 @@ mod tests {
     fn call(s: &str) -> Call {
         match meld(s) {
             Meld::Chi(m) => Call::Chi(m),
-            Meld::Pon(m) => Call::Pon(m),
+            Meld::Peng(m) => Call::Peng(m),
             Meld::Daiminkan(m) => Call::Daiminkan(m),
             m => panic!("副露ではない: {m}"),
         }
@@ -1826,7 +1826,7 @@ mod tests {
 
     /// 取った牌を除く2枚を、ポンで手牌から取り除く
     #[test]
-    fn pon_takes_the_tiles_besides_the_called_one() {
+    fn peng_takes_the_tiles_besides_the_called_one() {
         let h = after("m123p055s789z1234", |h| h.fulou(call("p505=")));
         assert_eq!(h, hand("m123p5s789z1234,p505=,"));
         let h = after("m123p055s789z1234", |h| h.fulou(call("p550=")));
@@ -1887,7 +1887,7 @@ mod tests {
 
     /// 明刻がない牌で加槓できないこと
     #[test]
-    fn kakan_needs_a_pon() {
+    fn kakan_needs_a_peng() {
         assert!(panics("m12p456s789z567,m222=", |h| h.gang(kan("m111=1"))));
     }
 
@@ -2166,7 +2166,7 @@ mod tests {
 
     /// ポンできるメンツがない場合 / 下家からポンできること / 対面からポンできること / 上家からポンできること
     #[test]
-    fn get_peng_mianzi_pons_from_any_seat() {
+    fn get_peng_mianzi_pengs_from_any_seat() {
         assert_eq!(peng("m123p456s789z1234", "m1", Relative::Next), strs(&[]));
         assert_eq!(
             peng("m112p456s789z1234", "m1", Relative::Next),
@@ -2184,7 +2184,7 @@ mod tests {
 
     /// 赤牌でポンできること
     #[test]
-    fn get_peng_mianzi_pons_the_red_tile() {
+    fn get_peng_mianzi_pengs_the_red_tile() {
         for (s, expected) in [
             ("m123p455s789z1234", "p550+"),
             ("m123p405s789z1234", "p500+"),
@@ -2196,7 +2196,7 @@ mod tests {
 
     /// 赤牌なしのメンツも選択すること
     #[test]
-    fn get_peng_mianzi_also_offers_pons_without_the_red() {
+    fn get_peng_mianzi_also_offers_pengs_without_the_red() {
         for (s, expected) in [
             ("m123p055s789z1234", &["p505=", "p555="][..]),
             ("m123p005s789z1234", &["p005=", "p505="]),

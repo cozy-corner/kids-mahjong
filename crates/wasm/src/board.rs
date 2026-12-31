@@ -95,7 +95,7 @@ pub fn board(board: &mahjong_core::Board) -> Board {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{daiminkan, pon};
+    use crate::testing::{daiminkan, peng};
     use mahjong_core::rule::Rule;
     use mahjong_core::{
         Dapai, Deposits, Discard, DiscardFrom, DiscardKind, Fulou, Hand, Hule, HuleDetail,
@@ -193,10 +193,10 @@ mod tests {
         assert_eq!(seen.shoupai[1].zimo.as_deref(), Some("_"));
 
         core.apply(&dapai(Wind::South, "z1"));
-        let pon = pon("z111+");
+        let peng = peng("z111+");
         core.apply(&Message::Fulou(Fulou {
             menfeng: Wind::East,
-            meld: pon.into(),
+            meld: peng.into(),
         }));
         core.apply(&dapai(Wind::East, "z5"));
         core.apply(&zimo(Wind::South, None));
@@ -213,10 +213,10 @@ mod tests {
         let mut core = dealt();
         core.apply(&zimo(Wind::East, Some("m2")));
         core.apply(&dapai(Wind::East, "m2"));
-        let pon = pon("m222-");
+        let peng = peng("m222-");
         core.apply(&Message::Fulou(Fulou {
             menfeng: Wind::South,
-            meld: pon.into(),
+            meld: peng.into(),
         }));
         let seen = board(&core);
         assert_eq!(seen.shoupai[1].bingpai, vec!["_"; 11]);

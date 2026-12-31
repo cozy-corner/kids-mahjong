@@ -41,7 +41,7 @@ impl He {
     pub fn fulou(&mut self, call: Call) {
         let (kind, from) = match call {
             Call::Chi(chi) => (Tile::from(chi.called()).kind(), Relative::Prev),
-            Call::Pon(pon) => (pon.tiles()[0].kind(), pon.from()),
+            Call::Peng(peng) => (peng.tiles()[0].kind(), peng.from()),
             Call::Daiminkan(kan) => (kan.called().kind(), kan.from()),
         };
         let last = self.pai.last_mut().expect("河が空");
@@ -90,7 +90,7 @@ mod tests {
     fn call(s: &str) -> Call {
         match Meld::parse(s).unwrap() {
             Meld::Chi(m) => Call::Chi(m),
-            Meld::Pon(m) => Call::Pon(m),
+            Meld::Peng(m) => Call::Peng(m),
             Meld::Daiminkan(m) => Call::Daiminkan(m),
             m => panic!("副露ではない: {m}"),
         }

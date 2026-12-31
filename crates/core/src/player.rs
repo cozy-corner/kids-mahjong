@@ -5,7 +5,7 @@ use crate::choice::{self, Diyizimo, NGang, NengRong};
 use crate::hand::{Discard, Hand, HandBody};
 use crate::he::He;
 use crate::hule::{Ron, Win};
-use crate::meld::{Chi, Daiminkan, Kan, Pon, Relative};
+use crate::meld::{Chi, Daiminkan, Kan, Peng, Relative};
 use crate::message::{Dapai, Gang, Kaiju, Message};
 use crate::rule::Rule;
 use crate::seat::{PlayerId, Wind};
@@ -225,7 +225,7 @@ impl Player {
     }
 
     /// 他家の打牌 `tile` をポンする候補。
-    pub fn get_peng_mianzi(&self, hand: &Hand, tile: Tile, from: Relative) -> Option<Vec<Pon>> {
+    pub fn get_peng_mianzi(&self, hand: &Hand, tile: Tile, from: Relative) -> Option<Vec<Peng>> {
         choice::get_peng_mianzi(hand, tile, from, self.model.paishu())
     }
 

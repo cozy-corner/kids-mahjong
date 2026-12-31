@@ -616,10 +616,11 @@ mod tests {
         let west = PlayerId::new(2).unwrap();
         let step = game.step(None).unwrap();
         assert_eq!(step.state, State::Waiting(vec![west]));
-        let pon =
-            Call::Pon(crate::meld::Pon::new([tile("z5"); 2], tile("z5"), Relative::Prev).unwrap());
+        let peng = Call::Peng(
+            crate::meld::Peng::new([tile("z5"); 2], tile("z5"), Relative::Prev).unwrap(),
+        );
         assert_eq!(
-            game.step(Some((west, Reply::Fulou(pon)))),
+            game.step(Some((west, Reply::Fulou(peng)))),
             Err(StepError::InvalidReply)
         );
         let step = game.step(Some((west, Reply::None))).unwrap();
@@ -651,13 +652,14 @@ mod tests {
 
     /// ポン: 南家が親の打牌をポンして、打牌する。
     #[test]
-    fn pon_passes_the_turn_to_the_caller_who_discards() {
+    fn peng_passes_the_turn_to_the_caller_who_discards() {
         let wall = wall(["", "m22p456s789z55m99z6", "", ""], &[(52, "m2")]);
-        let pon =
-            Call::Pon(crate::meld::Pon::new([tile("m2"); 2], tile("m2"), Relative::Prev).unwrap());
+        let peng = Call::Peng(
+            crate::meld::Peng::new([tile("m2"); 2], tile("m2"), Relative::Prev).unwrap(),
+        );
         let south: Behavior = Box::new(move |msg| match msg {
             Message::Dapai(dapai) if dapai.discard.tile == tile("m2") => {
-                Response::Reply(Reply::Fulou(pon))
+                Response::Reply(Reply::Fulou(peng))
             }
             Message::Fulou(_) => Response::Reply(Reply::Dapai(
                 Discard {
@@ -719,18 +721,19 @@ mod tests {
             ["", "m22p456s789z55m99z6", "", "m13p456s789z666z22"],
             &[(52, "m2"), (56, "m2")],
         );
-        let pon =
-            Call::Pon(crate::meld::Pon::new([tile("m2"); 2], tile("m2"), Relative::Prev).unwrap());
+        let peng = Call::Peng(
+            crate::meld::Peng::new([tile("m2"); 2], tile("m2"), Relative::Prev).unwrap(),
+        );
         let kakan = Kan::Kakan(
             crate::meld::Kakan::new(
-                crate::meld::Pon::new([tile("m2"); 2], tile("m2"), Relative::Prev).unwrap(),
+                crate::meld::Peng::new([tile("m2"); 2], tile("m2"), Relative::Prev).unwrap(),
                 tile("m2"),
             )
             .unwrap(),
         );
         let south: Behavior = Box::new(move |msg| match msg {
             Message::Dapai(dapai) if dapai.discard.tile == tile("m2") => {
-                Response::Reply(Reply::Fulou(pon))
+                Response::Reply(Reply::Fulou(peng))
             }
             Message::Fulou(_) => Response::Reply(Reply::Dapai(
                 Discard {
@@ -1517,11 +1520,12 @@ mod tests {
             .map(|(turn, &name)| (if turn == 0 { 52 } else { 51 + 4 * turn }, name))
             .collect();
         let wall = wall(["", "m22p456s789z55m99z6", "", ""], &placed);
-        let pon =
-            Call::Pon(crate::meld::Pon::new([tile("z5"); 2], tile("z5"), Relative::Prev).unwrap());
+        let peng = Call::Peng(
+            crate::meld::Peng::new([tile("z5"); 2], tile("z5"), Relative::Prev).unwrap(),
+        );
         let south: Behavior = Box::new(move |msg| match msg {
             Message::Dapai(dapai) if dapai.discard.tile == tile("z5") => {
-                Response::Reply(Reply::Fulou(pon))
+                Response::Reply(Reply::Fulou(peng))
             }
             Message::Fulou(_) => Response::Reply(Reply::Dapai(
                 Discard {
@@ -2582,7 +2586,7 @@ mod tests {
 
     /// ポン(不正応答)
     #[test]
-    fn a_pon_of_another_tile_is_rejected() {
+    fn a_peng_of_another_tile_is_rejected() {
         let game = with_shoupai(Wind::West, "m112345p567s3378", &["m2"]);
         let mut game = after_the_dealers_dapai(game, "m2");
         assert_invalid(&mut game, Wind::West, Reply::Fulou(call("m111=")));
@@ -2607,7 +2611,7 @@ mod tests {
 
     /// ポンとチーの競合はポンを優先
     #[test]
-    fn pon_takes_priority_over_chi() {
+    fn peng_takes_priority_over_chi() {
         let game = init_game(Param {
             shoupai: ["", "m23567p456s889z11", "m11789p123s11289", ""],
             zimo: &["m1"],

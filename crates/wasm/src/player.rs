@@ -71,7 +71,7 @@ fn action_dapai(player: &Player, message: &Message, dapai: &Dapai) -> Vec<Reply>
             player.get_daiminkan_mianzi(hand, tile, from),
             Call::Daiminkan,
         ));
-        replies.extend(fulou(player.get_peng_mianzi(hand, tile, from), Call::Pon));
+        replies.extend(fulou(player.get_peng_mianzi(hand, tile, from), Call::Peng));
         replies.extend(fulou(player.get_chi_mianzi(hand, tile, from), Call::Chi));
     }
     if player.allow_no_daopai(hand) {
@@ -122,7 +122,7 @@ fn dapai_reply(discard: Discard, kind: DiscardKind) -> Reply {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{chi, kakan, pon};
+    use crate::testing::{chi, kakan, peng};
     use mahjong_core::rule::Rule;
     use mahjong_core::{
         Deposits, DiscardFrom, Hand, Jushu, Kaiju, PlayerId, Qipai, Round, Seats, Tile, Wind, Zimo,
@@ -282,11 +282,11 @@ mod tests {
         let mut player = dealt(Rule::default(), "m550p456s789z1112");
         let seen = act(&mut player, dapai(Wind::South, "m5"));
         assert!(seen.contains(&fulou("m5505+")));
-        let pons = seen
+        let pengs = seen
             .iter()
             .filter(|r| matches!(r, Reply::Fulou { fulou } if fulou.len() == 5))
             .count();
-        assert_eq!(pons, 2);
+        assert_eq!(pengs, 2);
         assert!(seen.contains(&NONE));
     }
 
@@ -358,7 +358,7 @@ mod tests {
     #[test]
     fn an_added_kan_can_be_robbed() {
         let mut player = dealt(Rule::default(), "m23p456s789z11122");
-        let pon = pon("m444=");
+        let peng = peng("m444=");
         let kakan = kakan("m444=4");
         act(&mut player, zimo(Wind::North, None));
         act(&mut player, dapai(Wind::North, "m4"));
@@ -366,7 +366,7 @@ mod tests {
             &mut player,
             Message::Fulou(Fulou {
                 menfeng: Wind::South,
-                meld: pon.into(),
+                meld: peng.into(),
             }),
         );
         act(&mut player, dapai(Wind::South, "s1"));
