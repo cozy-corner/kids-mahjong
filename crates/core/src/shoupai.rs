@@ -1498,7 +1498,7 @@ mod tests {
     }
 
     #[test]
-    fn awaits_tile_needs_one_tile_short_of_a_full_hand() {
+    fn awaits_tile_needs_one_tile_short_of_a_full_shoupai() {
         assert!(
             Shoupai::from_notation("m123p456s789z1122")
                 .unwrap()
@@ -1555,7 +1555,7 @@ mod tests {
     }
 
     #[test]
-    fn riichi_requires_closed_hand() {
+    fn riichi_requires_closed_shoupai() {
         for s in [
             "m123p456s78z11*,m555=",
             "m123p456s78z11*,m1-23",
@@ -1819,7 +1819,7 @@ mod tests {
 
     /// 手牌にない牌は打牌できないこと
     #[test]
-    fn dapai_rejects_tiles_not_in_hand() {
+    fn dapai_rejects_tiles_not_in_shoupai() {
         for (start, out) in [
             ("m123p456s789z34567", "z1"),
             ("m123p456s789z34567", "p0"),
@@ -1859,7 +1859,7 @@ mod tests {
 
     /// 手牌にない牌を使って副露できないこと
     #[test]
-    fn fulou_rejects_tiles_not_in_hand() {
+    fn fulou_rejects_tiles_not_in_shoupai() {
         for (start, called) in [
             ("m123p456s789z2,z111=", "z333="),
             ("m123p40s789z22,z111=", "p456-"),
@@ -2414,7 +2414,7 @@ mod tests {
     }
 
     #[test]
-    fn operations_move_the_hand_between_states() {
+    fn operations_move_the_shoupai_between_states() {
         let after_zimo = testing::waiting_zimo("m123p456s789z1122").zimo(tile("z3"));
         assert_eq!(after_zimo.to_notation(), "m123p456s789z11223");
         let waiting_zimo = dapai_shoupai(after_zimo.into(), tsumogiri("z3"), DiscardKind::Normal);
@@ -2456,7 +2456,7 @@ mod tests {
 
     /// 副露なしの場合にインスタンスが生成できること
     #[test]
-    fn a_hand_is_read_in_any_order() {
+    fn a_shoupai_is_read_in_any_order() {
         assert_eq!(
             shoupai("z7654s987p654m321").to_notation(),
             "m123p456s789z4567"
@@ -2471,7 +2471,7 @@ mod tests {
 
     /// 副露面子を正規化してインスタンスを生成すること(チー)
     #[test]
-    fn a_chi_in_a_hand_is_normalized() {
+    fn a_chi_in_a_shoupai_is_normalized() {
         for (given, want) in [("m403-", "m3-40"), ("m304-", "m34-0"), ("m345-", "m345-")] {
             let h = shoupai(&format!("m123p456s789z2,{given}"));
             assert_eq!(h.to_notation(), format!("m123p456s789z2,{want}"));
@@ -2480,7 +2480,7 @@ mod tests {
 
     /// 副露面子を正規化してインスタンスを生成すること(カン)
     #[test]
-    fn a_kan_in_a_hand_is_normalized() {
+    fn a_kan_in_a_shoupai_is_normalized() {
         for (given, want) in [
             ("s0555=", "s5505="),
             ("s0050=", "s5000="),
@@ -2531,7 +2531,7 @@ mod tests {
     }
 
     #[test]
-    fn ankan_only_hand_is_menqian() {
+    fn ankan_only_shoupai_is_menqian() {
         assert!(matches!(
             testing::after_zimo("m123p456s789z12,z3333"),
             AfterZimo::Menqian(_)
@@ -2539,7 +2539,7 @@ mod tests {
     }
 
     #[test]
-    fn daiminkan_opens_the_hand() {
+    fn daiminkan_opens_the_shoupai() {
         let h = after("m123p456s789z1112", |h| h.fulou(call("z1111=")));
         assert!(matches!(h, Shoupai::WaitingZimo(WaitingZimo::Fulou(_))));
     }

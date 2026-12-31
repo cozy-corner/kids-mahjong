@@ -27,16 +27,16 @@ fn ordinary_shoupai() {
 }
 
 #[test]
-fn honor_heavy_hands() {
+fn honor_heavy_shoupai() {
     check(include_str!("fixtures/xiangting_2.json"));
 }
 
 #[test]
-fn single_suit_hands() {
+fn single_suit_shoupai() {
     check(include_str!("fixtures/xiangting_3.json"));
 }
 
 #[test]
-fn kokushi_like_hands() {
+fn kokushi_like_shoupai() {
     check(include_str!("fixtures/xiangting_4.json"));
 }

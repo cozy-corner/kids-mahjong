@@ -620,7 +620,7 @@ mod tests {
 
     /// qipai(qipai)
     #[test]
-    fn qipai_sets_round_defen_hand_and_baopai() {
+    fn qipai_sets_round_defen_shoupai_and_baopai() {
         let board = init_board();
         assert_eq!(board.round().zhuangfeng, Wind::South);
         assert_eq!(board.round().jushu.get(), 2);
@@ -705,7 +705,7 @@ mod tests {
 
     /// dapai(dapai)
     #[test]
-    fn dapai_leaves_hand_and_goes_to_river() {
+    fn dapai_leaves_shoupai_and_goes_to_river() {
         let mut board = init_board();
         zimo(&mut board, OWN, "m1");
         dapai(
@@ -800,7 +800,7 @@ mod tests {
     }
 
     #[test]
-    fn own_fulou_updates_the_hand() {
+    fn own_fulou_updates_the_shoupai() {
         let mut board = init_board();
         zimo(&mut board, Wind::South, "");
         dapai(
@@ -845,7 +845,7 @@ mod tests {
     }
 
     #[test]
-    fn kakan_replaces_the_peng_in_an_open_hand() {
+    fn kakan_replaces_the_peng_in_an_open_shoupai() {
         let mut board = init_board();
         zimo(&mut board, Wind::South, "");
         dapai(
@@ -884,7 +884,7 @@ mod tests {
 
     /// hule(hule)
     #[test]
-    fn hule_reveals_the_winning_hand_and_fubaopai() {
+    fn hule_reveals_the_winning_shoupai_and_fubaopai() {
         let mut board = init_board();
         zimo(&mut board, OWN, "m1");
         board.apply(&Message::Hule(Hule {
@@ -899,7 +899,7 @@ mod tests {
     }
 
     #[test]
-    fn hule_by_ron_reveals_the_hand_without_the_winning_tile() {
+    fn hule_by_ron_reveals_the_shoupai_without_the_winning_tile() {
         let mut board = init_board();
         zimo(&mut board, Wind::South, "");
         dapai(
@@ -950,7 +950,7 @@ mod tests {
 
     /// pingju(pingju)
     #[test]
-    fn pingju_reveals_the_hands() {
+    fn pingju_reveals_the_shoupai() {
         let mut board = init_board();
         board.apply(&pingju(
             PingjuKind::Exhaustive,

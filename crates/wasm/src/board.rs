@@ -165,7 +165,7 @@ mod tests {
     }
 
     #[test]
-    fn own_hand_is_sorted_and_keeps_the_drawn_tile_apart() {
+    fn own_shoupai_is_sorted_and_keeps_the_drawn_tile_apart() {
         let mut core = dealt();
         core.apply(&zimo(Wind::East, Some("m2")));
         let seen = board(&core);
@@ -247,7 +247,7 @@ mod tests {
     }
 
     #[test]
-    fn a_winning_hand_is_shown_with_the_tile_only_on_zimo() {
+    fn a_winning_shoupai_is_shown_with_the_tile_only_on_zimo() {
         for (baojia, winning) in [(Some(Wind::East), None), (None, Some("z2"))] {
             let Shoupai::WaitingZimo(shoupai) =
                 Shoupai::from_notation("m123p456s789z1112").unwrap()
@@ -274,7 +274,7 @@ mod tests {
     }
 
     #[test]
-    fn a_revealed_hand_is_shown() {
+    fn a_revealed_shoupai_is_shown() {
         let mut core = dealt();
         core.apply(&Message::Pingju(Pingju {
             kind: PingjuKind::Exhaustive,

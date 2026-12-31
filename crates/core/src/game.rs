@@ -2399,7 +2399,7 @@ mod tests {
 
     /// ノーテン宣言であってもリーチ者の手牌は公開すること
     #[test]
-    fn a_riichi_hand_is_shown_without_a_declaration() {
+    fn a_riichi_shoupai_is_shown_without_a_declaration() {
         let shoupai = ["m22p12366s406789*", "", "", ""];
         let (pingju, _) = exhausted_pingju(noten_declaration(), shoupai, SILENT);
         assert!(pingju.shoupai[Wind::East].is_some());
@@ -2769,7 +2769,7 @@ mod tests {
 
     /// ハイテイ・ツモ
     #[test]
-    fn haitei_is_a_yaku_for_an_open_hand() {
+    fn haitei_is_a_yaku_for_an_open_shoupai() {
         let mut game = init_game(Param {
             shoupai: ["m123p456s789z4,z333=", "", "", ""],
             placed: &[(121, "z4")],
