@@ -140,8 +140,9 @@ fn daiminkan_opens_the_hand() {
 
 #[test]
 fn meld_order_survives_opening() {
-    let h = after("m23p456s789z4,z1111", |h| h.fulou(call("m1-23")));
-    assert_eq!(h.to_notation(), "p456s789z4,z1111,m1-23,");
+    let h = after("m23p456s789z44,z1111", |h| h.fulou(call("m1-23")));
+    assert_eq!(h, hand("p456s789z44,z1111,m1-23,"));
+    assert_eq!(h.to_notation(), "p456s789z44,z1111,m1-23,");
 }
 
 #[test]
