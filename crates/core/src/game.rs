@@ -339,8 +339,8 @@ mod tests {
             deck.remove(at);
             slots[index] = Some(t);
         };
-        for (seat, shoupai) in shoupai.iter().enumerate() {
-            for (i, t) in tiles(shoupai).into_iter().enumerate() {
+        for (seat, seat_shoupai) in shoupai.iter().enumerate() {
+            for (i, t) in tiles(seat_shoupai).into_iter().enumerate() {
                 place(&mut slots, seat * 13 + i, t);
             }
         }

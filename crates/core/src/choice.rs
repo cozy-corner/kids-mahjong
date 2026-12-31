@@ -465,7 +465,7 @@ mod tests {
     /// リーチ後の暗槓なし / リーチ後の牌姿の変わる暗槓なし / リーチ後の待ちの変わる暗槓なし
     #[test]
     fn get_gang_mianzi_after_riichi_follows_the_rule() {
-        let shoupai = [
+        let cases = [
             shoupai("m1112p456s789z111z1*"),
             shoupai("m1112p456s789z111m1*"),
             shoupai("m23p567s33345666s3*"),
@@ -488,7 +488,7 @@ mod tests {
         ];
         for (level, expected) in expected {
             let rule = rule_with(|r| r.riichi_ankan = level);
-            for (h, expected) in shoupai.iter().zip(expected) {
+            for (h, expected) in cases.iter().zip(expected) {
                 let found = get_gang_mianzi(&rule, h, paishu(1), n_gang(0)).unwrap();
                 assert_eq!(kans(&found), expected, "{level:?} {}", h.to_notation());
             }
