@@ -1,8 +1,8 @@
 //! 電脳麻将の表記との変換。
 
 use mahjong_core::rule::{
-    DealerContinuation, Extension, GameLength, Kuikae, RankPoint, RankPoints,
-    RedTiles as CoreRedTiles, RiichiAnkan, Rule as CoreRule, SimultaneousWins, StartingPoints,
+    DealerContinuation, Extension, GameLength, Kuikae, LizhiAnkan, RankPoint, RankPoints,
+    RedTiles as CoreRedTiles, Rule as CoreRule, SimultaneousWins, StartingPoints,
 };
 use mahjong_core::tile::NPai;
 use mahjong_core::{
@@ -133,7 +133,7 @@ pub enum PingjuName {
     KyuushuKyuuhai,
     FourWinds,
     FourKan,
-    FourRiichi,
+    FourLizhi,
     TripleRon,
 }
 
@@ -277,7 +277,7 @@ pub(crate) fn discard(discard: Discard, kind: DiscardKind) -> String {
     if discard.from == DiscardFrom::Drawn {
         p.push('_');
     }
-    if kind == DiscardKind::Riichi {
+    if kind == DiscardKind::Lizhi {
         p.push('*');
     }
     p
@@ -302,7 +302,7 @@ pub(crate) fn shoupai(shoupai: &impl ShoupaiView) -> Shoupai {
         bingpai: tiles(&bingpai),
         zimo: zimo.map(|t| t.to_string()),
         fulou: shoupai.melds().iter().map(ToString::to_string).collect(),
-        lizhi: shoupai.is_riichi(),
+        lizhi: shoupai.is_lizhi(),
     }
 }
 
@@ -314,7 +314,7 @@ pub(crate) fn hidden(shoupai: &OpenHand) -> Shoupai {
         bingpai: vec!["_".to_string(); concealed],
         zimo: zimo.then(|| "_".to_string()),
         fulou: shoupai.melds().iter().map(ToString::to_string).collect(),
-        lizhi: shoupai.is_riichi(),
+        lizhi: shoupai.is_lizhi(),
     }
 }
 
@@ -336,7 +336,7 @@ pub fn msg(message: &Message, own: Wind) -> Msg {
             zhuangfeng: l(qipai.round.zhuangfeng),
             jushu: qipai.round.jushu.get(),
             changbang: qipai.round.deposits.honba,
-            lizhibang: qipai.round.deposits.riichi_sticks,
+            lizhibang: qipai.round.deposits.lizhibang,
             defen: Wind::ALL.map(|wind| qipai.defen[wind]),
             baopai: qipai.baopai.to_string(),
             shoupai: Wind::ALL.map(|wind| (wind == own).then(|| shoupai(&qipai.shoupai))),
@@ -532,7 +532,7 @@ fn pingju_name(kind: PingjuKind) -> PingjuName {
         PingjuKind::KyuushuKyuuhai => PingjuName::KyuushuKyuuhai,
         PingjuKind::FourWinds => PingjuName::FourWinds,
         PingjuKind::FourKan => PingjuName::FourKan,
-        PingjuKind::FourRiichi => PingjuName::FourRiichi,
+        PingjuKind::FourLizhi => PingjuName::FourLizhi,
         PingjuKind::TripleRon => PingjuName::TripleRon,
     }
 }
@@ -573,7 +573,7 @@ pub fn reply(reply: &Reply) -> Result<mahjong_core::Reply, ParseError> {
         }),
         Reply::Dapai { dapai } => {
             let (p, kind) = match dapai.strip_suffix('*') {
-                Some(rest) => (rest, DiscardKind::Riichi),
+                Some(rest) => (rest, DiscardKind::Lizhi),
                 None => (dapai.as_str(), DiscardKind::Normal),
             };
             let (p, from) = match p.strip_suffix('_') {
@@ -668,12 +668,12 @@ pub struct Rule {
         rename = "ツモ番なしリーチあり",
         skip_serializing_if = "Option::is_none"
     )]
-    pub riichi_without_draw: Option<bool>,
+    pub lizhi_without_draw: Option<bool>,
     #[serde(
         rename = "リーチ後暗槓許可レベル",
         skip_serializing_if = "Option::is_none"
     )]
-    pub riichi_ankan: Option<u8>,
+    pub lizhi_ankan: Option<u8>,
     #[serde(rename = "役満の複合あり", skip_serializing_if = "Option::is_none")]
     pub yakuman_compound: Option<bool>,
     #[serde(rename = "ダブル役満あり", skip_serializing_if = "Option::is_none")]
@@ -820,14 +820,14 @@ pub fn rule(rule: &Rule) -> Result<CoreRule, RuleError> {
                 _ => None,
             },
         )?,
-        riichi_ankan: item(
+        lizhi_ankan: item(
             "リーチ後暗槓許可レベル",
-            rule.riichi_ankan,
-            default.riichi_ankan,
+            rule.lizhi_ankan,
+            default.lizhi_ankan,
             |n| match n {
-                0 => Some(RiichiAnkan::Forbidden),
-                1 => Some(RiichiAnkan::KeepShape),
-                2 => Some(RiichiAnkan::KeepWaits),
+                0 => Some(LizhiAnkan::Forbidden),
+                1 => Some(LizhiAnkan::KeepShape),
+                2 => Some(LizhiAnkan::KeepWaits),
                 _ => None,
             },
         )?,
@@ -848,9 +848,9 @@ pub fn rule(rule: &Rule) -> Result<CoreRule, RuleError> {
         kan_dora: rule.kan_dora.unwrap_or(default.kan_dora),
         kan_ura_dora: rule.kan_ura_dora.unwrap_or(default.kan_ura_dora),
         kan_dora_delayed: rule.kan_dora_delayed.unwrap_or(default.kan_dora_delayed),
-        riichi_without_draw: rule
-            .riichi_without_draw
-            .unwrap_or(default.riichi_without_draw),
+        lizhi_without_draw: rule
+            .lizhi_without_draw
+            .unwrap_or(default.lizhi_without_draw),
         yakuman_compound: rule.yakuman_compound.unwrap_or(default.yakuman_compound),
         double_yakuman: rule.double_yakuman.unwrap_or(default.double_yakuman),
         counted_yakuman: rule.counted_yakuman.unwrap_or(default.counted_yakuman),
@@ -864,7 +864,7 @@ mod tests {
     use super::*;
     use crate::testing::{ankan, chi, peng};
     use mahjong_core::rule::{
-        DealerContinuation, Extension, GameLength, Kuikae, RankPoints, RedTiles, RiichiAnkan, Rule,
+        DealerContinuation, Extension, GameLength, Kuikae, LizhiAnkan, RankPoints, RedTiles, Rule,
         SimultaneousWins, StartingPoints,
     };
     use mahjong_core::tile::NPai;
@@ -916,7 +916,7 @@ mod tests {
                     tile: tile("m0"),
                     from: DiscardFrom::Drawn
                 },
-                DiscardKind::Riichi
+                DiscardKind::Lizhi
             )))
         );
         assert_eq!(
@@ -989,7 +989,7 @@ mod tests {
                 jushu: Jushu::new(2).unwrap(),
                 deposits: Deposits {
                     honba: 1,
-                    riichi_sticks: 2,
+                    lizhibang: 2,
                 },
             },
             defen: Seats::from([25000, 24000, 26000, 25000]),
@@ -1029,7 +1029,7 @@ mod tests {
                 tile: tile("s1"),
                 from: DiscardFrom::Drawn,
             },
-            kind: DiscardKind::Riichi,
+            kind: DiscardKind::Lizhi,
         });
         assert_eq!(json_of(dapai), json!({"dapai": {"l": 2, "p": "s1_*"}}));
         let chi = chi("m1-23");
@@ -1196,8 +1196,8 @@ mod tests {
             kan_dora: false,
             kan_ura_dora: false,
             kan_dora_delayed: false,
-            riichi_without_draw: true,
-            riichi_ankan: RiichiAnkan::Forbidden,
+            lizhi_without_draw: true,
+            lizhi_ankan: LizhiAnkan::Forbidden,
             yakuman_compound: false,
             double_yakuman: false,
             counted_yakuman: false,

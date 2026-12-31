@@ -1,7 +1,7 @@
 use mahjong_core::rule::Rule;
 use mahjong_core::{
     Deposits, Dragon, FanpaiKind, FourWinds, Fu, GuoshiWait, Han, Heavenly, HuleParam, HuleValue,
-    JiulianWait, LastTile, Relative, Riichi, RiichiKind, Ron, Seats, Shanten, Shoupai, SiankeWait,
+    JiulianWait, LastTile, Lizhi, LizhiKind, Relative, Ron, Seats, Shanten, Shoupai, SiankeWait,
     Tile, Value, Win, Wind, Yaku, YakumanCount, YakumanMultiple,
 };
 use serde::Deserialize;
@@ -243,12 +243,12 @@ fn param(raw: &RawHuleParam) -> HuleParam {
     let h = &raw.hupai;
     let kind = match h.lizhi {
         0 => None,
-        1 => Some(RiichiKind::Single),
-        2 => Some(RiichiKind::Double),
+        1 => Some(LizhiKind::Single),
+        2 => Some(LizhiKind::Double),
         n => panic!("lizhi {n}"),
     };
-    let riichi = match kind {
-        Some(kind) => Some(Riichi {
+    let lizhi = match kind {
+        Some(kind) => Some(Lizhi {
             kind,
             ippatsu: h.yifa,
             ura_dora: tiles(&raw.fubaopai),
@@ -263,10 +263,10 @@ fn param(raw: &RawHuleParam) -> HuleParam {
         wind(raw.zhuangfeng),
         wind(raw.menfeng),
         tiles(&raw.baopai),
-        riichi,
+        lizhi,
         Deposits {
             honba: raw.jicun.changbang,
-            riichi_sticks: raw.jicun.lizhibang,
+            lizhibang: raw.jicun.lizhibang,
         },
     )
     .unwrap()
@@ -295,8 +295,8 @@ fn expected(raw: RawHuleOutput) -> HuleExpected {
     }
 }
 
-fn shoupai(shoupai: &str, riichi: bool) -> Shoupai {
-    if !riichi {
+fn shoupai(shoupai: &str, lizhi: bool) -> Shoupai {
+    if !lizhi {
         return Shoupai::from_notation(shoupai).unwrap();
     }
     let (concealed, melds) = shoupai.split_at(shoupai.find(',').unwrap_or(shoupai.len()));

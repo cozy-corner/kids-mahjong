@@ -62,7 +62,7 @@ impl Player {
                 respond(self)
             }
             Message::Dapai(dapai) => {
-                if dapai.menfeng == self.menfeng() && !self.shoupai().is_riichi() {
+                if dapai.menfeng == self.menfeng() && !self.shoupai().is_lizhi() {
                     self.neng_rong = NengRong::Yes;
                 }
                 self.model.apply(message);
@@ -433,21 +433,21 @@ mod tests {
     }
 
     #[test]
-    fn the_furiten_is_released_up_to_the_riichi_declaration() {
+    fn the_furiten_is_released_up_to_the_lizhi_declaration() {
         let mut player = player(0, "m123p456s789z1122");
         feed(&mut player, &[discard(OTHER, "z1")]);
         feed(
             &mut player,
             &[
                 zimo(OWN, Some("z3")),
-                dapai(OWN, "z3", DiscardFrom::Drawn, DiscardKind::Riichi),
+                dapai(OWN, "z3", DiscardFrom::Drawn, DiscardKind::Lizhi),
             ],
         );
         assert_eq!(player.neng_rong(), NengRong::Yes);
     }
 
     #[test]
-    fn the_furiten_is_not_released_after_the_riichi() {
+    fn the_furiten_is_not_released_after_the_lizhi() {
         let mut player = player(0, "m123p456s789z1122*");
         feed(&mut player, &[discard(OTHER, "z1")]);
         assert_eq!(player.neng_rong(), NengRong::Furiten);

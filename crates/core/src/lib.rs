@@ -32,7 +32,7 @@ pub use game::{Game, Player, Response, State, Step, StepError, Utterance};
 pub use he::{Discarded, He};
 pub use hule::{
     Deposits, Fu, HudiItem, HudiList, HudiRow, HuleDetail, HuleError, HuleParam, HuleParamError,
-    HuleResult, HuleValue, Riichi, RiichiKind, Ron, Win, hule,
+    HuleResult, HuleValue, Lizhi, LizhiKind, Ron, Win, hule,
 };
 pub use message::{
     Dapai, Fulou as FulouMessage, Gang, Hule, Jieju, Kaigang, Kaiju, Message, Pingju, PingjuKind,
@@ -43,8 +43,8 @@ pub use seat::{PlayerId, Players, Seats, Wind};
 pub use seating::{Jushu, Round, Seating};
 pub use shan::{Shan, TilesLeft};
 pub use shoupai::{
-    AfterFulou, AfterZimo, Discard, DiscardFrom, DiscardKind, FulouShoupai, MenqianShoupai,
-    RiichiShoupai, Shoupai, ShoupaiView, WaitingZimo, ZimoShoupai,
+    AfterFulou, AfterZimo, Discard, DiscardFrom, DiscardKind, FulouShoupai, LizhiShoupai,
+    MenqianShoupai, Shoupai, ShoupaiView, WaitingZimo, ZimoShoupai,
 };
 pub use suanpai::SuanPai;
 pub use tile::{Honor, NumberTile, ParseError, Rank, Suit, Tile, TileKind};

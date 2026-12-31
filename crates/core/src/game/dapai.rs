@@ -7,7 +7,7 @@ use crate::choice::{
 };
 use crate::fulou::Fulou;
 use crate::fulou::{Call, Relative};
-use crate::hule::RiichiKind;
+use crate::hule::LizhiKind;
 use crate::message::{self, Message, PingjuKind, Reply};
 use crate::rule::SimultaneousWins;
 use crate::seat::{PlayerId, Seats, Wind};
@@ -31,16 +31,16 @@ pub(super) fn enter(
 ) -> Phase {
     ju.yifa[lunban] = false;
     ju.fengpai = ju.fengpai.dapai(ju.diyizimo, discard.tile);
-    if !ju.shoupai[lunban].is_riichi() {
+    if !ju.shoupai[lunban].is_lizhi() {
         ju.neng_rong[lunban] = NengRong::Yes;
     }
     let shoupai = Shoupai::from(dapai_shoupai(ju.shoupai[lunban].clone(), discard, kind));
     ju.he[lunban].dapai(discard, kind);
-    if kind == DiscardKind::Riichi {
+    if kind == DiscardKind::Lizhi {
         ju.lizhi[lunban] = Some(if ju.diyizimo == Diyizimo::Yes {
-            RiichiKind::Double
+            LizhiKind::Double
         } else {
-            RiichiKind::Single
+            LizhiKind::Single
         });
         ju.yifa[lunban] = shared.rule.ippatsu;
     }
@@ -137,13 +137,13 @@ impl Dapai {
         if !winners.is_empty() {
             return hule::start(ju, lunban, Cause::Dapai(discard.tile), winners, shared);
         }
-        if kind == DiscardKind::Riichi {
+        if kind == DiscardKind::Lizhi {
             shared.defen[ju.seating.player_id(lunban)] -= 1000;
-            shared.round.deposits.riichi_sticks += 1;
+            shared.round.deposits.lizhibang += 1;
             if shared.rule.abortive_draws && Wind::ALL.iter().all(|&wind| ju.lizhi[wind].is_some())
             {
                 let shoupai = Seats::from(Wind::ALL.map(|wind| Some(ju.shoupai[wind].clone())));
-                return pingju::abortive(ju, PingjuKind::FourRiichi, shoupai, shared);
+                return pingju::abortive(ju, PingjuKind::FourLizhi, shoupai, shared);
             }
         }
         if ju.diyizimo == Diyizimo::Yes && lunban == Wind::North {

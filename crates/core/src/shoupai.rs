@@ -33,7 +33,7 @@ pub enum DiscardKind {
     /// 通常の打牌。
     Normal,
     /// リーチを宣言する打牌。
-    Riichi,
+    Lizhi,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -218,7 +218,7 @@ mod sealed {
         fn meld_list(&self) -> Vec<Fulou>;
         fn meld_len(&self) -> usize;
         fn drawn(&self) -> Option<Drawn>;
-        fn riichi(&self) -> bool;
+        fn lizhi(&self) -> bool;
     }
 }
 
@@ -539,7 +539,7 @@ pub struct MenqianShoupai {
 
 /// リーチをかけた手牌。副露は暗槓だけで、他家の打牌を副露できない。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RiichiShoupai {
+pub struct LizhiShoupai {
     bingpai: Bingpai,
     ankans: Vec<Ankan>,
 }
@@ -566,7 +566,7 @@ pub enum WaitingZimo {
     /// 鳴いた。
     Fulou(FulouShoupai),
     /// リーチ中。
-    Riichi(RiichiShoupai),
+    Lizhi(LizhiShoupai),
 }
 
 /// ツモ後の手牌。打牌とカンは、中の型にある。
@@ -577,7 +577,7 @@ pub enum AfterZimo {
     /// 鳴いた。
     Fulou(ZimoShoupai<FulouShoupai>),
     /// リーチ中。
-    Riichi(ZimoShoupai<RiichiShoupai>),
+    Lizhi(ZimoShoupai<LizhiShoupai>),
 }
 
 /// 副露直後の手牌。打牌（`dapai`）だけをする。
@@ -607,7 +607,7 @@ impl Shoupai {
     pub fn from_notation(s: &str) -> Result<Shoupai, ParseError> {
         let mut parts = s.split(',');
         let bingpai = parts.next().unwrap_or_default();
-        let (bingpai, riichi) = match bingpai.strip_suffix('*') {
+        let (bingpai, lizhi) = match bingpai.strip_suffix('*') {
             Some(rest) => (rest, true),
             None => (bingpai, false),
         };
@@ -631,7 +631,7 @@ impl Shoupai {
                 _ => None,
             })
             .collect();
-        if riichi && (ankans.is_none() || drawn_fulou) {
+        if lizhi && (ankans.is_none() || drawn_fulou) {
             return Err(ParseError::InvalidFulou);
         }
 
@@ -676,7 +676,7 @@ impl Shoupai {
         }
 
         let waiting = match ankans {
-            Some(ankans) if riichi => WaitingZimo::Riichi(RiichiShoupai { bingpai, ankans }),
+            Some(ankans) if lizhi => WaitingZimo::Lizhi(LizhiShoupai { bingpai, ankans }),
             Some(ankans) => WaitingZimo::Menqian(MenqianShoupai { bingpai, ankans }),
             None => WaitingZimo::Fulou(FulouShoupai {
                 bingpai,
@@ -687,7 +687,7 @@ impl Shoupai {
             Some(&tile) if tiles.len() == capacity => Shoupai::AfterZimo(match waiting {
                 WaitingZimo::Menqian(shoupai) => AfterZimo::Menqian(ZimoShoupai { shoupai, tile }),
                 WaitingZimo::Fulou(shoupai) => AfterZimo::Fulou(ZimoShoupai { shoupai, tile }),
-                WaitingZimo::Riichi(shoupai) => AfterZimo::Riichi(ZimoShoupai { shoupai, tile }),
+                WaitingZimo::Lizhi(shoupai) => AfterZimo::Lizhi(ZimoShoupai { shoupai, tile }),
             }),
             _ => Shoupai::WaitingZimo(waiting),
         })
@@ -712,7 +712,7 @@ impl WaitingZimo {
         match self {
             WaitingZimo::Menqian(shoupai) => shoupai.zimo(tile).into(),
             WaitingZimo::Fulou(shoupai) => shoupai.zimo(tile).into(),
-            WaitingZimo::Riichi(shoupai) => shoupai.zimo(tile).into(),
+            WaitingZimo::Lizhi(shoupai) => shoupai.zimo(tile).into(),
         }
     }
 
@@ -721,7 +721,7 @@ impl WaitingZimo {
         match self {
             WaitingZimo::Menqian(shoupai) => Some((&shoupai.bingpai, shoupai.ankans.len())),
             WaitingZimo::Fulou(shoupai) => Some((&shoupai.bingpai, shoupai.melds.0.len())),
-            WaitingZimo::Riichi(_) => None,
+            WaitingZimo::Lizhi(_) => None,
         }
     }
 
@@ -753,14 +753,14 @@ impl AfterZimo {
         match self {
             AfterZimo::Menqian(shoupai) => shoupai.tile,
             AfterZimo::Fulou(shoupai) => shoupai.tile,
-            AfterZimo::Riichi(shoupai) => shoupai.tile,
+            AfterZimo::Lizhi(shoupai) => shoupai.tile,
         }
     }
 
     /// 打牌の候補を、手の内の牌の順に返し、ツモ切りを最後に置く。リーチ中の候補はツモ切りだけ。
     pub fn get_dapai(&self) -> Vec<Discard> {
         match self {
-            AfterZimo::Riichi(shoupai) => vec![shoupai.tsumogiri()],
+            AfterZimo::Lizhi(shoupai) => vec![shoupai.tsumogiri()],
             _ => self.bingpai().get_dapai(Some(self.zimo()), &[]),
         }
     }
@@ -768,7 +768,7 @@ impl AfterZimo {
     /// ツモ牌のあとの加槓・暗槓の候補。リーチ中の暗槓は、ツモ牌と同じ牌の4枚だけ。
     pub fn get_gang_mianzi(&self) -> Vec<Kan> {
         match self {
-            AfterZimo::Riichi(shoupai) => shoupai
+            AfterZimo::Lizhi(shoupai) => shoupai
                 .shoupai
                 .bingpai
                 .ankan_of(shoupai.tile.kind())
@@ -834,9 +834,9 @@ impl FulouShoupai {
     }
 }
 
-impl RiichiShoupai {
+impl LizhiShoupai {
     /// 牌をツモる。同じ牌が手の内に4枚ある場合は panic する。
-    pub fn zimo(mut self, tile: Tile) -> ZimoShoupai<RiichiShoupai> {
+    pub fn zimo(mut self, tile: Tile) -> ZimoShoupai<LizhiShoupai> {
         self.bingpai.increase(tile);
         ZimoShoupai {
             shoupai: self,
@@ -846,7 +846,7 @@ impl RiichiShoupai {
 }
 
 impl ZimoShoupai<MenqianShoupai> {
-    /// 牌を打つ。`kind` が `DiscardKind::Riichi` ならリーチを宣言する。手の内にない牌なら panic する。
+    /// 牌を打つ。`kind` が `DiscardKind::Lizhi` ならリーチを宣言する。手の内にない牌なら panic する。
     pub fn dapai(self, discard: Discard, kind: DiscardKind) -> WaitingZimo {
         let MenqianShoupai {
             mut bingpai,
@@ -855,7 +855,7 @@ impl ZimoShoupai<MenqianShoupai> {
         assert!(bingpai.decrease(discard.tile), "手の内にない牌");
         match kind {
             DiscardKind::Normal => WaitingZimo::Menqian(MenqianShoupai { bingpai, ankans }),
-            DiscardKind::Riichi => WaitingZimo::Riichi(RiichiShoupai { bingpai, ankans }),
+            DiscardKind::Lizhi => WaitingZimo::Lizhi(LizhiShoupai { bingpai, ankans }),
         }
     }
 
@@ -905,7 +905,7 @@ impl ZimoShoupai<FulouShoupai> {
     }
 }
 
-impl ZimoShoupai<RiichiShoupai> {
+impl ZimoShoupai<LizhiShoupai> {
     fn tsumogiri(&self) -> Discard {
         Discard {
             tile: self.tile,
@@ -914,14 +914,14 @@ impl ZimoShoupai<RiichiShoupai> {
     }
 
     /// ツモ牌をそのまま打つ。
-    pub fn dapai(self) -> RiichiShoupai {
+    pub fn dapai(self) -> LizhiShoupai {
         let mut shoupai = self.shoupai;
         assert!(shoupai.bingpai.decrease(self.tile), "手の内にない牌");
         shoupai
     }
 
     /// ツモ牌を暗槓する。ツモ牌と同じ牌が手の内に4枚なければ panic する。
-    pub fn gang(self) -> RiichiShoupai {
+    pub fn gang(self) -> LizhiShoupai {
         let mut shoupai = self.shoupai;
         let ankan = shoupai
             .bingpai
@@ -964,7 +964,7 @@ pub(crate) fn dapai_shoupai(shoupai: Shoupai, discard: Discard, kind: DiscardKin
             normal();
             shoupai.dapai(discard).into()
         }
-        Shoupai::AfterZimo(AfterZimo::Riichi(shoupai)) => {
+        Shoupai::AfterZimo(AfterZimo::Lizhi(shoupai)) => {
             normal();
             assert_eq!(discard, shoupai.tsumogiri(), "リーチ中はツモ切り");
             shoupai.dapai().into()
@@ -982,7 +982,7 @@ pub(crate) fn fulou_shoupai(shoupai: WaitingZimo, call: Call) -> Shoupai {
     match shoupai {
         WaitingZimo::Menqian(shoupai) => shoupai.fulou(call),
         WaitingZimo::Fulou(shoupai) => shoupai.fulou(call),
-        WaitingZimo::Riichi(_) => panic!("リーチ中は副露できない"),
+        WaitingZimo::Lizhi(_) => panic!("リーチ中は副露できない"),
     }
 }
 
@@ -994,7 +994,7 @@ pub(crate) fn gang_shoupai(shoupai: AfterZimo, kan: Kan) -> WaitingZimo {
             Kan::Kakan(_) => panic!("元のポンがない"),
         },
         AfterZimo::Fulou(shoupai) => shoupai.gang(kan).into(),
-        AfterZimo::Riichi(shoupai) => {
+        AfterZimo::Lizhi(shoupai) => {
             let ankan = shoupai
                 .shoupai
                 .bingpai
@@ -1009,8 +1009,8 @@ pub(crate) fn gang_shoupai(shoupai: AfterZimo, kan: Kan) -> WaitingZimo {
 /// 手牌の読み取り。状態は型で表し、状態を進める操作はその型にだけある。このクレートの型だけが実装する。
 pub trait ShoupaiView: Sealed {
     /// リーチをかけているか。
-    fn is_riichi(&self) -> bool {
-        self.riichi()
+    fn is_lizhi(&self) -> bool {
+        self.lizhi()
     }
 
     /// 副露の列を、表記の順に返す。
@@ -1062,7 +1062,7 @@ pub trait ShoupaiView: Sealed {
         if let Some(t) = separate {
             out.push_str(&t.to_string());
         }
-        if self.riichi() {
+        if self.lizhi() {
             out.push('*');
         }
         for m in &self.meld_list() {
@@ -1117,14 +1117,14 @@ impl Sealed for MenqianShoupai {
         None
     }
 
-    fn riichi(&self) -> bool {
+    fn lizhi(&self) -> bool {
         false
     }
 }
 
 impl ShoupaiView for MenqianShoupai {}
 
-impl Sealed for RiichiShoupai {
+impl Sealed for LizhiShoupai {
     fn bingpai(&self) -> &Bingpai {
         &self.bingpai
     }
@@ -1141,12 +1141,12 @@ impl Sealed for RiichiShoupai {
         None
     }
 
-    fn riichi(&self) -> bool {
+    fn lizhi(&self) -> bool {
         true
     }
 }
 
-impl ShoupaiView for RiichiShoupai {}
+impl ShoupaiView for LizhiShoupai {}
 
 impl Sealed for FulouShoupai {
     fn bingpai(&self) -> &Bingpai {
@@ -1165,7 +1165,7 @@ impl Sealed for FulouShoupai {
         None
     }
 
-    fn riichi(&self) -> bool {
+    fn lizhi(&self) -> bool {
         false
     }
 }
@@ -1189,8 +1189,8 @@ impl<S: Sealed> Sealed for ZimoShoupai<S> {
         Some(Drawn::Tile(self.tile))
     }
 
-    fn riichi(&self) -> bool {
-        self.shoupai.riichi()
+    fn lizhi(&self) -> bool {
+        self.shoupai.lizhi()
     }
 }
 
@@ -1215,7 +1215,7 @@ impl Sealed for AfterFulou {
         Some(Drawn::Fulou)
     }
 
-    fn riichi(&self) -> bool {
+    fn lizhi(&self) -> bool {
         false
     }
 }
@@ -1227,7 +1227,7 @@ impl Sealed for WaitingZimo {
         match self {
             WaitingZimo::Menqian(shoupai) => shoupai.bingpai(),
             WaitingZimo::Fulou(shoupai) => shoupai.bingpai(),
-            WaitingZimo::Riichi(shoupai) => shoupai.bingpai(),
+            WaitingZimo::Lizhi(shoupai) => shoupai.bingpai(),
         }
     }
 
@@ -1235,7 +1235,7 @@ impl Sealed for WaitingZimo {
         match self {
             WaitingZimo::Menqian(shoupai) => shoupai.meld_list(),
             WaitingZimo::Fulou(shoupai) => shoupai.meld_list(),
-            WaitingZimo::Riichi(shoupai) => shoupai.meld_list(),
+            WaitingZimo::Lizhi(shoupai) => shoupai.meld_list(),
         }
     }
 
@@ -1243,7 +1243,7 @@ impl Sealed for WaitingZimo {
         match self {
             WaitingZimo::Menqian(shoupai) => shoupai.meld_len(),
             WaitingZimo::Fulou(shoupai) => shoupai.meld_len(),
-            WaitingZimo::Riichi(shoupai) => shoupai.meld_len(),
+            WaitingZimo::Lizhi(shoupai) => shoupai.meld_len(),
         }
     }
 
@@ -1251,15 +1251,15 @@ impl Sealed for WaitingZimo {
         match self {
             WaitingZimo::Menqian(shoupai) => shoupai.drawn(),
             WaitingZimo::Fulou(shoupai) => shoupai.drawn(),
-            WaitingZimo::Riichi(shoupai) => shoupai.drawn(),
+            WaitingZimo::Lizhi(shoupai) => shoupai.drawn(),
         }
     }
 
-    fn riichi(&self) -> bool {
+    fn lizhi(&self) -> bool {
         match self {
-            WaitingZimo::Menqian(shoupai) => shoupai.riichi(),
-            WaitingZimo::Fulou(shoupai) => shoupai.riichi(),
-            WaitingZimo::Riichi(shoupai) => shoupai.riichi(),
+            WaitingZimo::Menqian(shoupai) => shoupai.lizhi(),
+            WaitingZimo::Fulou(shoupai) => shoupai.lizhi(),
+            WaitingZimo::Lizhi(shoupai) => shoupai.lizhi(),
         }
     }
 }
@@ -1271,7 +1271,7 @@ impl Sealed for AfterZimo {
         match self {
             AfterZimo::Menqian(shoupai) => shoupai.bingpai(),
             AfterZimo::Fulou(shoupai) => shoupai.bingpai(),
-            AfterZimo::Riichi(shoupai) => shoupai.bingpai(),
+            AfterZimo::Lizhi(shoupai) => shoupai.bingpai(),
         }
     }
 
@@ -1279,7 +1279,7 @@ impl Sealed for AfterZimo {
         match self {
             AfterZimo::Menqian(shoupai) => shoupai.meld_list(),
             AfterZimo::Fulou(shoupai) => shoupai.meld_list(),
-            AfterZimo::Riichi(shoupai) => shoupai.meld_list(),
+            AfterZimo::Lizhi(shoupai) => shoupai.meld_list(),
         }
     }
 
@@ -1287,7 +1287,7 @@ impl Sealed for AfterZimo {
         match self {
             AfterZimo::Menqian(shoupai) => shoupai.meld_len(),
             AfterZimo::Fulou(shoupai) => shoupai.meld_len(),
-            AfterZimo::Riichi(shoupai) => shoupai.meld_len(),
+            AfterZimo::Lizhi(shoupai) => shoupai.meld_len(),
         }
     }
 
@@ -1295,15 +1295,15 @@ impl Sealed for AfterZimo {
         match self {
             AfterZimo::Menqian(shoupai) => shoupai.drawn(),
             AfterZimo::Fulou(shoupai) => shoupai.drawn(),
-            AfterZimo::Riichi(shoupai) => shoupai.drawn(),
+            AfterZimo::Lizhi(shoupai) => shoupai.drawn(),
         }
     }
 
-    fn riichi(&self) -> bool {
+    fn lizhi(&self) -> bool {
         match self {
-            AfterZimo::Menqian(shoupai) => shoupai.riichi(),
-            AfterZimo::Fulou(shoupai) => shoupai.riichi(),
-            AfterZimo::Riichi(shoupai) => shoupai.riichi(),
+            AfterZimo::Menqian(shoupai) => shoupai.lizhi(),
+            AfterZimo::Fulou(shoupai) => shoupai.lizhi(),
+            AfterZimo::Lizhi(shoupai) => shoupai.lizhi(),
         }
     }
 }
@@ -1343,11 +1343,11 @@ impl Sealed for Shoupai {
         }
     }
 
-    fn riichi(&self) -> bool {
+    fn lizhi(&self) -> bool {
         match self {
-            Shoupai::WaitingZimo(shoupai) => shoupai.riichi(),
-            Shoupai::AfterZimo(shoupai) => shoupai.riichi(),
-            Shoupai::AfterFulou(shoupai) => shoupai.riichi(),
+            Shoupai::WaitingZimo(shoupai) => shoupai.lizhi(),
+            Shoupai::AfterZimo(shoupai) => shoupai.lizhi(),
+            Shoupai::AfterFulou(shoupai) => shoupai.lizhi(),
         }
     }
 }
@@ -1378,15 +1378,15 @@ impl From<ZimoShoupai<FulouShoupai>> for AfterZimo {
     }
 }
 
-impl From<RiichiShoupai> for WaitingZimo {
-    fn from(shoupai: RiichiShoupai) -> WaitingZimo {
-        WaitingZimo::Riichi(shoupai)
+impl From<LizhiShoupai> for WaitingZimo {
+    fn from(shoupai: LizhiShoupai) -> WaitingZimo {
+        WaitingZimo::Lizhi(shoupai)
     }
 }
 
-impl From<ZimoShoupai<RiichiShoupai>> for AfterZimo {
-    fn from(shoupai: ZimoShoupai<RiichiShoupai>) -> AfterZimo {
-        AfterZimo::Riichi(shoupai)
+impl From<ZimoShoupai<LizhiShoupai>> for AfterZimo {
+    fn from(shoupai: ZimoShoupai<LizhiShoupai>) -> AfterZimo {
+        AfterZimo::Lizhi(shoupai)
     }
 }
 
@@ -1474,14 +1474,14 @@ mod tests {
     }
 
     #[test]
-    fn riichi_flag() {
+    fn lizhi_flag() {
         let h = Shoupai::from_notation("m123p456s789z1122*").unwrap();
-        assert!(h.is_riichi());
+        assert!(h.is_lizhi());
         assert_eq!(h.to_notation(), "m123p456s789z1122*");
         assert!(
             !Shoupai::from_notation("m123p456s789z1122")
                 .unwrap()
-                .is_riichi()
+                .is_lizhi()
         );
     }
 
@@ -1555,7 +1555,7 @@ mod tests {
     }
 
     #[test]
-    fn riichi_requires_closed_shoupai() {
+    fn lizhi_requires_closed_shoupai() {
         for s in [
             "m123p456s78z11*,m555=",
             "m123p456s78z11*,m1-23",
@@ -1571,7 +1571,7 @@ mod tests {
         assert!(
             Shoupai::from_notation("m123p456s78z11*,m5555")
                 .unwrap()
-                .is_riichi()
+                .is_lizhi()
         );
     }
 
@@ -1800,11 +1800,11 @@ mod tests {
 
     /// リーチできること
     #[test]
-    fn dapai_declares_riichi() {
+    fn dapai_declares_lizhi() {
         let h = after("m123p456s789z34567", |h| {
-            h.dapai(discard("z7"), DiscardKind::Riichi)
+            h.dapai(discard("z7"), DiscardKind::Lizhi)
         });
-        assert!(h.is_riichi());
+        assert!(h.is_lizhi());
         assert_eq!(h, shoupai("m123p456s789z3456*"));
     }
 
@@ -1834,11 +1834,11 @@ mod tests {
 
     /// 暗槓だけの手牌でリーチできること
     #[test]
-    fn riichi_is_allowed_with_ankan() {
+    fn lizhi_is_allowed_with_ankan() {
         let h = after("m123p456s789z11,z7777", |h| {
-            h.dapai(discard("z1"), DiscardKind::Riichi)
+            h.dapai(discard("z1"), DiscardKind::Lizhi)
         });
-        assert!(h.is_riichi());
+        assert!(h.is_lizhi());
     }
 
     /// 萬子・筒子・索子・字牌・赤牌を副露できること
@@ -1904,10 +1904,10 @@ mod tests {
 
     /// リーチ後もツモ牌の暗槓ができること
     #[test]
-    fn ankan_is_allowed_in_riichi() {
+    fn ankan_is_allowed_in_lizhi() {
         let h = after("m111p456s789z4567m1*", |h| h.gang(kan("m1111")));
         assert_eq!(h, shoupai("p456s789z4567*,m1111"));
-        assert!(h.is_riichi());
+        assert!(h.is_lizhi());
     }
 
     /// 手牌に4枚ない牌で暗槓できないこと
@@ -1964,7 +1964,7 @@ mod tests {
 
     /// リーチ後はツモ切りしかできないこと
     #[test]
-    fn get_dapai_in_riichi_is_tsumogiri_only() {
+    fn get_dapai_in_lizhi_is_tsumogiri_only() {
         assert_eq!(
             dapai_list(&shoupai("m123p456s789z1234m1*"), Kuikae::Forbidden),
             strs(&["m1_"])
@@ -2254,7 +2254,7 @@ mod tests {
 
     /// リーチ後はポンできないこと
     #[test]
-    fn get_peng_mianzi_is_empty_in_riichi() {
+    fn get_peng_mianzi_is_empty_in_lizhi() {
         assert_eq!(peng("m112p456s789z1234*", "m1", Relative::Next), strs(&[]));
     }
 
@@ -2345,7 +2345,7 @@ mod tests {
 
     /// リーチ後も暗槓できること / リーチ後は送り槓できないこと
     #[test]
-    fn get_gang_mianzi_in_riichi_keeps_the_waits() {
+    fn get_gang_mianzi_in_lizhi_keeps_the_waits() {
         assert_eq!(own_gang("m111p456s789z1122m1*"), canon(&["m1111"]));
         assert_eq!(own_gang("m111123p456s78z11m4*"), strs(&[]));
     }
@@ -2502,10 +2502,7 @@ mod tests {
             state("m123p456s789z1,z222="),
             WaitingZimo::Fulou(_)
         ));
-        assert!(matches!(
-            state("m123p456s789z1122*"),
-            WaitingZimo::Riichi(_)
-        ));
+        assert!(matches!(state("m123p456s789z1122*"), WaitingZimo::Lizhi(_)));
     }
 
     #[test]
@@ -2520,13 +2517,13 @@ mod tests {
     }
 
     #[test]
-    fn riichi_declaration_moves_to_riichi() {
+    fn lizhi_declaration_moves_to_lizhi() {
         let AfterZimo::Menqian(h) = testing::after_zimo("m123p456s789z11223") else {
             panic!("門前ではない");
         };
         assert!(matches!(
-            h.dapai(discard("z3"), DiscardKind::Riichi),
-            WaitingZimo::Riichi(_)
+            h.dapai(discard("z3"), DiscardKind::Lizhi),
+            WaitingZimo::Lizhi(_)
         ));
     }
 
@@ -2552,13 +2549,13 @@ mod tests {
     }
 
     #[test]
-    fn riichi_gang_takes_the_red_five() {
+    fn lizhi_gang_takes_the_red_five() {
         let h = after("m555p456s789z4455m0*", |h| h.gang(kan("m5550")));
         assert_eq!(h, shoupai("p456s789z4455*,m5550"));
     }
 
     #[test]
-    fn riichi_discards_the_drawn_red_five() {
+    fn lizhi_discards_the_drawn_red_five() {
         let h = after("m123p456s789z1122m0*", |h| {
             h.dapai(tsumogiri("m0"), DiscardKind::Normal)
         });
@@ -2567,14 +2564,13 @@ mod tests {
 
     #[test]
     fn operations_missing_from_the_state_panic() {
-        let riichi_draw = "m111p456s789z4567m1*";
+        let lizhi_draw = "m111p456s789z4567m1*";
         assert!(panics("m123p456s789z4567*", |h| h.fulou(call("m1-23"))));
-        assert!(panics(riichi_draw, |h| h.dapai(discard("z4"), DiscardKind::Normal)));
-        assert!(panics(riichi_draw, |h| h
-            .dapai(tsumogiri("m1"), DiscardKind::Riichi)));
+        assert!(panics(lizhi_draw, |h| h.dapai(discard("z4"), DiscardKind::Normal)));
+        assert!(panics(lizhi_draw, |h| h.dapai(tsumogiri("m1"), DiscardKind::Lizhi)));
         assert!(panics("m1111p456s789z4567*", |h| h.gang(kan("m1111"))));
         assert!(panics("m123p456s789z12,z333=", |h| h
-            .dapai(discard("z1"), DiscardKind::Riichi)));
+            .dapai(discard("z1"), DiscardKind::Lizhi)));
         assert!(panics("m555p456s789z4455m0*", |h| h.gang(kan("m5555"))));
     }
 }

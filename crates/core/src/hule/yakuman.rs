@@ -190,7 +190,7 @@ pub(super) fn shape_yakuman(
 #[cfg(test)]
 mod tests {
     use super::super::{
-        Deposits, HuleError, HuleParam, HuleResult, HuleValue, Riichi, RiichiKind, Ron, Win, hule,
+        Deposits, HuleError, HuleParam, HuleResult, HuleValue, Lizhi, LizhiKind, Ron, Win, hule,
     };
     use super::*;
     use crate::rule::Rule;
@@ -422,8 +422,8 @@ mod tests {
             Wind::East,
             Wind::South,
             vec![Tile::parse("m2").unwrap()],
-            Some(Riichi {
-                kind: RiichiKind::Single,
+            Some(Lizhi {
+                kind: LizhiKind::Single,
                 ippatsu: true,
                 ura_dora: vec![Tile::parse("m5").unwrap()],
             }),
@@ -449,7 +449,7 @@ mod tests {
             None,
             Deposits {
                 honba: 1,
-                riichi_sticks: 1,
+                lizhibang: 1,
             },
         )
         .unwrap();
@@ -557,14 +557,14 @@ mod tests {
         assert_eq!(r.fenpei, Seats::from([-16300, 33300, -16000, 0]));
     }
 
-    fn heavenly_param(seat: Wind, dora: &[&str], riichi: bool) -> HuleParam {
+    fn heavenly_param(seat: Wind, dora: &[&str], lizhi: bool) -> HuleParam {
         HuleParam::new(
             Rule::default(),
             Wind::East,
             seat,
             dora.iter().map(|t| Tile::parse(t).unwrap()).collect(),
-            riichi.then(|| Riichi {
-                kind: RiichiKind::Double,
+            lizhi.then(|| Lizhi {
+                kind: LizhiKind::Double,
                 ippatsu: false,
                 ura_dora: dora.iter().map(|t| Tile::parse(t).unwrap()).collect(),
             }),

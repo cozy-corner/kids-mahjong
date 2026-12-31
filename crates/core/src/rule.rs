@@ -128,7 +128,7 @@ pub enum Extension {
 
 /// リーチ後の暗槓の許可の範囲。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RiichiAnkan {
+pub enum LizhiAnkan {
     /// リーチ後の暗槓を禁止する。
     Forbidden,
     /// 牌姿（面子の分解）が変わらない暗槓だけ許可する。
@@ -239,9 +239,9 @@ pub struct Rule {
     /// カンドラを後めくりにするか（明槓・加槓のとき、打牌の後にめくる）。
     pub kan_dora_delayed: bool,
     /// 自分にツモ番が残っていなくても、リーチを認めるか。
-    pub riichi_without_draw: bool,
+    pub lizhi_without_draw: bool,
     /// リーチ後の暗槓の許可の範囲。
-    pub riichi_ankan: RiichiAnkan,
+    pub lizhi_ankan: LizhiAnkan,
     /// 複数の役満の複合を認めるか。
     pub yakuman_compound: bool,
     /// ダブル役満（役満の倍数を2倍にする役）を認めるか。
@@ -283,8 +283,8 @@ impl Default for Rule {
             kan_dora: true,
             kan_ura_dora: true,
             kan_dora_delayed: true,
-            riichi_without_draw: false,
-            riichi_ankan: RiichiAnkan::KeepWaits,
+            lizhi_without_draw: false,
+            lizhi_ankan: LizhiAnkan::KeepWaits,
             yakuman_compound: true,
             double_yakuman: true,
             counted_yakuman: true,
@@ -331,8 +331,8 @@ mod tests {
         assert!(r.kan_dora);
         assert!(r.kan_ura_dora);
         assert!(r.kan_dora_delayed);
-        assert!(!r.riichi_without_draw);
-        assert_eq!(r.riichi_ankan, RiichiAnkan::KeepWaits);
+        assert!(!r.lizhi_without_draw);
+        assert_eq!(r.lizhi_ankan, LizhiAnkan::KeepWaits);
         assert!(r.yakuman_compound);
         assert!(r.double_yakuman);
         assert!(r.counted_yakuman);

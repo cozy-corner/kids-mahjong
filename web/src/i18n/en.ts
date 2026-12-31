@@ -120,7 +120,7 @@ export const en: Dictionary = {
     KyuushuKyuuhai: 'Nine terminals and honors',
     FourWinds: 'Four winds',
     FourKan: 'Four kans',
-    FourRiichi: 'Four riichi',
+    FourLizhi: 'Four riichi',
     TripleRon: 'Triple ron',
   },
   hudi: {

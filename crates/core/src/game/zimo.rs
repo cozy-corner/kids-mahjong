@@ -96,7 +96,7 @@ impl Zimo {
                 gang::enter(ju, lunban, kan, shared)
             }
             Reply::Dapai(discard, kind) => {
-                if kind == DiscardKind::Riichi {
+                if kind == DiscardKind::Lizhi {
                     shared.say(lunban, Utterance::Lizhi);
                 }
                 dapai::enter(ju, lunban, discard, kind, shared)

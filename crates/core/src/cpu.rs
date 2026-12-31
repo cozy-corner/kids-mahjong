@@ -29,7 +29,7 @@ pub trait Strategy {
     /// カンするなら、そのカン。
     fn select_gang(&self, player: &player::Player) -> Option<Kan>;
 
-    /// 打牌。リーチするなら `DiscardKind::Riichi`。
+    /// 打牌。リーチするなら `DiscardKind::Lizhi`。
     fn select_dapai(&self, player: &player::Player) -> (Discard, DiscardKind);
 
     /// 流局でノーテン宣言（倒牌）するか。
@@ -158,10 +158,10 @@ fn after_dapai(shoupai: &Shoupai, discard: Discard) -> WaitingZimo {
     dapai_shoupai(shoupai.clone(), discard, DiscardKind::Normal)
 }
 
-fn riichi_seats(player: &player::Player) -> Vec<Wind> {
+fn lizhi_seats(player: &player::Player) -> Vec<Wind> {
     Wind::ALL
         .into_iter()
-        .filter(|&seat| player.model().open_hand(seat).is_riichi())
+        .filter(|&seat| player.model().open_hand(seat).is_lizhi())
         .collect()
 }
 

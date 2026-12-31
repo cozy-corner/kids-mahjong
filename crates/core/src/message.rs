@@ -128,7 +128,7 @@ pub enum PingjuKind {
     /// 四開槓。
     FourKan,
     /// 四家立直。
-    FourRiichi,
+    FourLizhi,
     /// 三家和。
     TripleRon,
 }
