@@ -870,8 +870,8 @@ mod tests {
     use mahjong_core::tile::NPai;
     use mahjong_core::{
         Deposits, Gang, Hule, HuleParam, HuleResult, Jieju, Jushu, Kaigang, Kaiju, Pingju, Placing,
-        PlayerId, Players, QipaiAll, Relative, Ron, Round, Seats, Shoupai, WaitingZimo, Win,
-        ZimoAll, hule,
+        PlayerId, Players, QipaiAll, Relative, Ron, Round, Seats, Shoupai as CoreShoupai,
+        WaitingZimo, Win, ZimoAll, hule,
     };
     use serde_json::{Value as Json, json};
 
@@ -880,8 +880,8 @@ mod tests {
     }
 
     fn waiting(s: &str) -> WaitingZimo {
-        match Shoupai::from_notation(s).unwrap() {
-            Shoupai::WaitingZimo(shoupai) => shoupai,
+        match CoreShoupai::from_notation(s).unwrap() {
+            CoreShoupai::WaitingZimo(shoupai) => shoupai,
             shoupai => panic!("ツモ待ちでない: {shoupai:?}"),
         }
     }
@@ -1062,7 +1062,7 @@ mod tests {
             tile: tile(win),
             from: Relative::Across,
         });
-        hule(&Shoupai::from_notation(shoupai).unwrap(), win, &param)
+        hule(&CoreShoupai::from_notation(shoupai).unwrap(), win, &param)
             .unwrap()
             .unwrap()
     }
