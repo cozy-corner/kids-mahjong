@@ -2,10 +2,10 @@ use super::ju::Ju;
 use super::last;
 use super::{Phase, Shared};
 use crate::choice::is_tenpai;
-use crate::hand::{Hand, HandBody};
 use crate::message::{self, Message, PingjuKind, Reply};
 use crate::rule::{DealerContinuation, GameLength};
 use crate::seat::{Seats, Wind};
+use crate::shoupai::{Shoupai, ShoupaiView};
 
 /// 流局を通知して、返答を待つ状態。
 pub(super) struct Pingju {
@@ -33,7 +33,7 @@ fn nagashi_mangan_fenpei(winner: Wind) -> Seats<i32> {
 }
 
 /// 倒牌する席がない。
-pub(super) fn no_hands() -> Seats<Option<Hand>> {
+pub(super) fn no_shoupai() -> Seats<Option<Shoupai>> {
     Seats::from([None, None, None, None])
 }
 
@@ -60,26 +60,26 @@ fn nagashi_mangan(ju: &Ju) -> Option<Seats<i32>> {
 }
 
 /// 聴牌して手牌を倒す席と、親の聴牌による連荘か。
-fn tenpai_hands(ju: &Ju, shared: &Shared) -> (Seats<Option<Hand>>, bool) {
+fn tenpai_shoupai(ju: &Ju, shared: &Shared) -> (Seats<Option<Shoupai>>, bool) {
     let rule = &shared.rule;
-    let mut shoupai = no_hands();
+    let mut shoupai = no_shoupai();
     let mut lianzhuang = false;
     for wind in Wind::ALL {
-        let hand = &ju.shoupai[wind];
+        let seat_shoupai = &ju.shoupai[wind];
         let declared = shared.reply[ju.seating.player_id(wind)] == Reply::Daopai;
-        if rule.noten_declaration && !declared && !hand.is_riichi() {
+        if rule.noten_declaration && !declared && !seat_shoupai.is_riichi() {
             continue;
         }
         if !rule.noten_penalty
             && (rule.dealer_continuation != DealerContinuation::Tenpai || wind != Wind::East)
-            && !hand.is_riichi()
+            && !seat_shoupai.is_riichi()
         {
             continue;
         }
-        if let Hand::WaitingZimo(waiting) = hand
+        if let Shoupai::WaitingZimo(waiting) = seat_shoupai
             && is_tenpai(waiting)
         {
-            shoupai[wind] = Some(hand.clone());
+            shoupai[wind] = Some(seat_shoupai.clone());
             lianzhuang |=
                 rule.dealer_continuation == DealerContinuation::Tenpai && wind == Wind::East;
         }
@@ -88,7 +88,7 @@ fn tenpai_hands(ju: &Ju, shared: &Shared) -> (Seats<Option<Hand>>, bool) {
 }
 
 /// ノーテン罰符の点数の増減。聴牌の席が3000点を分け合う。
-fn noten_penalty_fenpei(shoupai: &Seats<Option<Hand>>) -> Seats<i32> {
+fn noten_penalty_fenpei(shoupai: &Seats<Option<Shoupai>>) -> Seats<i32> {
     let n_tingpai = Wind::ALL
         .into_iter()
         .filter(|&wind| shoupai[wind].is_some())
@@ -109,7 +109,7 @@ fn noten_penalty_fenpei(shoupai: &Seats<Option<Hand>>) -> Seats<i32> {
 /// 荒牌平局（流し満貫を含む）を通知する。
 pub(super) fn enter(ju: Ju, shared: &mut Shared) -> Phase {
     let rule = &shared.rule;
-    let (shoupai, mut lianzhuang) = tenpai_hands(&ju, shared);
+    let (shoupai, mut lianzhuang) = tenpai_shoupai(&ju, shared);
     let nagashi = rule.nagashi_mangan.then(|| nagashi_mangan(&ju)).flatten();
     let (kind, fenpei) = match nagashi {
         Some(fenpei) => (PingjuKind::NagashiMangan, fenpei),
@@ -128,7 +128,7 @@ pub(super) fn enter(ju: Ju, shared: &mut Shared) -> Phase {
 pub(super) fn abortive(
     ju: Ju,
     kind: PingjuKind,
-    shoupai: Seats<Option<Hand>>,
+    shoupai: Seats<Option<Shoupai>>,
     shared: &mut Shared,
 ) -> Phase {
     announce(ju, kind, shoupai, Seats::from([0; 4]), true, true, shared)
@@ -137,7 +137,7 @@ pub(super) fn abortive(
 fn announce(
     ju: Ju,
     kind: PingjuKind,
-    shoupai: Seats<Option<Hand>>,
+    shoupai: Seats<Option<Shoupai>>,
     fenpei: Seats<i32>,
     lianzhuang: bool,
     no_game: bool,

@@ -3,12 +3,12 @@
 use crate::board::Board;
 use crate::choice::{self, Diyizimo, NGang, NengRong};
 use crate::fulou::{Chi, Daiminkan, Kan, Peng, Relative};
-use crate::hand::{Discard, Hand, HandBody};
 use crate::he::He;
 use crate::hule::{Ron, Win};
 use crate::message::{Dapai, Gang, Kaiju, Message};
 use crate::rule::Rule;
 use crate::seat::{PlayerId, Wind};
+use crate::shoupai::{Discard, Shoupai, ShoupaiView};
 use crate::tile::Tile;
 use crate::xiangting::tingpai;
 use crate::yaku::Heavenly;
@@ -121,7 +121,7 @@ impl Player {
     }
 
     /// 自席の手牌。配牌の前は panic する。
-    pub fn shoupai(&self) -> &Hand {
+    pub fn shoupai(&self) -> &Shoupai {
         self.model.shoupai()
     }
 
@@ -133,7 +133,7 @@ impl Player {
     /// 自席の待ち牌。聴牌していないとき、ツモ待ちでないときは空。
     pub fn hulepai(&self) -> Vec<Tile> {
         match self.shoupai() {
-            Hand::WaitingZimo(hand) if choice::is_tenpai(hand) => tingpai(hand),
+            Shoupai::WaitingZimo(shoupai) if choice::is_tenpai(shoupai) => tingpai(shoupai),
             _ => Vec::new(),
         }
     }
@@ -215,50 +215,66 @@ impl Player {
     }
 
     /// 打牌の候補。
-    pub fn get_dapai(&self, hand: &Hand) -> Option<Vec<Discard>> {
-        choice::get_dapai(&self.rule, hand)
+    pub fn get_dapai(&self, shoupai: &Shoupai) -> Option<Vec<Discard>> {
+        choice::get_dapai(&self.rule, shoupai)
     }
 
     /// 上家の打牌 `tile` をチーする候補。
-    pub fn get_chi_mianzi(&self, hand: &Hand, tile: Tile, from: Relative) -> Option<Vec<Chi>> {
-        choice::get_chi_mianzi(&self.rule, hand, tile, from, self.model.paishu())
+    pub fn get_chi_mianzi(
+        &self,
+        shoupai: &Shoupai,
+        tile: Tile,
+        from: Relative,
+    ) -> Option<Vec<Chi>> {
+        choice::get_chi_mianzi(&self.rule, shoupai, tile, from, self.model.paishu())
     }
 
     /// 他家の打牌 `tile` をポンする候補。
-    pub fn get_peng_mianzi(&self, hand: &Hand, tile: Tile, from: Relative) -> Option<Vec<Peng>> {
-        choice::get_peng_mianzi(hand, tile, from, self.model.paishu())
+    pub fn get_peng_mianzi(
+        &self,
+        shoupai: &Shoupai,
+        tile: Tile,
+        from: Relative,
+    ) -> Option<Vec<Peng>> {
+        choice::get_peng_mianzi(shoupai, tile, from, self.model.paishu())
     }
 
     /// 他家の打牌 `tile` を大明槓する候補。
     pub fn get_daiminkan_mianzi(
         &self,
-        hand: &Hand,
+        shoupai: &Shoupai,
         tile: Tile,
         from: Relative,
     ) -> Option<Vec<Daiminkan>> {
-        choice::get_daiminkan_mianzi(hand, tile, from, self.model.paishu(), self.n_gang)
+        choice::get_daiminkan_mianzi(shoupai, tile, from, self.model.paishu(), self.n_gang)
     }
 
     /// ツモ牌のあとの加槓・暗槓の候補。
-    pub fn get_gang_mianzi(&self, hand: &Hand) -> Option<Vec<Kan>> {
-        choice::get_gang_mianzi(&self.rule, hand, self.model.paishu(), self.n_gang)
+    pub fn get_gang_mianzi(&self, shoupai: &Shoupai) -> Option<Vec<Kan>> {
+        choice::get_gang_mianzi(&self.rule, shoupai, self.model.paishu(), self.n_gang)
     }
 
     /// リーチを宣言できる打牌の一覧。
-    pub fn allow_lizhi(&self, hand: &Hand) -> Vec<Discard> {
-        choice::allow_lizhi(&self.rule, hand, self.model.paishu(), self.defen())
+    pub fn allow_lizhi(&self, shoupai: &Shoupai) -> Vec<Discard> {
+        choice::allow_lizhi(&self.rule, shoupai, self.model.paishu(), self.defen())
     }
 
     /// 打牌 `discard` でリーチを宣言できるか。
-    pub fn allow_lizhi_with(&self, hand: &Hand, discard: Discard) -> bool {
-        choice::allow_lizhi_with(&self.rule, hand, discard, self.model.paishu(), self.defen())
+    pub fn allow_lizhi_with(&self, shoupai: &Shoupai, discard: Discard) -> bool {
+        choice::allow_lizhi_with(
+            &self.rule,
+            shoupai,
+            discard,
+            self.model.paishu(),
+            self.defen(),
+        )
     }
 
     /// 和了できるか。ロンは、フリテンでないときだけ。
-    pub fn allow_hule(&self, hand: &Hand, win: Win) -> bool {
+    pub fn allow_hule(&self, shoupai: &Shoupai, win: Win) -> bool {
         choice::allow_hule(
             &self.rule,
-            hand,
+            shoupai,
             win,
             self.model.round().zhuangfeng,
             self.menfeng(),
@@ -267,13 +283,13 @@ impl Player {
     }
 
     /// 九種九牌で流局にできるか。
-    pub fn allow_pingju(&self, hand: &Hand) -> bool {
-        choice::allow_pingju(&self.rule, hand, self.diyizimo)
+    pub fn allow_pingju(&self, shoupai: &Shoupai) -> bool {
+        choice::allow_pingju(&self.rule, shoupai, self.diyizimo)
     }
 
     /// ノーテン宣言できるか。
-    pub fn allow_no_daopai(&self, hand: &Hand) -> bool {
-        choice::allow_no_daopai(&self.rule, hand, self.model.paishu())
+    pub fn allow_no_daopai(&self, shoupai: &Shoupai) -> bool {
+        choice::allow_no_daopai(&self.rule, shoupai, self.model.paishu())
     }
 
     fn defen(&self) -> i32 {
@@ -284,17 +300,17 @@ impl Player {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hand::{DiscardFrom, DiscardKind};
     use crate::hule::Ron;
     use crate::message::testing;
     use crate::message::testing::{dapai, fulou, gang, kaigang, tile, zimo};
+    use crate::shoupai::{DiscardFrom, DiscardKind};
 
     fn id(n: u8) -> PlayerId {
         PlayerId::new(n).unwrap()
     }
 
-    fn qipai(jushu: u8, own_hand: &str) -> Message {
-        testing::qipai(Wind::East, jushu, "m1", own_hand)
+    fn qipai(jushu: u8, own_shoupai: &str) -> Message {
+        testing::qipai(Wind::East, jushu, "m1", own_shoupai)
     }
 
     const OWN: Wind = Wind::East;
@@ -313,12 +329,12 @@ mod tests {
     }
 
     /// 席1が自席。起家も席1で、`jushu` が0なら門風は東。
-    fn player(jushu: u8, own_hand: &str) -> Player {
+    fn player(jushu: u8, own_shoupai: &str) -> Player {
         let Message::Kaiju(kaiju) = kaiju() else {
             unreachable!()
         };
         let mut player = Player::new(&kaiju);
-        player.on_message(&qipai(jushu, own_hand));
+        player.on_message(&qipai(jushu, own_shoupai));
         player
     }
 

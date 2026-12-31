@@ -1,7 +1,7 @@
 //! 向聴数と待ち牌の計算。
 
 use crate::fulou::NFulou;
-use crate::hand::{HandBody, HandCounts, TileCounts, WaitingZimo};
+use crate::shoupai::{ShoupaiCounts, ShoupaiView, TileCounts, WaitingZimo};
 use crate::tile::{Honor, NPai, Suit, Tile, TileKind};
 
 /// 向聴数。聴牌になるまでに必要な、牌の入れ替えの最少回数。和了形は -1、聴牌は 0。範囲は -1〜13。
@@ -234,23 +234,37 @@ fn chiitoi(counts: &TileCounts) -> Shanten {
 }
 
 /// 面子と雀頭で作る一般形の向聴数を返す。
-pub fn xiangting_regular(hand: &impl HandBody) -> Shanten {
-    regular(hand.kind_counts(), hand.n_fulou(), hand.drawn_from_fulou())
+pub fn xiangting_regular(shoupai: &impl ShoupaiView) -> Shanten {
+    regular(
+        shoupai.kind_counts(),
+        shoupai.n_fulou(),
+        shoupai.drawn_from_fulou(),
+    )
 }
 
 /// 国士無双の向聴数を返す。副露があれば `None`。
-pub fn xiangting_kokushi(hand: &impl HandBody) -> Option<Shanten> {
-    hand.melds().is_empty().then(|| kokushi(hand.kind_counts()))
+pub fn xiangting_kokushi(shoupai: &impl ShoupaiView) -> Option<Shanten> {
+    shoupai
+        .melds()
+        .is_empty()
+        .then(|| kokushi(shoupai.kind_counts()))
 }
 
 /// 七対子の向聴数を返す。副露があれば `None`。
-pub fn xiangting_chiitoi(hand: &impl HandBody) -> Option<Shanten> {
-    hand.melds().is_empty().then(|| chiitoi(hand.kind_counts()))
+pub fn xiangting_chiitoi(shoupai: &impl ShoupaiView) -> Option<Shanten> {
+    shoupai
+        .melds()
+        .is_empty()
+        .then(|| chiitoi(shoupai.kind_counts()))
 }
 
 /// 一般形・国士無双・七対子のうち、最も小さい向聴数を返す。
-pub fn xiangting(hand: &impl HandBody) -> Shanten {
-    xiangting_counts(hand.kind_counts(), hand.n_fulou(), hand.drawn_from_fulou())
+pub fn xiangting(shoupai: &impl ShoupaiView) -> Shanten {
+    xiangting_counts(
+        shoupai.kind_counts(),
+        shoupai.n_fulou(),
+        shoupai.drawn_from_fulou(),
+    )
 }
 
 /// 手の内の牌の枚数と副露の数から、一般形・国士無双・七対子のうち最も小さい向聴数を返す。手牌から牌を抜き差しした形の向聴数を求めるときに使う。
@@ -267,9 +281,9 @@ pub(crate) fn xiangting_counts(
 }
 
 /// ツモ待ちの手牌の待ち牌を返す。引くと向聴数が下がる牌の種類を並べる。
-pub fn tingpai(hand: &WaitingZimo) -> Vec<Tile> {
-    let n_fulou = hand.n_fulou();
-    let counts = *hand.kind_counts();
+pub fn tingpai(shoupai: &WaitingZimo) -> Vec<Tile> {
+    let n_fulou = shoupai.n_fulou();
+    let counts = *shoupai.kind_counts();
     let current = xiangting_counts(&counts, n_fulou, false);
     let mut waits = Vec::new();
     for kind in TileKind::all() {
@@ -288,11 +302,11 @@ pub fn tingpai(hand: &WaitingZimo) -> Vec<Tile> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hand::Hand;
-    use crate::hand::testing::waiting_zimo;
+    use crate::shoupai::Shoupai;
+    use crate::shoupai::testing::waiting_zimo;
 
-    fn hand(s: &str) -> Hand {
-        Hand::from_notation(s).unwrap()
+    fn shoupai(s: &str) -> Shoupai {
+        Shoupai::from_notation(s).unwrap()
     }
 
     fn sh(n: i8) -> Shanten {
@@ -340,7 +354,7 @@ mod tests {
             ("m11122,p123-,s12-3,z111=,", 0),
         ];
         for (s, n) in cases {
-            assert_eq!(xiangting_regular(&hand(s)), sh(n), "{s}");
+            assert_eq!(xiangting_regular(&shoupai(s)), sh(n), "{s}");
         }
     }
 
@@ -357,9 +371,9 @@ mod tests {
             ("m119p19s19z12345", 1),
         ];
         for (s, n) in cases {
-            assert_eq!(xiangting_kokushi(&hand(s)), Some(sh(n)), "{s}");
+            assert_eq!(xiangting_kokushi(&shoupai(s)), Some(sh(n)), "{s}");
         }
-        assert_eq!(xiangting_kokushi(&hand("m19p19s19z1234,z777=")), None);
+        assert_eq!(xiangting_kokushi(&shoupai("m19p19s19z1234,z777=")), None);
     }
 
     #[test]
@@ -375,17 +389,17 @@ mod tests {
             ("m1188s05z1122", 3),
         ];
         for (s, n) in cases {
-            assert_eq!(xiangting_chiitoi(&hand(s)), Some(sh(n)), "{s}");
+            assert_eq!(xiangting_chiitoi(&shoupai(s)), Some(sh(n)), "{s}");
         }
-        assert_eq!(xiangting_chiitoi(&hand("m1188p288s05z2,z111=")), None);
+        assert_eq!(xiangting_chiitoi(&shoupai("m1188p288s05z2,z111=")), None);
     }
 
     #[test]
     fn minimum_of_all_forms() {
-        assert_eq!(xiangting(&hand("m123p406s789z1122")), sh(0));
-        assert_eq!(xiangting(&hand("m19p19s19z1234567")), sh(0));
-        assert_eq!(xiangting(&hand("m1188p288s05z1177")), sh(0));
-        assert_eq!(xiangting(&hand("m123p456s789z2,z111=")), sh(0));
+        assert_eq!(xiangting(&shoupai("m123p406s789z1122")), sh(0));
+        assert_eq!(xiangting(&shoupai("m19p19s19z1234567")), sh(0));
+        assert_eq!(xiangting(&shoupai("m1188p288s05z1177")), sh(0));
+        assert_eq!(xiangting(&shoupai("m123p456s789z2,z111=")), sh(0));
     }
 
     #[test]

@@ -1,14 +1,14 @@
 //! ルールに従う選択肢。手牌とルールから、いま選べる操作を求める。
 
 use crate::fulou::{Chi, Daiminkan, Kan, Peng, Relative};
-use crate::hand::{
-    AfterZimo, Discard, DiscardFrom, DiscardKind, Hand, HandBody, HandCounts, WaitingZimo,
-    dapai_shoupai, gang_shoupai,
-};
 use crate::hule::{Deposits, HuleParam, Riichi, RiichiKind, Ron, Win, hule, n_hule_mianzi};
 use crate::rule::{RiichiAnkan, Rule};
 use crate::seat::Wind;
 use crate::shan::TilesLeft;
+use crate::shoupai::{
+    AfterZimo, Discard, DiscardFrom, DiscardKind, Shoupai, ShoupaiCounts, ShoupaiView, WaitingZimo,
+    dapai_shoupai, gang_shoupai,
+};
 use crate::tile::{Honor, Tile, TileKind};
 use crate::xiangting::{tingpai, xiangting};
 
@@ -64,56 +64,56 @@ pub enum Diyizimo {
 }
 
 /// 打牌の候補。ツモ牌か副露直後の牌がなければ `None`。
-pub fn get_dapai(rule: &Rule, hand: &Hand) -> Option<Vec<Discard>> {
-    match hand {
-        Hand::AfterZimo(hand) => Some(hand.get_dapai()),
-        Hand::AfterFulou(hand) => Some(hand.get_dapai(rule.kuikae)),
-        Hand::WaitingZimo(_) => None,
+pub fn get_dapai(rule: &Rule, shoupai: &Shoupai) -> Option<Vec<Discard>> {
+    match shoupai {
+        Shoupai::AfterZimo(shoupai) => Some(shoupai.get_dapai()),
+        Shoupai::AfterFulou(shoupai) => Some(shoupai.get_dapai(rule.kuikae)),
+        Shoupai::WaitingZimo(_) => None,
     }
 }
 
 /// 上家の打牌 `tile` をチーする候補。ツモ牌か副露直後の牌があれば `None`。山が尽きていれば、候補はない。
 pub fn get_chi_mianzi(
     rule: &Rule,
-    hand: &Hand,
+    shoupai: &Shoupai,
     tile: Tile,
     from: Relative,
     paishu: TilesLeft,
 ) -> Option<Vec<Chi>> {
-    let Hand::WaitingZimo(hand) = hand else {
+    let Shoupai::WaitingZimo(shoupai) = shoupai else {
         return None;
     };
-    let chis = hand.get_chi_mianzi(tile, from, rule.kuikae);
+    let chis = shoupai.get_chi_mianzi(tile, from, rule.kuikae);
     Some(if paishu.is_empty() { Vec::new() } else { chis })
 }
 
 /// 他家の打牌 `tile` をポンする候補。ツモ牌か副露直後の牌があれば `None`。山が尽きていれば、候補はない。
 pub fn get_peng_mianzi(
-    hand: &Hand,
+    shoupai: &Shoupai,
     tile: Tile,
     from: Relative,
     paishu: TilesLeft,
 ) -> Option<Vec<Peng>> {
-    let Hand::WaitingZimo(hand) = hand else {
+    let Shoupai::WaitingZimo(shoupai) = shoupai else {
         return None;
     };
-    let pengs = hand.get_peng_mianzi(tile, from);
+    let pengs = shoupai.get_peng_mianzi(tile, from);
     Some(if paishu.is_empty() { Vec::new() } else { pengs })
 }
 
 /// 他家の打牌 `tile` を大明槓する候補。ツモ牌か副露直後の牌があれば `None`。
 /// 山が尽きているか、槓が上限に達していれば、候補はない。
 pub fn get_daiminkan_mianzi(
-    hand: &Hand,
+    shoupai: &Shoupai,
     tile: Tile,
     from: Relative,
     paishu: TilesLeft,
     n_gang: NGang,
 ) -> Option<Vec<Daiminkan>> {
-    let Hand::WaitingZimo(hand) = hand else {
+    let Shoupai::WaitingZimo(shoupai) = shoupai else {
         return None;
     };
-    let kans = hand.get_daiminkan_mianzi(tile, from);
+    let kans = shoupai.get_daiminkan_mianzi(tile, from);
     Some(if paishu.is_empty() || n_gang.is_max() {
         Vec::new()
     } else {
@@ -125,18 +125,18 @@ pub fn get_daiminkan_mianzi(
 /// 山が尽きているか、槓が上限に達していれば、候補はない。リーチ後の暗槓は、`rule.riichi_ankan` に従う。
 pub fn get_gang_mianzi(
     rule: &Rule,
-    hand: &Hand,
+    shoupai: &Shoupai,
     paishu: TilesLeft,
     n_gang: NGang,
 ) -> Option<Vec<Kan>> {
-    let Hand::AfterZimo(hand) = hand else {
+    let Shoupai::AfterZimo(shoupai) = shoupai else {
         return None;
     };
-    let kans = hand.get_gang_mianzi();
+    let kans = shoupai.get_gang_mianzi();
     let Some(&first) = kans.first() else {
         return Some(kans);
     };
-    if hand.is_riichi() && !allows_riichi_ankan(rule, hand, first) {
+    if shoupai.is_riichi() && !allows_riichi_ankan(rule, shoupai, first) {
         return Some(Vec::new());
     }
     Some(if paishu.is_empty() || n_gang.is_max() {
@@ -146,90 +146,90 @@ pub fn get_gang_mianzi(
     })
 }
 
-fn allows_riichi_ankan(rule: &Rule, hand: &AfterZimo, kan: Kan) -> bool {
+fn allows_riichi_ankan(rule: &Rule, shoupai: &AfterZimo, kan: Kan) -> bool {
     match rule.riichi_ankan {
         RiichiAnkan::Forbidden => false,
         RiichiAnkan::KeepShape => {
-            hule_mianzi_total(&after_discarding_drawn(hand))
-                <= hule_mianzi_total(&after_gang(hand, kan))
+            hule_mianzi_total(&after_discarding_drawn(shoupai))
+                <= hule_mianzi_total(&after_gang(shoupai, kan))
         }
         RiichiAnkan::KeepWaits => {
-            let after_gang = after_gang(hand, kan);
+            let after_gang = after_gang(shoupai, kan);
             if xiangting(&after_gang).get() > 0 {
                 return false;
             }
-            tingpai(&after_discarding_drawn(hand)).len() <= tingpai(&after_gang).len()
+            tingpai(&after_discarding_drawn(shoupai)).len() <= tingpai(&after_gang).len()
         }
     }
 }
 
-fn after_discarding_drawn(hand: &AfterZimo) -> WaitingZimo {
+fn after_discarding_drawn(shoupai: &AfterZimo) -> WaitingZimo {
     let drawn = Discard {
-        tile: hand.zimo(),
+        tile: shoupai.zimo(),
         from: DiscardFrom::Drawn,
     };
-    dapai_shoupai(hand.clone().into(), drawn, DiscardKind::Normal)
+    dapai_shoupai(shoupai.clone().into(), drawn, DiscardKind::Normal)
 }
 
-fn after_gang(hand: &AfterZimo, kan: Kan) -> WaitingZimo {
-    gang_shoupai(hand.clone(), kan)
+fn after_gang(shoupai: &AfterZimo, kan: Kan) -> WaitingZimo {
+    gang_shoupai(shoupai.clone(), kan)
 }
 
-fn hule_mianzi_total(hand: &WaitingZimo) -> usize {
-    tingpai(hand)
+fn hule_mianzi_total(shoupai: &WaitingZimo) -> usize {
+    tingpai(shoupai)
         .iter()
-        .map(|tile| n_hule_mianzi(hand, tile.kind()))
+        .map(|tile| n_hule_mianzi(shoupai, tile.kind()))
         .sum()
 }
 
-pub(crate) fn is_tenpai(hand: &WaitingZimo) -> bool {
-    xiangting(hand).get() == 0 && !tingpai(hand).is_empty()
+pub(crate) fn is_tenpai(shoupai: &WaitingZimo) -> bool {
+    xiangting(shoupai).get() == 0 && !tingpai(shoupai).is_empty()
 }
 
-fn after_discarding(hand: &Hand, discard: Discard) -> Option<WaitingZimo> {
-    match hand {
-        Hand::AfterZimo(_) | Hand::AfterFulou(_) => {
-            Some(dapai_shoupai(hand.clone(), discard, DiscardKind::Normal))
+fn after_discarding(shoupai: &Shoupai, discard: Discard) -> Option<WaitingZimo> {
+    match shoupai {
+        Shoupai::AfterZimo(_) | Shoupai::AfterFulou(_) => {
+            Some(dapai_shoupai(shoupai.clone(), discard, DiscardKind::Normal))
         }
-        Hand::WaitingZimo(_) => None,
+        Shoupai::WaitingZimo(_) => None,
     }
 }
 
-fn is_tenpai_after(hand: &Hand, discard: Discard) -> bool {
-    after_discarding(hand, discard).is_some_and(|after| is_tenpai(&after))
+fn is_tenpai_after(shoupai: &Shoupai, discard: Discard) -> bool {
+    after_discarding(shoupai, discard).is_some_and(|after| is_tenpai(&after))
 }
 
-fn can_declare_riichi(rule: &Rule, hand: &Hand, paishu: TilesLeft, defen: i32) -> bool {
-    hand.has_drawn()
-        && !hand.is_riichi()
-        && hand.is_menqian()
+fn can_declare_riichi(rule: &Rule, shoupai: &Shoupai, paishu: TilesLeft, defen: i32) -> bool {
+    shoupai.has_drawn()
+        && !shoupai.is_riichi()
+        && shoupai.is_menqian()
         && (rule.riichi_without_draw || paishu.get() >= 4)
         && !(rule.end_on_bust && defen < 1000)
-        && xiangting(hand).get() <= 0
+        && xiangting(shoupai).get() <= 0
 }
 
 /// リーチを宣言できる打牌の一覧。宣言できなければ空。
 /// ツモ牌か副露直後の牌がないとき、リーチ中のとき、門前でないとき、ルールの条件（ツモ番・持ち点）を満たさないとき、聴牌でないときは空。
-pub fn allow_lizhi(rule: &Rule, hand: &Hand, paishu: TilesLeft, defen: i32) -> Vec<Discard> {
-    if !can_declare_riichi(rule, hand, paishu, defen) {
+pub fn allow_lizhi(rule: &Rule, shoupai: &Shoupai, paishu: TilesLeft, defen: i32) -> Vec<Discard> {
+    if !can_declare_riichi(rule, shoupai, paishu, defen) {
         return Vec::new();
     }
-    get_dapai(rule, hand)
+    get_dapai(rule, shoupai)
         .into_iter()
         .flatten()
-        .filter(|&discard| is_tenpai_after(hand, discard))
+        .filter(|&discard| is_tenpai_after(shoupai, discard))
         .collect()
 }
 
 /// 打牌 `discard` でリーチを宣言できるか。`discard` が手の内にない牌なら panic する。
 pub fn allow_lizhi_with(
     rule: &Rule,
-    hand: &Hand,
+    shoupai: &Shoupai,
     discard: Discard,
     paishu: TilesLeft,
     defen: i32,
 ) -> bool {
-    can_declare_riichi(rule, hand, paishu, defen) && is_tenpai_after(hand, discard)
+    can_declare_riichi(rule, shoupai, paishu, defen) && is_tenpai_after(shoupai, discard)
 }
 
 /// 役の有無を調べるための、ドラ表示牌。役はドラに左右されないが、`HuleParam` が1枚以上を求める。
@@ -241,7 +241,7 @@ fn placeholder_indicator() -> Tile {
 /// ロンはツモ待ちの手牌でする。`win` が手牌に合わなければ panic する。
 pub fn allow_hule(
     rule: &Rule,
-    hand: &Hand,
+    shoupai: &Shoupai,
     win: Win,
     zhuangfeng: Wind,
     menfeng: Wind,
@@ -251,15 +251,17 @@ pub fn allow_hule(
     if ron.is_some() && neng_rong == NengRong::Furiten {
         return false;
     }
-    let complete = match (hand, ron) {
-        (Hand::WaitingZimo(hand), Some(Ron { tile, .. })) => Hand::from(hand.clone().zimo(tile)),
+    let complete = match (shoupai, ron) {
+        (Shoupai::WaitingZimo(shoupai), Some(Ron { tile, .. })) => {
+            Shoupai::from(shoupai.clone().zimo(tile))
+        }
         (_, Some(_)) => panic!("ロンはツモ待ちの手牌でする"),
-        (hand, None) => hand.clone(),
+        (shoupai, None) => shoupai.clone(),
     };
     if xiangting(&complete).get() != -1 {
         return false;
     }
-    let riichi = hand.is_riichi().then(|| Riichi {
+    let riichi = shoupai.is_riichi().then(|| Riichi {
         kind: RiichiKind::Single,
         ippatsu: false,
         ura_dora: if rule.ura_dora {
@@ -277,17 +279,18 @@ pub fn allow_hule(
         Deposits::default(),
     )
     .expect("ドラ表示牌と裏ドラ表示牌の枚数がルールに合う");
-    hule(hand, win, &param)
+    hule(shoupai, win, &param)
         .expect("和了の種類と場の条件が手牌に合う")
         .is_some()
 }
 
 /// 九種九牌で流局にできるか。
-pub fn allow_pingju(rule: &Rule, hand: &Hand, diyizimo: Diyizimo) -> bool {
-    if diyizimo == Diyizimo::No || !rule.abortive_draws || !matches!(hand, Hand::AfterZimo(_)) {
+pub fn allow_pingju(rule: &Rule, shoupai: &Shoupai, diyizimo: Diyizimo) -> bool {
+    if diyizimo == Diyizimo::No || !rule.abortive_draws || !matches!(shoupai, Shoupai::AfterZimo(_))
+    {
         return false;
     }
-    let counts = hand.kind_counts();
+    let counts = shoupai.kind_counts();
     TileKind::all()
         .filter(|&kind| kind.is_yaojiu() && counts[kind].get() > 0)
         .count()
@@ -295,12 +298,12 @@ pub fn allow_pingju(rule: &Rule, hand: &Hand, diyizimo: Diyizimo) -> bool {
 }
 
 /// ノーテン宣言できるか。最後の打牌のあとの、リーチしていない聴牌の手牌で、ルールがノーテン宣言を認めるとき。
-pub fn allow_no_daopai(rule: &Rule, hand: &Hand, paishu: TilesLeft) -> bool {
-    if !paishu.is_empty() || !rule.noten_declaration || hand.is_riichi() {
+pub fn allow_no_daopai(rule: &Rule, shoupai: &Shoupai, paishu: TilesLeft) -> bool {
+    if !paishu.is_empty() || !rule.noten_declaration || shoupai.is_riichi() {
         return false;
     }
-    match hand {
-        Hand::WaitingZimo(hand) => is_tenpai(hand),
+    match shoupai {
+        Shoupai::WaitingZimo(shoupai) => is_tenpai(shoupai),
         _ => false,
     }
 }
@@ -309,13 +312,13 @@ pub fn allow_no_daopai(rule: &Rule, hand: &Hand, paishu: TilesLeft) -> bool {
 mod tests {
     use super::*;
     use crate::fulou::{Call, Fulou};
-    use crate::hand::fulou_shoupai;
-    use crate::hand::testing::waiting_zimo;
     use crate::rule::Kuikae;
+    use crate::shoupai::fulou_shoupai;
+    use crate::shoupai::testing::waiting_zimo;
     use crate::yaku::Heavenly;
 
-    fn hand(s: &str) -> Hand {
-        Hand::from_notation(s).unwrap()
+    fn shoupai(s: &str) -> Shoupai {
+        Shoupai::from_notation(s).unwrap()
     }
 
     fn tile(s: &str) -> Tile {
@@ -400,26 +403,26 @@ mod tests {
     /// 喰い替えなし / 現物以外の喰い替えあり / 現物喰い替えもあり
     #[test]
     fn get_chi_mianzi_follows_kuikae() {
-        let hand1 = hand("m1234,p456-,z111=,s789-");
-        let hand2 = hand("m1123,p456-,z111=,s789-");
+        let shoupai1 = shoupai("m1234,p456-,z111=,s789-");
+        let shoupai2 = shoupai("m1123,p456-,z111=,s789-");
         for (level, expected1, expected2) in [
             (Kuikae::Forbidden, vec![], vec![]),
             (Kuikae::Suji, vec!["m1-23"], vec![]),
             (Kuikae::SujiAndGenbutsu, vec!["m1-23"], vec!["m1-23"]),
         ] {
             let rule = kuikae(level);
-            let chis = |h: &Hand| {
+            let chis = |h: &Shoupai| {
                 melds(&get_chi_mianzi(&rule, h, tile("m1"), Relative::Prev, paishu(1)).unwrap())
             };
-            assert_eq!(chis(&hand1), expected1, "{level:?}");
-            assert_eq!(chis(&hand2), expected2, "{level:?}");
+            assert_eq!(chis(&shoupai1), expected1, "{level:?}");
+            assert_eq!(chis(&shoupai2), expected2, "{level:?}");
         }
     }
 
     /// ハイテイは鳴けない
     #[test]
     fn get_chi_mianzi_needs_tiles_left() {
-        let h = hand("m1234,p456-,z111=,s789-");
+        let h = shoupai("m1234,p456-,z111=,s789-");
         let rule = kuikae(Kuikae::SujiAndGenbutsu);
         let chis = get_chi_mianzi(&rule, &h, tile("m1"), Relative::Prev, paishu(0));
         assert_eq!(chis, Some(Vec::new()));
@@ -428,7 +431,7 @@ mod tests {
     /// ツモした状態でチーできない
     #[test]
     fn get_chi_mianzi_needs_no_drawn_tile() {
-        let h = hand("m123p456s12789z123");
+        let h = shoupai("m123p456s12789z123");
         let chis = get_chi_mianzi(&Rule::default(), &h, tile("s3"), Relative::Prev, paishu(1));
         assert_eq!(chis, None);
     }
@@ -436,7 +439,7 @@ mod tests {
     /// 喰い替えのためにポンできないケースはない
     #[test]
     fn get_peng_mianzi_ignores_kuikae() {
-        let h = hand("m1112,p456-,z111=,s789-");
+        let h = shoupai("m1112,p456-,z111=,s789-");
         let pengs = get_peng_mianzi(&h, tile("m1"), Relative::Next, paishu(1)).unwrap();
         assert_eq!(melds(&pengs), ["m111+"]);
     }
@@ -444,7 +447,7 @@ mod tests {
     /// ハイテイは鳴けない
     #[test]
     fn get_peng_mianzi_needs_tiles_left() {
-        let h = hand("m1112,p456-,z111=,s789-");
+        let h = shoupai("m1112,p456-,z111=,s789-");
         let pengs = get_peng_mianzi(&h, tile("m1"), Relative::Next, paishu(0));
         assert_eq!(pengs, Some(Vec::new()));
     }
@@ -452,7 +455,7 @@ mod tests {
     /// ツモした状態でポンできない
     #[test]
     fn get_peng_mianzi_needs_no_drawn_tile() {
-        let h = hand("m123p456s11789z123");
+        let h = shoupai("m123p456s11789z123");
         assert_eq!(
             get_peng_mianzi(&h, tile("s1"), Relative::Prev, paishu(1)),
             None
@@ -462,12 +465,12 @@ mod tests {
     /// リーチ後の暗槓なし / リーチ後の牌姿の変わる暗槓なし / リーチ後の待ちの変わる暗槓なし
     #[test]
     fn get_gang_mianzi_after_riichi_follows_the_rule() {
-        let hands = [
-            hand("m1112p456s789z111z1*"),
-            hand("m1112p456s789z111m1*"),
-            hand("m23p567s33345666s3*"),
-            hand("s1113445678999s1*"),
-            hand("m23s77789s7*,s5550,z6666"),
+        let shoupai = [
+            shoupai("m1112p456s789z111z1*"),
+            shoupai("m1112p456s789z111m1*"),
+            shoupai("m23p567s33345666s3*"),
+            shoupai("s1113445678999s1*"),
+            shoupai("m23s77789s7*,s5550,z6666"),
         ];
         let expected = [
             (
@@ -485,7 +488,7 @@ mod tests {
         ];
         for (level, expected) in expected {
             let rule = rule_with(|r| r.riichi_ankan = level);
-            for (h, expected) in hands.iter().zip(expected) {
+            for (h, expected) in shoupai.iter().zip(expected) {
                 let found = get_gang_mianzi(&rule, h, paishu(1), n_gang(0)).unwrap();
                 assert_eq!(kans(&found), expected, "{level:?} {}", h.to_notation());
             }
@@ -496,12 +499,12 @@ mod tests {
     #[test]
     fn get_gang_mianzi_needs_tiles_left() {
         let rule = Rule::default();
-        let own = hand("m1112p456s789z111z1");
+        let own = shoupai("m1112p456s789z111z1");
         assert_eq!(
             get_gang_mianzi(&rule, &own, paishu(0), n_gang(0)),
             Some(Vec::new())
         );
-        let other = hand("m1112p456s789z111");
+        let other = shoupai("m1112p456s789z111");
         assert_eq!(
             get_daiminkan_mianzi(&other, tile("z1"), Relative::Across, paishu(0), n_gang(0)),
             Some(Vec::new())
@@ -512,7 +515,7 @@ mod tests {
     #[test]
     fn get_gang_mianzi_stops_at_the_fourth_kan() {
         let rule = Rule::default();
-        let own = hand("m1112p456s789z111z1");
+        let own = shoupai("m1112p456s789z111z1");
         assert_eq!(
             kans(&get_gang_mianzi(&rule, &own, paishu(1), n_gang(3)).unwrap()),
             ["z1111"]
@@ -521,7 +524,7 @@ mod tests {
             get_gang_mianzi(&rule, &own, paishu(1), n_gang(4)),
             Some(Vec::new())
         );
-        let other = hand("m1112p456s789z111");
+        let other = shoupai("m1112p456s789z111");
         let daiminkan =
             |n| get_daiminkan_mianzi(&other, tile("z1"), Relative::Across, paishu(1), n_gang(n));
         assert_eq!(melds(&daiminkan(3).unwrap()), ["z1111="]);
@@ -531,7 +534,7 @@ mod tests {
     fn lizhi(rule: &Rule, notation: &str, paishu: u8, defen: i32) -> Vec<String> {
         names(&allow_lizhi(
             rule,
-            &hand(notation),
+            &shoupai(notation),
             self::paishu(paishu),
             defen,
         ))
@@ -558,7 +561,7 @@ mod tests {
     /// ツモ番がない場合、リーチはできない / ルールが許せばツモ番がなくてもリーチは可能
     #[test]
     fn allow_lizhi_needs_a_draw_left() {
-        let h = hand("m123p456s789z11223");
+        let h = shoupai("m123p456s789z11223");
         let z3 = Discard {
             tile: tile("z3"),
             from: DiscardFrom::Drawn,
@@ -577,7 +580,7 @@ mod tests {
     /// 持ち点が1000点に満たない場合、リーチはできない / トビなしなら持ち点が1000点に満たなくてもリーチは可能
     #[test]
     fn allow_lizhi_needs_points_when_bust_ends_the_game() {
-        let h = hand("m123p456s789z11223");
+        let h = shoupai("m123p456s789z11223");
         let z3 = Discard {
             tile: tile("z3"),
             from: DiscardFrom::Drawn,
@@ -596,7 +599,7 @@ mod tests {
     /// 形式テンパイと認められない牌姿でリーチはできない / 指定された打牌でリーチ可能な場合、真を返すこと / 指定された打牌でリーチできない場合、偽を返すこと
     #[test]
     fn allow_lizhi_with_checks_the_given_discard() {
-        let h = hand("m123p456s789z11112");
+        let h = shoupai("m123p456s789z11112");
         let rule = Rule::default();
         assert!(!allow_lizhi_with(
             &rule,
@@ -642,7 +645,14 @@ mod tests {
         menfeng: Wind,
         neng_rong: NengRong,
     ) -> bool {
-        allow_hule(rule, &hand(notation), win, Wind::East, menfeng, neng_rong)
+        allow_hule(
+            rule,
+            &shoupai(notation),
+            win,
+            Wind::East,
+            menfeng,
+            neng_rong,
+        )
     }
 
     /// フリテンの場合、ロン和了できない
@@ -762,7 +772,7 @@ mod tests {
     fn riichi_hule_allowed(rule: &Rule, notation: &str, win: Win) -> bool {
         allow_hule(
             rule,
-            &hand(notation),
+            &shoupai(notation),
             win,
             Wind::East,
             Wind::South,
@@ -814,7 +824,7 @@ mod tests {
     }
 
     fn pingju(rule: &Rule, notation: &str, diyizimo: Diyizimo) -> bool {
-        allow_pingju(rule, &hand(notation), diyizimo)
+        allow_pingju(rule, &shoupai(notation), diyizimo)
     }
 
     /// 第一巡でない場合、九種九牌とならない
@@ -844,7 +854,7 @@ mod tests {
     }
 
     fn no_daopai(rule: &Rule, notation: &str, paishu_n: u8) -> bool {
-        allow_no_daopai(rule, &hand(notation), paishu(paishu_n))
+        allow_no_daopai(rule, &shoupai(notation), paishu(paishu_n))
     }
 
     fn declaring() -> Rule {

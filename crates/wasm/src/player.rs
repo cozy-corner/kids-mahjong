@@ -2,7 +2,7 @@
 
 use crate::notation::{self, Dash, Empty, Reply};
 use mahjong_core::player::Player;
-use mahjong_core::{Call, Dapai, Discard, DiscardKind, FulouMessage, HandBody, Message};
+use mahjong_core::{Call, Dapai, Discard, DiscardKind, FulouMessage, Message, ShoupaiView};
 
 const HULE: Reply = Reply::Hule { hule: Dash::Dash };
 const DAOPAI: Reply = Reply::Daopai { daopai: Dash::Dash };
@@ -21,25 +21,25 @@ pub fn replies(player: &Player, message: &Message) -> Vec<Reply> {
 }
 
 fn action_zimo(player: &Player, gangzimo: bool) -> Vec<Reply> {
-    let hand = player.shoupai();
+    let shoupai = player.shoupai();
     let mut replies = Vec::new();
-    if player.allow_hule(hand, player.zimo_win(gangzimo)) {
+    if player.allow_hule(shoupai, player.zimo_win(gangzimo)) {
         replies.push(HULE);
     }
-    if player.allow_pingju(hand) {
+    if player.allow_pingju(shoupai) {
         replies.push(DAOPAI);
     }
     replies.extend(
         player
-            .get_gang_mianzi(hand)
+            .get_gang_mianzi(shoupai)
             .unwrap_or_default()
             .into_iter()
             .map(|kan| Reply::Gang {
                 gang: notation::mianzi(kan),
             }),
     );
-    let drawn = player.get_dapai(hand).unwrap_or_default();
-    if hand.is_riichi() {
+    let drawn = player.get_dapai(shoupai).unwrap_or_default();
+    if shoupai.is_riichi() {
         replies.extend(
             drawn
                 .last()
@@ -53,7 +53,7 @@ fn action_zimo(player: &Player, gangzimo: bool) -> Vec<Reply> {
         );
         replies.extend(
             player
-                .allow_lizhi(hand)
+                .allow_lizhi(shoupai)
                 .into_iter()
                 .map(|discard| dapai_reply(discard, DiscardKind::Riichi)),
         );
@@ -62,19 +62,22 @@ fn action_zimo(player: &Player, gangzimo: bool) -> Vec<Reply> {
 }
 
 fn action_dapai(player: &Player, message: &Message, dapai: &Dapai) -> Vec<Reply> {
-    let hand = player.shoupai();
+    let shoupai = player.shoupai();
     let mut replies = Vec::new();
     if let Some(from) = player.menfeng().relative_to(dapai.menfeng) {
         let tile = dapai.discard.tile;
         replies.extend(rong(player, message));
         replies.extend(fulou(
-            player.get_daiminkan_mianzi(hand, tile, from),
+            player.get_daiminkan_mianzi(shoupai, tile, from),
             Call::Daiminkan,
         ));
-        replies.extend(fulou(player.get_peng_mianzi(hand, tile, from), Call::Peng));
-        replies.extend(fulou(player.get_chi_mianzi(hand, tile, from), Call::Chi));
+        replies.extend(fulou(
+            player.get_peng_mianzi(shoupai, tile, from),
+            Call::Peng,
+        ));
+        replies.extend(fulou(player.get_chi_mianzi(shoupai, tile, from), Call::Chi));
     }
-    if player.allow_no_daopai(hand) {
+    if player.allow_no_daopai(shoupai) {
         replies.push(DAOPAI);
     }
     replies.push(NONE);
@@ -125,7 +128,8 @@ mod tests {
     use crate::testing::{chi, kakan, peng};
     use mahjong_core::rule::Rule;
     use mahjong_core::{
-        Deposits, DiscardFrom, Hand, Jushu, Kaiju, PlayerId, Qipai, Round, Seats, Tile, Wind, Zimo,
+        Deposits, DiscardFrom, Jushu, Kaiju, PlayerId, Qipai, Round, Seats, Shoupai, Tile, Wind,
+        Zimo,
     };
 
     fn tile(s: &str) -> Tile {
@@ -133,13 +137,13 @@ mod tests {
     }
 
     /// 席0が自席で起家。
-    fn dealt(rule: Rule, own_hand: &str) -> Player {
+    fn dealt(rule: Rule, own_shoupai: &str) -> Player {
         let mut player = Player::new(&Kaiju {
             id: PlayerId::ALL[0],
             rule,
             qijia: PlayerId::ALL[0],
         });
-        let Hand::WaitingZimo(shoupai) = Hand::from_notation(own_hand).unwrap() else {
+        let Shoupai::WaitingZimo(shoupai) = Shoupai::from_notation(own_shoupai).unwrap() else {
             panic!("ツモ待ちでない");
         };
         player.on_message(&Message::Qipai(Qipai {

@@ -8,11 +8,11 @@ pub use player_0201::Player0201;
 
 use crate::fulou::{Call, Kan, Relative};
 use crate::game::{self, Response};
-use crate::hand::{Discard, DiscardKind, Hand, WaitingZimo, dapai_shoupai};
 use crate::hule::Win;
 use crate::message::{Dapai, Fulou as FulouMessage, Gang, Message, Reply, Zimo};
 use crate::player;
 use crate::seat::Wind;
+use crate::shoupai::{Discard, DiscardKind, Shoupai, WaitingZimo, dapai_shoupai};
 use crate::tile::Tile;
 
 /// CPU の判断。
@@ -154,8 +154,8 @@ fn relative(own: Wind, other: Wind) -> Relative {
     own.relative_to(other).expect("他家")
 }
 
-fn after_dapai(hand: &Hand, discard: Discard) -> WaitingZimo {
-    dapai_shoupai(hand.clone(), discard, DiscardKind::Normal)
+fn after_dapai(shoupai: &Shoupai, discard: Discard) -> WaitingZimo {
+    dapai_shoupai(shoupai.clone(), discard, DiscardKind::Normal)
 }
 
 fn riichi_seats(player: &player::Player) -> Vec<Wind> {
@@ -170,23 +170,23 @@ mod tests {
     use super::*;
     use crate::choice::NGang;
     use crate::game::Player as _;
-    use crate::hand::DiscardFrom;
     use crate::message::testing::{self, call, fulou, gang, kaigang, kan, tile, zimo};
     use crate::rule::Rule;
+    use crate::shoupai::DiscardFrom;
     use crate::suanpai::SuanPai;
 
     const OWN: Wind = Wind::East;
     const SOUTH: Wind = Wind::South;
     const WEST: Wind = Wind::West;
 
-    fn cpu(own_hand: &str) -> Player<Player0201> {
-        cpu_with(Rule::default(), own_hand)
+    fn cpu(own_shoupai: &str) -> Player<Player0201> {
+        cpu_with(Rule::default(), own_shoupai)
     }
 
-    fn cpu_with(rule: Rule, own_hand: &str) -> Player<Player0201> {
+    fn cpu_with(rule: Rule, own_shoupai: &str) -> Player<Player0201> {
         let mut cpu = Player::new(Player0201::new());
         assert_eq!(act(&mut cpu, testing::kaiju(rule)), Reply::None);
-        let qipai = testing::qipai(Wind::East, 0, "m1", own_hand);
+        let qipai = testing::qipai(Wind::East, 0, "m1", own_shoupai);
         assert_eq!(act(&mut cpu, qipai), Reply::None);
         cpu
     }
@@ -334,12 +334,12 @@ mod tests {
         }
     }
 
-    fn declaring(own_hand: &str) -> Player<Player0201> {
+    fn declaring(own_shoupai: &str) -> Player<Player0201> {
         let rule = Rule {
             noten_declaration: true,
             ..Rule::default()
         };
-        cpu_with(rule, own_hand)
+        cpu_with(rule, own_shoupai)
     }
 
     #[test]

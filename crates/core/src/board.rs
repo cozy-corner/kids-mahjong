@@ -1,10 +1,6 @@
 //! 卓の情報。席から見える範囲の通知を積み上げて作る。
 
 use crate::fulou::{Call, Fulou, Kan};
-use crate::hand::{
-    AfterZimo, Discard, DiscardFrom, DiscardKind, Hand, WaitingZimo, dapai_shoupai, fulou_shoupai,
-    gang_shoupai,
-};
 use crate::he::He;
 use crate::message::{
     Dapai, Fulou as FulouMessage, Gang, Hule, Jieju, Kaigang, Kaiju, Message, Pingju, PingjuKind,
@@ -13,9 +9,13 @@ use crate::message::{
 use crate::seat::{PlayerId, Players, Seats, Wind};
 use crate::seating::{Jushu, Round, Seating};
 use crate::shan::TilesLeft;
+use crate::shoupai::{
+    AfterZimo, Discard, DiscardFrom, DiscardKind, Shoupai, WaitingZimo, dapai_shoupai,
+    fulou_shoupai, gang_shoupai,
+};
 use crate::tile::Tile;
 
-const HAND_SIZE: u8 = 13;
+const SHOUPAI_SIZE: u8 = 13;
 
 /// 他席の手牌。副露と、伏せた牌の数と、リーチの有無だけが見える。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,7 +30,7 @@ impl OpenHand {
     fn new() -> OpenHand {
         OpenHand {
             melds: Vec::new(),
-            concealed: HAND_SIZE,
+            concealed: SHOUPAI_SIZE,
             zimo: false,
             riichi: false,
         }
@@ -104,13 +104,13 @@ impl OpenHand {
 struct Deal {
     round: Round,
     seating: Seating,
-    shoupai: Hand,
+    shoupai: Shoupai,
     open: Seats<OpenHand>,
     he: Seats<He>,
     paishu: TilesLeft,
     baopai: Vec<Tile>,
     fubaopai: Option<Vec<Tile>>,
-    revealed: Seats<Option<Hand>>,
+    revealed: Seats<Option<Shoupai>>,
     lunban: Option<Wind>,
     lizhi: Option<Wind>,
     he_len_at_lizhi: Seats<Option<Seats<usize>>>,
@@ -177,7 +177,7 @@ impl Board {
     }
 
     /// 自席の手牌。配牌の前は panic する。
-    pub fn shoupai(&self) -> &Hand {
+    pub fn shoupai(&self) -> &Shoupai {
         &self.deal().shoupai
     }
 
@@ -187,7 +187,7 @@ impl Board {
     }
 
     /// 和了・流局で倒された手牌。倒されていなければ `None`。配牌の前は panic する。
-    pub fn revealed(&self, menfeng: Wind) -> Option<&Hand> {
+    pub fn revealed(&self, menfeng: Wind) -> Option<&Shoupai> {
         self.deal().revealed[menfeng].as_ref()
     }
 
@@ -344,15 +344,15 @@ impl Board {
         self.deal_mut().baopai.push(kaigang.baopai);
     }
 
-    fn reveal(&mut self, menfeng: Wind, hand: Hand) {
-        self.deal_mut().revealed[menfeng] = Some(hand);
+    fn reveal(&mut self, menfeng: Wind, shoupai: Shoupai) {
+        self.deal_mut().revealed[menfeng] = Some(shoupai);
     }
 
     /// 和了した牌を河から取り出した手牌にする。
-    fn without_winning_tile(hand: AfterZimo) -> WaitingZimo {
-        let tile = hand.zimo();
+    fn without_winning_tile(shoupai: AfterZimo) -> WaitingZimo {
+        let tile = shoupai.zimo();
         dapai_shoupai(
-            hand.into(),
+            shoupai.into(),
             Discard {
                 tile,
                 from: DiscardFrom::Drawn,
@@ -361,34 +361,34 @@ impl Board {
         )
     }
 
-    fn zimo_shoupai(hand: Hand, tile: Tile) -> Hand {
-        let Hand::WaitingZimo(hand) = hand else {
+    fn zimo_shoupai(shoupai: Shoupai, tile: Tile) -> Shoupai {
+        let Shoupai::WaitingZimo(shoupai) = shoupai else {
             panic!("ツモ牌か副露直後の牌がある");
         };
-        hand.zimo(tile).into()
+        shoupai.zimo(tile).into()
     }
 
-    fn fulou_shoupai(hand: Hand, call: Call) -> Hand {
-        let Hand::WaitingZimo(hand) = hand else {
+    fn fulou_shoupai(shoupai: Shoupai, call: Call) -> Shoupai {
+        let Shoupai::WaitingZimo(shoupai) = shoupai else {
             panic!("ツモ牌か副露直後の牌がある");
         };
-        fulou_shoupai(hand, call)
+        fulou_shoupai(shoupai, call)
     }
 
-    fn gang_shoupai(hand: Hand, kan: Kan) -> Hand {
-        let Hand::AfterZimo(hand) = hand else {
+    fn gang_shoupai(shoupai: Shoupai, kan: Kan) -> Shoupai {
+        let Shoupai::AfterZimo(shoupai) = shoupai else {
             panic!("ツモ牌がない、または副露の直後");
         };
-        gang_shoupai(hand, kan).into()
+        gang_shoupai(shoupai, kan).into()
     }
 
     fn hule(&mut self, hule: &Hule) {
-        let hand = if hule.baojia.is_some() {
+        let shoupai = if hule.baojia.is_some() {
             Board::without_winning_tile(hule.shoupai.clone()).into()
         } else {
             hule.shoupai.clone().into()
         };
-        self.reveal(hule.menfeng, hand);
+        self.reveal(hule.menfeng, shoupai);
         let previous = self.deal_mut().fenpei.take();
         if let Some(fenpei) = previous {
             let deal = self.deal_mut();
@@ -410,8 +410,8 @@ impl Board {
             self.lizhi();
         }
         for wind in Wind::ALL {
-            if let Some(hand) = &pingju.shoupai[wind] {
-                self.reveal(wind, hand.clone());
+            if let Some(shoupai) = &pingju.shoupai[wind] {
+                self.reveal(wind, shoupai.clone());
             }
         }
         let deal = self.deal_mut();
@@ -454,11 +454,11 @@ impl Board {
 mod tests {
     use super::*;
     use crate::Fulou;
-    use crate::hand::HandBody;
-    use crate::hand::testing::{after_zimo, waiting_zimo};
     use crate::hule::{Deposits, HuleDetail, HuleResult};
     use crate::message::Placing;
     use crate::rule::{RankPoint, Rule};
+    use crate::shoupai::ShoupaiView;
+    use crate::shoupai::testing::{after_zimo, waiting_zimo};
     use crate::yaku::{YakumanCount, YakumanMultiple};
 
     fn id(n: u8) -> PlayerId {
@@ -469,8 +469,8 @@ mod tests {
         Tile::parse(s).unwrap()
     }
 
-    fn hand(s: &str) -> Hand {
-        Hand::from_notation(s).unwrap()
+    fn shoupai(s: &str) -> Shoupai {
+        Shoupai::from_notation(s).unwrap()
     }
 
     fn call(s: &str) -> Call {
@@ -506,11 +506,11 @@ mod tests {
 
     #[test]
     fn open_hand_holds_a_drawn_tile_until_it_is_discarded() {
-        let mut hand = OpenHand::new();
-        hand.zimo();
-        assert!(hand.has_zimo());
-        hand.dapai(DiscardKind::Normal);
-        assert!(!hand.has_zimo());
+        let mut shoupai = OpenHand::new();
+        shoupai.zimo();
+        assert!(shoupai.has_zimo());
+        shoupai.dapai(DiscardKind::Normal);
+        assert!(!shoupai.has_zimo());
     }
 
     fn kaiju() -> Kaiju {
@@ -522,7 +522,7 @@ mod tests {
     }
 
     const OWN: Wind = Wind::East;
-    const OWN_HAND: &str = "m111p456s789z1122";
+    const OWN_SHOUPAI: &str = "m111p456s789z1122";
 
     fn round() -> Round {
         Round {
@@ -535,18 +535,18 @@ mod tests {
         }
     }
 
-    fn qipai(own_hand: &str) -> Qipai {
+    fn qipai(own_shoupai: &str) -> Qipai {
         Qipai {
             round: round(),
             defen: Seats::from([10000, 20000, 30000, 36000]),
             baopai: tile("m1"),
-            shoupai: waiting_zimo(own_hand),
+            shoupai: waiting_zimo(own_shoupai),
         }
     }
 
     fn init_board() -> Board {
         let mut board = Board::new(&kaiju());
-        board.apply(&Message::Qipai(qipai(OWN_HAND)));
+        board.apply(&Message::Qipai(qipai(OWN_SHOUPAI)));
         board
     }
 
@@ -596,7 +596,7 @@ mod tests {
     fn pingju(kind: PingjuKind, shoupai: [Option<&str>; 4], fenpei: [i32; 4]) -> Message {
         Message::Pingju(Pingju {
             kind,
-            shoupai: Seats::from(shoupai.map(|s| s.map(hand))),
+            shoupai: Seats::from(shoupai.map(|s| s.map(self::shoupai))),
             fenpei: Seats::from(fenpei),
         })
     }
@@ -628,7 +628,7 @@ mod tests {
         assert_eq!(deposits(&board).riichi_sticks, 4);
         assert_eq!(board.baopai(), [tile("m1")]);
         assert_eq!(defen(&board), [20000, 30000, 36000, 10000]);
-        assert_eq!(board.shoupai(), &hand(OWN_HAND));
+        assert_eq!(board.shoupai(), &shoupai(OWN_SHOUPAI));
         assert_eq!(board.paishu().get(), 70);
         assert_eq!(board.lunban(), None);
         for wind in Wind::ALL {
@@ -649,7 +649,7 @@ mod tests {
             DiscardFrom::Drawn,
             DiscardKind::Normal,
         );
-        board.apply(&Message::Qipai(qipai(OWN_HAND)));
+        board.apply(&Message::Qipai(qipai(OWN_SHOUPAI)));
         assert_eq!(board.he(OWN).iter().count(), 0);
         assert_eq!(board.lunban(), None);
         assert_eq!(board.paishu().get(), 70);
@@ -672,7 +672,7 @@ mod tests {
         zimo(&mut board, Wind::South, "");
         assert_eq!(board.lunban(), Some(Wind::South));
         assert_eq!(board.open_hand(Wind::South).concealed(), 14);
-        assert_eq!(board.shoupai(), &hand(OWN_HAND));
+        assert_eq!(board.shoupai(), &shoupai(OWN_SHOUPAI));
     }
 
     #[test]
@@ -715,7 +715,7 @@ mod tests {
             DiscardFrom::Drawn,
             DiscardKind::Normal,
         );
-        assert_eq!(board.shoupai(), &hand(OWN_HAND));
+        assert_eq!(board.shoupai(), &shoupai(OWN_SHOUPAI));
         let he: Vec<_> = board.he(OWN).iter().collect();
         assert_eq!(he.len(), 1);
         assert_eq!(he[0].discard, discard("m1", DiscardFrom::Drawn));
@@ -756,7 +756,7 @@ mod tests {
         let lengths = board.he_len_at_lizhi(Wind::West).unwrap();
         assert_eq!(Wind::ALL.map(|wind| lengths[wind]), [0, 1, 1, 0]);
 
-        board.apply(&Message::Qipai(qipai(OWN_HAND)));
+        board.apply(&Message::Qipai(qipai(OWN_SHOUPAI)));
         assert!(board.he_len_at_lizhi(Wind::West).is_none());
     }
 
@@ -773,7 +773,7 @@ mod tests {
         );
         assert_eq!(board.he(Wind::South).iter().count(), 1);
         assert!(board.open_hand(Wind::South).is_riichi());
-        assert_eq!(board.shoupai(), &hand(OWN_HAND));
+        assert_eq!(board.shoupai(), &shoupai(OWN_SHOUPAI));
     }
 
     /// fulou(fulou)
@@ -894,7 +894,7 @@ mod tests {
             fubaopai: Some(vec![tile("s9")]),
             result: result([0; 4]),
         }));
-        assert_eq!(board.revealed(OWN), Some(&hand("m123p456s789z1122z2*")));
+        assert_eq!(board.revealed(OWN), Some(&shoupai("m123p456s789z1122z2*")));
         assert_eq!(board.fubaopai(), Some([tile("s9")].as_slice()));
     }
 
@@ -917,7 +917,7 @@ mod tests {
         ));
         assert_eq!(
             board.revealed(Wind::West),
-            Some(&hand("m444678p44s33,s505="))
+            Some(&shoupai("m444678p44s33,s505="))
         );
     }
 
@@ -959,7 +959,7 @@ mod tests {
         ));
         assert_eq!(
             board.revealed(Wind::South),
-            Some(&hand("m123p456s789z1122"))
+            Some(&shoupai("m123p456s789z1122"))
         );
         assert_eq!(board.revealed(Wind::East), None);
     }

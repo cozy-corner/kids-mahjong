@@ -1,8 +1,8 @@
-use mahjong_core::Hand;
-use mahjong_core::HandBody;
+use mahjong_core::Shoupai;
+use mahjong_core::ShoupaiView;
 
 fn roundtrip(s: &str) {
-    assert_eq!(Hand::from_notation(s).unwrap().to_notation(), s, "{s}");
+    assert_eq!(Shoupai::from_notation(s).unwrap().to_notation(), s, "{s}");
 }
 
 #[test]

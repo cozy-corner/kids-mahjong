@@ -1,8 +1,8 @@
 use mahjong_core::rule::Rule;
 use mahjong_core::{
-    Deposits, Dragon, FanpaiKind, FourWinds, Fu, GuoshiWait, Han, Hand, Heavenly, HuleParam,
-    HuleValue, JiulianWait, LastTile, Relative, Riichi, RiichiKind, Ron, Seats, Shanten,
-    SiankeWait, Tile, Value, Win, Wind, Yaku, YakumanCount, YakumanMultiple,
+    Deposits, Dragon, FanpaiKind, FourWinds, Fu, GuoshiWait, Han, Heavenly, HuleParam, HuleValue,
+    JiulianWait, LastTile, Relative, Riichi, RiichiKind, Ron, Seats, Shanten, Shoupai, SiankeWait,
+    Tile, Value, Win, Wind, Yaku, YakumanCount, YakumanMultiple,
 };
 use serde::Deserialize;
 
@@ -14,7 +14,7 @@ struct RawCase {
 
 #[allow(dead_code)]
 pub struct Case {
-    pub hand: Hand,
+    pub shoupai: Shoupai,
     pub regular: Shanten,
     pub kokushi: Option<Shanten>,
     pub chiitoi: Option<Shanten>,
@@ -27,7 +27,7 @@ pub fn load_cases(json: &str) -> Vec<Case> {
         .map(|c| {
             let [regular, kokushi, chiitoi] = c.x.map(|n| Shanten::new(n).unwrap());
             Case {
-                hand: Hand::from_notation(&c.q.concat()).unwrap(),
+                shoupai: Shoupai::from_notation(&c.q.concat()).unwrap(),
                 regular,
                 kokushi: Some(kokushi),
                 chiitoi: Some(chiitoi),
@@ -108,7 +108,7 @@ pub struct HuleExpected {
 
 #[allow(dead_code)]
 pub struct HuleCase {
-    pub hand: Hand,
+    pub shoupai: Shoupai,
     pub win: Win,
     pub param: HuleParam,
     pub expected: Option<HuleExpected>,
@@ -295,12 +295,12 @@ fn expected(raw: RawHuleOutput) -> HuleExpected {
     }
 }
 
-fn hand(shoupai: &str, riichi: bool) -> Hand {
+fn shoupai(shoupai: &str, riichi: bool) -> Shoupai {
     if !riichi {
-        return Hand::from_notation(shoupai).unwrap();
+        return Shoupai::from_notation(shoupai).unwrap();
     }
     let (concealed, melds) = shoupai.split_at(shoupai.find(',').unwrap_or(shoupai.len()));
-    Hand::from_notation(&format!("{concealed}*{melds}")).unwrap()
+    Shoupai::from_notation(&format!("{concealed}*{melds}")).unwrap()
 }
 
 #[allow(dead_code)]
@@ -308,7 +308,7 @@ pub fn load_hule_cases(json: &str) -> Vec<HuleCase> {
     let raw: Vec<RawHuleCase> = serde_json::from_str(json).unwrap();
     raw.into_iter()
         .map(|c| HuleCase {
-            hand: hand(&c.input.shoupai, c.input.param.hupai.lizhi > 0),
+            shoupai: shoupai(&c.input.shoupai, c.input.param.hupai.lizhi > 0),
             win: win(c.input.rongpai.as_deref(), &c.input.param.hupai),
             param: param(&c.input.param),
             expected: c.out.map(expected),

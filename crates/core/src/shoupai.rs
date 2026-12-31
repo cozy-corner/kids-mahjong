@@ -7,7 +7,7 @@ use crate::tile::{
 };
 use std::ops::{Index, IndexMut};
 
-const FULL_HAND: usize = 14;
+const FULL_SHOUPAI: usize = 14;
 
 /// 打牌の出どころ。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -225,7 +225,7 @@ mod sealed {
 use sealed::{Bingpai, Drawn, Sealed};
 
 fn capacity(n_fulou: NFulou) -> usize {
-    FULL_HAND - usize::from(n_fulou.get()) * 3
+    FULL_SHOUPAI - usize::from(n_fulou.get()) * 3
 }
 
 fn parse_tiles(s: &str) -> Result<Vec<Tile>, ParseError> {
@@ -554,7 +554,7 @@ pub struct FulouShoupai {
 /// ツモ後の手牌。打牌（`dapai`）か、カン（`gang`）をする。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ZimoShoupai<S> {
-    hand: S,
+    shoupai: S,
     tile: Tile,
 }
 
@@ -590,7 +590,7 @@ pub struct AfterFulou {
 
 /// 手牌。状態ごとの型のどれか。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Hand {
+pub enum Shoupai {
     /// ツモ待ち。
     WaitingZimo(WaitingZimo),
     /// ツモ後。
@@ -599,12 +599,12 @@ pub enum Hand {
     AfterFulou(AfterFulou),
 }
 
-impl Hand {
+impl Shoupai {
     /// 表記から手牌を読む。副露は `,` 区切りで、手牌の末尾の `*` がリーチ。
     /// 牌が不正なら `ParseError::InvalidTile`。副露が不正なとき、リーチなのに暗槓以外の副露があるとき、
     /// 副露直後なのにリーチ中か、最後の副露がチーでもポンでもないときは `ParseError::InvalidFulou`。
     /// 手の内の枚数が副露の数に対して多すぎるとき、または同じ牌が5枚以上のときは `ParseError::TooMany`。
-    pub fn from_notation(s: &str) -> Result<Hand, ParseError> {
+    pub fn from_notation(s: &str) -> Result<Shoupai, ParseError> {
         let mut parts = s.split(',');
         let bingpai = parts.next().unwrap_or_default();
         let (bingpai, riichi) = match bingpai.strip_suffix('*') {
@@ -668,7 +668,7 @@ impl Hand {
                 Some(Fulou::Peng(peng)) => ChiOrPeng::Peng(peng),
                 _ => return Err(ParseError::InvalidFulou),
             };
-            return Ok(Hand::AfterFulou(AfterFulou {
+            return Ok(Shoupai::AfterFulou(AfterFulou {
                 bingpai,
                 melds,
                 called,
@@ -684,12 +684,12 @@ impl Hand {
             }),
         };
         Ok(match tiles.last() {
-            Some(&tile) if tiles.len() == capacity => Hand::AfterZimo(match waiting {
-                WaitingZimo::Menqian(hand) => AfterZimo::Menqian(ZimoShoupai { hand, tile }),
-                WaitingZimo::Fulou(hand) => AfterZimo::Fulou(ZimoShoupai { hand, tile }),
-                WaitingZimo::Riichi(hand) => AfterZimo::Riichi(ZimoShoupai { hand, tile }),
+            Some(&tile) if tiles.len() == capacity => Shoupai::AfterZimo(match waiting {
+                WaitingZimo::Menqian(shoupai) => AfterZimo::Menqian(ZimoShoupai { shoupai, tile }),
+                WaitingZimo::Fulou(shoupai) => AfterZimo::Fulou(ZimoShoupai { shoupai, tile }),
+                WaitingZimo::Riichi(shoupai) => AfterZimo::Riichi(ZimoShoupai { shoupai, tile }),
             }),
-            _ => Hand::WaitingZimo(waiting),
+            _ => Shoupai::WaitingZimo(waiting),
         })
     }
 }
@@ -710,17 +710,17 @@ impl WaitingZimo {
     /// 牌をツモる。同じ牌が手の内に4枚ある場合は panic する。
     pub fn zimo(self, tile: Tile) -> AfterZimo {
         match self {
-            WaitingZimo::Menqian(hand) => hand.zimo(tile).into(),
-            WaitingZimo::Fulou(hand) => hand.zimo(tile).into(),
-            WaitingZimo::Riichi(hand) => hand.zimo(tile).into(),
+            WaitingZimo::Menqian(shoupai) => shoupai.zimo(tile).into(),
+            WaitingZimo::Fulou(shoupai) => shoupai.zimo(tile).into(),
+            WaitingZimo::Riichi(shoupai) => shoupai.zimo(tile).into(),
         }
     }
 
     /// 副露できる手牌の、手の内の牌と副露の数。リーチ中は `None`。
     fn openable(&self) -> Option<(&Bingpai, usize)> {
         match self {
-            WaitingZimo::Menqian(hand) => Some((&hand.bingpai, hand.ankans.len())),
-            WaitingZimo::Fulou(hand) => Some((&hand.bingpai, hand.melds.0.len())),
+            WaitingZimo::Menqian(shoupai) => Some((&shoupai.bingpai, shoupai.ankans.len())),
+            WaitingZimo::Fulou(shoupai) => Some((&shoupai.bingpai, shoupai.melds.0.len())),
             WaitingZimo::Riichi(_) => None,
         }
     }
@@ -751,16 +751,16 @@ impl AfterZimo {
     /// ツモ牌。
     pub fn zimo(&self) -> Tile {
         match self {
-            AfterZimo::Menqian(hand) => hand.tile,
-            AfterZimo::Fulou(hand) => hand.tile,
-            AfterZimo::Riichi(hand) => hand.tile,
+            AfterZimo::Menqian(shoupai) => shoupai.tile,
+            AfterZimo::Fulou(shoupai) => shoupai.tile,
+            AfterZimo::Riichi(shoupai) => shoupai.tile,
         }
     }
 
     /// 打牌の候補を、手の内の牌の順に返し、ツモ切りを最後に置く。リーチ中の候補はツモ切りだけ。
     pub fn get_dapai(&self) -> Vec<Discard> {
         match self {
-            AfterZimo::Riichi(hand) => vec![hand.tsumogiri()],
+            AfterZimo::Riichi(shoupai) => vec![shoupai.tsumogiri()],
             _ => self.bingpai().get_dapai(Some(self.zimo()), &[]),
         }
     }
@@ -768,10 +768,10 @@ impl AfterZimo {
     /// ツモ牌のあとの加槓・暗槓の候補。リーチ中の暗槓は、ツモ牌と同じ牌の4枚だけ。
     pub fn get_gang_mianzi(&self) -> Vec<Kan> {
         match self {
-            AfterZimo::Riichi(hand) => hand
-                .hand
+            AfterZimo::Riichi(shoupai) => shoupai
+                .shoupai
                 .bingpai
-                .ankan_of(hand.tile.kind())
+                .ankan_of(shoupai.tile.kind())
                 .map(Kan::from)
                 .into_iter()
                 .collect(),
@@ -781,21 +781,21 @@ impl AfterZimo {
 }
 
 /// 鳴いて副露する。チー・ポンは副露直後、大明槓はツモ待ちになる。手の内にない牌を使う場合は panic する。
-fn open(mut bingpai: Bingpai, mut melds: Vec<Fulou>, call: Call) -> Hand {
+fn open(mut bingpai: Bingpai, mut melds: Vec<Fulou>, call: Call) -> Shoupai {
     let called = match call {
         Call::Chi(chi) => ChiOrPeng::Chi(chi),
         Call::Peng(peng) => ChiOrPeng::Peng(peng),
         Call::Daiminkan(kan) => {
             assert!(bingpai.decrease_all(&kan.own()), "手の内にない牌");
             melds.push(call.into());
-            return Hand::WaitingZimo(WaitingZimo::Fulou(FulouShoupai {
+            return Shoupai::WaitingZimo(WaitingZimo::Fulou(FulouShoupai {
                 bingpai,
                 melds: open_melds(melds),
             }));
         }
     };
     assert!(bingpai.decrease_all(&called.own()), "手の内にない牌");
-    Hand::AfterFulou(AfterFulou {
+    Shoupai::AfterFulou(AfterFulou {
         bingpai,
         melds,
         called,
@@ -806,11 +806,14 @@ impl MenqianShoupai {
     /// 牌をツモる。同じ牌が手の内に4枚ある場合は panic する。
     pub fn zimo(mut self, tile: Tile) -> ZimoShoupai<MenqianShoupai> {
         self.bingpai.increase(tile);
-        ZimoShoupai { hand: self, tile }
+        ZimoShoupai {
+            shoupai: self,
+            tile,
+        }
     }
 
     /// チー・ポン・大明槓で副露する。手の内にない牌を使う場合は panic する。
-    pub fn fulou(self, call: Call) -> Hand {
+    pub fn fulou(self, call: Call) -> Shoupai {
         open(self.bingpai, ankan_melds(&self.ankans), call)
     }
 }
@@ -819,11 +822,14 @@ impl FulouShoupai {
     /// 牌をツモる。同じ牌が手の内に4枚ある場合は panic する。
     pub fn zimo(mut self, tile: Tile) -> ZimoShoupai<FulouShoupai> {
         self.bingpai.increase(tile);
-        ZimoShoupai { hand: self, tile }
+        ZimoShoupai {
+            shoupai: self,
+            tile,
+        }
     }
 
     /// チー・ポン・大明槓で副露する。手の内にない牌を使う場合は panic する。
-    pub fn fulou(self, call: Call) -> Hand {
+    pub fn fulou(self, call: Call) -> Shoupai {
         open(self.bingpai, self.melds.0, call)
     }
 }
@@ -832,7 +838,10 @@ impl RiichiShoupai {
     /// 牌をツモる。同じ牌が手の内に4枚ある場合は panic する。
     pub fn zimo(mut self, tile: Tile) -> ZimoShoupai<RiichiShoupai> {
         self.bingpai.increase(tile);
-        ZimoShoupai { hand: self, tile }
+        ZimoShoupai {
+            shoupai: self,
+            tile,
+        }
     }
 }
 
@@ -842,7 +851,7 @@ impl ZimoShoupai<MenqianShoupai> {
         let MenqianShoupai {
             mut bingpai,
             ankans,
-        } = self.hand;
+        } = self.shoupai;
         assert!(bingpai.decrease(discard.tile), "手の内にない牌");
         match kind {
             DiscardKind::Normal => WaitingZimo::Menqian(MenqianShoupai { bingpai, ankans }),
@@ -852,41 +861,47 @@ impl ZimoShoupai<MenqianShoupai> {
 
     /// 暗槓する。手の内にない牌を使う場合は panic する。
     pub fn gang(self, ankan: Ankan) -> MenqianShoupai {
-        let mut hand = self.hand;
-        assert!(hand.bingpai.decrease_all(&ankan.tiles()), "手の内にない牌");
-        hand.ankans.push(ankan);
-        hand
+        let mut shoupai = self.shoupai;
+        assert!(
+            shoupai.bingpai.decrease_all(&ankan.tiles()),
+            "手の内にない牌"
+        );
+        shoupai.ankans.push(ankan);
+        shoupai
     }
 }
 
 impl ZimoShoupai<FulouShoupai> {
     /// 牌を打つ。手の内にない牌なら panic する。
     pub fn dapai(self, discard: Discard) -> FulouShoupai {
-        let mut hand = self.hand;
-        assert!(hand.bingpai.decrease(discard.tile), "手の内にない牌");
-        hand
+        let mut shoupai = self.shoupai;
+        assert!(shoupai.bingpai.decrease(discard.tile), "手の内にない牌");
+        shoupai
     }
 
     /// 加槓・暗槓でカンする。元のポンがない加槓、または手の内にない牌を使う場合は panic する。
     pub fn gang(self, kan: Kan) -> FulouShoupai {
-        let mut hand = self.hand;
+        let mut shoupai = self.shoupai;
         match kan {
             Kan::Ankan(ankan) => {
-                assert!(hand.bingpai.decrease_all(&ankan.tiles()), "手の内にない牌");
-                hand.melds.0.push(kan.into());
+                assert!(
+                    shoupai.bingpai.decrease_all(&ankan.tiles()),
+                    "手の内にない牌"
+                );
+                shoupai.melds.0.push(kan.into());
             }
             Kan::Kakan(kakan) => {
-                let index = hand
+                let index = shoupai
                     .melds
                     .0
                     .iter()
                     .position(|m| *m == Fulou::Peng(kakan.peng()))
                     .expect("元のポンがない");
-                assert!(hand.bingpai.decrease(kakan.added()), "手の内にない牌");
-                hand.melds.0[index] = kan.into();
+                assert!(shoupai.bingpai.decrease(kakan.added()), "手の内にない牌");
+                shoupai.melds.0[index] = kan.into();
             }
         }
-        hand
+        shoupai
     }
 }
 
@@ -900,21 +915,24 @@ impl ZimoShoupai<RiichiShoupai> {
 
     /// ツモ牌をそのまま打つ。
     pub fn dapai(self) -> RiichiShoupai {
-        let mut hand = self.hand;
-        assert!(hand.bingpai.decrease(self.tile), "手の内にない牌");
-        hand
+        let mut shoupai = self.shoupai;
+        assert!(shoupai.bingpai.decrease(self.tile), "手の内にない牌");
+        shoupai
     }
 
     /// ツモ牌を暗槓する。ツモ牌と同じ牌が手の内に4枚なければ panic する。
     pub fn gang(self) -> RiichiShoupai {
-        let mut hand = self.hand;
-        let ankan = hand
+        let mut shoupai = self.shoupai;
+        let ankan = shoupai
             .bingpai
             .ankan_of(self.tile.kind())
             .expect("ツモ牌が4枚ない");
-        assert!(hand.bingpai.decrease_all(&ankan.tiles()), "手の内にない牌");
-        hand.ankans.push(ankan);
-        hand
+        assert!(
+            shoupai.bingpai.decrease_all(&ankan.tiles()),
+            "手の内にない牌"
+        );
+        shoupai.ankans.push(ankan);
+        shoupai
     }
 }
 
@@ -938,54 +956,58 @@ impl AfterFulou {
 }
 
 /// 打牌の値で手牌を進める。その手牌の型にない打牌（打牌待ちでない手、鳴いた手のリーチ、リーチ中の手出し）は panic する。
-pub(crate) fn dapai_shoupai(hand: Hand, discard: Discard, kind: DiscardKind) -> WaitingZimo {
+pub(crate) fn dapai_shoupai(shoupai: Shoupai, discard: Discard, kind: DiscardKind) -> WaitingZimo {
     let normal = || assert_eq!(kind, DiscardKind::Normal, "この手牌はリーチを宣言できない");
-    match hand {
-        Hand::AfterZimo(AfterZimo::Menqian(hand)) => hand.dapai(discard, kind),
-        Hand::AfterZimo(AfterZimo::Fulou(hand)) => {
+    match shoupai {
+        Shoupai::AfterZimo(AfterZimo::Menqian(shoupai)) => shoupai.dapai(discard, kind),
+        Shoupai::AfterZimo(AfterZimo::Fulou(shoupai)) => {
             normal();
-            hand.dapai(discard).into()
+            shoupai.dapai(discard).into()
         }
-        Hand::AfterZimo(AfterZimo::Riichi(hand)) => {
+        Shoupai::AfterZimo(AfterZimo::Riichi(shoupai)) => {
             normal();
-            assert_eq!(discard, hand.tsumogiri(), "リーチ中はツモ切り");
-            hand.dapai().into()
+            assert_eq!(discard, shoupai.tsumogiri(), "リーチ中はツモ切り");
+            shoupai.dapai().into()
         }
-        Hand::AfterFulou(hand) => {
+        Shoupai::AfterFulou(shoupai) => {
             normal();
-            hand.dapai(discard).into()
+            shoupai.dapai(discard).into()
         }
-        Hand::WaitingZimo(_) => panic!("ツモ牌か副露直後の牌がない"),
+        Shoupai::WaitingZimo(_) => panic!("ツモ牌か副露直後の牌がない"),
     }
 }
 
 /// 副露の値で手牌を進める。リーチ中の手牌は panic する。
-pub(crate) fn fulou_shoupai(hand: WaitingZimo, call: Call) -> Hand {
-    match hand {
-        WaitingZimo::Menqian(hand) => hand.fulou(call),
-        WaitingZimo::Fulou(hand) => hand.fulou(call),
+pub(crate) fn fulou_shoupai(shoupai: WaitingZimo, call: Call) -> Shoupai {
+    match shoupai {
+        WaitingZimo::Menqian(shoupai) => shoupai.fulou(call),
+        WaitingZimo::Fulou(shoupai) => shoupai.fulou(call),
         WaitingZimo::Riichi(_) => panic!("リーチ中は副露できない"),
     }
 }
 
 /// カンの値で手牌を進める。その手牌の型にないカンは panic する。
-pub(crate) fn gang_shoupai(hand: AfterZimo, kan: Kan) -> WaitingZimo {
-    match hand {
-        AfterZimo::Menqian(hand) => match kan {
-            Kan::Ankan(ankan) => hand.gang(ankan).into(),
+pub(crate) fn gang_shoupai(shoupai: AfterZimo, kan: Kan) -> WaitingZimo {
+    match shoupai {
+        AfterZimo::Menqian(shoupai) => match kan {
+            Kan::Ankan(ankan) => shoupai.gang(ankan).into(),
             Kan::Kakan(_) => panic!("元のポンがない"),
         },
-        AfterZimo::Fulou(hand) => hand.gang(kan).into(),
-        AfterZimo::Riichi(hand) => {
-            let ankan = hand.hand.bingpai.ankan_of(hand.tile.kind()).map(Kan::from);
+        AfterZimo::Fulou(shoupai) => shoupai.gang(kan).into(),
+        AfterZimo::Riichi(shoupai) => {
+            let ankan = shoupai
+                .shoupai
+                .bingpai
+                .ankan_of(shoupai.tile.kind())
+                .map(Kan::from);
             assert_eq!(Some(kan), ankan, "リーチ中はツモ牌の暗槓だけ");
-            hand.gang().into()
+            shoupai.gang().into()
         }
     }
 }
 
 /// 手牌の読み取り。状態は型で表し、状態を進める操作はその型にだけある。このクレートの型だけが実装する。
-pub trait HandBody: Sealed {
+pub trait ShoupaiView: Sealed {
     /// リーチをかけているか。
     fn is_riichi(&self) -> bool {
         self.riichi()
@@ -1054,7 +1076,7 @@ pub trait HandBody: Sealed {
     }
 }
 
-pub(crate) trait HandCounts: HandBody {
+pub(crate) trait ShoupaiCounts: ShoupaiView {
     fn n_fulou(&self) -> NFulou {
         NFulou::new(self.meld_len()).expect("副露は4つまで")
     }
@@ -1076,7 +1098,7 @@ pub(crate) trait HandCounts: HandBody {
     }
 }
 
-impl<T: HandBody> HandCounts for T {}
+impl<T: ShoupaiView> ShoupaiCounts for T {}
 
 impl Sealed for MenqianShoupai {
     fn bingpai(&self) -> &Bingpai {
@@ -1100,7 +1122,7 @@ impl Sealed for MenqianShoupai {
     }
 }
 
-impl HandBody for MenqianShoupai {}
+impl ShoupaiView for MenqianShoupai {}
 
 impl Sealed for RiichiShoupai {
     fn bingpai(&self) -> &Bingpai {
@@ -1124,7 +1146,7 @@ impl Sealed for RiichiShoupai {
     }
 }
 
-impl HandBody for RiichiShoupai {}
+impl ShoupaiView for RiichiShoupai {}
 
 impl Sealed for FulouShoupai {
     fn bingpai(&self) -> &Bingpai {
@@ -1148,19 +1170,19 @@ impl Sealed for FulouShoupai {
     }
 }
 
-impl HandBody for FulouShoupai {}
+impl ShoupaiView for FulouShoupai {}
 
 impl<S: Sealed> Sealed for ZimoShoupai<S> {
     fn bingpai(&self) -> &Bingpai {
-        self.hand.bingpai()
+        self.shoupai.bingpai()
     }
 
     fn meld_list(&self) -> Vec<Fulou> {
-        self.hand.meld_list()
+        self.shoupai.meld_list()
     }
 
     fn meld_len(&self) -> usize {
-        self.hand.meld_len()
+        self.shoupai.meld_len()
     }
 
     fn drawn(&self) -> Option<Drawn> {
@@ -1168,11 +1190,11 @@ impl<S: Sealed> Sealed for ZimoShoupai<S> {
     }
 
     fn riichi(&self) -> bool {
-        self.hand.riichi()
+        self.shoupai.riichi()
     }
 }
 
-impl<S: Sealed> HandBody for ZimoShoupai<S> {}
+impl<S: Sealed> ShoupaiView for ZimoShoupai<S> {}
 
 impl Sealed for AfterFulou {
     fn bingpai(&self) -> &Bingpai {
@@ -1198,191 +1220,191 @@ impl Sealed for AfterFulou {
     }
 }
 
-impl HandBody for AfterFulou {}
+impl ShoupaiView for AfterFulou {}
 
 impl Sealed for WaitingZimo {
     fn bingpai(&self) -> &Bingpai {
         match self {
-            WaitingZimo::Menqian(hand) => hand.bingpai(),
-            WaitingZimo::Fulou(hand) => hand.bingpai(),
-            WaitingZimo::Riichi(hand) => hand.bingpai(),
+            WaitingZimo::Menqian(shoupai) => shoupai.bingpai(),
+            WaitingZimo::Fulou(shoupai) => shoupai.bingpai(),
+            WaitingZimo::Riichi(shoupai) => shoupai.bingpai(),
         }
     }
 
     fn meld_list(&self) -> Vec<Fulou> {
         match self {
-            WaitingZimo::Menqian(hand) => hand.meld_list(),
-            WaitingZimo::Fulou(hand) => hand.meld_list(),
-            WaitingZimo::Riichi(hand) => hand.meld_list(),
+            WaitingZimo::Menqian(shoupai) => shoupai.meld_list(),
+            WaitingZimo::Fulou(shoupai) => shoupai.meld_list(),
+            WaitingZimo::Riichi(shoupai) => shoupai.meld_list(),
         }
     }
 
     fn meld_len(&self) -> usize {
         match self {
-            WaitingZimo::Menqian(hand) => hand.meld_len(),
-            WaitingZimo::Fulou(hand) => hand.meld_len(),
-            WaitingZimo::Riichi(hand) => hand.meld_len(),
+            WaitingZimo::Menqian(shoupai) => shoupai.meld_len(),
+            WaitingZimo::Fulou(shoupai) => shoupai.meld_len(),
+            WaitingZimo::Riichi(shoupai) => shoupai.meld_len(),
         }
     }
 
     fn drawn(&self) -> Option<Drawn> {
         match self {
-            WaitingZimo::Menqian(hand) => hand.drawn(),
-            WaitingZimo::Fulou(hand) => hand.drawn(),
-            WaitingZimo::Riichi(hand) => hand.drawn(),
+            WaitingZimo::Menqian(shoupai) => shoupai.drawn(),
+            WaitingZimo::Fulou(shoupai) => shoupai.drawn(),
+            WaitingZimo::Riichi(shoupai) => shoupai.drawn(),
         }
     }
 
     fn riichi(&self) -> bool {
         match self {
-            WaitingZimo::Menqian(hand) => hand.riichi(),
-            WaitingZimo::Fulou(hand) => hand.riichi(),
-            WaitingZimo::Riichi(hand) => hand.riichi(),
+            WaitingZimo::Menqian(shoupai) => shoupai.riichi(),
+            WaitingZimo::Fulou(shoupai) => shoupai.riichi(),
+            WaitingZimo::Riichi(shoupai) => shoupai.riichi(),
         }
     }
 }
 
-impl HandBody for WaitingZimo {}
+impl ShoupaiView for WaitingZimo {}
 
 impl Sealed for AfterZimo {
     fn bingpai(&self) -> &Bingpai {
         match self {
-            AfterZimo::Menqian(hand) => hand.bingpai(),
-            AfterZimo::Fulou(hand) => hand.bingpai(),
-            AfterZimo::Riichi(hand) => hand.bingpai(),
+            AfterZimo::Menqian(shoupai) => shoupai.bingpai(),
+            AfterZimo::Fulou(shoupai) => shoupai.bingpai(),
+            AfterZimo::Riichi(shoupai) => shoupai.bingpai(),
         }
     }
 
     fn meld_list(&self) -> Vec<Fulou> {
         match self {
-            AfterZimo::Menqian(hand) => hand.meld_list(),
-            AfterZimo::Fulou(hand) => hand.meld_list(),
-            AfterZimo::Riichi(hand) => hand.meld_list(),
+            AfterZimo::Menqian(shoupai) => shoupai.meld_list(),
+            AfterZimo::Fulou(shoupai) => shoupai.meld_list(),
+            AfterZimo::Riichi(shoupai) => shoupai.meld_list(),
         }
     }
 
     fn meld_len(&self) -> usize {
         match self {
-            AfterZimo::Menqian(hand) => hand.meld_len(),
-            AfterZimo::Fulou(hand) => hand.meld_len(),
-            AfterZimo::Riichi(hand) => hand.meld_len(),
+            AfterZimo::Menqian(shoupai) => shoupai.meld_len(),
+            AfterZimo::Fulou(shoupai) => shoupai.meld_len(),
+            AfterZimo::Riichi(shoupai) => shoupai.meld_len(),
         }
     }
 
     fn drawn(&self) -> Option<Drawn> {
         match self {
-            AfterZimo::Menqian(hand) => hand.drawn(),
-            AfterZimo::Fulou(hand) => hand.drawn(),
-            AfterZimo::Riichi(hand) => hand.drawn(),
+            AfterZimo::Menqian(shoupai) => shoupai.drawn(),
+            AfterZimo::Fulou(shoupai) => shoupai.drawn(),
+            AfterZimo::Riichi(shoupai) => shoupai.drawn(),
         }
     }
 
     fn riichi(&self) -> bool {
         match self {
-            AfterZimo::Menqian(hand) => hand.riichi(),
-            AfterZimo::Fulou(hand) => hand.riichi(),
-            AfterZimo::Riichi(hand) => hand.riichi(),
+            AfterZimo::Menqian(shoupai) => shoupai.riichi(),
+            AfterZimo::Fulou(shoupai) => shoupai.riichi(),
+            AfterZimo::Riichi(shoupai) => shoupai.riichi(),
         }
     }
 }
 
-impl HandBody for AfterZimo {}
+impl ShoupaiView for AfterZimo {}
 
-impl Sealed for Hand {
+impl Sealed for Shoupai {
     fn bingpai(&self) -> &Bingpai {
         match self {
-            Hand::WaitingZimo(hand) => hand.bingpai(),
-            Hand::AfterZimo(hand) => hand.bingpai(),
-            Hand::AfterFulou(hand) => hand.bingpai(),
+            Shoupai::WaitingZimo(shoupai) => shoupai.bingpai(),
+            Shoupai::AfterZimo(shoupai) => shoupai.bingpai(),
+            Shoupai::AfterFulou(shoupai) => shoupai.bingpai(),
         }
     }
 
     fn meld_list(&self) -> Vec<Fulou> {
         match self {
-            Hand::WaitingZimo(hand) => hand.meld_list(),
-            Hand::AfterZimo(hand) => hand.meld_list(),
-            Hand::AfterFulou(hand) => hand.meld_list(),
+            Shoupai::WaitingZimo(shoupai) => shoupai.meld_list(),
+            Shoupai::AfterZimo(shoupai) => shoupai.meld_list(),
+            Shoupai::AfterFulou(shoupai) => shoupai.meld_list(),
         }
     }
 
     fn meld_len(&self) -> usize {
         match self {
-            Hand::WaitingZimo(hand) => hand.meld_len(),
-            Hand::AfterZimo(hand) => hand.meld_len(),
-            Hand::AfterFulou(hand) => hand.meld_len(),
+            Shoupai::WaitingZimo(shoupai) => shoupai.meld_len(),
+            Shoupai::AfterZimo(shoupai) => shoupai.meld_len(),
+            Shoupai::AfterFulou(shoupai) => shoupai.meld_len(),
         }
     }
 
     fn drawn(&self) -> Option<Drawn> {
         match self {
-            Hand::WaitingZimo(hand) => hand.drawn(),
-            Hand::AfterZimo(hand) => hand.drawn(),
-            Hand::AfterFulou(hand) => hand.drawn(),
+            Shoupai::WaitingZimo(shoupai) => shoupai.drawn(),
+            Shoupai::AfterZimo(shoupai) => shoupai.drawn(),
+            Shoupai::AfterFulou(shoupai) => shoupai.drawn(),
         }
     }
 
     fn riichi(&self) -> bool {
         match self {
-            Hand::WaitingZimo(hand) => hand.riichi(),
-            Hand::AfterZimo(hand) => hand.riichi(),
-            Hand::AfterFulou(hand) => hand.riichi(),
+            Shoupai::WaitingZimo(shoupai) => shoupai.riichi(),
+            Shoupai::AfterZimo(shoupai) => shoupai.riichi(),
+            Shoupai::AfterFulou(shoupai) => shoupai.riichi(),
         }
     }
 }
 
-impl HandBody for Hand {}
+impl ShoupaiView for Shoupai {}
 
 impl From<MenqianShoupai> for WaitingZimo {
-    fn from(hand: MenqianShoupai) -> WaitingZimo {
-        WaitingZimo::Menqian(hand)
+    fn from(shoupai: MenqianShoupai) -> WaitingZimo {
+        WaitingZimo::Menqian(shoupai)
     }
 }
 
 impl From<ZimoShoupai<MenqianShoupai>> for AfterZimo {
-    fn from(hand: ZimoShoupai<MenqianShoupai>) -> AfterZimo {
-        AfterZimo::Menqian(hand)
+    fn from(shoupai: ZimoShoupai<MenqianShoupai>) -> AfterZimo {
+        AfterZimo::Menqian(shoupai)
     }
 }
 
 impl From<FulouShoupai> for WaitingZimo {
-    fn from(hand: FulouShoupai) -> WaitingZimo {
-        WaitingZimo::Fulou(hand)
+    fn from(shoupai: FulouShoupai) -> WaitingZimo {
+        WaitingZimo::Fulou(shoupai)
     }
 }
 
 impl From<ZimoShoupai<FulouShoupai>> for AfterZimo {
-    fn from(hand: ZimoShoupai<FulouShoupai>) -> AfterZimo {
-        AfterZimo::Fulou(hand)
+    fn from(shoupai: ZimoShoupai<FulouShoupai>) -> AfterZimo {
+        AfterZimo::Fulou(shoupai)
     }
 }
 
 impl From<RiichiShoupai> for WaitingZimo {
-    fn from(hand: RiichiShoupai) -> WaitingZimo {
-        WaitingZimo::Riichi(hand)
+    fn from(shoupai: RiichiShoupai) -> WaitingZimo {
+        WaitingZimo::Riichi(shoupai)
     }
 }
 
 impl From<ZimoShoupai<RiichiShoupai>> for AfterZimo {
-    fn from(hand: ZimoShoupai<RiichiShoupai>) -> AfterZimo {
-        AfterZimo::Riichi(hand)
+    fn from(shoupai: ZimoShoupai<RiichiShoupai>) -> AfterZimo {
+        AfterZimo::Riichi(shoupai)
     }
 }
 
-impl From<WaitingZimo> for Hand {
-    fn from(hand: WaitingZimo) -> Hand {
-        Hand::WaitingZimo(hand)
+impl From<WaitingZimo> for Shoupai {
+    fn from(shoupai: WaitingZimo) -> Shoupai {
+        Shoupai::WaitingZimo(shoupai)
     }
 }
 
-impl From<AfterZimo> for Hand {
-    fn from(hand: AfterZimo) -> Hand {
-        Hand::AfterZimo(hand)
+impl From<AfterZimo> for Shoupai {
+    fn from(shoupai: AfterZimo) -> Shoupai {
+        Shoupai::AfterZimo(shoupai)
     }
 }
 
-impl From<AfterFulou> for Hand {
-    fn from(hand: AfterFulou) -> Hand {
-        Hand::AfterFulou(hand)
+impl From<AfterFulou> for Shoupai {
+    fn from(shoupai: AfterFulou) -> Shoupai {
+        Shoupai::AfterFulou(shoupai)
     }
 }
 
@@ -1392,22 +1414,22 @@ pub(crate) mod testing {
     use super::*;
 
     pub(crate) fn waiting_zimo(s: &str) -> WaitingZimo {
-        match Hand::from_notation(s).unwrap() {
-            Hand::WaitingZimo(hand) => hand,
+        match Shoupai::from_notation(s).unwrap() {
+            Shoupai::WaitingZimo(shoupai) => shoupai,
             _ => panic!("ツモ待ちではない: {s}"),
         }
     }
 
     pub(crate) fn after_zimo(s: &str) -> AfterZimo {
-        match Hand::from_notation(s).unwrap() {
-            Hand::AfterZimo(hand) => hand,
+        match Shoupai::from_notation(s).unwrap() {
+            Shoupai::AfterZimo(shoupai) => shoupai,
             _ => panic!("ツモ後ではない: {s}"),
         }
     }
 
     pub(crate) fn after_fulou(s: &str) -> AfterFulou {
-        match Hand::from_notation(s).unwrap() {
-            Hand::AfterFulou(hand) => hand,
+        match Shoupai::from_notation(s).unwrap() {
+            Shoupai::AfterFulou(shoupai) => shoupai,
             _ => panic!("副露直後ではない: {s}"),
         }
     }
@@ -1448,16 +1470,16 @@ mod tests {
     }
 
     fn roundtrip(s: &str) {
-        assert_eq!(Hand::from_notation(s).unwrap().to_notation(), s, "{s}");
+        assert_eq!(Shoupai::from_notation(s).unwrap().to_notation(), s, "{s}");
     }
 
     #[test]
     fn riichi_flag() {
-        let h = Hand::from_notation("m123p456s789z1122*").unwrap();
+        let h = Shoupai::from_notation("m123p456s789z1122*").unwrap();
         assert!(h.is_riichi());
         assert_eq!(h.to_notation(), "m123p456s789z1122*");
         assert!(
-            !Hand::from_notation("m123p456s789z1122")
+            !Shoupai::from_notation("m123p456s789z1122")
                 .unwrap()
                 .is_riichi()
         );
@@ -1478,38 +1500,45 @@ mod tests {
     #[test]
     fn awaits_tile_needs_one_tile_short_of_a_full_hand() {
         assert!(
-            Hand::from_notation("m123p456s789z1122")
+            Shoupai::from_notation("m123p456s789z1122")
                 .unwrap()
                 .awaits_tile()
         );
         assert!(
-            Hand::from_notation("m123p456z1122,s7-89")
+            Shoupai::from_notation("m123p456z1122,s7-89")
                 .unwrap()
                 .awaits_tile()
         );
         assert!(
-            !Hand::from_notation("m123p456s789z1122z2")
+            !Shoupai::from_notation("m123p456s789z1122z2")
                 .unwrap()
                 .awaits_tile()
         );
-        assert!(!Hand::from_notation("m123p456s789z1").unwrap().awaits_tile());
         assert!(
-            !Hand::from_notation("m123p456z11222,s7-89,")
+            !Shoupai::from_notation("m123p456s789z1")
+                .unwrap()
+                .awaits_tile()
+        );
+        assert!(
+            !Shoupai::from_notation("m123p456z11222,s7-89,")
                 .unwrap()
                 .awaits_tile()
         );
     }
 
     #[test]
-    fn invalid_hands() {
-        assert_eq!(Hand::from_notation("z8"), Err(ParseError::InvalidTile));
-        assert_eq!(Hand::from_notation("z0"), Err(ParseError::InvalidTile));
-        assert_eq!(Hand::from_notation("m1a"), Err(ParseError::InvalidTile));
-        assert_eq!(Hand::from_notation("123"), Err(ParseError::InvalidTile));
-        assert_eq!(Hand::from_notation("m11111"), Err(ParseError::TooMany));
-        assert_eq!(Hand::from_notation("m1111,m111+"), Err(ParseError::TooMany));
+    fn invalid_shoupai() {
+        assert_eq!(Shoupai::from_notation("z8"), Err(ParseError::InvalidTile));
+        assert_eq!(Shoupai::from_notation("z0"), Err(ParseError::InvalidTile));
+        assert_eq!(Shoupai::from_notation("m1a"), Err(ParseError::InvalidTile));
+        assert_eq!(Shoupai::from_notation("123"), Err(ParseError::InvalidTile));
+        assert_eq!(Shoupai::from_notation("m11111"), Err(ParseError::TooMany));
         assert_eq!(
-            Hand::from_notation("m123p456s789z1122m12"),
+            Shoupai::from_notation("m1111,m111+"),
+            Err(ParseError::TooMany)
+        );
+        assert_eq!(
+            Shoupai::from_notation("m123p456s789z1122m12"),
             Err(ParseError::TooMany)
         );
     }
@@ -1517,7 +1546,11 @@ mod tests {
     #[test]
     fn invalid_melds() {
         for s in ["m123,m135-", "m123,z888=", "m123,,m555=", "m123,"] {
-            assert_eq!(Hand::from_notation(s), Err(ParseError::InvalidFulou), "{s}");
+            assert_eq!(
+                Shoupai::from_notation(s),
+                Err(ParseError::InvalidFulou),
+                "{s}"
+            );
         }
     }
 
@@ -1529,10 +1562,14 @@ mod tests {
             "m123p456s78z11*,m5555+",
             "m123p456s78z11*,m555=5",
         ] {
-            assert_eq!(Hand::from_notation(s), Err(ParseError::InvalidFulou), "{s}");
+            assert_eq!(
+                Shoupai::from_notation(s),
+                Err(ParseError::InvalidFulou),
+                "{s}"
+            );
         }
         assert!(
-            Hand::from_notation("m123p456s78z11*,m5555")
+            Shoupai::from_notation("m123p456s78z11*,m5555")
                 .unwrap()
                 .is_riichi()
         );
@@ -1540,8 +1577,8 @@ mod tests {
 
     #[test]
     fn chi_normalization_survives_roundtrip() {
-        let a = Hand::from_notation("m123,m1-32").unwrap();
-        let b = Hand::from_notation(&a.to_notation()).unwrap();
+        let a = Shoupai::from_notation("m123,m1-32").unwrap();
+        let b = Shoupai::from_notation(&a.to_notation()).unwrap();
         assert_eq!(a, b);
         assert_eq!(a.to_notation(), "m123,m1-23");
     }
@@ -1549,14 +1586,22 @@ mod tests {
     #[test]
     fn leftover_characters_are_rejected() {
         for s in ["m123x", "m123*x", "m123 ", "m123p"] {
-            assert_eq!(Hand::from_notation(s), Err(ParseError::InvalidTile), "{s}");
+            assert_eq!(
+                Shoupai::from_notation(s),
+                Err(ParseError::InvalidTile),
+                "{s}"
+            );
         }
         for s in ["m123,m555=x", "m123,m1-23x", "m123,m5555+x", "m123,m555=5x"] {
-            assert_eq!(Hand::from_notation(s), Err(ParseError::InvalidFulou), "{s}");
+            assert_eq!(
+                Shoupai::from_notation(s),
+                Err(ParseError::InvalidFulou),
+                "{s}"
+            );
         }
     }
 
-    /// 状態ごとの型の操作を、`Hand` 1つに対する操作として書くための、テスト用の窓口。
+    /// 状態ごとの型の操作を、`Shoupai` 1つに対する操作として書くための、テスト用の窓口。
     /// 状態に合わない操作は panic し、候補は `None` にする。
     trait StateOps {
         fn zimo(&mut self, tile: Tile);
@@ -1570,12 +1615,12 @@ mod tests {
         fn get_gang_mianzi(&self) -> Option<Vec<Kan>>;
     }
 
-    impl StateOps for Hand {
+    impl StateOps for Shoupai {
         fn zimo(&mut self, tile: Tile) {
-            let Hand::WaitingZimo(hand) = self.clone() else {
+            let Shoupai::WaitingZimo(shoupai) = self.clone() else {
                 panic!("ツモ待ちではない");
             };
-            *self = hand.zimo(tile).into();
+            *self = shoupai.zimo(tile).into();
         }
 
         fn dapai(&mut self, discard: Discard, kind: DiscardKind) {
@@ -1583,58 +1628,58 @@ mod tests {
         }
 
         fn fulou(&mut self, call: Call) {
-            let Hand::WaitingZimo(hand) = self.clone() else {
+            let Shoupai::WaitingZimo(shoupai) = self.clone() else {
                 panic!("ツモ待ちではない");
             };
-            *self = fulou_shoupai(hand, call);
+            *self = fulou_shoupai(shoupai, call);
         }
 
         fn gang(&mut self, kan: Kan) {
-            let Hand::AfterZimo(hand) = self.clone() else {
+            let Shoupai::AfterZimo(shoupai) = self.clone() else {
                 panic!("ツモ後ではない");
             };
-            *self = gang_shoupai(hand, kan).into();
+            *self = gang_shoupai(shoupai, kan).into();
         }
 
         fn get_dapai(&self, kuikae: Kuikae) -> Option<Vec<Discard>> {
             match self {
-                Hand::AfterZimo(hand) => Some(hand.get_dapai()),
-                Hand::AfterFulou(hand) => Some(hand.get_dapai(kuikae)),
-                Hand::WaitingZimo(_) => None,
+                Shoupai::AfterZimo(shoupai) => Some(shoupai.get_dapai()),
+                Shoupai::AfterFulou(shoupai) => Some(shoupai.get_dapai(kuikae)),
+                Shoupai::WaitingZimo(_) => None,
             }
         }
 
         fn get_chi_mianzi(&self, tile: Tile, from: Relative, kuikae: Kuikae) -> Option<Vec<Chi>> {
             match self {
-                Hand::WaitingZimo(hand) => Some(hand.get_chi_mianzi(tile, from, kuikae)),
+                Shoupai::WaitingZimo(shoupai) => Some(shoupai.get_chi_mianzi(tile, from, kuikae)),
                 _ => None,
             }
         }
 
         fn get_peng_mianzi(&self, tile: Tile, from: Relative) -> Option<Vec<Peng>> {
             match self {
-                Hand::WaitingZimo(hand) => Some(hand.get_peng_mianzi(tile, from)),
+                Shoupai::WaitingZimo(shoupai) => Some(shoupai.get_peng_mianzi(tile, from)),
                 _ => None,
             }
         }
 
         fn get_daiminkan_mianzi(&self, tile: Tile, from: Relative) -> Option<Vec<Daiminkan>> {
             match self {
-                Hand::WaitingZimo(hand) => Some(hand.get_daiminkan_mianzi(tile, from)),
+                Shoupai::WaitingZimo(shoupai) => Some(shoupai.get_daiminkan_mianzi(tile, from)),
                 _ => None,
             }
         }
 
         fn get_gang_mianzi(&self) -> Option<Vec<Kan>> {
             match self {
-                Hand::AfterZimo(hand) => Some(hand.get_gang_mianzi()),
+                Shoupai::AfterZimo(shoupai) => Some(shoupai.get_gang_mianzi()),
                 _ => None,
             }
         }
     }
 
-    fn hand(s: &str) -> Hand {
-        Hand::from_notation(s).unwrap()
+    fn shoupai(s: &str) -> Shoupai {
+        Shoupai::from_notation(s).unwrap()
     }
 
     fn tile(s: &str) -> Tile {
@@ -1676,14 +1721,14 @@ mod tests {
         }
     }
 
-    fn after(start: &str, op: impl FnOnce(&mut Hand)) -> Hand {
-        let mut h = hand(start);
+    fn after(start: &str, op: impl FnOnce(&mut Shoupai)) -> Shoupai {
+        let mut h = shoupai(start);
         op(&mut h);
         h
     }
 
-    fn panics(start: &str, op: impl FnOnce(&mut Hand)) -> bool {
-        let mut h = hand(start);
+    fn panics(start: &str, op: impl FnOnce(&mut Shoupai)) -> bool {
+        let mut h = shoupai(start);
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| op(&mut h))).is_err()
     }
 
@@ -1695,7 +1740,7 @@ mod tests {
         Some(list.iter().map(|s| fulou(s).to_string()).collect())
     }
 
-    fn dapai_list(h: &Hand, kuikae: Kuikae) -> Option<Vec<String>> {
+    fn dapai_list(h: &Shoupai, kuikae: Kuikae) -> Option<Vec<String>> {
         h.get_dapai(kuikae).map(|list| {
             list.iter()
                 .map(|d| match d.from {
@@ -1711,7 +1756,7 @@ mod tests {
     }
 
     fn chi(start: &str, called: &str, kuikae: Kuikae) -> Option<Vec<String>> {
-        shown(hand(start).get_chi_mianzi(tile(called), Relative::Prev, kuikae))
+        shown(shoupai(start).get_chi_mianzi(tile(called), Relative::Prev, kuikae))
     }
 
     /// 萬子・筒子・索子・字牌・赤牌をツモれること
@@ -1725,7 +1770,7 @@ mod tests {
             ("m0", "m123p456s789z4567m0"),
         ] {
             let h = after("m123p456s789z4567", |h| h.zimo(tile(drawn)));
-            assert_eq!(h, hand(expected), "{drawn}");
+            assert_eq!(h, shoupai(expected), "{drawn}");
             assert_eq!(h.to_notation(), expected, "{drawn}");
         }
     }
@@ -1749,7 +1794,7 @@ mod tests {
             ("m123p406s789z34567", "p0", "m123p46s789z34567"),
         ] {
             let h = after(start, |h| h.dapai(discard(out), DiscardKind::Normal));
-            assert_eq!(h, hand(expected), "{out}");
+            assert_eq!(h, shoupai(expected), "{out}");
         }
     }
 
@@ -1760,7 +1805,7 @@ mod tests {
             h.dapai(discard("z7"), DiscardKind::Riichi)
         });
         assert!(h.is_riichi());
-        assert_eq!(h, hand("m123p456s789z3456*"));
+        assert_eq!(h, shoupai("m123p456s789z3456*"));
     }
 
     /// ツモ切りで打牌できること
@@ -1769,7 +1814,7 @@ mod tests {
         let h = after("m123p456s789z34567", |h| {
             h.dapai(tsumogiri("z7"), DiscardKind::Normal)
         });
-        assert_eq!(h, hand("m123p456s789z3456"));
+        assert_eq!(h, shoupai("m123p456s789z3456"));
     }
 
     /// 手牌にない牌は打牌できないこと
@@ -1807,7 +1852,7 @@ mod tests {
             ("m123p500s789z4567", "p5005-", "m123s789z4567,p5005-"),
         ] {
             let h = after(start, |h| h.fulou(call(called)));
-            assert_eq!(h, hand(expected), "{called}");
+            assert_eq!(h, shoupai(expected), "{called}");
             assert_eq!(h.to_notation(), expected, "{called}");
         }
     }
@@ -1829,11 +1874,11 @@ mod tests {
     #[test]
     fn peng_takes_the_tiles_besides_the_called_one() {
         let h = after("m123p055s789z1234", |h| h.fulou(call("p505=")));
-        assert_eq!(h, hand("m123p5s789z1234,p505=,"));
+        assert_eq!(h, shoupai("m123p5s789z1234,p505=,"));
         let h = after("m123p055s789z1234", |h| h.fulou(call("p550=")));
-        assert_eq!(h, hand("m123p0s789z1234,p550=,"));
+        assert_eq!(h, shoupai("m123p0s789z1234,p550=,"));
         let h = after("m123p05s789z12345", |h| h.fulou(call("p505=")));
-        assert_eq!(h, hand("m123s789z12345,p505=,"));
+        assert_eq!(h, shoupai("m123s789z12345,p505=,"));
     }
 
     /// 萬子・筒子・索子・字牌・赤牌で暗槓・加槓できること
@@ -1853,7 +1898,7 @@ mod tests {
             ("m123p0s789z4567,p555=", "p555=0", "m123s789z4567,p555=0"),
         ] {
             let h = after(start, |h| h.gang(kan(notation)));
-            assert_eq!(h, hand(expected), "{notation}");
+            assert_eq!(h, shoupai(expected), "{notation}");
         }
     }
 
@@ -1861,7 +1906,7 @@ mod tests {
     #[test]
     fn ankan_is_allowed_in_riichi() {
         let h = after("m111p456s789z4567m1*", |h| h.gang(kan("m1111")));
-        assert_eq!(h, hand("p456s789z4567*,m1111"));
+        assert_eq!(h, shoupai("p456s789z4567*,m1111"));
         assert!(h.is_riichi());
     }
 
@@ -1895,22 +1940,22 @@ mod tests {
     /// 副露がない場合、メンゼンと判定すること / 副露がある場合、メンゼンと判定しないこと / 暗カンを副露と判定しないこと
     #[test]
     fn menqian_ignores_only_ankan() {
-        assert!(hand("m123p0s789z4567").is_menqian());
-        assert!(!hand("p0s789z4567,m123-").is_menqian());
-        assert!(hand("m123p0s789,z1111").is_menqian());
+        assert!(shoupai("m123p0s789z4567").is_menqian());
+        assert!(!shoupai("p0s789z4567,m123-").is_menqian());
+        assert!(shoupai("m123p0s789,z1111").is_menqian());
     }
 
     /// ツモ直後は任意の手牌を打牌できること(メンゼン手) / ツモ直後は任意の手牌を打牌できること(副露手)
     #[test]
     fn get_dapai_after_a_draw_lists_every_tile() {
         assert_eq!(
-            dapai_list(&hand("m123p406s789z11123"), Kuikae::Forbidden),
+            dapai_list(&shoupai("m123p406s789z11123"), Kuikae::Forbidden),
             strs(&[
                 "m1", "m2", "m3", "p4", "p0", "p6", "s7", "s8", "s9", "z1", "z2", "z3_"
             ])
         );
         assert_eq!(
-            dapai_list(&hand("m123p406s789z12,z111+"), Kuikae::Forbidden),
+            dapai_list(&shoupai("m123p406s789z12,z111+"), Kuikae::Forbidden),
             strs(&[
                 "m1", "m2", "m3", "p4", "p0", "p6", "s7", "s8", "s9", "z1", "z2_"
             ])
@@ -1921,7 +1966,7 @@ mod tests {
     #[test]
     fn get_dapai_in_riichi_is_tsumogiri_only() {
         assert_eq!(
-            dapai_list(&hand("m123p456s789z1234m1*"), Kuikae::Forbidden),
+            dapai_list(&shoupai("m123p456s789z1234m1*"), Kuikae::Forbidden),
             strs(&["m1_"])
         );
     }
@@ -1930,13 +1975,13 @@ mod tests {
     #[test]
     fn get_dapai_tells_the_red_tile_apart() {
         assert_eq!(
-            dapai_list(&hand("m123p405s789z11123"), Kuikae::Forbidden),
+            dapai_list(&shoupai("m123p405s789z11123"), Kuikae::Forbidden),
             strs(&[
                 "m1", "m2", "m3", "p4", "p0", "p5", "s7", "s8", "s9", "z1", "z2", "z3_"
             ])
         );
         assert_eq!(
-            dapai_list(&hand("m123p45s789z11123p0"), Kuikae::Forbidden),
+            dapai_list(&shoupai("m123p45s789z11123p0"), Kuikae::Forbidden),
             strs(&[
                 "m1", "m2", "m3", "p4", "p5", "s7", "s8", "s9", "z1", "z2", "z3", "p0_"
             ])
@@ -1947,13 +1992,13 @@ mod tests {
     #[test]
     fn get_dapai_tells_tsumogiri_from_the_hand() {
         assert_eq!(
-            dapai_list(&hand("m123p45s789z11123p5"), Kuikae::Forbidden),
+            dapai_list(&shoupai("m123p45s789z11123p5"), Kuikae::Forbidden),
             strs(&[
                 "m1", "m2", "m3", "p4", "p5", "s7", "s8", "s9", "z1", "z2", "z3", "p5_"
             ])
         );
         assert_eq!(
-            dapai_list(&hand("m123p405s789z1112p0"), Kuikae::Forbidden),
+            dapai_list(&shoupai("m123p405s789z1112p0"), Kuikae::Forbidden),
             strs(&[
                 "m1", "m2", "m3", "p4", "p0", "p5", "s7", "s8", "s9", "z1", "z2", "p0_"
             ])
@@ -1963,7 +2008,7 @@ mod tests {
     /// 赤5と普通の5が手牌にあるとき、打牌の候補に両方が1つずつ出る
     #[test]
     fn get_dapai_lists_red_and_plain_five_once_each() {
-        let mut h = hand("m055");
+        let mut h = shoupai("m055");
         h.zimo(tile("m5"));
         assert_eq!(
             dapai_list(&h, Kuikae::Forbidden),
@@ -2009,7 +2054,7 @@ mod tests {
             ),
         ] {
             assert_eq!(
-                dapai_list(&hand(s), Kuikae::Forbidden),
+                dapai_list(&shoupai(s), Kuikae::Forbidden),
                 strs(expected),
                 "{s}"
             );
@@ -2024,7 +2069,7 @@ mod tests {
             "m14,p456-,s789-,z111+,m1-23,",
             "m22,p456-,s789-,z111+,m12-3,",
         ] {
-            assert_eq!(dapai_list(&hand(s), Kuikae::Forbidden), strs(&[]), "{s}");
+            assert_eq!(dapai_list(&shoupai(s), Kuikae::Forbidden), strs(&[]), "{s}");
         }
     }
 
@@ -2032,13 +2077,13 @@ mod tests {
     #[test]
     fn get_dapai_may_allow_kuikae() {
         assert_eq!(
-            dapai_list(&hand("m145p406s789z23,m1-23,"), Kuikae::SujiAndGenbutsu),
+            dapai_list(&shoupai("m145p406s789z23,m1-23,"), Kuikae::SujiAndGenbutsu),
             strs(&[
                 "m1", "m4", "m5", "p4", "p0", "p6", "s7", "s8", "s9", "z2", "z3"
             ])
         );
         assert_eq!(
-            dapai_list(&hand("m145p406s789z23,m1-23,"), Kuikae::Suji),
+            dapai_list(&shoupai("m145p406s789z23,m1-23,"), Kuikae::Suji),
             strs(&["m4", "m5", "p4", "p0", "p6", "s7", "s8", "s9", "z2", "z3"])
         );
     }
@@ -2109,7 +2154,7 @@ mod tests {
         assert_eq!(chi("m123p456s789z1234", "z1", Kuikae::Forbidden), strs(&[]));
         for from in [Relative::Next, Relative::Across] {
             assert_eq!(
-                shown(hand("m123p456s789z1234").get_chi_mianzi(
+                shown(shoupai("m123p456s789z1234").get_chi_mianzi(
                     tile("m1"),
                     from,
                     Kuikae::Forbidden
@@ -2162,7 +2207,7 @@ mod tests {
     }
 
     fn peng(start: &str, called: &str, from: Relative) -> Option<Vec<String>> {
-        shown(hand(start).get_peng_mianzi(tile(called), from))
+        shown(shoupai(start).get_peng_mianzi(tile(called), from))
     }
 
     /// ポンできるメンツがない場合 / 下家からポンできること / 対面からポンできること / 上家からポンできること
@@ -2214,12 +2259,12 @@ mod tests {
     }
 
     fn daiminkan(start: &str, called: &str, from: Relative) -> Option<Vec<String>> {
-        shown(hand(start).get_daiminkan_mianzi(tile(called), from))
+        shown(shoupai(start).get_daiminkan_mianzi(tile(called), from))
     }
 
     fn own_gang(start: &str) -> Option<Vec<String>> {
         shown(
-            hand(start)
+            shoupai(start)
                 .get_gang_mianzi()
                 .map(|kans| kans.into_iter().map(Fulou::from).collect::<Vec<_>>()),
         )
@@ -2337,22 +2382,31 @@ mod tests {
     /// 候補を、そのまま `fulou`・`gang` に渡せること
     #[test]
     fn candidates_can_be_applied() {
-        let mut h = hand("m23p456s789z34567");
+        let mut h = shoupai("m23p456s789z34567");
         let chi = h.get_chi_mianzi(tile("m1"), Relative::Prev, Kuikae::Forbidden);
         h.fulou(chi.unwrap()[0].into());
-        assert_eq!(h, hand("p456s789z34567,m1-23,"));
+        assert_eq!(h, shoupai("p456s789z34567,m1-23,"));
 
-        let mut h = hand("m1111p456s789z4567");
+        let mut h = shoupai("m1111p456s789z4567");
         let kan = h.get_gang_mianzi().unwrap()[0];
         h.gang(kan);
-        assert_eq!(h, hand("p456s789z4567,m1111"));
+        assert_eq!(h, shoupai("p456s789z4567,m1111"));
     }
 
     #[test]
     fn from_notation_tells_the_state() {
-        assert!(matches!(hand("m123p456s789z1122"), Hand::WaitingZimo(_)));
-        assert!(matches!(hand("m123p456s789z1122z2"), Hand::AfterZimo(_)));
-        assert!(matches!(hand("m123p456z11222,s7-89,"), Hand::AfterFulou(_)));
+        assert!(matches!(
+            shoupai("m123p456s789z1122"),
+            Shoupai::WaitingZimo(_)
+        ));
+        assert!(matches!(
+            shoupai("m123p456s789z1122z2"),
+            Shoupai::AfterZimo(_)
+        ));
+        assert!(matches!(
+            shoupai("m123p456z11222,s7-89,"),
+            Shoupai::AfterFulou(_)
+        ));
         assert_eq!(
             testing::after_zimo("m123p456s789z1122z2").zimo(),
             tile("z2")
@@ -2366,7 +2420,7 @@ mod tests {
         let waiting_zimo = dapai_shoupai(after_zimo.into(), tsumogiri("z3"), DiscardKind::Normal);
         assert_eq!(waiting_zimo.to_notation(), "m123p456s789z1122");
 
-        let Hand::AfterFulou(after_fulou) =
+        let Shoupai::AfterFulou(after_fulou) =
             fulou_shoupai(testing::waiting_zimo("m123p456s789z1122"), call("z111="))
         else {
             panic!()
@@ -2375,7 +2429,7 @@ mod tests {
         let waiting_zimo = after_fulou.dapai(discard("z2"));
         assert_eq!(waiting_zimo.to_notation(), "m123p456s789z2,z111=");
 
-        let Hand::WaitingZimo(waiting_zimo) =
+        let Shoupai::WaitingZimo(waiting_zimo) =
             fulou_shoupai(testing::waiting_zimo("m123p456s789z111"), call("z1111="))
         else {
             panic!()
@@ -2403,7 +2457,10 @@ mod tests {
     /// 副露なしの場合にインスタンスが生成できること
     #[test]
     fn a_hand_is_read_in_any_order() {
-        assert_eq!(hand("z7654s987p654m321").to_notation(), "m123p456s789z4567");
+        assert_eq!(
+            shoupai("z7654s987p654m321").to_notation(),
+            "m123p456s789z4567"
+        );
     }
 
     /// ツモ牌を再現してインスタンスを生成すること(副露あり)
@@ -2416,7 +2473,7 @@ mod tests {
     #[test]
     fn a_chi_in_a_hand_is_normalized() {
         for (given, want) in [("m403-", "m3-40"), ("m304-", "m34-0"), ("m345-", "m345-")] {
-            let h = hand(&format!("m123p456s789z2,{given}"));
+            let h = shoupai(&format!("m123p456s789z2,{given}"));
             assert_eq!(h.to_notation(), format!("m123p456s789z2,{want}"));
         }
     }
@@ -2429,7 +2486,7 @@ mod tests {
             ("s0050=", "s5000="),
             ("s0505", "s5500"),
         ] {
-            let h = hand(&format!("m123p456s789z2,{given}"));
+            let h = shoupai(&format!("m123p456s789z2,{given}"));
             assert_eq!(h.to_notation(), format!("m123p456s789z2,{want}"));
         }
     }
@@ -2454,7 +2511,11 @@ mod tests {
     #[test]
     fn notation_without_a_state_is_rejected() {
         for s in ["m234p456s789z45*,m1111,", "m234p456s789z45,m1111,"] {
-            assert_eq!(Hand::from_notation(s), Err(ParseError::InvalidFulou), "{s}");
+            assert_eq!(
+                Shoupai::from_notation(s),
+                Err(ParseError::InvalidFulou),
+                "{s}"
+            );
         }
     }
 
@@ -2480,20 +2541,20 @@ mod tests {
     #[test]
     fn daiminkan_opens_the_hand() {
         let h = after("m123p456s789z1112", |h| h.fulou(call("z1111=")));
-        assert!(matches!(h, Hand::WaitingZimo(WaitingZimo::Fulou(_))));
+        assert!(matches!(h, Shoupai::WaitingZimo(WaitingZimo::Fulou(_))));
     }
 
     #[test]
     fn fulou_order_survives_opening() {
         let h = after("m23p456s789z44,z1111", |h| h.fulou(call("m1-23")));
-        assert_eq!(h, hand("p456s789z44,z1111,m1-23,"));
+        assert_eq!(h, shoupai("p456s789z44,z1111,m1-23,"));
         assert_eq!(h.to_notation(), "p456s789z44,z1111,m1-23,");
     }
 
     #[test]
     fn riichi_gang_takes_the_red_five() {
         let h = after("m555p456s789z4455m0*", |h| h.gang(kan("m5550")));
-        assert_eq!(h, hand("p456s789z4455*,m5550"));
+        assert_eq!(h, shoupai("p456s789z4455*,m5550"));
     }
 
     #[test]
@@ -2501,7 +2562,7 @@ mod tests {
         let h = after("m123p456s789z1122m0*", |h| {
             h.dapai(tsumogiri("m0"), DiscardKind::Normal)
         });
-        assert_eq!(h, hand("m123p456s789z1122*"));
+        assert_eq!(h, shoupai("m123p456s789z1122*"));
     }
 
     #[test]

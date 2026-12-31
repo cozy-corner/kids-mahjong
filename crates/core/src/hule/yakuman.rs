@@ -2,7 +2,7 @@ use super::hupai::{TileSet, kezi, n_gangzi};
 use super::mianzi::{Group, Reading, Shape};
 use super::param::{Completion, Win};
 use crate::fulou::{Fulou, Relative};
-use crate::hand::TileCounts;
+use crate::shoupai::TileCounts;
 use crate::tile::{Honor, TileKind};
 use crate::yaku::{FourWinds, GuoshiWait, JiulianWait, SiankeWait, Yaku, YakumanMultiple};
 
@@ -193,14 +193,14 @@ mod tests {
         Deposits, HuleError, HuleParam, HuleResult, HuleValue, Riichi, RiichiKind, Ron, Win, hule,
     };
     use super::*;
-    use crate::hand::Hand;
-    use crate::hand::HandBody;
     use crate::rule::Rule;
     use crate::seat::{Seats, Wind};
+    use crate::shoupai::Shoupai;
+    use crate::shoupai::ShoupaiView;
     use crate::tile::Tile;
     use crate::yaku::{Heavenly, Value, YakumanCount};
 
-    fn hule_with(hand: &str, ron: Option<&str>, rule: Rule, dora: &str) -> HuleResult {
+    fn hule_with(shoupai: &str, ron: Option<&str>, rule: Rule, dora: &str) -> HuleResult {
         let param = HuleParam::new(
             rule,
             Wind::East,
@@ -217,7 +217,7 @@ mod tests {
                 from: Relative::Across,
             }),
         };
-        hule(&Hand::from_notation(hand).unwrap(), win, &param)
+        hule(&Shoupai::from_notation(shoupai).unwrap(), win, &param)
             .unwrap()
             .unwrap()
     }
@@ -280,20 +280,20 @@ mod tests {
                 1,
             ),
         ];
-        for (hand, ron, yaku, n) in cases {
-            let r = hule_with(hand, ron, Rule::default(), "m2");
-            assert_eq!(r.yaku, yakuman(&[(yaku, n)]), "{hand}");
-            assert_eq!(r.value(), count(n), "{hand}");
+        for (shoupai, ron, yaku, n) in cases {
+            let r = hule_with(shoupai, ron, Rule::default(), "m2");
+            assert_eq!(r.yaku, yakuman(&[(yaku, n)]), "{shoupai}");
+            assert_eq!(r.value(), count(n), "{shoupai}");
             let score = 32000 * i32::from(n);
-            assert_eq!(r.score, score, "{hand}");
+            assert_eq!(r.score, score, "{shoupai}");
         }
     }
 
     #[test]
     fn compound_yakuman() {
-        let hand = "z77111z444,z222+,z333-";
+        let shoupai = "z77111z444,z222+,z333-";
         let yaku = yakuman(&[(Yaku::Sixihu(FourWinds::Big), 2), (Yaku::Ziyise, 1)]);
-        let r = hule_with(hand, None, Rule::default(), "z1");
+        let r = hule_with(shoupai, None, Rule::default(), "z1");
         assert_eq!(r.yaku, yaku);
         assert_eq!((r.value(), r.score), (count(3), 96000));
         assert_eq!(r.fenpei, Seats::from([-48000, 96000, -24000, -24000]));
@@ -302,7 +302,7 @@ mod tests {
             yakuman_compound: false,
             ..Rule::default()
         };
-        let r = hule_with(hand, None, single.clone(), "z1");
+        let r = hule_with(shoupai, None, single.clone(), "z1");
         assert_eq!(r.yaku, yaku);
         assert_eq!((r.value(), r.score), (count(1), 32000));
         assert_eq!(r.fenpei, Seats::from([-16000, 32000, -8000, -8000]));
@@ -324,11 +324,11 @@ mod tests {
             ("m111p333s777z111m3", "m3", Yaku::Sianke(SiankeWait::Tanki)),
             ("m22z22244,z333+,z111-", "z4", Yaku::Sixihu(FourWinds::Big)),
         ];
-        for (hand, ron, yaku) in cases {
-            let r = hule_with(hand, Some(ron), rule.clone(), "z1");
-            assert_eq!(r.yaku, yakuman(&[(yaku, 1)]), "{hand}");
-            assert_eq!((r.value(), r.score), (count(1), 32000), "{hand}");
-            assert_eq!(r.fenpei, Seats::from([0, 32000, 0, -32000]), "{hand}");
+        for (shoupai, ron, yaku) in cases {
+            let r = hule_with(shoupai, Some(ron), rule.clone(), "z1");
+            assert_eq!(r.yaku, yakuman(&[(yaku, 1)]), "{shoupai}");
+            assert_eq!((r.value(), r.score), (count(1), 32000), "{shoupai}");
+            assert_eq!(r.fenpei, Seats::from([0, 32000, 0, -32000]), "{shoupai}");
         }
     }
 
@@ -372,10 +372,10 @@ mod tests {
                 1,
             ),
         ];
-        for (hand, ron, yaku, n) in cases {
-            let r = hule_with(hand, ron, Rule::default(), "m9");
-            assert_eq!(r.yaku, yakuman(&[(yaku, n)]), "{hand}");
-            assert_eq!(r.value(), count(n), "{hand}");
+        for (shoupai, ron, yaku, n) in cases {
+            let r = hule_with(shoupai, ron, Rule::default(), "m9");
+            assert_eq!(r.yaku, yakuman(&[(yaku, n)]), "{shoupai}");
+            assert_eq!(r.value(), count(n), "{shoupai}");
         }
     }
 
@@ -411,8 +411,8 @@ mod tests {
             tile: Tile::parse("m1").unwrap(),
             from: Relative::Across,
         });
-        let hand = Hand::from_notation("m19p19s19z1234566").unwrap();
-        assert_eq!(hule(&hand, win, &param), Ok(None));
+        let shoupai = Shoupai::from_notation("m19p19s19z1234566").unwrap();
+        assert_eq!(hule(&shoupai, win, &param), Ok(None));
     }
 
     #[test]
@@ -430,8 +430,8 @@ mod tests {
             Deposits::default(),
         )
         .unwrap();
-        let hand = Hand::from_notation("m11123457899996*").unwrap();
-        let r = hule(&hand, Win::Tsumo, &param).unwrap().unwrap();
+        let shoupai = Shoupai::from_notation("m11123457899996*").unwrap();
+        let r = hule(&shoupai, Win::Tsumo, &param).unwrap().unwrap();
         assert_eq!(
             r.yaku,
             yakuman(&[(Yaku::Jiulianbaodeng(JiulianWait::Single), 1)])
@@ -440,7 +440,7 @@ mod tests {
         assert_eq!(r.fenpei, Seats::from([-16000, 32000, -8000, -8000]));
     }
 
-    fn pao_hule(hand: &str, ron: Option<(&str, Relative)>, rule: Rule) -> HuleResult {
+    fn pao_hule(shoupai: &str, ron: Option<(&str, Relative)>, rule: Rule) -> HuleResult {
         let param = HuleParam::new(
             rule,
             Wind::East,
@@ -460,7 +460,7 @@ mod tests {
                 from,
             }),
         };
-        hule(&Hand::from_notation(hand).unwrap(), win, &param)
+        hule(&Shoupai::from_notation(shoupai).unwrap(), win, &param)
             .unwrap()
             .unwrap()
     }
@@ -485,14 +485,14 @@ mod tests {
                 Seats::from([0, 65300, 0, -64300]),
             ),
         ];
-        for (hand, tile, with_pao, without) in cases {
+        for (shoupai, tile, with_pao, without) in cases {
             let ron = Some((tile, Relative::Across));
-            let r = pao_hule(hand, ron, Rule::default());
-            assert_eq!(r.fenpei, with_pao, "{hand}");
+            let r = pao_hule(shoupai, ron, Rule::default());
+            assert_eq!(r.fenpei, with_pao, "{shoupai}");
             assert_eq!(
-                pao_hule(hand, ron, no_pao.clone()).fenpei,
+                pao_hule(shoupai, ron, no_pao.clone()).fenpei,
                 without,
-                "{hand}"
+                "{shoupai}"
             );
         }
     }
@@ -508,9 +508,9 @@ mod tests {
             ("m2234,z777=,z555-,z666+6", Some(Relative::Next)),
             ("m22z555,z666-,z777+", None),
         ];
-        for (hand, expected) in dasanyuan {
-            let melds = Hand::from_notation(hand).unwrap().melds().to_vec();
-            assert_eq!(pao(&melds, Yaku::Dasanyuan), expected, "{hand}");
+        for (shoupai, expected) in dasanyuan {
+            let melds = Shoupai::from_notation(shoupai).unwrap().melds().to_vec();
+            assert_eq!(pao(&melds, Yaku::Dasanyuan), expected, "{shoupai}");
         }
         let big = Yaku::Sixihu(FourWinds::Big);
         let sixihu = [
@@ -518,11 +518,11 @@ mod tests {
             ("m2,z222+,z333+,z111-,z4444", None),
             ("m22z111,z222+,z333+,z444-", None),
         ];
-        for (hand, expected) in sixihu {
-            let melds = Hand::from_notation(hand).unwrap().melds().to_vec();
-            assert_eq!(pao(&melds, big), expected, "{hand}");
+        for (shoupai, expected) in sixihu {
+            let melds = Shoupai::from_notation(shoupai).unwrap().melds().to_vec();
+            assert_eq!(pao(&melds, big), expected, "{shoupai}");
         }
-        let little = Hand::from_notation("m22z11,z222+,z333+,z444-").unwrap();
+        let little = Shoupai::from_notation("m22z11,z222+,z333+,z444-").unwrap();
         assert_eq!(pao(&little.melds(), Yaku::Sixihu(FourWinds::Little)), None);
     }
 
@@ -577,8 +577,8 @@ mod tests {
     fn heavenly_wins_are_yakuman() {
         let tenhou = Win::Heavenly(Heavenly::Tenhou);
         let chiihou = Win::Heavenly(Heavenly::Chiihou);
-        let hand = |s| Hand::from_notation(s).unwrap();
-        let plain = hand("m344556s24678z66s3");
+        let shoupai = |s| Shoupai::from_notation(s).unwrap();
+        let plain = shoupai("m344556s24678z66s3");
         let dealer = heavenly_param(Wind::East, &["z1"], false);
         let south = heavenly_param(Wind::South, &["z1"], false);
 
@@ -591,7 +591,7 @@ mod tests {
         assert_eq!(r.yaku, yakuman(&[(Yaku::Tianhu(Heavenly::Chiihou), 1)]));
         assert_eq!((r.value(), r.score), (count(1), 32000));
 
-        let r = hule(&hand("m19p19s19z1234567m1"), tenhou, &dealer)
+        let r = hule(&shoupai("m19p19s19z1234567m1"), tenhou, &dealer)
             .unwrap()
             .unwrap();
         let thirteen = Yaku::Guoshiwushuang(GuoshiWait::Thirteen);
@@ -601,7 +601,7 @@ mod tests {
         );
         assert_eq!((r.value(), r.score), (count(3), 144000));
 
-        let r = hule(&hand("m33m111p333s777z111"), chiihou, &south)
+        let r = hule(&shoupai("m33m111p333s777z111"), chiihou, &south)
             .unwrap()
             .unwrap();
         assert_eq!(
@@ -612,15 +612,18 @@ mod tests {
             ])
         );
 
-        assert_eq!(hule(&hand("m344556s24678z16s3"), tenhou, &dealer), Ok(None));
+        assert_eq!(
+            hule(&shoupai("m344556s24678z16s3"), tenhou, &dealer),
+            Ok(None)
+        );
     }
 
     #[test]
     fn the_later_of_equal_yakuman_readings_wins() {
         let mut param = heavenly_param(Wind::South, &["z1"], false);
         param.rule.yakuman_compound = false;
-        let hand = Hand::from_notation("m11222333444z555").unwrap();
-        let r = hule(&hand, Win::Heavenly(Heavenly::Chiihou), &param)
+        let shoupai = Shoupai::from_notation("m11222333444z555").unwrap();
+        let r = hule(&shoupai, Win::Heavenly(Heavenly::Chiihou), &param)
             .unwrap()
             .unwrap();
         assert_eq!(r.yaku, yakuman(&[(Yaku::Tianhu(Heavenly::Chiihou), 1)]));
@@ -631,22 +634,22 @@ mod tests {
     fn heavenly_wins_need_the_first_uninterrupted_draw() {
         let tenhou = Win::Heavenly(Heavenly::Tenhou);
         let chiihou = Win::Heavenly(Heavenly::Chiihou);
-        let hand = |s| Hand::from_notation(s).unwrap();
-        let plain = hand("m344556s24678z66s3");
+        let shoupai = |s| Shoupai::from_notation(s).unwrap();
+        let plain = shoupai("m344556s24678z66s3");
         let dealer = heavenly_param(Wind::East, &["z1"], false);
         let south = heavenly_param(Wind::South, &["z1"], false);
         assert_eq!(hule(&plain, tenhou, &south), Err(HuleError::HeavenlySeat));
         assert_eq!(hule(&plain, chiihou, &dealer), Err(HuleError::HeavenlySeat));
         let interrupted = [
             (
-                hand("m344556s24678z66s3*"),
+                shoupai("m344556s24678z66s3*"),
                 heavenly_param(Wind::South, &["z1"], true),
             ),
             (
-                hand("m344556s24z66s3,z7777"),
+                shoupai("m344556s24z66s3,z7777"),
                 heavenly_param(Wind::South, &["z1", "z2"], false),
             ),
-            (hand("m344556s24z66s3,p888+"), south.clone()),
+            (shoupai("m344556s24z66s3,p888+"), south.clone()),
             (plain, heavenly_param(Wind::South, &["z1", "z2"], false)),
         ];
         for (h, p) in interrupted {

@@ -1,9 +1,9 @@
 //! 牌数の把握。見えている牌から、残りの枚数・牌の価値・捨て牌の危険度を数える。
 
-use crate::hand::{HandBody, RedCounts, TileCounts};
 use crate::he::Discarded;
 use crate::player::Player;
 use crate::seat::{Seats, Wind};
+use crate::shoupai::{RedCounts, ShoupaiView, TileCounts};
 use crate::tile::{N_KIND, NPai, Rank, Suit, Tile, TileKind};
 
 fn number(suit: Suit, n: i32) -> Option<TileKind> {
@@ -200,13 +200,13 @@ impl SuanPai {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hand::{DiscardFrom, DiscardKind};
     use crate::message::Message;
     use crate::message::testing;
     use crate::message::testing::{fulou, gang, kaigang, tile, zimo};
     use crate::player::Player;
     use crate::rule::RedTiles;
     use crate::rule::Rule;
+    use crate::shoupai::{DiscardFrom, DiscardKind};
 
     fn reds(m: u8, p: u8, s: u8) -> Rule {
         let count = |n| NPai::new(n).unwrap();
@@ -252,12 +252,12 @@ mod tests {
     struct Table(Player);
 
     impl Table {
-        fn deal(rule: Rule, zhuangfeng: Wind, jushu: u8, baopai: &str, own_hand: &str) -> Table {
+        fn deal(rule: Rule, zhuangfeng: Wind, jushu: u8, baopai: &str, own_shoupai: &str) -> Table {
             let Message::Kaiju(kaiju) = testing::kaiju(rule) else {
                 unreachable!()
             };
             let mut table = Table(Player::new(&kaiju));
-            table.feed(&testing::qipai(zhuangfeng, jushu, baopai, own_hand));
+            table.feed(&testing::qipai(zhuangfeng, jushu, baopai, own_shoupai));
             table
         }
 
@@ -271,8 +271,8 @@ mod tests {
     }
 
     /// 自席は東家で、ドラ表示牌 `z1` と、字牌だけの手牌が見えている卓。
-    fn table_with(own_hand: &str) -> Table {
-        Table::deal(Rule::default(), Wind::East, 0, "z1", own_hand)
+    fn table_with(own_shoupai: &str) -> Table {
+        Table::deal(Rule::default(), Wind::East, 0, "z1", own_shoupai)
     }
 
     fn table() -> Table {

@@ -1,9 +1,9 @@
 use super::mianzi::{Exposure, Group, Shape, Wait};
 use super::param::Completion;
 use crate::fulou::Fulou;
-use crate::hand::HandBody;
 use crate::rule::Rule;
 use crate::seat::Wind;
+use crate::shoupai::ShoupaiView;
 use crate::tile::{Rank, Tile, TileKind};
 
 const MAX_FU: u8 = 170;
@@ -296,21 +296,21 @@ fn concealed_group(shape: Shape, pool: &mut Vec<Tile>, mut win: Option<Tile>) ->
     tiles
 }
 
-/// `parts` に、手牌の実際の牌を割り当てる。`groups` の末尾は `hand` の副露と同じ順。
+/// `parts` に、手牌の実際の牌を割り当てる。`groups` の末尾は `shoupai` の副露と同じ順。
 pub(super) fn hudi_list(
     fu: Fu,
     parts: &[Part],
     groups: &[Group],
-    hand: &impl HandBody,
+    shoupai: &impl ShoupaiView,
     win_tile: Tile,
     completion: Completion,
 ) -> HudiList {
-    let mut pool = hand.concealed_tiles();
+    let mut pool = shoupai.concealed_tiles();
     if completion == Completion::Tsumo {
         let at = pool.iter().position(|&t| t == win_tile);
         pool.remove(at.expect("the hand holds the drawn tile"));
     }
-    let first_fulou = groups.len() - hand.melds().len();
+    let first_fulou = groups.len() - shoupai.melds().len();
     let mut taken: Vec<Option<Vec<Tile>>> = vec![None; groups.len()];
     let rows = parts
         .iter()
@@ -330,7 +330,7 @@ pub(super) fn hudi_list(
             let tiles = taken[i]
                 .get_or_insert_with(|| match i.checked_sub(first_fulou) {
                     Some(m) => {
-                        let mut tiles: Vec<Tile> = hand.melds()[m].tiles().into_iter().collect();
+                        let mut tiles: Vec<Tile> = shoupai.melds()[m].tiles().into_iter().collect();
                         tiles.sort_by_key(|t| (t.kind(), !t.is_red()));
                         tiles
                     }
@@ -352,7 +352,7 @@ pub(super) fn hudi_list(
                 fu: p.fu,
                 tiles,
                 hulepai,
-                fulou: i.checked_sub(first_fulou).map(|m| hand.melds()[m]),
+                fulou: i.checked_sub(first_fulou).map(|m| shoupai.melds()[m]),
                 yaojiu: matches!(group.shape, Shape::Kezi(_) | Shape::Gangzi(_))
                     && group.shape.has_yaojiu(),
             }
@@ -369,14 +369,14 @@ pub(super) fn hudi_list(
 mod tests {
     use super::super::mianzi::hule_mianzi;
     use super::*;
-    use crate::hand::Hand;
-    use crate::hand::HandCounts;
+    use crate::shoupai::Shoupai;
+    use crate::shoupai::ShoupaiCounts;
     use crate::tile::Tile;
 
-    fn fu_list(hand: &str, win: &str, completion: Completion, rule: &Rule) -> Vec<u8> {
-        let hand = Hand::from_notation(hand).unwrap();
+    fn fu_list(shoupai: &str, win: &str, completion: Completion, rule: &Rule) -> Vec<u8> {
+        let shoupai = Shoupai::from_notation(shoupai).unwrap();
         let win = Tile::parse(win).unwrap().kind();
-        hule_mianzi(hand.kind_counts(), &hand.melds(), win)
+        hule_mianzi(shoupai.kind_counts(), &shoupai.melds(), win)
             .iter()
             .map(|g| {
                 get_hudi(g, completion, Wind::East, Wind::East, rule)
@@ -404,9 +404,9 @@ mod tests {
             fu_list("m2366p234456s789m4", "m4", Completion::Tsumo, &rule),
             [20]
         );
-        let hand = Hand::from_notation("m2366p234456s789m4").unwrap();
+        let shoupai = Shoupai::from_notation("m2366p234456s789m4").unwrap();
         let win = Tile::parse("m4").unwrap().kind();
-        let g = &hule_mianzi(hand.kind_counts(), &hand.melds(), win)[0];
+        let g = &hule_mianzi(shoupai.kind_counts(), &shoupai.melds(), win)[0];
         let (ron, _) = get_hudi(g, Completion::Ron, Wind::East, Wind::South, &rule);
         assert_eq!((ron.fu.get(), ron.pinghu), (30, true));
     }

@@ -7,7 +7,6 @@ pub mod choice;
 pub mod cpu;
 pub mod fulou;
 pub mod game;
-pub mod hand;
 pub mod he;
 pub mod hule;
 pub mod message;
@@ -17,6 +16,7 @@ pub mod rule;
 pub mod seat;
 pub mod seating;
 pub mod shan;
+pub mod shoupai;
 pub mod suanpai;
 pub mod tile;
 pub mod xiangting;
@@ -29,10 +29,6 @@ pub use fulou::{
     Ankan, Call, Chi, Daiminkan, Fulou, FulouTiles, Kakan, Kan, NFulou, Peng, Relative,
 };
 pub use game::{Game, Player, Response, State, Step, StepError, Utterance};
-pub use hand::{
-    AfterFulou, AfterZimo, Discard, DiscardFrom, DiscardKind, FulouShoupai, Hand, HandBody,
-    MenqianShoupai, RiichiShoupai, WaitingZimo, ZimoShoupai,
-};
 pub use he::{Discarded, He};
 pub use hule::{
     Deposits, Fu, HudiItem, HudiList, HudiRow, HuleDetail, HuleError, HuleParam, HuleParamError,
@@ -46,6 +42,10 @@ pub use rng::{Rng, Seed};
 pub use seat::{PlayerId, Players, Seats, Wind};
 pub use seating::{Jushu, Round, Seating};
 pub use shan::{Shan, TilesLeft};
+pub use shoupai::{
+    AfterFulou, AfterZimo, Discard, DiscardFrom, DiscardKind, FulouShoupai, MenqianShoupai,
+    RiichiShoupai, Shoupai, ShoupaiView, WaitingZimo, ZimoShoupai,
+};
 pub use suanpai::SuanPai;
 pub use tile::{Honor, NumberTile, ParseError, Rank, Suit, Tile, TileKind};
 pub use xiangting::{

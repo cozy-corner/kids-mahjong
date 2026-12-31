@@ -1,11 +1,11 @@
 //! 対局の通知と返答。
 
 use crate::fulou::{Call, Kan};
-use crate::hand::{AfterZimo, Discard, DiscardKind, Hand, WaitingZimo};
 use crate::hule::HuleResult;
 use crate::rule::{RankPoint, Rule};
 use crate::seat::{PlayerId, Players, Seats, Wind};
 use crate::seating::Round;
+use crate::shoupai::{AfterZimo, Discard, DiscardKind, Shoupai, WaitingZimo};
 use crate::tile::Tile;
 
 /// 対局の開始。
@@ -139,7 +139,7 @@ pub struct Pingju {
     /// 流局の種類。
     pub kind: PingjuKind,
     /// 倒牌した手牌。門風で引く。倒牌しない席は `None`。
-    pub shoupai: Seats<Option<Hand>>,
+    pub shoupai: Seats<Option<Shoupai>>,
     /// 席ごとの点数の増減。
     pub fenpei: Seats<i32>,
 }
@@ -243,16 +243,16 @@ pub enum Reply {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hand::testing::waiting_zimo;
     use crate::hule::Deposits;
     use crate::seating::Jushu;
+    use crate::shoupai::testing::waiting_zimo;
 
     fn tile(s: &str) -> Tile {
         Tile::parse(s).unwrap()
     }
 
     fn qipai_all() -> QipaiAll {
-        let hand = waiting_zimo;
+        let shoupai = waiting_zimo;
         QipaiAll {
             round: Round {
                 zhuangfeng: Wind::East,
@@ -262,10 +262,10 @@ mod tests {
             defen: Seats::from([25000; 4]),
             baopai: tile("m1"),
             shoupai: Seats::from([
-                hand("m123p456s789z1234"),
-                hand("m234p567s789z2233"),
-                hand("m345p678s123z4455"),
-                hand("m456p789s123z5566"),
+                shoupai("m123p456s789z1234"),
+                shoupai("m234p567s789z2233"),
+                shoupai("m345p678s123z4455"),
+                shoupai("m456p789s123z5566"),
             ]),
         }
     }
@@ -302,10 +302,10 @@ pub(crate) mod testing {
     use super::*;
     use crate::FulouMessage;
     use crate::fulou::Fulou;
-    use crate::hand::testing::waiting_zimo;
-    use crate::hand::{Discard, DiscardFrom, DiscardKind};
     use crate::hule::Deposits;
     use crate::seating::{Jushu, Round};
+    use crate::shoupai::testing::waiting_zimo;
+    use crate::shoupai::{Discard, DiscardFrom, DiscardKind};
 
     pub(crate) fn tile(s: &str) -> Tile {
         Tile::parse(s).unwrap()
@@ -337,7 +337,7 @@ pub(crate) mod testing {
         }
     }
 
-    pub(crate) fn qipai(zhuangfeng: Wind, jushu: u8, baopai: &str, own_hand: &str) -> Message {
+    pub(crate) fn qipai(zhuangfeng: Wind, jushu: u8, baopai: &str, own_shoupai: &str) -> Message {
         Message::Qipai(Qipai {
             round: Round {
                 zhuangfeng,
@@ -346,7 +346,7 @@ pub(crate) mod testing {
             },
             defen: Seats::from([25000; 4]),
             baopai: tile(baopai),
-            shoupai: waiting_zimo(own_hand),
+            shoupai: waiting_zimo(own_shoupai),
         })
     }
 
