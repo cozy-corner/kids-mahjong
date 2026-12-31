@@ -1856,7 +1856,7 @@ mod tests {
         }
     }
 
-    /// リーチ後にも暗槓できること(チェックしない)
+    /// リーチ後もツモ牌の暗槓ができること
     #[test]
     fn ankan_is_allowed_in_riichi() {
         let h = after("m111p456s789z4567m1*", |h| h.gang(kan("m1111")));
