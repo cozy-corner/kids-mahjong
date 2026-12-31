@@ -6,12 +6,12 @@ fn roundtrip(s: &str) {
 }
 
 #[test]
-fn plain_hand_roundtrips() {
+fn plain_shoupai_roundtrips() {
     roundtrip("m123p456s789z1122");
 }
 
 #[test]
-fn hand_with_fulou_roundtrips() {
+fn shoupai_with_fulou_roundtrips() {
     roundtrip("m123p456s789z11,m555=");
 }
 

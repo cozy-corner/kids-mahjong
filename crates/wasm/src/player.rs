@@ -243,7 +243,7 @@ mod tests {
     }
 
     #[test]
-    fn a_drawn_hand_offers_discards_and_riichi() {
+    fn a_drawn_shoupai_offers_discards_and_riichi() {
         let mut player = dealt(Rule::default(), "m123p456s789z1112");
         let seen = act(&mut player, zimo(Wind::East, Some("p9")));
         let dapai = dapai_of(&seen);
@@ -261,7 +261,7 @@ mod tests {
     }
 
     #[test]
-    fn a_furiten_hand_cannot_win_by_discard() {
+    fn a_furiten_shoupai_cannot_win_by_discard() {
         let mut player = dealt(Rule::default(), "m123p456s789z1112");
         let seen = act(&mut player, dapai(Wind::South, "z2"));
         assert!(seen.contains(&HULE));
@@ -282,7 +282,7 @@ mod tests {
     }
 
     #[test]
-    fn a_discard_can_be_called_in_every_way_the_hand_allows() {
+    fn a_discard_can_be_called_in_every_way_the_shoupai_allows() {
         let mut player = dealt(Rule::default(), "m550p456s789z1112");
         let seen = act(&mut player, dapai(Wind::South, "m5"));
         assert!(seen.contains(&fulou("m5505+")));

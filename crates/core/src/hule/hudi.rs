@@ -443,7 +443,7 @@ mod tests {
     }
 
     #[test]
-    fn open_hands() {
+    fn open_shoupai() {
         let rule = Rule::default();
         assert_eq!(
             fu_list("m2366p456789m4,s7-89", "m4", Completion::Ron, &rule),

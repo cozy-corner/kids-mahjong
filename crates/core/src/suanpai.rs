@@ -299,7 +299,7 @@ mod tests {
     }
 
     #[test]
-    fn the_indicator_and_the_own_hand_are_counted() {
+    fn the_indicator_and_the_own_shoupai_are_counted() {
         let table = Table::deal(Rule::default(), Wind::South, 2, "m1", "m123p406s789z1122");
         let suanpai = table.suanpai();
         assert_eq!(suanpai.zhuangfeng, Wind::South);

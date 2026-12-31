@@ -373,7 +373,7 @@ mod tests {
     }
 
     #[test]
-    fn a_draw_updates_the_hand_and_only_a_rinshan_draw_counts_a_kan() {
+    fn a_draw_updates_the_shoupai_and_only_a_rinshan_draw_counts_a_kan() {
         let mut player = player(0, "m123p456s789z1234");
         player.on_message(&zimo(OWN, Some("z5")));
         assert_eq!(player.shoupai().to_notation(), "m123p456s789z12345");
@@ -387,7 +387,7 @@ mod tests {
     }
 
     #[test]
-    fn a_discard_updates_the_hand() {
+    fn a_discard_updates_the_shoupai() {
         let mut player = player(0, "m123p456s789z1234");
         feed(&mut player, &[zimo(OWN, Some("z5")), discard(OWN, "z5")]);
         assert_eq!(player.shoupai().to_notation(), "m123p456s789z1234");
@@ -543,7 +543,7 @@ mod tests {
     }
 
     #[test]
-    fn the_waits_are_empty_unless_the_hand_is_ready() {
+    fn the_waits_are_empty_unless_the_shoupai_is_ready() {
         assert_eq!(
             player(0, "m123p456s789z1122").hulepai(),
             [tile("z1"), tile("z2")]

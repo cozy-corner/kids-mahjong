@@ -329,7 +329,7 @@ mod tests {
     }
 
     #[test]
-    fn lowering_stops_at_a_complete_hand() {
+    fn lowering_stops_at_a_complete_shoupai() {
         assert_eq!(Shanten::THIRTEEN.lowered_by(0), Shanten::THIRTEEN);
         assert_eq!(Shanten::THIRTEEN.lowered_by(13), Shanten::TENPAI);
         assert_eq!(Shanten::THIRTEEN.lowered_by(14), Shanten::COMPLETE);

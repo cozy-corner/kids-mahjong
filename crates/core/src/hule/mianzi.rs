@@ -270,7 +270,7 @@ mod tests {
     }
 
     #[test]
-    fn incomplete_hands_have_no_reading() {
+    fn incomplete_shoupai_have_no_reading() {
         assert!(decompose("m123p456s789z12z3", "z3").is_empty());
         assert!(decompose("m123p456s789z1112", "z2").is_empty());
     }
@@ -308,7 +308,7 @@ mod tests {
 
     /// 複数の和了形(暗刻を含む形)
     #[test]
-    fn a_hand_with_triplets_has_a_reading_for_each_pair() {
+    fn a_shoupai_with_triplets_has_a_reading_for_each_pair() {
         let m123 = mianzi(shunzi(Suit::Man, 1), Some(Wait::Ryanmen));
         let p567 = mianzi(shunzi(Suit::Pin, 5), None);
         assert_eq!(

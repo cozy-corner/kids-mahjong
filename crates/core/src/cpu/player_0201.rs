@@ -642,7 +642,7 @@ mod tests {
     }
 
     #[test]
-    fn xiangting_is_infinity_for_an_open_hand_without_a_yaku() {
+    fn xiangting_is_infinity_for_an_open_shoupai_without_a_yaku() {
         let table = Table::new("m123p456s789z1123");
         assert_eq!(table.xiangting("s789z44333,m123-,p456-"), infinity());
     }
@@ -700,7 +700,7 @@ mod tests {
     }
 
     #[test]
-    fn tingpai_of_an_open_hand_without_a_yaku_is_empty() {
+    fn tingpai_of_an_open_shoupai_without_a_yaku_is_empty() {
         let table = Table::new("m123p456s789z1123");
         assert_eq!(table.tingpai("s789z4433,m123-,p456-"), []);
     }

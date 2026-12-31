@@ -271,7 +271,7 @@ mod tests {
     }
 
     #[test]
-    fn qipai_view_for_keeps_only_own_hand() {
+    fn qipai_view_for_keeps_only_own_shoupai() {
         let all = qipai_all();
         for own in Wind::ALL {
             let seen = all.view_for(own);

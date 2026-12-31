@@ -548,7 +548,7 @@ mod tests {
 
     /// すでにリーチしている場合、リーチはできない
     #[test]
-    fn allow_lizhi_rejects_riichi_hands() {
+    fn allow_lizhi_rejects_riichi_shoupai() {
         assert!(lizhi(&Rule::default(), "m123p456s789z11223*", 70, 25000).is_empty());
     }
 
@@ -659,7 +659,7 @@ mod tests {
     /// ロンは、ツモ後の手牌ではできない
     #[test]
     #[should_panic(expected = "ロンはツモ待ちの手牌でする")]
-    fn allow_hule_by_ron_needs_a_waiting_hand() {
+    fn allow_hule_by_ron_needs_a_waiting_shoupai() {
         hule_allowed(
             &Rule::default(),
             "m123p456s789z11222",
@@ -683,7 +683,7 @@ mod tests {
 
     /// 和了形になっていない場合、和了できない
     #[test]
-    fn allow_hule_needs_a_complete_hand() {
+    fn allow_hule_needs_a_complete_shoupai() {
         assert!(!hule_allowed(
             &Rule::default(),
             "m123p456z11223,s789-",
@@ -876,7 +876,7 @@ mod tests {
 
     /// リーチしている場合、ノーテン宣言できない
     #[test]
-    fn allow_no_daopai_rejects_riichi_hands() {
+    fn allow_no_daopai_rejects_riichi_shoupai() {
         assert!(!no_daopai(&declaring(), "m123p456p789z1122*", 0));
     }
 

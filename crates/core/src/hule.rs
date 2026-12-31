@@ -792,7 +792,7 @@ mod tests {
     }
 
     #[test]
-    fn situation_must_fit_the_hand() {
+    fn situation_must_fit_the_shoupai() {
         let ura = ["p9"];
         let single = param_with(&["z1"], riichi(RiichiKind::Single, false, &ura));
         let ippatsu = param_with(&["z1"], riichi(RiichiKind::Single, true, &ura));
