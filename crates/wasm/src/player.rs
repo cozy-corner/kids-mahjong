@@ -82,7 +82,7 @@ fn action_dapai(player: &Player, message: &Message, dapai: &Dapai) -> Vec<Reply>
 }
 
 fn action_fulou(player: &Player, message: &Fulou) -> Vec<Reply> {
-    if message.menfeng != player.menfeng() || matches!(message.meld, Call::Daiminkan(_)) {
+    if message.menfeng != player.menfeng() || matches!(message.mianzi, Call::Daiminkan(_)) {
         return vec![NONE];
     }
     player
@@ -336,7 +336,7 @@ mod tests {
         let chi = chi("m1-23");
         let message = Message::Fulou(Fulou {
             menfeng: Wind::East,
-            meld: Call::Chi(chi),
+            mianzi: Call::Chi(chi),
         });
         act(&mut player, dapai(Wind::North, "m1"));
         let seen = act(&mut player, message);
@@ -366,7 +366,7 @@ mod tests {
             &mut player,
             Message::Fulou(Fulou {
                 menfeng: Wind::South,
-                meld: peng.into(),
+                mianzi: peng.into(),
             }),
         );
         act(&mut player, dapai(Wind::South, "s1"));
@@ -375,7 +375,7 @@ mod tests {
         act(&mut player, zimo(Wind::South, None));
         let message = Message::Gang(mahjong_core::Gang {
             menfeng: Wind::South,
-            meld: kakan.into(),
+            mianzi: kakan.into(),
         });
         let seen = act(&mut player, message);
         assert_eq!(seen, [HULE, NONE]);

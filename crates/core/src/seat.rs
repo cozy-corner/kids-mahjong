@@ -2,7 +2,7 @@
 
 use std::ops::{Index, IndexMut};
 
-use crate::meld::Relative;
+use crate::mianzi::Relative;
 use crate::tile::Honor;
 
 /// 風。座席と、場風・自風の区別に使う。

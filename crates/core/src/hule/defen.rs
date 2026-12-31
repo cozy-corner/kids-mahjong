@@ -1,6 +1,6 @@
 use super::hudi::Fu;
 use super::param::Deposits;
-use crate::meld::Relative;
+use crate::mianzi::Relative;
 use crate::rule::Rule;
 use crate::seat::{Seats, Wind};
 use crate::yaku::{Han, YakumanCount, YakumanMultiple};

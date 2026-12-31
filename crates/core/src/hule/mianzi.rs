@@ -1,6 +1,6 @@
 use super::param::Completion;
 use crate::hand::TileCounts;
-use crate::meld::Meld;
+use crate::mianzi::Mianzi;
 use crate::tile::{Honor, Rank, Suit, TileCount, TileKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -149,16 +149,16 @@ fn concealed_sets(counts: &TileCounts) -> Vec<Vec<Shape>> {
     all
 }
 
-fn meld_group(meld: &Meld) -> Group {
-    match meld {
-        Meld::Chi(m) => {
+fn mianzi_group(mianzi: &Mianzi) -> Group {
+    match mianzi {
+        Mianzi::Chi(m) => {
             let (suit, low) = m.lowest();
             Group::open(Shape::Shunzi(suit, low))
         }
-        Meld::Peng(m) => Group::open(Shape::Kezi(m.tiles()[0].kind())),
-        Meld::Daiminkan(m) => Group::open(Shape::Gangzi(m.called().kind())),
-        Meld::Kakan(m) => Group::open(Shape::Gangzi(m.added().kind())),
-        Meld::Ankan(m) => Group::concealed(Shape::Gangzi(m.tiles()[0].kind())),
+        Mianzi::Peng(m) => Group::open(Shape::Kezi(m.tiles()[0].kind())),
+        Mianzi::Daiminkan(m) => Group::open(Shape::Gangzi(m.called().kind())),
+        Mianzi::Kakan(m) => Group::open(Shape::Gangzi(m.added().kind())),
+        Mianzi::Ankan(m) => Group::concealed(Shape::Gangzi(m.tiles()[0].kind())),
     }
 }
 
@@ -177,8 +177,8 @@ fn add_win(groups: &[Group], win: TileKind) -> Vec<Vec<Group>> {
     out
 }
 
-pub(super) fn hule_mianzi(counts: &TileCounts, melds: &[Meld], win: TileKind) -> Vec<Vec<Group>> {
-    let melds: Vec<Group> = melds.iter().map(meld_group).collect();
+pub(super) fn hule_mianzi(counts: &TileCounts, melds: &[Mianzi], win: TileKind) -> Vec<Vec<Group>> {
+    let melds: Vec<Group> = melds.iter().map(mianzi_group).collect();
     let counts = *counts;
     let mut out = Vec::new();
     for kind in TileKind::all() {
@@ -203,7 +203,7 @@ pub(super) enum Reading {
     SevenPairs,
 }
 
-fn is_seven_pairs(counts: &TileCounts, melds: &[Meld]) -> bool {
+fn is_seven_pairs(counts: &TileCounts, melds: &[Mianzi]) -> bool {
     melds.is_empty()
         && counts
             .iter()
@@ -211,7 +211,7 @@ fn is_seven_pairs(counts: &TileCounts, melds: &[Meld]) -> bool {
         && counts.iter().filter(|&(_, n)| n == TileCount::TWO).count() == 7
 }
 
-pub(super) fn readings(counts: &TileCounts, melds: &[Meld], win: TileKind) -> Vec<Reading> {
+pub(super) fn readings(counts: &TileCounts, melds: &[Mianzi], win: TileKind) -> Vec<Reading> {
     let mut out: Vec<Reading> = hule_mianzi(counts, melds, win)
         .into_iter()
         .map(Reading::Regular)

@@ -11,12 +11,12 @@ fn plain_hand_roundtrips() {
 }
 
 #[test]
-fn hand_with_meld_roundtrips() {
+fn hand_with_mianzi_roundtrips() {
     roundtrip("m123p456s789z11,m555=");
 }
 
 #[test]
-fn meld_variants_roundtrip() {
+fn mianzi_variants_roundtrip() {
     for s in [
         "m123p456s789z1,m1-23",
         "m123p456s789z1,m12-3",

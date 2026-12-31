@@ -5,7 +5,7 @@ use crate::hand::{
     dapai_shoupai, gang_shoupai,
 };
 use crate::hule::{Deposits, HuleParam, Riichi, RiichiKind, Ron, Win, hule, hule_mianzi_count};
-use crate::meld::{Chi, Daiminkan, Kan, Peng, Relative};
+use crate::mianzi::{Chi, Daiminkan, Kan, Peng, Relative};
 use crate::rule::{RiichiAnkan, Rule};
 use crate::seat::Wind;
 use crate::shan::TilesLeft;
@@ -310,7 +310,7 @@ mod tests {
     use super::*;
     use crate::hand::fulou_shoupai;
     use crate::hand::testing::waiting_zimo;
-    use crate::meld::{Call, Meld};
+    use crate::mianzi::{Call, Mianzi};
     use crate::rule::Kuikae;
     use crate::yaku::Heavenly;
 
@@ -327,10 +327,10 @@ mod tests {
     }
 
     fn call(s: &str) -> Call {
-        match Meld::parse(s).unwrap() {
-            Meld::Chi(m) => Call::Chi(m),
-            Meld::Peng(m) => Call::Peng(m),
-            Meld::Daiminkan(m) => Call::Daiminkan(m),
+        match Mianzi::parse(s).unwrap() {
+            Mianzi::Chi(m) => Call::Chi(m),
+            Mianzi::Peng(m) => Call::Peng(m),
+            Mianzi::Daiminkan(m) => Call::Daiminkan(m),
             m => panic!("副露ではない: {m}"),
         }
     }
@@ -359,7 +359,7 @@ mod tests {
     fn kans(candidates: &[Kan]) -> Vec<String> {
         candidates
             .iter()
-            .map(|&k| Meld::from(k).to_string())
+            .map(|&k| Mianzi::from(k).to_string())
             .collect()
     }
 

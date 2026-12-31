@@ -280,9 +280,9 @@ mod tests {
     use crate::hand::DiscardKind;
     use crate::hand::Hand;
     use crate::hule::Deposits;
-    use crate::meld::{Call, Kan, Relative};
     use crate::message::testing::{call, kan};
     use crate::message::{Hule, PingjuKind, Zimo as ZimoMessage};
+    use crate::mianzi::{Call, Kan, Relative};
     use crate::rng::Seed;
     use crate::rule::DealerContinuation;
     use crate::rule::{GameLength, Rule, SimultaneousWins};
@@ -617,7 +617,7 @@ mod tests {
         let step = game.step(None).unwrap();
         assert_eq!(step.state, State::Waiting(vec![west]));
         let peng = Call::Peng(
-            crate::meld::Peng::new([tile("z5"); 2], tile("z5"), Relative::Prev).unwrap(),
+            crate::mianzi::Peng::new([tile("z5"); 2], tile("z5"), Relative::Prev).unwrap(),
         );
         assert_eq!(
             game.step(Some((west, Reply::Fulou(peng)))),
@@ -655,7 +655,7 @@ mod tests {
     fn peng_passes_the_turn_to_the_caller_who_discards() {
         let wall = wall(["", "m22p456s789z55m99z6", "", ""], &[(52, "m2")]);
         let peng = Call::Peng(
-            crate::meld::Peng::new([tile("m2"); 2], tile("m2"), Relative::Prev).unwrap(),
+            crate::mianzi::Peng::new([tile("m2"); 2], tile("m2"), Relative::Prev).unwrap(),
         );
         let south: Behavior = Box::new(move |msg| match msg {
             Message::Dapai(dapai) if dapai.discard.tile == tile("m2") => {
@@ -691,7 +691,7 @@ mod tests {
     #[test]
     fn ankan_opens_a_kan_dora_and_draws_from_the_dead_wall() {
         let wall = wall(["z111m123456p123s5", "", "", ""], &[(52, "z1")]);
-        let ankan = Kan::Ankan(crate::meld::Ankan::new([tile("z1"); 4]).unwrap());
+        let ankan = Kan::Ankan(crate::mianzi::Ankan::new([tile("z1"); 4]).unwrap());
         let east: Behavior = Box::new(move |msg| match msg {
             Message::Zimo(ZimoMessage {
                 tile: Some(drawn), ..
@@ -722,11 +722,11 @@ mod tests {
             &[(52, "m2"), (56, "m2")],
         );
         let peng = Call::Peng(
-            crate::meld::Peng::new([tile("m2"); 2], tile("m2"), Relative::Prev).unwrap(),
+            crate::mianzi::Peng::new([tile("m2"); 2], tile("m2"), Relative::Prev).unwrap(),
         );
         let kakan = Kan::Kakan(
-            crate::meld::Kakan::new(
-                crate::meld::Peng::new([tile("m2"); 2], tile("m2"), Relative::Prev).unwrap(),
+            crate::mianzi::Kakan::new(
+                crate::mianzi::Peng::new([tile("m2"); 2], tile("m2"), Relative::Prev).unwrap(),
                 tile("m2"),
             )
             .unwrap(),
@@ -1058,7 +1058,7 @@ mod tests {
     fn daiminkan_order(rule: Rule) -> Vec<&'static str> {
         let wall = wall(["", "m222p456s789z55m99z6", "", ""], &[(52, "m2")]);
         let kan = Call::Daiminkan(
-            crate::meld::Daiminkan::new([tile("m2"); 3], tile("m2"), Relative::Prev).unwrap(),
+            crate::mianzi::Daiminkan::new([tile("m2"); 3], tile("m2"), Relative::Prev).unwrap(),
         );
         let south: Behavior = Box::new(move |msg| match msg {
             Message::Dapai(dapai) if dapai.discard.tile == tile("m2") => {
@@ -1118,7 +1118,7 @@ mod tests {
         let wall = wall(["", "m13p456s789z55m99z6", "", ""], &[(52, "m2")]);
         let numbered = |s: &str| crate::tile::NumberTile::try_from(tile(s)).unwrap();
         let chi = Call::Chi(
-            crate::meld::Chi::new(numbered("m2"), [numbered("m1"), numbered("m3")]).unwrap(),
+            crate::mianzi::Chi::new(numbered("m2"), [numbered("m1"), numbered("m3")]).unwrap(),
         );
         let south: Behavior = Box::new(move |msg| match msg {
             Message::Dapai(dapai) if dapai.discard.tile == tile("m2") => {
@@ -1328,7 +1328,7 @@ mod tests {
     /// 第一ツモで、その席の4枚目の風牌を暗槓する。
     fn ankan_of(name: &str) -> Behavior {
         let kind = tile(name);
-        let ankan = Kan::Ankan(crate::meld::Ankan::new([kind; 4]).unwrap());
+        let ankan = Kan::Ankan(crate::mianzi::Ankan::new([kind; 4]).unwrap());
         Box::new(move |msg| match msg {
             Message::Zimo(ZimoMessage {
                 tile: Some(drawn), ..
@@ -1388,7 +1388,7 @@ mod tests {
             | Message::Gangzimo(ZimoMessage {
                 tile: Some(drawn), ..
             }) if (1..=4).any(|n| *drawn == tile(&format!("z{n}"))) => {
-                let ankan = crate::meld::Ankan::new([*drawn; 4]).unwrap();
+                let ankan = crate::mianzi::Ankan::new([*drawn; 4]).unwrap();
                 Response::Reply(Reply::Gang(Kan::Ankan(ankan)))
             }
             _ => tsumogiri(msg),
@@ -1521,7 +1521,7 @@ mod tests {
             .collect();
         let wall = wall(["", "m22p456s789z55m99z6", "", ""], &placed);
         let peng = Call::Peng(
-            crate::meld::Peng::new([tile("z5"); 2], tile("z5"), Relative::Prev).unwrap(),
+            crate::mianzi::Peng::new([tile("z5"); 2], tile("z5"), Relative::Prev).unwrap(),
         );
         let south: Behavior = Box::new(move |msg| match msg {
             Message::Dapai(dapai) if dapai.discard.tile == tile("z5") => {

@@ -312,7 +312,7 @@ mod tests {
     use super::*;
     use crate::hand::Hand;
     use crate::hand::HandBody;
-    use crate::meld::Relative;
+    use crate::mianzi::Relative;
     use crate::rule::Rule;
     use crate::seat::Wind;
     use crate::yaku::Value;

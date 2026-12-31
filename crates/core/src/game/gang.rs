@@ -3,8 +3,8 @@ use super::ju::Ju;
 use super::{Phase, Shared, Utterance, zimo};
 use crate::hand::Hand;
 use crate::hand::gang_shoupai;
-use crate::meld::Kan;
 use crate::message::{self, Message, Reply};
+use crate::mianzi::Kan;
 use crate::seat::{PlayerId, Wind};
 
 /// 槓を通知して、返答を待つ状態。
@@ -26,7 +26,7 @@ pub(super) fn enter(mut ju: Ju, lunban: Wind, kan: Kan, shared: &mut Shared) -> 
     ju.n_gang = ju.n_gang.increment();
     let message = Message::Gang(message::Gang {
         menfeng: lunban,
-        meld: kan,
+        mianzi: kan,
     });
     let messages = ju.to_all(&message);
     let phase = Phase::Gang(Gang { ju, lunban, kan });

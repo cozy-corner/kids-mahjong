@@ -12,7 +12,7 @@ use std::fmt;
 
 use crate::hand::TileCounts;
 use crate::hand::{HandBody, HandCounts};
-use crate::meld::Meld;
+use crate::mianzi::Mianzi;
 use crate::seat::{Seats, Wind};
 use crate::tile::{Tile, TileCount, TileKind};
 use crate::yaku::{Han, Heavenly, Value, Yaku, YakumanCount, YakumanMultiple};
@@ -51,7 +51,7 @@ impl fmt::Display for HuleError {
             HuleError::IppatsuOnRinshan => "ippatsu on a rinshan win",
             HuleError::HeavenlySeat => "heavenly win does not fit the seat",
             HuleError::HeavenlyInterrupted => {
-                "heavenly win with riichi, a meld or more than one dora indicator"
+                "heavenly win with riichi, a mianzi or more than one dora indicator"
             }
         })
     }
@@ -140,8 +140,11 @@ fn sum_han(han: impl IntoIterator<Item = Han>) -> Option<Han> {
     Some(add_han(first, han))
 }
 
-fn is_kan(meld: &Meld) -> bool {
-    matches!(meld, Meld::Daiminkan(_) | Meld::Kakan(_) | Meld::Ankan(_))
+fn is_kan(mianzi: &Mianzi) -> bool {
+    matches!(
+        mianzi,
+        Mianzi::Daiminkan(_) | Mianzi::Kakan(_) | Mianzi::Ankan(_)
+    )
 }
 
 fn check_situation(hand: &impl HandBody, win: Win, param: &HuleParam) -> Result<(), HuleError> {
@@ -293,7 +296,7 @@ fn regular_result(
     })
 }
 
-fn yakuman_result(yakuman: Yakuman, melds: &[Meld], win: Win, param: &HuleParam) -> HuleResult {
+fn yakuman_result(yakuman: Yakuman, melds: &[Mianzi], win: Win, param: &HuleParam) -> HuleResult {
     let rule = &param.rule;
     let count = |n| {
         if rule.double_yakuman {
@@ -362,7 +365,7 @@ mod tests {
     use super::*;
     use crate::hand::Hand;
     use crate::hand::HandCounts;
-    use crate::meld::Relative;
+    use crate::mianzi::Relative;
     use crate::rule::Rule;
     use crate::seat::Wind;
     use crate::yaku::{Dragon, FanpaiKind, LastTile};
@@ -683,7 +686,7 @@ mod tests {
     }
 
     #[test]
-    fn meld_tiles_count_toward_the_fifth_tile() {
+    fn mianzi_tiles_count_toward_the_fifth_tile() {
         let h = hand("m234s789z11p45,p555=");
         let p = param();
         assert_eq!(
@@ -710,7 +713,7 @@ mod tests {
     }
 
     #[test]
-    fn only_the_rows_of_melds_carry_their_meld() {
+    fn only_the_rows_of_melds_carry_their_mianzi() {
         let win = Win::Ron(ron("m1", Relative::Across));
         let result = hule(&hand("m23z55,p222=,z7777,s333-"), win, &param())
             .unwrap()
