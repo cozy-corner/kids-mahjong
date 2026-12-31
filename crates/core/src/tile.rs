@@ -17,7 +17,7 @@ impl fmt::Display for ParseError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             ParseError::InvalidTile => "invalid tile",
-            ParseError::InvalidMianzi => "invalid mianzi",
+            ParseError::InvalidMianzi => "invalid meld",
             ParseError::TooMany => "too many tiles",
         })
     }
