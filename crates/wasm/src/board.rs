@@ -100,7 +100,7 @@ mod tests {
     use mahjong_core::{
         Dapai, Deposits, Discard, DiscardFrom, DiscardKind, FulouMessage, Hule, HuleDetail,
         HuleResult, Jushu, Kaigang, Kaiju, Message, Pingju, PingjuKind, PlayerId, Qipai, Round,
-        Seats, Shoupai, Tile, YakumanCount, YakumanMultiple, Zimo,
+        Seats, Shoupai as CoreShoupai, Tile, YakumanCount, YakumanMultiple, Zimo,
     };
 
     fn tile(s: &str) -> Tile {
@@ -114,7 +114,8 @@ mod tests {
             rule: Rule::default(),
             qijia: PlayerId::ALL[0],
         });
-        let Shoupai::WaitingZimo(shoupai) = Shoupai::from_notation("z11m40p123s789z567").unwrap()
+        let CoreShoupai::WaitingZimo(shoupai) =
+            CoreShoupai::from_notation("z11m40p123s789z567").unwrap()
         else {
             panic!("ツモ待ちでない");
         };
@@ -249,8 +250,8 @@ mod tests {
     #[test]
     fn a_winning_shoupai_is_shown_with_the_tile_only_on_zimo() {
         for (baojia, winning) in [(Some(Wind::East), None), (None, Some("z2"))] {
-            let Shoupai::WaitingZimo(shoupai) =
-                Shoupai::from_notation("m123p456s789z1112").unwrap()
+            let CoreShoupai::WaitingZimo(shoupai) =
+                CoreShoupai::from_notation("m123p456s789z1112").unwrap()
             else {
                 panic!("ツモ待ちでない");
             };
@@ -281,7 +282,7 @@ mod tests {
             shoupai: Seats::from([
                 None,
                 None,
-                Some(Shoupai::from_notation("m123p456s789z1112").unwrap()),
+                Some(CoreShoupai::from_notation("m123p456s789z1112").unwrap()),
                 None,
             ]),
             fenpei: Seats::from([-1000, -1000, 3000, -1000]),
