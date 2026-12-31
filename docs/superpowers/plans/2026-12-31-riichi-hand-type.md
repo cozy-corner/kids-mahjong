@@ -60,7 +60,7 @@ fn notation_picks_the_state() {
 
 #[test]
 fn notation_without_a_state_is_rejected() {
-    for s in ["m123p456s789z45*,m1111,", "m123p456s789z45,m1111,"] {
+    for s in ["m234p456s789z45*,m1111,", "m234p456s789z45,m1111,"] {
         assert_eq!(Hand::from_notation(s), Err(ParseError::InvalidMeld), "{s}");
     }
 }

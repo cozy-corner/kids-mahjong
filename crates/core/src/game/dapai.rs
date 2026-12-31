@@ -1,11 +1,11 @@
 use super::hule::{self, Cause};
-use super::ju::{Fengpai, Ju, OTHERS, dapai_hand};
+use super::ju::{Fengpai, Ju, OTHERS};
 use super::pingju::no_hands;
 use super::{Phase, Shared, Utterance, fulou, pingju, zimo};
 use crate::choice::{
     Diyizimo, NengRong, allow_no_daopai, get_chi_mianzi, get_daiminkan_mianzi, get_peng_mianzi,
 };
-use crate::hand::{Discard, DiscardKind, Hand, HandBody};
+use crate::hand::{Discard, DiscardKind, Hand, HandBody, dapai_shoupai};
 use crate::hule::RiichiKind;
 use crate::meld::Meld;
 use crate::meld::{Call, Relative};
@@ -34,7 +34,7 @@ pub(super) fn enter(
     if !ju.shoupai[lunban].is_riichi() {
         ju.neng_rong[lunban] = NengRong::Yes;
     }
-    let hand = dapai_hand(ju.shoupai[lunban].clone(), discard, kind);
+    let hand = Hand::from(dapai_shoupai(ju.shoupai[lunban].clone(), discard, kind));
     ju.he[lunban].dapai(discard, kind);
     if kind == DiscardKind::Riichi {
         ju.lizhi[lunban] = Some(if ju.diyizimo == Diyizimo::Yes {

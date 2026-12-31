@@ -15,9 +15,9 @@
 ## 型
 
 ```rust
-pub struct MenqianShoupai { concealed: Concealed, ankans: Vec<Ankan> }
-pub struct RiichiShoupai  { concealed: Concealed, ankans: Vec<Ankan> }
-pub struct FulouShoupai   { concealed: Concealed, melds: OpenMelds }
+pub struct MenqianShoupai { bingpai: Bingpai, ankans: Vec<Ankan> }
+pub struct RiichiShoupai  { bingpai: Bingpai, ankans: Vec<Ankan> }
+pub struct FulouShoupai   { bingpai: Bingpai, melds: OpenMelds }
 pub struct ZimoShoupai<S> { hand: S, tile: Tile }
 
 pub enum WaitingZimo { Menqian(MenqianShoupai), Fulou(FulouShoupai), Riichi(RiichiShoupai) }
@@ -26,7 +26,7 @@ pub enum AfterZimo {
     Fulou(ZimoShoupai<FulouShoupai>),
     Riichi(ZimoShoupai<RiichiShoupai>),
 }
-pub struct AfterFulou { concealed: Concealed, melds: Vec<Meld>, called: /* チーかポン */ }
+pub struct AfterFulou { bingpai: Bingpai, melds: Vec<Meld>, called: /* チーかポン */ }
 ```
 
 - `OpenMelds` は、鳴いた面子を1つ以上含む副露の列。順は表記のまま。

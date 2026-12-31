@@ -2,6 +2,7 @@
 
 use crate::hand::{
     AfterZimo, Discard, DiscardFrom, DiscardKind, Hand, HandBody, HandCounts, WaitingZimo,
+    dapai_shoupai, gang_shoupai,
 };
 use crate::hule::{Deposits, HuleParam, Riichi, RiichiKind, Ron, Win, hule, hule_mianzi_count};
 use crate::meld::{Chi, Daiminkan, Kan, Pon, Relative};
@@ -167,11 +168,11 @@ fn after_discarding_drawn(hand: &AfterZimo) -> WaitingZimo {
         tile: hand.zimo(),
         from: DiscardFrom::Drawn,
     };
-    hand.clone().dapai(drawn, DiscardKind::Normal)
+    dapai_shoupai(hand.clone().into(), drawn, DiscardKind::Normal)
 }
 
 fn after_gang(hand: &AfterZimo, kan: Kan) -> WaitingZimo {
-    hand.clone().gang(kan)
+    gang_shoupai(hand.clone(), kan)
 }
 
 fn hule_mianzi_total(hand: &WaitingZimo) -> usize {
@@ -187,8 +188,9 @@ pub(crate) fn is_tenpai(hand: &WaitingZimo) -> bool {
 
 fn after_discarding(hand: &Hand, discard: Discard) -> Option<WaitingZimo> {
     match hand {
-        Hand::AfterZimo(hand) => Some(hand.clone().dapai(discard, DiscardKind::Normal)),
-        Hand::AfterFulou(hand) => Some(hand.clone().dapai(discard, DiscardKind::Normal)),
+        Hand::AfterZimo(_) | Hand::AfterFulou(_) => {
+            Some(dapai_shoupai(hand.clone(), discard, DiscardKind::Normal))
+        }
         Hand::WaitingZimo(_) => None,
     }
 }
@@ -306,6 +308,7 @@ pub fn allow_no_daopai(rule: &Rule, hand: &Hand, paishu: TilesLeft) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hand::fulou_shoupai;
     use crate::hand::testing::waiting_zimo;
     use crate::meld::{Call, Meld};
     use crate::rule::Kuikae;
@@ -384,7 +387,7 @@ mod tests {
     /// 喰い替えなし / 現物以外の喰い替えあり / 現物喰い替えもあり
     #[test]
     fn get_dapai_follows_kuikae() {
-        let h = waiting_zimo("m5678p567,z111=,s789-").fulou(call("m0-67"));
+        let h = fulou_shoupai(waiting_zimo("m5678p567,z111=,s789-"), call("m0-67"));
         for (level, expected) in [
             (Kuikae::Forbidden, vec!["p5", "p6", "p7"]),
             (Kuikae::Suji, vec!["m8", "p5", "p6", "p7"]),

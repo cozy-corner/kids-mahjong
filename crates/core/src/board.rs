@@ -1,6 +1,9 @@
 //! 卓の情報。席から見える範囲の通知を積み上げて作る。
 
-use crate::hand::{AfterZimo, Discard, DiscardFrom, DiscardKind, Hand, WaitingZimo};
+use crate::hand::{
+    AfterZimo, Discard, DiscardFrom, DiscardKind, Hand, WaitingZimo, dapai_shoupai, fulou_shoupai,
+    gang_shoupai,
+};
 use crate::he::He;
 use crate::meld::{Call, Kan, Meld};
 use crate::message::{
@@ -300,7 +303,7 @@ impl Board {
         deal.lunban = Some(dapai.menfeng);
         deal.open[dapai.menfeng].dapai(dapai.kind);
         if dapai.menfeng == own {
-            deal.shoupai = Board::dapai_shoupai(deal.shoupai.clone(), dapai.discard, dapai.kind);
+            deal.shoupai = dapai_shoupai(deal.shoupai.clone(), dapai.discard, dapai.kind).into();
         }
         deal.he[dapai.menfeng].dapai(dapai.discard, dapai.kind);
         if dapai.kind == DiscardKind::Riichi {
@@ -347,7 +350,8 @@ impl Board {
     /// 和了した牌を河から取り出した手牌にする。
     fn without_winning_tile(hand: AfterZimo) -> WaitingZimo {
         let tile = hand.zimo();
-        hand.dapai(
+        dapai_shoupai(
+            hand.into(),
             Discard {
                 tile,
                 from: DiscardFrom::Drawn,
@@ -363,26 +367,18 @@ impl Board {
         hand.zimo(tile).into()
     }
 
-    fn dapai_shoupai(hand: Hand, discard: Discard, kind: DiscardKind) -> Hand {
-        match hand {
-            Hand::AfterZimo(hand) => hand.dapai(discard, kind).into(),
-            Hand::AfterFulou(hand) => hand.dapai(discard, kind).into(),
-            Hand::WaitingZimo(_) => panic!("ツモ牌か副露直後の牌がない"),
-        }
-    }
-
     fn fulou_shoupai(hand: Hand, call: Call) -> Hand {
         let Hand::WaitingZimo(hand) = hand else {
             panic!("ツモ牌か副露直後の牌がある");
         };
-        hand.fulou(call)
+        fulou_shoupai(hand, call)
     }
 
     fn gang_shoupai(hand: Hand, kan: Kan) -> Hand {
         let Hand::AfterZimo(hand) = hand else {
             panic!("ツモ牌がない、または副露の直後");
         };
-        hand.gang(kan).into()
+        gang_shoupai(hand, kan).into()
     }
 
     fn hule(&mut self, hule: &Hule) {

@@ -7,7 +7,7 @@ pub use player_0102::Player0102;
 pub use player_0201::Player0201;
 
 use crate::game::{self, Response};
-use crate::hand::{Discard, DiscardKind, Hand, WaitingZimo};
+use crate::hand::{Discard, DiscardKind, Hand, WaitingZimo, dapai_shoupai};
 use crate::hule::Win;
 use crate::meld::{Call, Kan, Relative};
 use crate::message::{Dapai, Fulou, Gang, Message, Reply, Zimo};
@@ -155,11 +155,7 @@ fn relative(own: Wind, other: Wind) -> Relative {
 }
 
 fn after_dapai(hand: &Hand, discard: Discard) -> WaitingZimo {
-    match hand {
-        Hand::AfterZimo(hand) => hand.clone().dapai(discard, DiscardKind::Normal),
-        Hand::AfterFulou(hand) => hand.clone().dapai(discard, DiscardKind::Normal),
-        Hand::WaitingZimo(_) => panic!("打牌はツモ後か副露直後の手牌でする"),
-    }
+    dapai_shoupai(hand.clone(), discard, DiscardKind::Normal)
 }
 
 fn riichi_seats(player: &player::Player) -> Vec<Wind> {
