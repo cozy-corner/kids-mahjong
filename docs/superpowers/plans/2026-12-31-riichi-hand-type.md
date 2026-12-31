@@ -4,7 +4,7 @@
 
 **Goal:** リーチと副露が矛盾する手牌や、あり得ない状態の手牌を、値として表せなくする（issue 61）。
 
-**Architecture:** 先に `HandBody` を読み取りの trait にする（データと振る舞いは変えない）。次に、データと遷移を状態ごとの型に分ける。通知の値で手牌を進める分岐は、`hand.rs` の3関数に集める。
+**Architecture:** 型・操作・読み取りの定義は Spec にある。先に `HandBody` を trait にし、次にデータと遷移を分ける。
 
 **Tech Stack:** Rust（`crates/core`、`crates/wasm`）
 
@@ -15,7 +15,6 @@
 - 完了の前に `cargo fmt --check`、`cargo test --locked`、`cargo clippy --locked --all-targets -- -D warnings` を通す。`web/` で `npm test`、`npm run typecheck`、`npm run build` も通す。
 - コミットは Conventional Commits の件名だけ。trailer を付けない。
 - コミットの前に `check-names` で名前を確かめる。
-- `OpenHand`、`choice.rs` の暗槓の待ちと聴牌の確認は変えない。
 - PR は2つ。Task 1 が PR 1（設計書とこの計画を含む）。PR 1 がマージされてから、`origin/main` から Task 2・3 の PR 2 を作る。
 
 ## Review Focus
@@ -32,22 +31,9 @@
 
 **Files:** Modify: `crates/core/src/hand.rs`、`lib.rs`、`xiangting.rs`、`hule.rs`、`hule/hudi.rs`、`cpu/player_0201.rs`、`suanpai.rs`、`crates/wasm/src/notation.rs`、ほかコンパイラが指す読み取り元
 
-**Interfaces — Produces:**
+**Interfaces — Produces:** Spec の「読み取り」の trait。このタスクでは共通の構造体を残し、`WaitingZimo`・`AfterZimo`・`AfterFulou`・`Hand` が実装する。
 
-```rust
-pub trait HandBody {   // 実装: WaitingZimo, AfterZimo, AfterFulou, Hand
-    fn is_riichi(&self) -> bool;
-    fn melds(&self) -> Vec<Meld>;
-    fn is_menqian(&self) -> bool;
-    fn drawn_tile(&self) -> Option<Tile>;
-    fn concealed_tiles(&self) -> Vec<Tile>;
-    fn to_notation(&self) -> String;
-}
-```
-
-クレート内だけで使う読み取り（`meld_count`・`kind_counts`・`has_drawn`・`awaits_tile`・`drawn_from_meld`）は公開しない。今の構造体は非公開にする。`Deref` は消す。`&HandBody` を受ける関数は `&impl HandBody` にする。
-
-- [ ] **Step 1:** 上の形にする。振る舞いは変えないので、テストは足さず、期待値も変えない。
+- [ ] **Step 1:** その形にする。振る舞いは変えないので、テストは足さず、期待値も変えない。
 - [ ] **Step 2:** Global Constraints の確認がすべて通ること。
 - [ ] **Step 3:** コミット: `refactor(core): read hands through a trait`
 
@@ -55,44 +41,7 @@ pub trait HandBody {   // 実装: WaitingZimo, AfterZimo, AfterFulou, Hand
 
 **Files:** Modify・Test: `crates/core/src/hand.rs`。Modify: `lib.rs`、`board.rs`、`choice.rs`、`cpu.rs`、`cpu/`、`game/`、`message.rs`
 
-**Interfaces — Consumes:** Task 1 の `HandBody`。
-
-**Interfaces — Produces（公開）:**
-
-```rust
-pub struct MenqianShoupai;   // 手の内の牌と Vec<Ankan>
-pub struct RiichiShoupai;    // 手の内の牌と Vec<Ankan>
-pub struct FulouShoupai;     // 手の内の牌と OpenMelds（非公開。鳴いた面子が1つ以上）
-pub struct ZimoShoupai<S>;   // S とツモ牌
-
-pub enum WaitingZimo { Menqian(MenqianShoupai), Fulou(FulouShoupai), Riichi(RiichiShoupai) }
-pub enum AfterZimo { Menqian(ZimoShoupai<MenqianShoupai>), Fulou(ZimoShoupai<FulouShoupai>), Riichi(ZimoShoupai<RiichiShoupai>) }
-pub struct AfterFulou;       // 手の内の牌、それまでの Vec<Meld>、直前のチーかポン
-
-MenqianShoupai::zimo(self, Tile) -> ZimoShoupai<MenqianShoupai>   // Fulou・Riichi も同じ形
-MenqianShoupai::fulou(self, Call) -> Hand                          // FulouShoupai も同じ
-ZimoShoupai<MenqianShoupai>::dapai(self, Discard, DiscardKind) -> WaitingZimo
-ZimoShoupai<MenqianShoupai>::gang(self, Ankan) -> MenqianShoupai
-ZimoShoupai<FulouShoupai>::dapai(self, Discard) -> FulouShoupai
-ZimoShoupai<FulouShoupai>::gang(self, Kan) -> FulouShoupai
-ZimoShoupai<RiichiShoupai>::dapai(self) -> RiichiShoupai          // ツモ切り
-ZimoShoupai<RiichiShoupai>::gang(self) -> RiichiShoupai           // ツモ牌の暗槓。4枚なければ panic
-AfterFulou::dapai(self, Discard) -> FulouShoupai
-```
-
-上の型はすべて `HandBody` を実装する。3つの型から `WaitingZimo` へ、`ZimoShoupai` から `AfterZimo` へ `From` で変換できる。
-
-外側の enum に残るもの: `WaitingZimo::new`・`zimo`・`get_chi_mianzi`・`get_peng_mianzi`・`get_daiminkan_mianzi`、`AfterZimo::zimo`・`get_dapai`・`get_gang_mianzi`、`AfterFulou::get_dapai`。リーチ中の候補は今と同じ。
-
-**Interfaces — Produces（`pub(crate)`）:**
-
-```rust
-fn dapai_shoupai(hand: Hand, discard: Discard, kind: DiscardKind) -> WaitingZimo
-fn fulou_shoupai(hand: WaitingZimo, call: Call) -> Hand
-fn gang_shoupai(hand: AfterZimo, kan: Kan) -> WaitingZimo
-```
-
-panic する入力: 打牌待ちでない手への打牌、門前でない手の `Riichi`、リーチ中のツモ切りでない打牌、リーチ中の副露、門前の加槓、リーチ中のツモ牌の暗槓でない槓。`board.rs` と `game/ju.rs` の同じ分岐は、この3関数に置き換える。
+**Interfaces:** Task 1 の `HandBody` を使い、Spec の「型」「遷移」を作る。
 
 - [ ] **Step 1: テストを書き換える（`hand.rs`）**
   - `StateOps` の `dapai`・`fulou`・`gang` は3関数を呼ぶ。消すメソッドを直接呼ぶテストも同じ。
