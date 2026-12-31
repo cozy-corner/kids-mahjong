@@ -2,11 +2,11 @@
 
 use crate::board::Board;
 use crate::choice::{self, Diyizimo, NGang, NengRong};
+use crate::fulou::{Chi, Daiminkan, Kan, Peng, Relative};
 use crate::hand::{Discard, Hand, HandBody};
 use crate::he::He;
 use crate::hule::{Ron, Win};
 use crate::message::{Dapai, Gang, Kaiju, Message};
-use crate::mianzi::{Chi, Daiminkan, Kan, Peng, Relative};
 use crate::rule::Rule;
 use crate::seat::{PlayerId, Wind};
 use crate::tile::Tile;
@@ -107,7 +107,7 @@ impl Player {
 
     fn after_gang(&mut self, gang: &Gang) {
         self.diyizimo = Diyizimo::No;
-        if let (true, Kan::Kakan(kakan)) = (gang.menfeng != self.menfeng(), gang.mianzi)
+        if let (true, Kan::Kakan(kakan)) = (gang.menfeng != self.menfeng(), gang.fulou)
             && self.is_waiting_on(kakan.added())
         {
             self.neng_rong = NengRong::Furiten;
@@ -206,7 +206,7 @@ impl Player {
                     Win::Ron(ron)
                 })
             }
-            Message::Gang(gang) if gang.menfeng != own => match gang.mianzi {
+            Message::Gang(gang) if gang.menfeng != own => match gang.fulou {
                 Kan::Kakan(kakan) => Some(Win::Chankan(ron(kakan.added(), gang.menfeng))),
                 Kan::Ankan(_) => None,
             },
@@ -461,7 +461,7 @@ mod tests {
     }
 
     #[test]
-    fn the_first_round_of_draws_ends_after_the_response_to_a_mianzi() {
+    fn the_first_round_of_draws_ends_after_the_response_to_a_fulou() {
         let mut player = player(1, "m123p456s789z1234");
         feed(&mut player, &[discard(OWN, "z3")]);
         let during = player.action(&fulou(Wind::West, "z333="), |player| player.diyizimo());
@@ -477,7 +477,7 @@ mod tests {
     }
 
     #[test]
-    fn a_mianzi_ends_the_first_round_of_draws() {
+    fn a_fulou_ends_the_first_round_of_draws() {
         let mut player = player(1, "m123p456s789z1234");
         feed(&mut player, &[discard(OWN, "z3")]);
         assert_eq!(player.diyizimo(), Diyizimo::Yes);

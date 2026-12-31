@@ -1,11 +1,11 @@
 //! ルールに従う選択肢。手牌とルールから、いま選べる操作を求める。
 
+use crate::fulou::{Chi, Daiminkan, Kan, Peng, Relative};
 use crate::hand::{
     AfterZimo, Discard, DiscardFrom, DiscardKind, Hand, HandBody, HandCounts, WaitingZimo,
     dapai_shoupai, gang_shoupai,
 };
 use crate::hule::{Deposits, HuleParam, Riichi, RiichiKind, Ron, Win, hule, hule_mianzi_count};
-use crate::mianzi::{Chi, Daiminkan, Kan, Peng, Relative};
 use crate::rule::{RiichiAnkan, Rule};
 use crate::seat::Wind;
 use crate::shan::TilesLeft;
@@ -308,9 +308,9 @@ pub fn allow_no_daopai(rule: &Rule, hand: &Hand, paishu: TilesLeft) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fulou::{Call, Fulou};
     use crate::hand::fulou_shoupai;
     use crate::hand::testing::waiting_zimo;
-    use crate::mianzi::{Call, Mianzi};
     use crate::rule::Kuikae;
     use crate::yaku::Heavenly;
 
@@ -327,10 +327,10 @@ mod tests {
     }
 
     fn call(s: &str) -> Call {
-        match Mianzi::parse(s).unwrap() {
-            Mianzi::Chi(m) => Call::Chi(m),
-            Mianzi::Peng(m) => Call::Peng(m),
-            Mianzi::Daiminkan(m) => Call::Daiminkan(m),
+        match Fulou::parse(s).unwrap() {
+            Fulou::Chi(m) => Call::Chi(m),
+            Fulou::Peng(m) => Call::Peng(m),
+            Fulou::Daiminkan(m) => Call::Daiminkan(m),
             m => panic!("副露ではない: {m}"),
         }
     }
@@ -359,7 +359,7 @@ mod tests {
     fn kans(candidates: &[Kan]) -> Vec<String> {
         candidates
             .iter()
-            .map(|&k| Mianzi::from(k).to_string())
+            .map(|&k| Fulou::from(k).to_string())
             .collect()
     }
 

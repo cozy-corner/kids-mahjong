@@ -1,6 +1,6 @@
 use std::fmt;
 
-use crate::mianzi::Relative;
+use crate::fulou::Relative;
 use crate::rule::Rule;
 use crate::seat::Wind;
 use crate::tile::Tile;

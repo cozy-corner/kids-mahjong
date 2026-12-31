@@ -2,7 +2,7 @@
 
 use crate::notation::{self, Dash, Empty, Reply};
 use mahjong_core::player::Player;
-use mahjong_core::{Call, Dapai, Discard, DiscardKind, Fulou, HandBody, Message};
+use mahjong_core::{Call, Dapai, Discard, DiscardKind, FulouMessage, HandBody, Message};
 
 const HULE: Reply = Reply::Hule { hule: Dash::Dash };
 const DAOPAI: Reply = Reply::Daopai { daopai: Dash::Dash };
@@ -81,8 +81,8 @@ fn action_dapai(player: &Player, message: &Message, dapai: &Dapai) -> Vec<Reply>
     replies
 }
 
-fn action_fulou(player: &Player, message: &Fulou) -> Vec<Reply> {
-    if message.menfeng != player.menfeng() || matches!(message.mianzi, Call::Daiminkan(_)) {
+fn action_fulou(player: &Player, message: &FulouMessage) -> Vec<Reply> {
+    if message.menfeng != player.menfeng() || matches!(message.fulou, Call::Daiminkan(_)) {
         return vec![NONE];
     }
     player
@@ -334,9 +334,9 @@ mod tests {
     fn after_a_chi_the_swap_tiles_cannot_be_discarded() {
         let mut player = dealt(Rule::default(), "m1234p456s789z111");
         let chi = chi("m1-23");
-        let message = Message::Fulou(Fulou {
+        let message = Message::Fulou(FulouMessage {
             menfeng: Wind::East,
-            mianzi: Call::Chi(chi),
+            fulou: Call::Chi(chi),
         });
         act(&mut player, dapai(Wind::North, "m1"));
         let seen = act(&mut player, message);
@@ -364,9 +364,9 @@ mod tests {
         act(&mut player, dapai(Wind::North, "m4"));
         act(
             &mut player,
-            Message::Fulou(Fulou {
+            Message::Fulou(FulouMessage {
                 menfeng: Wind::South,
-                mianzi: peng.into(),
+                fulou: peng.into(),
             }),
         );
         act(&mut player, dapai(Wind::South, "s1"));
@@ -375,7 +375,7 @@ mod tests {
         act(&mut player, zimo(Wind::South, None));
         let message = Message::Gang(mahjong_core::Gang {
             menfeng: Wind::South,
-            mianzi: kakan.into(),
+            fulou: kakan.into(),
         });
         let seen = act(&mut player, message);
         assert_eq!(seen, [HULE, NONE]);

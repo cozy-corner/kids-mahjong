@@ -8,7 +8,7 @@ pub enum ParseError {
     /// 牌の表記が不正（存在しない牌、余分な文字など）、または赤にできない牌を赤にした。
     InvalidTile,
     /// 副露の表記が不正、または副露と手牌の組み合わせが成り立たない。
-    InvalidMianzi,
+    InvalidFulou,
     /// 同じ牌が5枚以上、または手牌・副露の枚数が上限を超える。
     TooMany,
 }
@@ -17,7 +17,7 @@ impl fmt::Display for ParseError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             ParseError::InvalidTile => "invalid tile",
-            ParseError::InvalidMianzi => "invalid meld",
+            ParseError::InvalidFulou => "invalid meld",
             ParseError::TooMany => "too many tiles",
         })
     }

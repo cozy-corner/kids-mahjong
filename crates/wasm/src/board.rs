@@ -98,7 +98,7 @@ mod tests {
     use crate::testing::{daiminkan, peng};
     use mahjong_core::rule::Rule;
     use mahjong_core::{
-        Dapai, Deposits, Discard, DiscardFrom, DiscardKind, Fulou, Hand, Hule, HuleDetail,
+        Dapai, Deposits, Discard, DiscardFrom, DiscardKind, FulouMessage, Hand, Hule, HuleDetail,
         HuleResult, Jushu, Kaigang, Kaiju, Message, Pingju, PingjuKind, PlayerId, Qipai, Round,
         Seats, Tile, YakumanCount, YakumanMultiple, Zimo,
     };
@@ -194,9 +194,9 @@ mod tests {
 
         core.apply(&dapai(Wind::South, "z1"));
         let peng = peng("z111+");
-        core.apply(&Message::Fulou(Fulou {
+        core.apply(&Message::Fulou(FulouMessage {
             menfeng: Wind::East,
-            mianzi: peng.into(),
+            fulou: peng.into(),
         }));
         core.apply(&dapai(Wind::East, "z5"));
         core.apply(&zimo(Wind::South, None));
@@ -214,9 +214,9 @@ mod tests {
         core.apply(&zimo(Wind::East, Some("m2")));
         core.apply(&dapai(Wind::East, "m2"));
         let peng = peng("m222-");
-        core.apply(&Message::Fulou(Fulou {
+        core.apply(&Message::Fulou(FulouMessage {
             menfeng: Wind::South,
-            mianzi: peng.into(),
+            fulou: peng.into(),
         }));
         let seen = board(&core);
         assert_eq!(seen.shoupai[1].bingpai, vec!["_"; 11]);
@@ -231,9 +231,9 @@ mod tests {
         core.apply(&zimo(Wind::East, Some("m2")));
         core.apply(&dapai(Wind::East, "m2"));
         let kan = daiminkan("m2222-");
-        core.apply(&Message::Fulou(Fulou {
+        core.apply(&Message::Fulou(FulouMessage {
             menfeng: Wind::South,
-            mianzi: kan.into(),
+            fulou: kan.into(),
         }));
         core.apply(&Message::Gangzimo(Zimo {
             menfeng: Wind::South,

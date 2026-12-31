@@ -6,11 +6,11 @@ mod player_0201;
 pub use player_0102::Player0102;
 pub use player_0201::Player0201;
 
+use crate::fulou::{Call, Kan, Relative};
 use crate::game::{self, Response};
 use crate::hand::{Discard, DiscardKind, Hand, WaitingZimo, dapai_shoupai};
 use crate::hule::Win;
 use crate::message::{Dapai, Fulou, Gang, Message, Reply, Zimo};
-use crate::mianzi::{Call, Kan, Relative};
 use crate::player;
 use crate::seat::Wind;
 use crate::tile::Tile;
@@ -119,7 +119,7 @@ fn action_dapai(
 }
 
 fn action_fulou(strategy: &impl Strategy, player: &player::Player, fulou: &Fulou) -> Reply {
-    if fulou.menfeng != player.menfeng() || matches!(fulou.mianzi, Call::Daiminkan(_)) {
+    if fulou.menfeng != player.menfeng() || matches!(fulou.fulou, Call::Daiminkan(_)) {
         Reply::None
     } else {
         let (discard, kind) = strategy.select_dapai(player);

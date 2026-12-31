@@ -36,11 +36,11 @@ impl Relative {
 }
 
 fn same_kind(tiles: &[Tile]) -> Result<TileKind, ParseError> {
-    let first = tiles.first().ok_or(ParseError::InvalidMianzi)?.kind();
+    let first = tiles.first().ok_or(ParseError::InvalidFulou)?.kind();
     if tiles.iter().all(|t| t.kind() == first) {
         Ok(first)
     } else {
-        Err(ParseError::InvalidMianzi)
+        Err(ParseError::InvalidFulou)
     }
 }
 
@@ -60,16 +60,16 @@ pub struct Chi {
 
 impl Chi {
     /// チーを作る。`called` は上家から取った牌、`own` は手の内から出した2枚。
-    /// 3枚が同じ色の連続した数字でなければ `ParseError::InvalidMianzi`。
+    /// 3枚が同じ色の連続した数字でなければ `ParseError::InvalidFulou`。
     pub fn new(called: NumberTile, mut own: [NumberTile; 2]) -> Result<Chi, ParseError> {
         let suit = called.suit();
         if own.iter().any(|t| t.suit() != suit) {
-            return Err(ParseError::InvalidMianzi);
+            return Err(ParseError::InvalidFulou);
         }
         let mut ranks = [called, own[0], own[1]].map(|t| t.rank().get());
         ranks.sort_unstable();
         if ranks[0] + 1 != ranks[1] || ranks[1] + 1 != ranks[2] {
-            return Err(ParseError::InvalidMianzi);
+            return Err(ParseError::InvalidFulou);
         }
         own.sort_unstable();
         Ok(Chi { called, own })
@@ -124,7 +124,7 @@ pub struct Peng {
 }
 
 impl Peng {
-    /// ポンを作る。`own` は手の内から出した2枚、`called` は取った牌、`from` はその相手。3枚が同じ牌種でなければ `ParseError::InvalidMianzi`。
+    /// ポンを作る。`own` は手の内から出した2枚、`called` は取った牌、`from` はその相手。3枚が同じ牌種でなければ `ParseError::InvalidFulou`。
     pub fn new(mut own: [Tile; 2], called: Tile, from: Relative) -> Result<Peng, ParseError> {
         same_kind(&[own[0], own[1], called])?;
         own.sort_unstable();
@@ -169,7 +169,7 @@ pub struct Daiminkan {
 }
 
 impl Daiminkan {
-    /// 大明槓を作る。`own` は手の内から出した3枚、`called` は取った牌、`from` はその相手。4枚が同じ牌種でなければ `ParseError::InvalidMianzi`。
+    /// 大明槓を作る。`own` は手の内から出した3枚、`called` は取った牌、`from` はその相手。4枚が同じ牌種でなければ `ParseError::InvalidFulou`。
     pub fn new(mut own: [Tile; 3], called: Tile, from: Relative) -> Result<Daiminkan, ParseError> {
         let all = [own[0], own[1], own[2], called];
         same_kind(&all)?;
@@ -209,10 +209,10 @@ pub struct Kakan {
 }
 
 impl Kakan {
-    /// 加槓を作る。`added` がポンの牌と同じ牌種でなければ `ParseError::InvalidMianzi`。
+    /// 加槓を作る。`added` がポンの牌と同じ牌種でなければ `ParseError::InvalidFulou`。
     pub fn new(peng: Peng, added: Tile) -> Result<Kakan, ParseError> {
         if added.kind() != peng.called.kind() {
-            return Err(ParseError::InvalidMianzi);
+            return Err(ParseError::InvalidFulou);
         }
         Ok(Kakan { peng, added })
     }
@@ -241,7 +241,7 @@ pub struct Ankan {
 }
 
 impl Ankan {
-    /// 暗槓を作る。4枚が同じ牌種でなければ `ParseError::InvalidMianzi`。
+    /// 暗槓を作る。4枚が同じ牌種でなければ `ParseError::InvalidFulou`。
     pub fn new(mut tiles: [Tile; 4]) -> Result<Ankan, ParseError> {
         same_kind(&tiles)?;
         tiles.sort_unstable();
@@ -263,7 +263,7 @@ impl fmt::Display for Ankan {
 
 /// 副露。チー・ポン・大明槓・加槓・暗槓のいずれか。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Mianzi {
+pub enum Fulou {
     /// チー。
     Chi(Chi),
     /// ポン。
@@ -276,18 +276,18 @@ pub enum Mianzi {
     Ankan(Ankan),
 }
 
-impl Mianzi {
-    /// 表記から副露を読む。形が副露として正しくなければ `ParseError::InvalidMianzi`。
-    pub fn parse(s: &str) -> Result<Mianzi, ParseError> {
+impl Fulou {
+    /// 表記から副露を読む。形が副露として正しくなければ `ParseError::InvalidFulou`。
+    pub fn parse(s: &str) -> Result<Fulou, ParseError> {
         let mut chars = s.chars();
-        let suit = chars.next().ok_or(ParseError::InvalidMianzi)?;
+        let suit = chars.next().ok_or(ParseError::InvalidFulou)?;
         let mut before = Vec::new();
         let mut after = Vec::new();
         let mut symbol = None;
         for c in chars {
             if let Some(rel) = Relative::from_symbol(c) {
                 if symbol.replace(rel).is_some() {
-                    return Err(ParseError::InvalidMianzi);
+                    return Err(ParseError::InvalidFulou);
                 }
             } else if symbol.is_none() {
                 before.push(c);
@@ -295,20 +295,20 @@ impl Mianzi {
                 after.push(c);
             }
         }
-        let tile = |c: &char| Tile::from_chars(suit, *c).map_err(|_| ParseError::InvalidMianzi);
+        let tile = |c: &char| Tile::from_chars(suit, *c).map_err(|_| ParseError::InvalidFulou);
         let before = before.iter().map(tile).collect::<Result<Vec<_>, _>>()?;
         let after = after.iter().map(tile).collect::<Result<Vec<_>, _>>()?;
 
         match (symbol, before.as_slice(), after.as_slice()) {
-            (None, &[a, b, c, d], []) => Ok(Mianzi::Ankan(Ankan::new([a, b, c, d])?)),
+            (None, &[a, b, c, d], []) => Ok(Fulou::Ankan(Ankan::new([a, b, c, d])?)),
             (Some(from), &[a, b, c, d], []) => {
-                Ok(Mianzi::Daiminkan(Daiminkan::new([a, b, c], d, from)?))
+                Ok(Fulou::Daiminkan(Daiminkan::new([a, b, c], d, from)?))
             }
             (Some(from), &[a, b, c], rest @ ([] | [_])) if same_kind(&[a, b, c]).is_ok() => {
                 let peng = Peng::new([a, b], c, from)?;
                 match rest {
-                    [added] => Ok(Mianzi::Kakan(Kakan::new(peng, *added)?)),
-                    _ => Ok(Mianzi::Peng(peng)),
+                    [added] => Ok(Fulou::Kakan(Kakan::new(peng, *added)?)),
+                    _ => Ok(Fulou::Peng(peng)),
                 }
             }
             (Some(Relative::Prev), before, after) if !before.is_empty() => {
@@ -319,32 +319,31 @@ impl Mianzi {
                 own.extend_from_slice(after);
                 match own.as_slice() {
                     &[x, y] => {
-                        let number = |t: Tile| {
-                            NumberTile::try_from(t).map_err(|_| ParseError::InvalidMianzi)
-                        };
-                        Ok(Mianzi::Chi(Chi::new(
+                        let number =
+                            |t: Tile| NumberTile::try_from(t).map_err(|_| ParseError::InvalidFulou);
+                        Ok(Fulou::Chi(Chi::new(
                             number(called)?,
                             [number(x)?, number(y)?],
                         )?))
                     }
-                    _ => Err(ParseError::InvalidMianzi),
+                    _ => Err(ParseError::InvalidFulou),
                 }
             }
-            _ => Err(ParseError::InvalidMianzi),
+            _ => Err(ParseError::InvalidFulou),
         }
     }
 
     /// 副露を構成する牌を返す。チー・ポンは3枚、カンは4枚。
-    pub fn tiles(&self) -> MianziTiles {
+    pub fn tiles(&self) -> FulouTiles {
         match self {
-            Mianzi::Chi(m) => MianziTiles::Three([m.called, m.own[0], m.own[1]].map(Tile::from)),
-            Mianzi::Peng(m) => MianziTiles::Three(m.tiles()),
-            Mianzi::Daiminkan(m) => MianziTiles::Four([m.own[0], m.own[1], m.own[2], m.called]),
-            Mianzi::Kakan(m) => {
+            Fulou::Chi(m) => FulouTiles::Three([m.called, m.own[0], m.own[1]].map(Tile::from)),
+            Fulou::Peng(m) => FulouTiles::Three(m.tiles()),
+            Fulou::Daiminkan(m) => FulouTiles::Four([m.own[0], m.own[1], m.own[2], m.called]),
+            Fulou::Kakan(m) => {
                 let [a, b, c] = m.peng.tiles();
-                MianziTiles::Four([a, b, c, m.added])
+                FulouTiles::Four([a, b, c, m.added])
             }
-            Mianzi::Ankan(m) => MianziTiles::Four(m.tiles),
+            Fulou::Ankan(m) => FulouTiles::Four(m.tiles),
         }
     }
 }
@@ -378,12 +377,12 @@ impl From<Daiminkan> for Call {
     }
 }
 
-impl From<Call> for Mianzi {
-    fn from(call: Call) -> Mianzi {
+impl From<Call> for Fulou {
+    fn from(call: Call) -> Fulou {
         match call {
-            Call::Chi(m) => Mianzi::Chi(m),
-            Call::Peng(m) => Mianzi::Peng(m),
-            Call::Daiminkan(m) => Mianzi::Daiminkan(m),
+            Call::Chi(m) => Fulou::Chi(m),
+            Call::Peng(m) => Fulou::Peng(m),
+            Call::Daiminkan(m) => Fulou::Daiminkan(m),
         }
     }
 }
@@ -409,31 +408,31 @@ impl From<Ankan> for Kan {
     }
 }
 
-impl From<Kan> for Mianzi {
-    fn from(kan: Kan) -> Mianzi {
+impl From<Kan> for Fulou {
+    fn from(kan: Kan) -> Fulou {
         match kan {
-            Kan::Kakan(m) => Mianzi::Kakan(m),
-            Kan::Ankan(m) => Mianzi::Ankan(m),
+            Kan::Kakan(m) => Fulou::Kakan(m),
+            Kan::Ankan(m) => Fulou::Ankan(m),
         }
     }
 }
 
 /// 副露の数。0〜4。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct MianziCount(u8);
+pub struct FulouCount(u8);
 
-impl MianziCount {
+impl FulouCount {
     const MAX: u8 = 4;
 
     /// 副露が1つもない。
-    pub const ZERO: MianziCount = MianziCount(0);
+    pub const ZERO: FulouCount = FulouCount(0);
 
     /// `n` から副露の数を作る。4を超えれば `None`。
-    pub fn new(n: usize) -> Option<MianziCount> {
+    pub fn new(n: usize) -> Option<FulouCount> {
         u8::try_from(n)
             .ok()
-            .filter(|&n| n <= MianziCount::MAX)
-            .map(MianziCount)
+            .filter(|&n| n <= FulouCount::MAX)
+            .map(FulouCount)
     }
 
     /// 副露の数を数値で返す。
@@ -444,24 +443,24 @@ impl MianziCount {
 
 /// 副露を構成する牌。枚数（3枚か4枚）を型で区別する。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MianziTiles {
+pub enum FulouTiles {
     /// チー・ポンの3枚。
     Three([Tile; 3]),
     /// カンの4枚。
     Four([Tile; 4]),
 }
 
-impl MianziTiles {
+impl FulouTiles {
     /// 牌を、枚数によらない列として返す。
     pub fn as_slice(&self) -> &[Tile] {
         match self {
-            MianziTiles::Three(tiles) => tiles,
-            MianziTiles::Four(tiles) => tiles,
+            FulouTiles::Three(tiles) => tiles,
+            FulouTiles::Four(tiles) => tiles,
         }
     }
 }
 
-impl IntoIterator for MianziTiles {
+impl IntoIterator for FulouTiles {
     type Item = Tile;
     type IntoIter = std::vec::IntoIter<Tile>;
 
@@ -470,14 +469,14 @@ impl IntoIterator for MianziTiles {
     }
 }
 
-impl fmt::Display for Mianzi {
+impl fmt::Display for Fulou {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Mianzi::Chi(m) => m.fmt(f),
-            Mianzi::Peng(m) => m.fmt(f),
-            Mianzi::Daiminkan(m) => m.fmt(f),
-            Mianzi::Kakan(m) => m.fmt(f),
-            Mianzi::Ankan(m) => m.fmt(f),
+            Fulou::Chi(m) => m.fmt(f),
+            Fulou::Peng(m) => m.fmt(f),
+            Fulou::Daiminkan(m) => m.fmt(f),
+            Fulou::Kakan(m) => m.fmt(f),
+            Fulou::Ankan(m) => m.fmt(f),
         }
     }
 }
@@ -488,9 +487,9 @@ mod tests {
 
     #[test]
     fn parse_display() {
-        let m = Mianzi::parse("m31-2").unwrap();
+        let m = Fulou::parse("m31-2").unwrap();
         assert_eq!(m.to_string(), "m1-23");
-        assert!(Mianzi::parse("m555").is_err());
+        assert!(Fulou::parse("m555").is_err());
     }
 
     #[test]
@@ -499,59 +498,59 @@ mod tests {
             "m135-", "m1-2", "z1-23", "m123+", "m555", "m5=", "z888=", "", "m555=x", "m1-23x",
             "m5555+x", "m555=5x",
         ] {
-            assert_eq!(Mianzi::parse(s), Err(ParseError::InvalidMianzi), "{s}");
+            assert_eq!(Fulou::parse(s), Err(ParseError::InvalidFulou), "{s}");
         }
     }
 
     #[test]
     fn chi_own_tiles_are_normalized() {
-        assert_eq!(Mianzi::parse("m1-32"), Mianzi::parse("m1-23"));
+        assert_eq!(Fulou::parse("m1-32"), Fulou::parse("m1-23"));
     }
 
     #[test]
     fn peng_keeps_the_called_tile_last() {
-        let called_plain = Mianzi::parse("m055=").unwrap();
-        assert_eq!(called_plain, Mianzi::parse("m505=").unwrap());
+        let called_plain = Fulou::parse("m055=").unwrap();
+        assert_eq!(called_plain, Fulou::parse("m505=").unwrap());
         assert_eq!(called_plain.to_string(), "m505=");
-        assert_ne!(called_plain, Mianzi::parse("m550=").unwrap());
-        assert_eq!(Mianzi::parse("m550=").unwrap().to_string(), "m550=");
+        assert_ne!(called_plain, Fulou::parse("m550=").unwrap());
+        assert_eq!(Fulou::parse("m550=").unwrap().to_string(), "m550=");
     }
 
     #[test]
     fn daiminkan_and_kakan_keep_the_red_tile_position() {
-        assert_ne!(Mianzi::parse("m5550+"), Mianzi::parse("m5505+"));
-        assert_ne!(Mianzi::parse("m555=0"), Mianzi::parse("m555=5"));
-        assert_eq!(Mianzi::parse("m5505+").unwrap().to_string(), "m5505+");
+        assert_ne!(Fulou::parse("m5550+"), Fulou::parse("m5505+"));
+        assert_ne!(Fulou::parse("m555=0"), Fulou::parse("m555=5"));
+        assert_eq!(Fulou::parse("m5505+").unwrap().to_string(), "m5505+");
     }
 
     #[test]
     fn chi_lowest_tile() {
-        let Mianzi::Chi(chi) = Mianzi::parse("p4-35").unwrap() else {
+        let Fulou::Chi(chi) = Fulou::parse("p4-35").unwrap() else {
             panic!("not a chi");
         };
         assert_eq!(chi.lowest(), (Suit::Pin, Rank::new(3).unwrap()));
     }
 
     #[test]
-    fn mianzi_count_is_range_checked() {
-        assert!(MianziCount::new(5).is_none());
-        assert!(MianziCount::new(usize::MAX).is_none());
-        assert_eq!(MianziCount::new(0).unwrap().get(), 0);
-        assert_eq!(MianziCount::new(4).unwrap().get(), 4);
+    fn fulou_count_is_range_checked() {
+        assert!(FulouCount::new(5).is_none());
+        assert!(FulouCount::new(usize::MAX).is_none());
+        assert_eq!(FulouCount::new(0).unwrap().get(), 0);
+        assert_eq!(FulouCount::new(4).unwrap().get(), 4);
     }
 
     #[test]
-    fn tiles_keep_the_mianzi_size() {
-        let size = |s: &str| match Mianzi::parse(s).unwrap().tiles() {
-            MianziTiles::Three(t) => t.len(),
-            MianziTiles::Four(t) => t.len(),
+    fn tiles_keep_the_fulou_size() {
+        let size = |s: &str| match Fulou::parse(s).unwrap().tiles() {
+            FulouTiles::Three(t) => t.len(),
+            FulouTiles::Four(t) => t.len(),
         };
         assert_eq!(size("m1-23"), 3);
         assert_eq!(size("m555="), 3);
         assert_eq!(size("m5550+"), 4);
         assert_eq!(size("m555=5"), 4);
         assert_eq!(size("m5555"), 4);
-        let tiles = Mianzi::parse("m5505+").unwrap().tiles();
+        let tiles = Fulou::parse("m5505+").unwrap().tiles();
         assert_eq!(
             tiles
                 .as_slice()
@@ -578,60 +577,60 @@ mod tests {
     /// p055=0 : 正常 => p505=0
     #[test]
     fn the_red_tile_of_a_kakan_moves_before_the_called_tile() {
-        assert_eq!(Mianzi::parse("p055=0").unwrap().to_string(), "p505=0");
+        assert_eq!(Fulou::parse("p055=0").unwrap().to_string(), "p505=0");
     }
 
     /// p000=0 : 正常 => p000=0
     #[test]
     fn a_kakan_of_red_tiles_is_kept() {
-        assert_eq!(Mianzi::parse("p000=0").unwrap().to_string(), "p000=0");
+        assert_eq!(Fulou::parse("p000=0").unwrap().to_string(), "p000=0");
     }
 
     /// s0555- : 正常 => s5505-
     #[test]
     fn the_red_tile_of_a_daiminkan_moves_before_the_called_tile() {
-        assert_eq!(Mianzi::parse("s0555-").unwrap().to_string(), "s5505-");
+        assert_eq!(Fulou::parse("s0555-").unwrap().to_string(), "s5505-");
     }
 
     /// s0055- : 正常 => s5005-
     #[test]
     fn two_red_tiles_of_a_daiminkan_are_ordered() {
-        assert_eq!(Mianzi::parse("s0055-").unwrap().to_string(), "s5005-");
+        assert_eq!(Fulou::parse("s0055-").unwrap().to_string(), "s5005-");
     }
 
     /// s0005 : 正常 => s5000
     #[test]
     fn an_ankan_puts_the_plain_five_first() {
-        assert_eq!(Mianzi::parse("s0005").unwrap().to_string(), "s5000");
+        assert_eq!(Fulou::parse("s0005").unwrap().to_string(), "s5000");
     }
 
     /// s0000 : 正常 => s0000
     #[test]
     fn an_ankan_of_red_tiles_is_kept() {
-        assert_eq!(Mianzi::parse("s0000").unwrap().to_string(), "s0000");
+        assert_eq!(Fulou::parse("s0000").unwrap().to_string(), "s0000");
     }
 
     /// m460- : 正常 => m40-6
     #[test]
     fn the_red_five_of_a_chi_is_put_in_order() {
-        assert_eq!(Mianzi::parse("m460-").unwrap().to_string(), "m40-6");
+        assert_eq!(Fulou::parse("m460-").unwrap().to_string(), "m40-6");
     }
 
     /// m1234- : 不正
     #[test]
     fn four_different_tiles_with_a_caller_are_invalid() {
-        assert!(Mianzi::parse("m1234-").is_err());
+        assert!(Fulou::parse("m1234-").is_err());
     }
 
     /// m1234 : 不正
     #[test]
     fn four_different_tiles_are_invalid() {
-        assert!(Mianzi::parse("m1234").is_err());
+        assert!(Fulou::parse("m1234").is_err());
     }
 
     /// z111=0 : 不正
     #[test]
     fn a_red_honor_cannot_be_added() {
-        assert!(Mianzi::parse("z111=0").is_err());
+        assert!(Fulou::parse("z111=0").is_err());
     }
 }

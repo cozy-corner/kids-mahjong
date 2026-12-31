@@ -5,11 +5,11 @@ use super::{Phase, Shared, Utterance, fulou, pingju, zimo};
 use crate::choice::{
     Diyizimo, NengRong, allow_no_daopai, get_chi_mianzi, get_daiminkan_mianzi, get_peng_mianzi,
 };
+use crate::fulou::Fulou;
+use crate::fulou::{Call, Relative};
 use crate::hand::{Discard, DiscardKind, Hand, HandBody, dapai_shoupai};
 use crate::hule::RiichiKind;
 use crate::message::{self, Message, PingjuKind, Reply};
-use crate::mianzi::Mianzi;
-use crate::mianzi::{Call, Relative};
 use crate::rule::SimultaneousWins;
 use crate::seat::{PlayerId, Seats, Wind};
 use crate::xiangting::{tingpai, xiangting};
@@ -78,7 +78,7 @@ fn is_four_kan_draw(ju: &Ju) -> bool {
         ju.shoupai[wind]
             .melds()
             .iter()
-            .filter(|mianzi| !matches!(mianzi, Mianzi::Chi(_) | Mianzi::Peng(_)))
+            .filter(|fulou| !matches!(fulou, Fulou::Chi(_) | Fulou::Peng(_)))
             .count()
     };
     ju.n_gang.is_max() && Wind::ALL.iter().all(|&wind| kans(wind) < 4)
