@@ -975,10 +975,8 @@ pub(crate) fn gang_shoupai(hand: AfterZimo, kan: Kan) -> WaitingZimo {
         },
         AfterZimo::Fulou(hand) => hand.gang(kan).into(),
         AfterZimo::Riichi(hand) => {
-            assert!(
-                matches!(kan, Kan::Ankan(a) if a.tiles()[0].kind() == hand.tile.kind()),
-                "リーチ中はツモ牌の暗槓だけ"
-            );
+            let ankan = hand.hand.bingpai.ankan_of(hand.tile.kind()).map(Kan::from);
+            assert_eq!(Some(kan), ankan, "リーチ中はツモ牌の暗槓だけ");
             hand.gang().into()
         }
     }
@@ -2515,5 +2513,6 @@ mod tests {
         assert!(panics("m1111p456s789z4567*", |h| h.gang(kan("m1111"))));
         assert!(panics("m123p456s789z12,z333=", |h| h
             .dapai(discard("z1"), DiscardKind::Riichi)));
+        assert!(panics("m555p456s789z4455m0*", |h| h.gang(kan("m5555"))));
     }
 }
