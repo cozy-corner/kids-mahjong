@@ -120,11 +120,11 @@ mod tests {
 
     /// ツモ切りを表現できること / リーチを表現できること / ツモ切りリーチを表現できること
     #[test]
-    fn dapai_keeps_tsumogiri_and_riichi() {
+    fn dapai_keeps_tsumogiri_and_lizhi() {
         for (from, kind) in [
             (DiscardFrom::Drawn, DiscardKind::Normal),
-            (DiscardFrom::Hand, DiscardKind::Riichi),
-            (DiscardFrom::Drawn, DiscardKind::Riichi),
+            (DiscardFrom::Hand, DiscardKind::Lizhi),
+            (DiscardFrom::Drawn, DiscardKind::Lizhi),
         ] {
             let he = he_of(&[("m1", from, kind)]);
             let last = he.iter().last().unwrap();
@@ -148,11 +148,11 @@ mod tests {
             ("m222=", Relative::Across),
             ("m2222+", Relative::Next),
         ] {
-            let mut he = he_of(&[("m2", DiscardFrom::Hand, DiscardKind::Riichi)]);
+            let mut he = he_of(&[("m2", DiscardFrom::Hand, DiscardKind::Lizhi)]);
             he.fulou(call(notation));
             let last = he.iter().last().unwrap();
             assert_eq!(last.called_from, Some(from), "{notation}");
-            assert_eq!(last.kind, DiscardKind::Riichi);
+            assert_eq!(last.kind, DiscardKind::Lizhi);
         }
     }
 
@@ -177,7 +177,7 @@ mod tests {
         let he = he_of(&[
             ("m1", DiscardFrom::Hand, DiscardKind::Normal),
             ("m2", DiscardFrom::Drawn, DiscardKind::Normal),
-            ("m3", DiscardFrom::Hand, DiscardKind::Riichi),
+            ("m3", DiscardFrom::Hand, DiscardKind::Lizhi),
         ]);
         for s in ["m1", "m2", "m3"] {
             assert!(he.find(tile(s)), "{s}");

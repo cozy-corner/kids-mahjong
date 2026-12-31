@@ -324,7 +324,7 @@ mod tests {
     #[test]
     fn a_new_deal_starts_the_count_over() {
         let mut table = table();
-        table.feed(&dapai(OTHER, "m1", DiscardKind::Riichi));
+        table.feed(&dapai(OTHER, "m1", DiscardKind::Lizhi));
         table.feed(&testing::qipai(Wind::East, 0, "z2", "m123p456s789z1234"));
         let suanpai = table.suanpai();
         assert_eq!(counts(&suanpai, 'm'), [1, 3, 3, 3, 4, 4, 4, 4, 4, 4]);
@@ -570,31 +570,31 @@ mod tests {
     }
 
     #[test]
-    fn a_riichi_seat_is_safe_on_every_tile_discarded_after_the_declaration() {
+    fn a_lizhi_seat_is_safe_on_every_tile_discarded_after_the_declaration() {
         let mut table = table();
-        table.feed(&dapai(OTHER, "m1", DiscardKind::Riichi));
+        table.feed(&dapai(OTHER, "m1", DiscardKind::Lizhi));
         table.feed(&dapai(Wind::West, "p5", DiscardKind::Normal));
         assert_eq!(danger(&table, "p0"), 0);
         assert_eq!(table.suanpai().suan_weixian(tile("p5"), Wind::North), 12);
     }
 
     #[test]
-    fn a_discard_before_the_riichi_is_not_safe_against_it() {
+    fn a_discard_before_the_lizhi_is_not_safe_against_it() {
         let mut table = table();
         table.feed(&dapai(Wind::West, "p5", DiscardKind::Normal));
-        table.feed(&dapai(OTHER, "m1", DiscardKind::Riichi));
+        table.feed(&dapai(OTHER, "m1", DiscardKind::Lizhi));
         assert_eq!(danger(&table, "p5"), 12);
     }
 
     #[test]
-    fn the_own_riichi_does_not_make_later_discards_safe_against_the_own_seat() {
+    fn the_own_lizhi_does_not_make_later_discards_safe_against_the_own_seat() {
         let mut table = table();
         table.feed(&zimo(OWN, Some("m1")));
         table.feed(&testing::dapai(
             OWN,
             "m1",
             DiscardFrom::Drawn,
-            DiscardKind::Riichi,
+            DiscardKind::Lizhi,
         ));
         table.feed(&dapai(Wind::West, "p5", DiscardKind::Normal));
         assert_eq!(table.suanpai().suan_weixian(tile("p5"), OWN), 12);

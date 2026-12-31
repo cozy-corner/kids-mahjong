@@ -4,7 +4,7 @@ use super::ju::Ju;
 use super::last;
 use super::{Phase, Shared};
 use crate::fulou::Kakan;
-use crate::hule::{HuleParam, Riichi, Win, hule};
+use crate::hule::{HuleParam, Lizhi, Win, hule};
 use crate::message::{self, Message, Reply};
 use crate::rule::{DealerContinuation, GameLength};
 use crate::seat::Wind;
@@ -54,7 +54,7 @@ fn announce(
     let shoupai = ju.shoupai[menfeng].clone();
     let ura_dora = ju.shan.fubaopai().map(<[Tile]>::to_vec);
     let fubaopai = ju.lizhi[menfeng].and(ura_dora.clone());
-    let riichi = ju.lizhi[menfeng].map(|kind| Riichi {
+    let lizhi = ju.lizhi[menfeng].map(|kind| Lizhi {
         kind,
         ippatsu: ju.yifa[menfeng],
         ura_dora: ura_dora.unwrap_or_default(),
@@ -64,7 +64,7 @@ fn announce(
         shared.round.zhuangfeng,
         menfeng,
         ju.shan.baopai(),
-        riichi,
+        lizhi,
         shared.round.deposits,
     )
     .expect("場の条件がルールに合う");
@@ -118,7 +118,7 @@ impl Hule {
         } = self;
         shared.pay(&ju.seating, fenpei);
         shared.round.deposits.honba = 0;
-        shared.round.deposits.riichi_sticks = 0;
+        shared.round.deposits.lizhibang = 0;
         if !winners.is_empty() {
             return announce(ju, lunban, cause, winners, lianzhuang, shared);
         }

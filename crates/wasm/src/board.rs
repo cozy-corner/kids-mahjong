@@ -70,7 +70,7 @@ pub fn board(board: &mahjong_core::Board) -> Board {
         zhuangfeng: notation::l(round.zhuangfeng),
         jushu: round.jushu.get(),
         changbang: round.deposits.honba,
-        lizhibang: round.deposits.riichi_sticks,
+        lizhibang: round.deposits.lizhibang,
         defen,
         player_id,
         lunban: board.lunban().map_or(-1, |wind| notation::l(wind) as i8),

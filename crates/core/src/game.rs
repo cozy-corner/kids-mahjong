@@ -554,7 +554,7 @@ mod tests {
 
     /// リーチ宣言牌へのロン: リーチ棒は出ず、リーチ者の持ち点は引かれない。
     #[test]
-    fn ron_on_the_riichi_declaration_tile_keeps_the_stick() {
+    fn ron_on_the_lizhi_declaration_tile_keeps_the_stick() {
         let east: Behavior = Box::new(|msg| match msg {
             Message::Zimo(ZimoMessage {
                 tile: Some(tile), ..
@@ -563,7 +563,7 @@ mod tests {
                     tile: *tile,
                     from: DiscardFrom::Drawn,
                 },
-                DiscardKind::Riichi,
+                DiscardKind::Lizhi,
             )),
             _ => Response::Reply(Reply::None),
         });
@@ -585,7 +585,7 @@ mod tests {
         let wins = hules(&delivered);
         assert_eq!(wins.len(), 1);
         assert_eq!(wins[0].menfeng, Wind::South);
-        assert_eq!(game.shared.round.deposits.riichi_sticks, 0);
+        assert_eq!(game.shared.round.deposits.lizhibang, 0);
         let fenpei = wins[0].result.fenpei;
         assert_eq!(game.shared.defen[EAST], 25000 + fenpei[Wind::East]);
     }
@@ -901,7 +901,7 @@ mod tests {
     fn with_deposits(mut game: Game) -> Game {
         game.shared.round.deposits = Deposits {
             honba: 1,
-            riichi_sticks: 1,
+            lizhibang: 1,
         };
         game
     }
@@ -932,7 +932,7 @@ mod tests {
         let first = wins[0].result.fenpei[Wind::South];
         let second = wins[1].result.fenpei[Wind::West];
         assert_eq!(first - second, 1000 + 300);
-        assert_eq!(game.shared.round.deposits.riichi_sticks, 0);
+        assert_eq!(game.shared.round.deposits.lizhibang, 0);
     }
 
     /// ダブロンの発声は、1人目の和了の通知と同じ `step` で、全員ぶん返る。
@@ -983,7 +983,7 @@ mod tests {
         assert_eq!(wins[0].menfeng, Wind::South);
     }
 
-    fn east_riichi_then_tsumo() -> Behavior {
+    fn east_lizhi_then_tsumo() -> Behavior {
         let mut turns = 0;
         Box::new(move |msg| match msg {
             Message::Zimo(ZimoMessage {
@@ -996,7 +996,7 @@ mod tests {
                             tile: *drawn,
                             from: DiscardFrom::Drawn,
                         },
-                        DiscardKind::Riichi,
+                        DiscardKind::Lizhi,
                     ))
                 } else {
                     Response::Reply(Reply::Hule)
@@ -1008,20 +1008,20 @@ mod tests {
 
     /// ダブルリーチと一発: 最初のツモ番のリーチを、次の自分のツモ番までに和了する。立直棒は和了者に戻る。
     #[test]
-    fn double_riichi_and_ippatsu_are_scored() {
+    fn double_lizhi_and_ippatsu_are_scored() {
         let wall = wall(["m123456p123s789z1", "", "", ""], &[(52, "z2"), (56, "z1")]);
-        let mut game = game(wall, [east_riichi_then_tsumo(), cpu(), cpu(), cpu()]);
+        let mut game = game(wall, [east_lizhi_then_tsumo(), cpu(), cpu(), cpu()]);
         let wins = hules(&run(&mut game).delivered);
         assert_eq!(wins.len(), 1);
         let yaku: Vec<_> = wins[0].result.yaku.iter().map(|(y, _)| *y).collect();
         assert!(yaku.contains(&Yaku::DoubleLizhi), "{yaku:?}");
         assert!(yaku.contains(&Yaku::Yifa), "{yaku:?}");
-        assert_eq!(game.shared.round.deposits.riichi_sticks, 0);
+        assert_eq!(game.shared.round.deposits.lizhibang, 0);
     }
 
     /// リーチ後の見逃しは、自分の打牌をはさんでも、フリテンのまま。
     #[test]
-    fn a_riichi_seat_that_misses_a_ron_stays_furiten() {
+    fn a_lizhi_seat_that_misses_a_ron_stays_furiten() {
         let south: Behavior = {
             let mut turns = 0;
             Box::new(move |msg| match msg {
@@ -1035,7 +1035,7 @@ mod tests {
                             from: DiscardFrom::Drawn,
                         },
                         if turns == 1 {
-                            DiscardKind::Riichi
+                            DiscardKind::Lizhi
                         } else {
                             DiscardKind::Normal
                         },
@@ -1269,7 +1269,7 @@ mod tests {
     }
 
     /// 最初のツモ番にリーチして、あとはツモ切りする。
-    fn riichi_then_tsumogiri() -> Behavior {
+    fn lizhi_then_tsumogiri() -> Behavior {
         let mut declared = false;
         Box::new(move |msg| match msg {
             Message::Zimo(ZimoMessage {
@@ -1281,7 +1281,7 @@ mod tests {
                         tile: *drawn,
                         from: DiscardFrom::Drawn,
                     },
-                    DiscardKind::Riichi,
+                    DiscardKind::Lizhi,
                 ))
             }
             _ => tsumogiri(msg),
@@ -1290,41 +1290,41 @@ mod tests {
 
     const TANKI_Z1: &str = "m123789p123s789z1";
 
-    fn four_riichi_wall() -> Vec<Tile> {
+    fn four_lizhi_wall() -> Vec<Tile> {
         wall([TANKI_Z1; 4], &[])
     }
 
-    fn four_riichi_players() -> [Behavior; 4] {
+    fn four_lizhi_players() -> [Behavior; 4] {
         [
-            riichi_then_tsumogiri(),
-            riichi_then_tsumogiri(),
-            riichi_then_tsumogiri(),
-            riichi_then_tsumogiri(),
+            lizhi_then_tsumogiri(),
+            lizhi_then_tsumogiri(),
+            lizhi_then_tsumogiri(),
+            lizhi_then_tsumogiri(),
         ]
     }
 
     /// 四家立直: 4人がリーチして、リーチ棒は出したまま流局する。
     #[test]
-    fn four_riichi_ends_the_round_as_no_game() {
-        let mut game = game(four_riichi_wall(), four_riichi_players());
+    fn four_lizhi_ends_the_round_as_no_game() {
+        let mut game = game(four_lizhi_wall(), four_lizhi_players());
         let pingju = pingju_in(&run(&mut game).delivered);
-        assert_eq!(pingju.kind, PingjuKind::FourRiichi);
+        assert_eq!(pingju.kind, PingjuKind::FourLizhi);
         assert_eq!(shown_seats(&pingju), Wind::ALL);
-        assert_eq!(game.shared.round.deposits.riichi_sticks, 4);
+        assert_eq!(game.shared.round.deposits.lizhibang, 4);
         assert_eq!(game.shared.defen[EAST], 24000);
     }
 
     /// 途中流局なしでは、4人がリーチしても、四家立直にならない。
     #[test]
-    fn four_riichi_does_not_happen_without_abortive_draws() {
+    fn four_lizhi_does_not_happen_without_abortive_draws() {
         let mut game = game_with(
             without_abortive_draws(),
-            four_riichi_wall(),
-            four_riichi_players(),
+            four_lizhi_wall(),
+            four_lizhi_players(),
         );
         assert_ne!(
             pingju_in(&run(&mut game).delivered).kind,
-            PingjuKind::FourRiichi
+            PingjuKind::FourLizhi
         );
     }
 
@@ -1679,7 +1679,7 @@ mod tests {
     }
 
     fn lizhi(name: &str) -> Reply {
-        dapai(name, DiscardFrom::Drawn, DiscardKind::Riichi)
+        dapai(name, DiscardFrom::Drawn, DiscardKind::Lizhi)
     }
 
     /// `wind` の席がツモ切りし、ほかの席はそれを見送る。
@@ -1719,7 +1719,7 @@ mod tests {
 
     /// 立直・一発
     #[test]
-    fn riichi_and_ippatsu() {
+    fn lizhi_and_ippatsu() {
         let yaku = hupai_of(&lizhi_then_rong(Rule::default()));
         assert!(yaku.contains(&Yaku::Lizhi), "{yaku:?}");
         assert!(yaku.contains(&Yaku::Yifa), "{yaku:?}");
@@ -1727,7 +1727,7 @@ mod tests {
 
     /// リーチ
     #[test]
-    fn riichi_after_the_first_round_is_not_double_riichi() {
+    fn lizhi_after_the_first_round_is_not_double_lizhi() {
         let yaku = hupai_of(&lizhi_then_rong(Rule::default()));
         assert!(yaku.contains(&Yaku::Lizhi), "{yaku:?}");
         assert!(!yaku.contains(&Yaku::DoubleLizhi), "{yaku:?}");
@@ -1735,7 +1735,7 @@ mod tests {
 
     /// 一発なし
     #[test]
-    fn riichi_without_ippatsu_by_rule() {
+    fn lizhi_without_ippatsu_by_rule() {
         let rule = Rule {
             ippatsu: false,
             ..Rule::default()
@@ -1896,7 +1896,7 @@ mod tests {
 
     /// リーチ後の打牌で一発の権利を失うこと
     #[test]
-    fn the_own_discard_after_riichi_ends_ippatsu() {
+    fn the_own_discard_after_lizhi_ends_ippatsu() {
         let mut game = init_game(Param {
             shoupai: [TINGPAI_Z1_Z2, "", "", ""],
             zimo: &["m9", "s5", "s6", "s7", "p9", "z1"],
@@ -2217,7 +2217,7 @@ mod tests {
 
     const ONE_JICUN_EACH: Deposits = Deposits {
         honba: 1,
-        riichi_sticks: 1,
+        lizhibang: 1,
     };
 
     /// ダブロンは親の和了があれば連荘 / ダブロンで連荘
@@ -2244,7 +2244,7 @@ mod tests {
         next(&mut game);
         assert_eq!(defen_of(&game), [28900, 19500, 27600, 24000]);
         assert_eq!(jushu_changbang(&game), (0, 2));
-        assert_eq!(game.shared.round.deposits.riichi_sticks, 0);
+        assert_eq!(game.shared.round.deposits.lizhibang, 0);
     }
 
     /// 親のツモ和了
@@ -2264,7 +2264,7 @@ mod tests {
         next(&mut game);
         assert_eq!(defen_of(&game), [28400, 24200, 24200, 23200]);
         assert_eq!(jushu_changbang(&game), (0, 2));
-        assert_eq!(game.shared.round.deposits.riichi_sticks, 0);
+        assert_eq!(game.shared.round.deposits.lizhibang, 0);
     }
 
     /// 子のロン和了
@@ -2284,7 +2284,7 @@ mod tests {
         next(&mut game);
         assert_eq!(defen_of(&game), [23100, 27900, 25000, 24000]);
         assert_eq!(jushu_changbang(&game), (1, 0));
-        assert_eq!(game.shared.round.deposits.riichi_sticks, 0);
+        assert_eq!(game.shared.round.deposits.lizhibang, 0);
     }
 
     /// 最後の打牌を東家がして、`daopai` の席が倒牌を宣言し、荒牌平局になる。流局の通知と、次の局の局数を返す。
@@ -2399,7 +2399,7 @@ mod tests {
 
     /// ノーテン宣言であってもリーチ者の手牌は公開すること
     #[test]
-    fn a_riichi_shoupai_is_shown_without_a_declaration() {
+    fn a_lizhi_shoupai_is_shown_without_a_declaration() {
         let shoupai = ["m22p12366s406789*", "", "", ""];
         let (pingju, _) = exhausted_pingju(noten_declaration(), shoupai, SILENT);
         assert!(pingju.shoupai[Wind::East].is_some());
@@ -2431,7 +2431,7 @@ mod tests {
 
     /// ノーテン罰なしのルールの場合、リーチ者と親以外は手牌を開かないこと
     #[test]
-    fn without_the_penalty_only_riichi_and_the_dealer_show() {
+    fn without_the_penalty_only_lizhi_and_the_dealer_show() {
         let rule = without_noten_penalty(DealerContinuation::Tenpai);
         let (pingju, _) = exhausted_pingju(rule, LIZHI_AND_FULOU, SILENT);
         assert_eq!(shown_seats(&pingju), [Wind::East, Wind::South]);
@@ -2439,7 +2439,7 @@ mod tests {
 
     /// ノーテン罰なしで和了連荘のルールの場合、リーチ者以外は手牌を開かないこと
     #[test]
-    fn without_the_penalty_and_with_win_continuation_only_riichi_shows() {
+    fn without_the_penalty_and_with_win_continuation_only_lizhi_shows() {
         let rule = without_noten_penalty(DealerContinuation::Win);
         let (pingju, _) = exhausted_pingju(rule, LIZHI_AND_FULOU, SILENT);
         assert_eq!(shown_seats(&pingju), [Wind::South]);

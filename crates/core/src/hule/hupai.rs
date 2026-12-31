@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use super::hudi::Hudi;
 use super::mianzi::{Group, Shape};
-use super::param::{Completion, HuleParam, RiichiKind, Win};
+use super::param::{Completion, HuleParam, LizhiKind, Win};
 use super::sum_han;
 use crate::tile::{Honor, Rank, Suit, Tile, TileKind};
 use crate::yaku::{Dragon, FanpaiKind, Han, LastTile, Yaku};
@@ -17,12 +17,12 @@ pub(super) type HanList = Vec<(Yaku, Han)>;
 
 pub(super) fn situational_yaku(param: &HuleParam, win: Win) -> HanList {
     let mut yaku = Vec::new();
-    if let Some(riichi) = &param.riichi {
-        yaku.push(match riichi.kind {
-            RiichiKind::Single => (Yaku::Lizhi, ONE),
-            RiichiKind::Double => (Yaku::DoubleLizhi, TWO),
+    if let Some(lizhi) = &param.lizhi {
+        yaku.push(match lizhi.kind {
+            LizhiKind::Single => (Yaku::Lizhi, ONE),
+            LizhiKind::Double => (Yaku::DoubleLizhi, TWO),
         });
-        if riichi.ippatsu {
+        if lizhi.ippatsu {
             yaku.push((Yaku::Yifa, ONE));
         }
     }
@@ -56,7 +56,7 @@ pub(super) fn dora_yaku(tiles: &[Tile], param: &HuleParam) -> HanList {
         (
             Yaku::Fubaopai,
             param
-                .riichi
+                .lizhi
                 .as_ref()
                 .and_then(|r| count_dora(tiles, &r.ura_dora)),
         ),

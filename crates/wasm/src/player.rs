@@ -39,7 +39,7 @@ fn action_zimo(player: &Player, gangzimo: bool) -> Vec<Reply> {
             }),
     );
     let drawn = player.get_dapai(shoupai).unwrap_or_default();
-    if shoupai.is_riichi() {
+    if shoupai.is_lizhi() {
         replies.extend(
             drawn
                 .last()
@@ -55,7 +55,7 @@ fn action_zimo(player: &Player, gangzimo: bool) -> Vec<Reply> {
             player
                 .allow_lizhi(shoupai)
                 .into_iter()
-                .map(|discard| dapai_reply(discard, DiscardKind::Riichi)),
+                .map(|discard| dapai_reply(discard, DiscardKind::Lizhi)),
         );
     }
     replies
@@ -231,25 +231,25 @@ mod tests {
     }
 
     #[test]
-    fn after_riichi_only_the_drawn_tile_can_be_discarded() {
+    fn after_lizhi_only_the_drawn_tile_can_be_discarded() {
         let mut player = dealt(Rule::default(), "m123p456s789z1112");
         act(&mut player, zimo(Wind::East, Some("s1")));
         act(
             &mut player,
-            discard(Wind::East, "s1", DiscardFrom::Drawn, DiscardKind::Riichi),
+            discard(Wind::East, "s1", DiscardFrom::Drawn, DiscardKind::Lizhi),
         );
         let seen = act(&mut player, zimo(Wind::East, Some("p9")));
         assert_eq!(seen, discards(&["p9_"]));
     }
 
     #[test]
-    fn a_drawn_shoupai_offers_discards_and_riichi() {
+    fn a_drawn_shoupai_offers_discards_and_lizhi() {
         let mut player = dealt(Rule::default(), "m123p456s789z1112");
         let seen = act(&mut player, zimo(Wind::East, Some("p9")));
         let dapai = dapai_of(&seen);
         assert!(dapai.contains(&"p9_") && dapai.contains(&"z2"));
-        let riichi: Vec<&str> = dapai.into_iter().filter(|p| p.ends_with('*')).collect();
-        assert_eq!(riichi, ["z2*", "p9_*"]);
+        let lizhi: Vec<&str> = dapai.into_iter().filter(|p| p.ends_with('*')).collect();
+        assert_eq!(lizhi, ["z2*", "p9_*"]);
         assert!(!seen.contains(&NONE));
     }
 

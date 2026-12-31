@@ -60,7 +60,7 @@ impl Win {
 
 /// リーチの種類。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum RiichiKind {
+pub enum LizhiKind {
     /// リーチ。
     Single,
     /// ダブルリーチ。最初のツモ番での、副露のないリーチ。
@@ -69,9 +69,9 @@ pub enum RiichiKind {
 
 /// リーチの状況。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Riichi {
+pub struct Lizhi {
     /// リーチの種類。
-    pub kind: RiichiKind,
+    pub kind: LizhiKind,
     /// 一発（リーチ後、一巡以内で副露・カンがない）か。
     pub ippatsu: bool,
     /// 裏ドラ表示牌。
@@ -84,7 +84,7 @@ pub struct Deposits {
     /// 積み棒（本場）の数。
     pub honba: u16,
     /// 供託のリーチ棒の数。
-    pub riichi_sticks: u16,
+    pub lizhibang: u16,
 }
 
 /// 和了の条件を作るときの誤り。
@@ -117,26 +117,26 @@ pub struct HuleParam {
     pub(super) round_wind: Wind,
     pub(super) seat_wind: Wind,
     pub(super) dora: Vec<Tile>,
-    pub(super) riichi: Option<Riichi>,
+    pub(super) lizhi: Option<Lizhi>,
     pub(super) deposits: Deposits,
 }
 
 impl HuleParam {
-    /// 場の条件を作る。`dora` はドラ表示牌、`riichi` はリーチしていないときは `None`。
+    /// 場の条件を作る。`dora` はドラ表示牌、`lizhi` はリーチしていないときは `None`。
     /// ドラ表示牌・裏ドラ表示牌の枚数がルールに合わなければ `DoraCount`・`UraDoraCount`、ルールで一発がなしなのに一発があれば `IppatsuDisabled` を返す。
     pub fn new(
         rule: Rule,
         round_wind: Wind,
         seat_wind: Wind,
         dora: Vec<Tile>,
-        riichi: Option<Riichi>,
+        lizhi: Option<Lizhi>,
         deposits: Deposits,
     ) -> Result<HuleParam, HuleParamError> {
         let max_dora = if rule.kan_dora { MAX_DORA } else { 1 };
         if !(1..=max_dora).contains(&dora.len()) {
             return Err(HuleParamError::DoraCount);
         }
-        if let Some(r) = &riichi {
+        if let Some(r) = &lizhi {
             let n_ura = match (rule.ura_dora, rule.kan_ura_dora) {
                 (false, _) => 0,
                 (true, true) => dora.len(),
@@ -154,7 +154,7 @@ impl HuleParam {
             round_wind,
             seat_wind,
             dora,
-            riichi,
+            lizhi,
             deposits,
         })
     }
@@ -168,21 +168,21 @@ mod tests {
         s.iter().map(|t| Tile::parse(t).unwrap()).collect()
     }
 
-    fn riichi(ura: &[&str], ippatsu: bool) -> Option<Riichi> {
-        Some(Riichi {
-            kind: RiichiKind::Single,
+    fn lizhi(ura: &[&str], ippatsu: bool) -> Option<Lizhi> {
+        Some(Lizhi {
+            kind: LizhiKind::Single,
             ippatsu,
             ura_dora: tiles(ura),
         })
     }
 
-    fn new(rule: Rule, dora: &[&str], riichi: Option<Riichi>) -> Result<HuleParam, HuleParamError> {
+    fn new(rule: Rule, dora: &[&str], lizhi: Option<Lizhi>) -> Result<HuleParam, HuleParamError> {
         HuleParam::new(
             rule,
             Wind::East,
             Wind::South,
             tiles(dora),
-            riichi,
+            lizhi,
             Deposits::default(),
         )
     }
@@ -211,23 +211,23 @@ mod tests {
     fn ura_dora_count_follows_the_rule() {
         let rule = Rule::default();
         let dora = ["m1", "m2"];
-        assert!(new(rule.clone(), &dora, riichi(&["p1", "p2"], false)).is_ok());
+        assert!(new(rule.clone(), &dora, lizhi(&["p1", "p2"], false)).is_ok());
         assert_eq!(
-            new(rule.clone(), &dora, riichi(&["p1"], false)),
+            new(rule.clone(), &dora, lizhi(&["p1"], false)),
             Err(HuleParamError::UraDoraCount)
         );
         let no_kan_ura = Rule {
             kan_ura_dora: false,
             ..rule.clone()
         };
-        assert!(new(no_kan_ura, &dora, riichi(&["p1"], false)).is_ok());
+        assert!(new(no_kan_ura, &dora, lizhi(&["p1"], false)).is_ok());
         let no_ura = Rule {
             ura_dora: false,
             ..rule
         };
-        assert!(new(no_ura.clone(), &dora, riichi(&[], false)).is_ok());
+        assert!(new(no_ura.clone(), &dora, lizhi(&[], false)).is_ok());
         assert_eq!(
-            new(no_ura, &dora, riichi(&["p1"], false)),
+            new(no_ura, &dora, lizhi(&["p1"], false)),
             Err(HuleParamError::UraDoraCount)
         );
     }
@@ -239,9 +239,9 @@ mod tests {
             ..Rule::default()
         };
         assert_eq!(
-            new(rule.clone(), &["m1"], riichi(&["p1"], true)),
+            new(rule.clone(), &["m1"], lizhi(&["p1"], true)),
             Err(HuleParamError::IppatsuDisabled)
         );
-        assert!(new(rule, &["m1"], riichi(&["p1"], false)).is_ok());
+        assert!(new(rule, &["m1"], lizhi(&["p1"], false)).is_ok());
     }
 }

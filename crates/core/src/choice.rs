@@ -1,8 +1,8 @@
 //! ルールに従う選択肢。手牌とルールから、いま選べる操作を求める。
 
 use crate::fulou::{Chi, Daiminkan, Kan, Peng, Relative};
-use crate::hule::{Deposits, HuleParam, Riichi, RiichiKind, Ron, Win, hule, n_hule_mianzi};
-use crate::rule::{RiichiAnkan, Rule};
+use crate::hule::{Deposits, HuleParam, Lizhi, LizhiKind, Ron, Win, hule, n_hule_mianzi};
+use crate::rule::{LizhiAnkan, Rule};
 use crate::seat::Wind;
 use crate::shan::TilesLeft;
 use crate::shoupai::{
@@ -122,7 +122,7 @@ pub fn get_daiminkan_mianzi(
 }
 
 /// ツモ牌のあとの加槓・暗槓の候補。ツモ牌がない、または副露の直後なら `None`。
-/// 山が尽きているか、槓が上限に達していれば、候補はない。リーチ後の暗槓は、`rule.riichi_ankan` に従う。
+/// 山が尽きているか、槓が上限に達していれば、候補はない。リーチ後の暗槓は、`rule.lizhi_ankan` に従う。
 pub fn get_gang_mianzi(
     rule: &Rule,
     shoupai: &Shoupai,
@@ -136,7 +136,7 @@ pub fn get_gang_mianzi(
     let Some(&first) = kans.first() else {
         return Some(kans);
     };
-    if shoupai.is_riichi() && !allows_riichi_ankan(rule, shoupai, first) {
+    if shoupai.is_lizhi() && !allows_lizhi_ankan(rule, shoupai, first) {
         return Some(Vec::new());
     }
     Some(if paishu.is_empty() || n_gang.is_max() {
@@ -146,14 +146,14 @@ pub fn get_gang_mianzi(
     })
 }
 
-fn allows_riichi_ankan(rule: &Rule, shoupai: &AfterZimo, kan: Kan) -> bool {
-    match rule.riichi_ankan {
-        RiichiAnkan::Forbidden => false,
-        RiichiAnkan::KeepShape => {
+fn allows_lizhi_ankan(rule: &Rule, shoupai: &AfterZimo, kan: Kan) -> bool {
+    match rule.lizhi_ankan {
+        LizhiAnkan::Forbidden => false,
+        LizhiAnkan::KeepShape => {
             hule_mianzi_total(&after_discarding_drawn(shoupai))
                 <= hule_mianzi_total(&after_gang(shoupai, kan))
         }
-        RiichiAnkan::KeepWaits => {
+        LizhiAnkan::KeepWaits => {
             let after_gang = after_gang(shoupai, kan);
             if xiangting(&after_gang).get() > 0 {
                 return false;
@@ -199,11 +199,11 @@ fn is_tenpai_after(shoupai: &Shoupai, discard: Discard) -> bool {
     after_discarding(shoupai, discard).is_some_and(|after| is_tenpai(&after))
 }
 
-fn can_declare_riichi(rule: &Rule, shoupai: &Shoupai, paishu: TilesLeft, defen: i32) -> bool {
+fn can_declare_lizhi(rule: &Rule, shoupai: &Shoupai, paishu: TilesLeft, defen: i32) -> bool {
     shoupai.has_drawn()
-        && !shoupai.is_riichi()
+        && !shoupai.is_lizhi()
         && shoupai.is_menqian()
-        && (rule.riichi_without_draw || paishu.get() >= 4)
+        && (rule.lizhi_without_draw || paishu.get() >= 4)
         && !(rule.end_on_bust && defen < 1000)
         && xiangting(shoupai).get() <= 0
 }
@@ -211,7 +211,7 @@ fn can_declare_riichi(rule: &Rule, shoupai: &Shoupai, paishu: TilesLeft, defen: 
 /// リーチを宣言できる打牌の一覧。宣言できなければ空。
 /// ツモ牌か副露直後の牌がないとき、リーチ中のとき、門前でないとき、ルールの条件（ツモ番・持ち点）を満たさないとき、聴牌でないときは空。
 pub fn allow_lizhi(rule: &Rule, shoupai: &Shoupai, paishu: TilesLeft, defen: i32) -> Vec<Discard> {
-    if !can_declare_riichi(rule, shoupai, paishu, defen) {
+    if !can_declare_lizhi(rule, shoupai, paishu, defen) {
         return Vec::new();
     }
     get_dapai(rule, shoupai)
@@ -229,7 +229,7 @@ pub fn allow_lizhi_with(
     paishu: TilesLeft,
     defen: i32,
 ) -> bool {
-    can_declare_riichi(rule, shoupai, paishu, defen) && is_tenpai_after(shoupai, discard)
+    can_declare_lizhi(rule, shoupai, paishu, defen) && is_tenpai_after(shoupai, discard)
 }
 
 /// 役の有無を調べるための、ドラ表示牌。役はドラに左右されないが、`HuleParam` が1枚以上を求める。
@@ -261,8 +261,8 @@ pub fn allow_hule(
     if xiangting(&complete).get() != -1 {
         return false;
     }
-    let riichi = shoupai.is_riichi().then(|| Riichi {
-        kind: RiichiKind::Single,
+    let lizhi = shoupai.is_lizhi().then(|| Lizhi {
+        kind: LizhiKind::Single,
         ippatsu: false,
         ura_dora: if rule.ura_dora {
             vec![placeholder_indicator()]
@@ -275,7 +275,7 @@ pub fn allow_hule(
         zhuangfeng,
         menfeng,
         vec![placeholder_indicator()],
-        riichi,
+        lizhi,
         Deposits::default(),
     )
     .expect("ドラ表示牌と裏ドラ表示牌の枚数がルールに合う");
@@ -299,7 +299,7 @@ pub fn allow_pingju(rule: &Rule, shoupai: &Shoupai, diyizimo: Diyizimo) -> bool 
 
 /// ノーテン宣言できるか。最後の打牌のあとの、リーチしていない聴牌の手牌で、ルールがノーテン宣言を認めるとき。
 pub fn allow_no_daopai(rule: &Rule, shoupai: &Shoupai, paishu: TilesLeft) -> bool {
-    if !paishu.is_empty() || !rule.noten_declaration || shoupai.is_riichi() {
+    if !paishu.is_empty() || !rule.noten_declaration || shoupai.is_lizhi() {
         return false;
     }
     match shoupai {
@@ -464,7 +464,7 @@ mod tests {
 
     /// リーチ後の暗槓なし / リーチ後の牌姿の変わる暗槓なし / リーチ後の待ちの変わる暗槓なし
     #[test]
-    fn get_gang_mianzi_after_riichi_follows_the_rule() {
+    fn get_gang_mianzi_after_lizhi_follows_the_rule() {
         let cases = [
             shoupai("m1112p456s789z111z1*"),
             shoupai("m1112p456s789z111m1*"),
@@ -474,20 +474,20 @@ mod tests {
         ];
         let expected = [
             (
-                RiichiAnkan::Forbidden,
+                LizhiAnkan::Forbidden,
                 [vec![], vec![], vec![], vec![], vec![]],
             ),
             (
-                RiichiAnkan::KeepShape,
+                LizhiAnkan::KeepShape,
                 [vec!["z1111"], vec![], vec![], vec![], vec![]],
             ),
             (
-                RiichiAnkan::KeepWaits,
+                LizhiAnkan::KeepWaits,
                 [vec!["z1111"], vec![], vec!["s3333"], vec!["s1111"], vec![]],
             ),
         ];
         for (level, expected) in expected {
-            let rule = rule_with(|r| r.riichi_ankan = level);
+            let rule = rule_with(|r| r.lizhi_ankan = level);
             for (h, expected) in cases.iter().zip(expected) {
                 let found = get_gang_mianzi(&rule, h, paishu(1), n_gang(0)).unwrap();
                 assert_eq!(kans(&found), expected, "{level:?} {}", h.to_notation());
@@ -548,7 +548,7 @@ mod tests {
 
     /// すでにリーチしている場合、リーチはできない
     #[test]
-    fn allow_lizhi_rejects_riichi_shoupai() {
+    fn allow_lizhi_rejects_lizhi_shoupai() {
         assert!(lizhi(&Rule::default(), "m123p456s789z11223*", 70, 25000).is_empty());
     }
 
@@ -573,7 +573,7 @@ mod tests {
             paishu(3),
             25000
         ));
-        let rule = rule_with(|r| r.riichi_without_draw = true);
+        let rule = rule_with(|r| r.lizhi_without_draw = true);
         assert!(allow_lizhi_with(&rule, &h, z3, paishu(3), 25000));
     }
 
@@ -769,7 +769,7 @@ mod tests {
         ));
     }
 
-    fn riichi_hule_allowed(rule: &Rule, notation: &str, win: Win) -> bool {
+    fn lizhi_hule_allowed(rule: &Rule, notation: &str, win: Win) -> bool {
         allow_hule(
             rule,
             &shoupai(notation),
@@ -782,11 +782,11 @@ mod tests {
 
     /// リーチの役だけで和了できる（ダブルリーチ・裏ドラなしのルールでも）
     #[test]
-    fn allow_hule_by_riichi() {
+    fn allow_hule_by_lizhi() {
         let win = ron("z3", Relative::Next);
         let no_ura_dora = rule_with(|r| r.ura_dora = false);
         for rule in [Rule::default(), no_ura_dora] {
-            assert!(riichi_hule_allowed(&rule, "m123p456s789z3377*", win));
+            assert!(lizhi_hule_allowed(&rule, "m123p456s789z3377*", win));
         }
     }
 
@@ -876,7 +876,7 @@ mod tests {
 
     /// リーチしている場合、ノーテン宣言できない
     #[test]
-    fn allow_no_daopai_rejects_riichi_shoupai() {
+    fn allow_no_daopai_rejects_lizhi_shoupai() {
         assert!(!no_daopai(&declaring(), "m123p456p789z1122*", 0));
     }
 

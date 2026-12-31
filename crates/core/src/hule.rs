@@ -19,7 +19,7 @@ use crate::yaku::{Han, Heavenly, Value, Yaku, YakumanCount, YakumanMultiple};
 pub use hudi::{Fu, HudiItem, HudiList, HudiRow};
 use hupai::HanList;
 use mianzi::Reading;
-pub use param::{Deposits, HuleParam, HuleParamError, Riichi, RiichiKind, Ron, Win};
+pub use param::{Deposits, HuleParam, HuleParamError, Lizhi, LizhiKind, Ron, Win};
 use yakuman::Yakuman;
 
 /// 和了の判定に渡した手牌・和了の種類・場の条件が、矛盾しているときの誤り。
@@ -30,7 +30,7 @@ pub enum HuleError {
     /// 和了牌を足すと、同じ牌が5枚になる。
     FifthTile,
     /// 手牌のリーチと、場の条件のリーチが一致しない。
-    RiichiMismatch,
+    LizhiMismatch,
     /// 嶺上開花なのに、手牌にカンがない。
     RinshanWithoutKan,
     /// 嶺上開花なのに、一発がある。
@@ -46,7 +46,7 @@ impl fmt::Display for HuleError {
         f.write_str(match self {
             HuleError::TileCount => "tile count does not fit the win",
             HuleError::FifthTile => "fifth copy of a tile",
-            HuleError::RiichiMismatch => "riichi differs between hand and parameters",
+            HuleError::LizhiMismatch => "riichi differs between hand and parameters",
             HuleError::RinshanWithoutKan => "rinshan win without a kan",
             HuleError::IppatsuOnRinshan => "ippatsu on a rinshan win",
             HuleError::HeavenlySeat => "heavenly win does not fit the seat",
@@ -152,10 +152,10 @@ fn check_situation(
     win: Win,
     param: &HuleParam,
 ) -> Result<(), HuleError> {
-    if param.riichi.is_some() != shoupai.is_riichi() {
-        return Err(HuleError::RiichiMismatch);
+    if param.lizhi.is_some() != shoupai.is_lizhi() {
+        return Err(HuleError::LizhiMismatch);
     }
-    if param.riichi.as_ref().is_some_and(|r| r.ippatsu) && win == Win::Rinshan {
+    if param.lizhi.as_ref().is_some_and(|r| r.ippatsu) && win == Win::Rinshan {
         return Err(HuleError::IppatsuOnRinshan);
     }
     if win == Win::Rinshan && !shoupai.melds().iter().any(is_kan) {
@@ -165,7 +165,7 @@ fn check_situation(
         if (heavenly == Heavenly::Tenhou) != (param.seat_wind == Wind::East) {
             return Err(HuleError::HeavenlySeat);
         }
-        if param.riichi.is_some() || !shoupai.melds().is_empty() || param.dora.len() > 1 {
+        if param.lizhi.is_some() || !shoupai.melds().is_empty() || param.dora.len() > 1 {
             return Err(HuleError::HeavenlyInterrupted);
         }
     }
@@ -392,13 +392,13 @@ mod tests {
         s.iter().map(|t| Tile::parse(t).unwrap()).collect()
     }
 
-    fn param_with(dora: &[&str], riichi: Option<Riichi>) -> HuleParam {
+    fn param_with(dora: &[&str], lizhi: Option<Lizhi>) -> HuleParam {
         HuleParam::new(
             Rule::default(),
             Wind::East,
             Wind::South,
             tiles(dora),
-            riichi,
+            lizhi,
             Deposits::default(),
         )
         .unwrap()
@@ -408,8 +408,8 @@ mod tests {
         param_with(&["z1"], None)
     }
 
-    fn riichi(kind: RiichiKind, ippatsu: bool, ura: &[&str]) -> Option<Riichi> {
-        Some(Riichi {
+    fn lizhi(kind: LizhiKind, ippatsu: bool, ura: &[&str]) -> Option<Lizhi> {
+        Some(Lizhi {
             kind,
             ippatsu,
             ura_dora: tiles(ura),
@@ -666,7 +666,7 @@ mod tests {
             hule(&shoupai("m123p456s789m11z33"), win, &param()),
             Ok(None)
         );
-        let p = param_with(&["z1"], riichi(RiichiKind::Single, false, &["p9"]));
+        let p = param_with(&["z1"], lizhi(LizhiKind::Single, false, &["p9"]));
         let r = hule(&shoupai("m123p456s789m11z33*"), win, &p)
             .unwrap()
             .unwrap();
@@ -794,16 +794,16 @@ mod tests {
     #[test]
     fn situation_must_fit_the_shoupai() {
         let ura = ["p9"];
-        let single = param_with(&["z1"], riichi(RiichiKind::Single, false, &ura));
-        let ippatsu = param_with(&["z1"], riichi(RiichiKind::Single, true, &ura));
+        let single = param_with(&["z1"], lizhi(LizhiKind::Single, false, &ura));
+        let ippatsu = param_with(&["z1"], lizhi(LizhiKind::Single, true, &ura));
         let m4 = Win::Ron(ron("m4", Relative::Next));
         let cases = [
-            ("m23p456s789m11z333", m4, &single, HuleError::RiichiMismatch),
+            ("m23p456s789m11z333", m4, &single, HuleError::LizhiMismatch),
             (
                 "m23p456s789m11z333*",
                 m4,
                 &param(),
-                HuleError::RiichiMismatch,
+                HuleError::LizhiMismatch,
             ),
             (
                 "m234p456s789m66p55p5",
@@ -940,10 +940,7 @@ mod tests {
 
     #[test]
     fn situational_and_dora_yaku() {
-        let p = param_with(
-            &["z4", "m4"],
-            riichi(RiichiKind::Double, true, &["z7", "p1"]),
-        );
+        let p = param_with(&["z4", "m4"], lizhi(LizhiKind::Double, true, &["z7", "p1"]));
         let r = hule(&shoupai("m055p456s789z111z5z5*"), Win::Haitei, &p)
             .unwrap()
             .unwrap();

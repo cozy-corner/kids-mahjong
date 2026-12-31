@@ -120,7 +120,7 @@ export const ja: Dictionary = {
     KyuushuKyuuhai: 'きゅうしゅ きゅうはい',
     FourWinds: 'すーふー れんだ',
     FourKan: 'すー かいかん',
-    FourRiichi: 'すーちゃ りーち',
+    FourLizhi: 'すーちゃ りーち',
     TripleRon: 'さんちゃほー',
   },
   hudi: {

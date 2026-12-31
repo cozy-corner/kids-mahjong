@@ -67,12 +67,12 @@ fn tenpai_shoupai(ju: &Ju, shared: &Shared) -> (Seats<Option<Shoupai>>, bool) {
     for wind in Wind::ALL {
         let seat_shoupai = &ju.shoupai[wind];
         let declared = shared.reply[ju.seating.player_id(wind)] == Reply::Daopai;
-        if rule.noten_declaration && !declared && !seat_shoupai.is_riichi() {
+        if rule.noten_declaration && !declared && !seat_shoupai.is_lizhi() {
             continue;
         }
         if !rule.noten_penalty
             && (rule.dealer_continuation != DealerContinuation::Tenpai || wind != Wind::East)
-            && !seat_shoupai.is_riichi()
+            && !seat_shoupai.is_lizhi()
         {
             continue;
         }

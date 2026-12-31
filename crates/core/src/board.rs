@@ -23,7 +23,7 @@ pub struct OpenHand {
     melds: Vec<Fulou>,
     concealed: u8,
     zimo: bool,
-    riichi: bool,
+    lizhi: bool,
 }
 
 impl OpenHand {
@@ -32,7 +32,7 @@ impl OpenHand {
             melds: Vec::new(),
             concealed: SHOUPAI_SIZE,
             zimo: false,
-            riichi: false,
+            lizhi: false,
         }
     }
 
@@ -52,8 +52,8 @@ impl OpenHand {
     }
 
     /// リーチをかけているか。
-    pub fn is_riichi(&self) -> bool {
-        self.riichi
+    pub fn is_lizhi(&self) -> bool {
+        self.lizhi
     }
 
     fn conceal_less(&mut self, n: u8) {
@@ -68,7 +68,7 @@ impl OpenHand {
     fn dapai(&mut self, kind: DiscardKind) {
         self.conceal_less(1);
         self.zimo = false;
-        self.riichi |= kind == DiscardKind::Riichi;
+        self.lizhi |= kind == DiscardKind::Lizhi;
     }
 
     fn fulou(&mut self, call: Call) {
@@ -268,14 +268,14 @@ impl Board {
             fenpei: None,
             lianzhuang: false,
             changbang: qipai.round.deposits.honba,
-            lizhibang: qipai.round.deposits.riichi_sticks,
+            lizhibang: qipai.round.deposits.lizhibang,
         });
     }
 
     fn lizhi(&mut self) {
         let deal = self.deal_mut();
         if let Some(wind) = deal.lizhi.take() {
-            deal.round.deposits.riichi_sticks += 1;
+            deal.round.deposits.lizhibang += 1;
             let id = deal.seating.player_id(wind);
             self.defen[id] -= 1000;
         }
@@ -307,14 +307,14 @@ impl Board {
             deal.shoupai = dapai_shoupai(deal.shoupai.clone(), dapai.discard, dapai.kind).into();
         }
         deal.he[dapai.menfeng].dapai(dapai.discard, dapai.kind);
-        if dapai.kind == DiscardKind::Riichi {
+        if dapai.kind == DiscardKind::Lizhi {
             let mut lengths = Seats::from_fn(|| 0);
             for wind in Wind::ALL {
                 lengths[wind] = deal.he[wind].iter().len();
             }
             deal.he_len_at_lizhi[dapai.menfeng] = Some(lengths);
         }
-        deal.lizhi = (dapai.kind == DiscardKind::Riichi).then_some(dapai.menfeng);
+        deal.lizhi = (dapai.kind == DiscardKind::Lizhi).then_some(dapai.menfeng);
     }
 
     fn fulou(&mut self, fulou: &FulouMessage) {
@@ -393,7 +393,7 @@ impl Board {
         if let Some(fenpei) = previous {
             let deal = self.deal_mut();
             deal.round.deposits.honba = 0;
-            deal.round.deposits.riichi_sticks = 0;
+            deal.round.deposits.lizhibang = 0;
             self.pay(&fenpei);
         }
         let deal = self.deal_mut();
@@ -416,7 +416,7 @@ impl Board {
         }
         let deal = self.deal_mut();
         deal.fenpei = Some(pingju.fenpei);
-        deal.lizhibang = deal.round.deposits.riichi_sticks;
+        deal.lizhibang = deal.round.deposits.lizhibang;
         deal.lianzhuang = true;
     }
 
@@ -438,7 +438,7 @@ impl Board {
         } else {
             0
         };
-        deal.round.deposits.riichi_sticks = deal.lizhibang;
+        deal.round.deposits.lizhibang = deal.lizhibang;
         self.pay(&fenpei);
     }
 
@@ -530,7 +530,7 @@ mod tests {
             jushu: Jushu::new(2).unwrap(),
             deposits: Deposits {
                 honba: 3,
-                riichi_sticks: 4,
+                lizhibang: 4,
             },
         }
     }
@@ -625,7 +625,7 @@ mod tests {
         assert_eq!(board.round().zhuangfeng, Wind::South);
         assert_eq!(board.round().jushu.get(), 2);
         assert_eq!(deposits(&board).honba, 3);
-        assert_eq!(deposits(&board).riichi_sticks, 4);
+        assert_eq!(deposits(&board).lizhibang, 4);
         assert_eq!(board.baopai(), [tile("m1")]);
         assert_eq!(defen(&board), [20000, 30000, 36000, 10000]);
         assert_eq!(board.shoupai(), &shoupai(OWN_SHOUPAI));
@@ -687,7 +687,7 @@ mod tests {
     }
 
     #[test]
-    fn zimo_after_riichi_declaration_establishes_riichi() {
+    fn zimo_after_lizhi_declaration_establishes_lizhi() {
         let mut board = init_board();
         zimo(&mut board, OWN, "m1");
         dapai(
@@ -695,12 +695,12 @@ mod tests {
             OWN,
             "m1",
             DiscardFrom::Drawn,
-            DiscardKind::Riichi,
+            DiscardKind::Lizhi,
         );
         assert_eq!(defen(&board), [20000, 30000, 36000, 10000]);
         zimo(&mut board, Wind::South, "");
         assert_eq!(defen(&board), [20000, 30000, 36000, 9000]);
-        assert_eq!(deposits(&board).riichi_sticks, 5);
+        assert_eq!(deposits(&board).lizhibang, 5);
     }
 
     /// dapai(dapai)
@@ -723,7 +723,7 @@ mod tests {
     }
 
     #[test]
-    fn riichi_records_the_river_lengths_at_the_declaration() {
+    fn lizhi_records_the_river_lengths_at_the_declaration() {
         let mut board = init_board();
         let south = Wind::South;
         zimo(&mut board, south, "");
@@ -742,7 +742,7 @@ mod tests {
             Wind::West,
             "p2",
             DiscardFrom::Hand,
-            DiscardKind::Riichi,
+            DiscardKind::Lizhi,
         );
         zimo(&mut board, Wind::North, "");
         dapai(
@@ -761,7 +761,7 @@ mod tests {
     }
 
     #[test]
-    fn dapai_of_another_seat_goes_to_river_and_shows_riichi() {
+    fn dapai_of_another_seat_goes_to_river_and_shows_lizhi() {
         let mut board = init_board();
         zimo(&mut board, Wind::South, "");
         dapai(
@@ -769,10 +769,10 @@ mod tests {
             Wind::South,
             "p4",
             DiscardFrom::Drawn,
-            DiscardKind::Riichi,
+            DiscardKind::Lizhi,
         );
         assert_eq!(board.he(Wind::South).iter().count(), 1);
-        assert!(board.open_hand(Wind::South).is_riichi());
+        assert!(board.open_hand(Wind::South).is_lizhi());
         assert_eq!(board.shoupai(), &shoupai(OWN_SHOUPAI));
     }
 
@@ -815,7 +815,7 @@ mod tests {
     }
 
     #[test]
-    fn fulou_after_riichi_declaration_establishes_riichi() {
+    fn fulou_after_lizhi_declaration_establishes_lizhi() {
         let mut board = init_board();
         zimo(&mut board, OWN, "m1");
         dapai(
@@ -823,11 +823,11 @@ mod tests {
             OWN,
             "m1",
             DiscardFrom::Drawn,
-            DiscardKind::Riichi,
+            DiscardKind::Lizhi,
         );
         fulou(&mut board, Wind::West, "m111=");
         assert_eq!(defen(&board), [20000, 30000, 36000, 9000]);
-        assert_eq!(deposits(&board).riichi_sticks, 5);
+        assert_eq!(deposits(&board).lizhibang, 5);
     }
 
     /// gang(gang)
@@ -965,7 +965,7 @@ mod tests {
     }
 
     #[test]
-    fn pingju_after_riichi_declaration_establishes_riichi() {
+    fn pingju_after_lizhi_declaration_establishes_lizhi() {
         let mut board = init_board();
         zimo(&mut board, OWN, "m1");
         dapai(
@@ -973,7 +973,7 @@ mod tests {
             OWN,
             "m1",
             DiscardFrom::Drawn,
-            DiscardKind::Riichi,
+            DiscardKind::Lizhi,
         );
         board.apply(&pingju(
             PingjuKind::Exhaustive,
@@ -981,11 +981,11 @@ mod tests {
             [0; 4],
         ));
         assert_eq!(defen(&board), [20000, 30000, 36000, 9000]);
-        assert_eq!(deposits(&board).riichi_sticks, 5);
+        assert_eq!(deposits(&board).lizhibang, 5);
     }
 
     #[test]
-    fn triple_ron_does_not_establish_riichi() {
+    fn triple_ron_does_not_establish_lizhi() {
         let mut board = init_board();
         zimo(&mut board, OWN, "m1");
         dapai(
@@ -993,7 +993,7 @@ mod tests {
             OWN,
             "m1",
             DiscardFrom::Drawn,
-            DiscardKind::Riichi,
+            DiscardKind::Lizhi,
         );
         board.apply(&pingju(
             PingjuKind::TripleRon,
@@ -1001,7 +1001,7 @@ mod tests {
             [0; 4],
         ));
         assert_eq!(defen(&board), [20000, 30000, 36000, 10000]);
-        assert_eq!(deposits(&board).riichi_sticks, 4);
+        assert_eq!(deposits(&board).lizhibang, 4);
     }
 
     /// last()
@@ -1059,7 +1059,7 @@ mod tests {
         ));
         board.last();
         assert_eq!(deposits(&board).honba, 4);
-        assert_eq!(deposits(&board).riichi_sticks, 0);
+        assert_eq!(deposits(&board).lizhibang, 0);
     }
 
     #[test]
@@ -1116,7 +1116,7 @@ mod tests {
         board.last();
         assert_eq!(defen(&board), [14200, 36900, 36000, 12900]);
         assert_eq!(deposits(&board).honba, 4);
-        assert_eq!(deposits(&board).riichi_sticks, 0);
+        assert_eq!(deposits(&board).lizhibang, 0);
     }
 
     #[test]
@@ -1130,7 +1130,7 @@ mod tests {
         board.last();
         assert_eq!(defen(&board), [21500, 28500, 34500, 11500]);
         assert_eq!(deposits(&board).honba, 4);
-        assert_eq!(deposits(&board).riichi_sticks, 4);
+        assert_eq!(deposits(&board).lizhibang, 4);
     }
 
     #[test]

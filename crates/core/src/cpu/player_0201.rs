@@ -1,4 +1,4 @@
-use super::{Strategy, after_dapai, riichi_seats};
+use super::{Strategy, after_dapai, lizhi_seats};
 use crate::fulou::{Call, Fulou, Kan, NFulou, Relative};
 use crate::hule::Win;
 use crate::player::Player;
@@ -243,7 +243,7 @@ impl Strategy for Player0201 {
         };
         let suanpai = SuanPai::new(player);
         let n = self.xiangting(player, &suanpai, &Shape::of(shoupai));
-        if !riichi_seats(player).is_empty() && n > YakuShanten::finite(1) {
+        if !lizhi_seats(player).is_empty() && n > YakuShanten::finite(1) {
             return None;
         }
 
@@ -291,7 +291,7 @@ impl Strategy for Player0201 {
         };
         let suanpai = SuanPai::new(player);
         let n = self.xiangting(player, &suanpai, &Shape::of(shoupai));
-        if !riichi_seats(player).is_empty() && n > YakuShanten::finite(0) {
+        if !lizhi_seats(player).is_empty() && n > YakuShanten::finite(0) {
             return None;
         }
         player
@@ -312,15 +312,15 @@ impl Strategy for Player0201 {
         let candidates = player.get_dapai(shoupai).expect("打牌できる手牌");
         let suanpai = SuanPai::new(player);
 
-        let riichi_seats = riichi_seats(player);
+        let lizhi_seats = lizhi_seats(player);
         let weixian = |tile: Tile| {
-            riichi_seats
+            lizhi_seats
                 .iter()
                 .map(|&seat| suanpai.suan_weixian(tile, seat))
                 .max()
                 .unwrap_or(0)
         };
-        let anquan = if riichi_seats.is_empty() {
+        let anquan = if lizhi_seats.is_empty() {
             None
         } else {
             candidates.iter().copied().min_by_key(|d| weixian(d.tile))
@@ -354,7 +354,7 @@ impl Strategy for Player0201 {
         }
 
         let kind = if player.allow_lizhi_with(shoupai, dapai) {
-            DiscardKind::Riichi
+            DiscardKind::Lizhi
         } else {
             DiscardKind::Normal
         };
@@ -536,9 +536,9 @@ mod tests {
     }
 
     #[test]
-    fn select_fulou_not_against_a_riichi_when_two_shanten_or_more() {
+    fn select_fulou_not_against_a_lizhi_when_two_shanten_or_more() {
         let mut table = Table::new("m123p456s58z11234");
-        table.discard(Wind::West, "z1", DiscardKind::Riichi);
+        table.discard(Wind::West, "z1", DiscardKind::Lizhi);
         assert_eq!(table.select_fulou(Wind::West, "z1"), None);
     }
 
@@ -555,9 +555,9 @@ mod tests {
     }
 
     #[test]
-    fn select_gang_not_against_a_riichi_when_not_tenpai() {
+    fn select_gang_not_against_a_lizhi_when_not_tenpai() {
         let mut table = Table::new("m123p456s578z1222");
-        table.discard(Wind::West, "z1", DiscardKind::Riichi);
+        table.discard(Wind::West, "z1", DiscardKind::Lizhi);
         table.draw("z2");
         assert_eq!(table.cpu.select_gang(&table.player), None);
     }
@@ -580,9 +580,9 @@ mod tests {
     }
 
     #[test]
-    fn select_dapai_folds_against_a_riichi_when_two_shanten_or_more() {
+    fn select_dapai_folds_against_a_lizhi_when_two_shanten_or_more() {
         let mut table = Table::new("m23p456s578z11223");
-        table.discard(Wind::North, "p5", DiscardKind::Riichi);
+        table.discard(Wind::North, "p5", DiscardKind::Lizhi);
         table.draw("z4");
         assert_eq!(table.cpu.select_dapai(&table.player), hand_discard("p5"));
     }
@@ -590,7 +590,7 @@ mod tests {
     #[test]
     fn select_dapai_pushes_a_safe_enough_tile_when_one_shanten() {
         let mut table = Table::new("m123p456s578z1122");
-        table.discard(Wind::North, "p5", DiscardKind::Riichi);
+        table.discard(Wind::North, "p5", DiscardKind::Lizhi);
         table.draw("z4");
         let (discard, kind) = table.cpu.select_dapai(&table.player);
         assert_eq!(
@@ -602,15 +602,15 @@ mod tests {
     #[test]
     fn select_dapai_does_not_push_a_dangerous_tile_when_one_shanten() {
         let mut table = Table::new("m1123p456s578z112");
-        table.discard(Wind::North, "p5", DiscardKind::Riichi);
+        table.discard(Wind::North, "p5", DiscardKind::Lizhi);
         table.draw("z2");
         assert_eq!(table.cpu.select_dapai(&table.player), hand_discard("p5"));
     }
 
     #[test]
-    fn select_dapai_declares_riichi_when_tenpai_against_a_riichi() {
+    fn select_dapai_declares_lizhi_when_tenpai_against_a_lizhi() {
         let mut table = Table::new("m123p456s5789z112");
-        table.discard(Wind::North, "p5", DiscardKind::Riichi);
+        table.discard(Wind::North, "p5", DiscardKind::Lizhi);
         table.draw("z2");
         assert_eq!(
             table.cpu.select_dapai(&table.player),
@@ -619,16 +619,16 @@ mod tests {
                     tile: tile("s5"),
                     from: DiscardFrom::Hand
                 },
-                DiscardKind::Riichi
+                DiscardKind::Lizhi
             )
         );
     }
 
     #[test]
-    fn select_dapai_always_declares_riichi_when_it_can() {
+    fn select_dapai_always_declares_lizhi_when_it_can() {
         let table = Table::drawn("m123p456s789z1223", "z3");
         let (_, kind) = table.cpu.select_dapai(&table.player);
-        assert_eq!(kind, DiscardKind::Riichi);
+        assert_eq!(kind, DiscardKind::Lizhi);
     }
 
     #[test]

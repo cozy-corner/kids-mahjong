@@ -63,7 +63,7 @@ pub(super) fn get_defen(
     deposits: Deposits,
 ) -> Defen {
     let honba = i32::from(deposits.honba);
-    let sticks = i32::from(deposits.riichi_sticks);
+    let sticks = i32::from(deposits.lizhibang);
     let dealer = seat_wind == Wind::East;
     let rate = if dealer { 6 } else { 4 };
     let mut fenpei = Seats::default();
@@ -116,11 +116,8 @@ pub(super) fn get_defen(
 mod tests {
     use super::*;
 
-    fn deposits(honba: u16, riichi_sticks: u16) -> Deposits {
-        Deposits {
-            honba,
-            riichi_sticks,
-        }
+    fn deposits(honba: u16, lizhibang: u16) -> Deposits {
+        Deposits { honba, lizhibang }
     }
 
     fn han(n: u8) -> Han {

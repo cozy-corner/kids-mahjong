@@ -5,7 +5,7 @@ use super::hule::Cause;
 use crate::choice::{Diyizimo, NGang, NengRong, allow_hule};
 use crate::fulou::Relative;
 use crate::he::He;
-use crate::hule::{RiichiKind, Ron, Win};
+use crate::hule::{LizhiKind, Ron, Win};
 use crate::message::{Kaigang, Message, Reply};
 use crate::seat::{PlayerId, Seats, Wind};
 use crate::seating::Seating;
@@ -60,7 +60,7 @@ pub(super) struct Ju {
     pub(super) diyizimo: Diyizimo,
     pub(super) fengpai: Fengpai,
     pub(super) gang: bool,
-    pub(super) lizhi: Seats<Option<RiichiKind>>,
+    pub(super) lizhi: Seats<Option<LizhiKind>>,
     pub(super) yifa: Seats<bool>,
     pub(super) n_gang: NGang,
     pub(super) neng_rong: Seats<NengRong>,
