@@ -196,7 +196,7 @@ mod tests {
         let peng = peng("z111+");
         core.apply(&Message::Fulou(FulouMessage {
             menfeng: Wind::East,
-            fulou: peng.into(),
+            m: peng.into(),
         }));
         core.apply(&dapai(Wind::East, "z5"));
         core.apply(&zimo(Wind::South, None));
@@ -216,7 +216,7 @@ mod tests {
         let peng = peng("m222-");
         core.apply(&Message::Fulou(FulouMessage {
             menfeng: Wind::South,
-            fulou: peng.into(),
+            m: peng.into(),
         }));
         let seen = board(&core);
         assert_eq!(seen.shoupai[1].bingpai, vec!["_"; 11]);
@@ -233,7 +233,7 @@ mod tests {
         let kan = daiminkan("m2222-");
         core.apply(&Message::Fulou(FulouMessage {
             menfeng: Wind::South,
-            fulou: kan.into(),
+            m: kan.into(),
         }));
         core.apply(&Message::Gangzimo(Zimo {
             menfeng: Wind::South,

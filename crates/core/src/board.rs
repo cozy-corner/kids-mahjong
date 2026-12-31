@@ -322,11 +322,11 @@ impl Board {
         let own = self.own();
         let deal = self.deal_mut();
         let from = deal.lunban.expect("打牌した席がある");
-        deal.he[from].fulou(fulou.fulou);
+        deal.he[from].fulou(fulou.m);
         deal.lunban = Some(fulou.menfeng);
-        deal.open[fulou.menfeng].fulou(fulou.fulou);
+        deal.open[fulou.menfeng].fulou(fulou.m);
         if fulou.menfeng == own {
-            deal.shoupai = Board::fulou_shoupai(deal.shoupai.clone(), fulou.fulou);
+            deal.shoupai = Board::fulou_shoupai(deal.shoupai.clone(), fulou.m);
         }
     }
 
@@ -334,9 +334,9 @@ impl Board {
         let own = self.own();
         let deal = self.deal_mut();
         deal.lunban = Some(gang.menfeng);
-        deal.open[gang.menfeng].gang(gang.fulou);
+        deal.open[gang.menfeng].gang(gang.m);
         if gang.menfeng == own {
-            deal.shoupai = Board::gang_shoupai(deal.shoupai.clone(), gang.fulou);
+            deal.shoupai = Board::gang_shoupai(deal.shoupai.clone(), gang.m);
         }
     }
 
@@ -566,15 +566,12 @@ mod tests {
     fn fulou(board: &mut Board, menfeng: Wind, m: &str) {
         board.apply(&Message::Fulou(FulouMessage {
             menfeng,
-            fulou: call(m),
+            m: call(m),
         }));
     }
 
     fn gang(board: &mut Board, menfeng: Wind, m: &str) {
-        board.apply(&Message::Gang(Gang {
-            menfeng,
-            fulou: kan(m),
-        }));
+        board.apply(&Message::Gang(Gang { menfeng, m: kan(m) }));
     }
 
     fn result(fenpei: [i32; 4]) -> HuleResult {

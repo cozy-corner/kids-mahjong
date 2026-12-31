@@ -80,7 +80,7 @@ pub struct Fulou {
     /// 副露した席。
     pub menfeng: Wind,
     /// 副露の面子。
-    pub fulou: Call,
+    pub m: Call,
 }
 
 /// 加槓・暗槓。
@@ -89,7 +89,7 @@ pub struct Gang {
     /// カンした席。
     pub menfeng: Wind,
     /// カンの面子。
-    pub fulou: Kan,
+    pub m: Kan,
 }
 
 /// カンドラの表示。
@@ -371,14 +371,14 @@ pub(crate) mod testing {
     pub(crate) fn fulou(menfeng: Wind, fulou: &str) -> Message {
         Message::Fulou(FulouMessage {
             menfeng,
-            fulou: call(fulou),
+            m: call(fulou),
         })
     }
 
     pub(crate) fn gang(menfeng: Wind, fulou: &str) -> Message {
         Message::Gang(Gang {
             menfeng,
-            fulou: kan(fulou),
+            m: kan(fulou),
         })
     }
 

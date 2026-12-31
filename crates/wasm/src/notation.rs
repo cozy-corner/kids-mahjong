@@ -355,11 +355,11 @@ pub fn msg(message: &Message, own: Wind) -> Msg {
         },
         Message::Fulou(fulou) => Msg::Fulou {
             l: l(fulou.menfeng),
-            m: mianzi(fulou.fulou),
+            m: mianzi(fulou.m),
         },
         Message::Gang(gang) => Msg::Gang {
             l: l(gang.menfeng),
-            m: mianzi(gang.fulou),
+            m: mianzi(gang.m),
         },
         Message::Kaigang(kaigang) => Msg::Kaigang {
             baopai: kaigang.baopai.to_string(),
@@ -1035,13 +1035,13 @@ mod tests {
         let chi = chi("m1-23");
         let fulou = Message::Fulou(mahjong_core::FulouMessage {
             menfeng: Wind::North,
-            fulou: chi.into(),
+            m: chi.into(),
         });
         assert_eq!(json_of(fulou), json!({"fulou": {"l": 3, "m": "m1-23"}}));
         let ankan = ankan("z1111");
         let gang = Message::Gang(Gang {
             menfeng: Wind::East,
-            fulou: ankan.into(),
+            m: ankan.into(),
         });
         assert_eq!(json_of(gang), json!({"gang": {"l": 0, "m": "z1111"}}));
         let kaigang = Message::Kaigang(Kaigang { baopai: tile("z7") });
