@@ -1,5 +1,8 @@
 use super::{Strategy, after_dapai, riichi_seats};
-use crate::hand::{Discard, DiscardKind, Hand, HandBody, HandCounts, TileCounts, WaitingZimo};
+use crate::hand::{
+    Discard, DiscardKind, Hand, HandBody, HandCounts, TileCounts, WaitingZimo, fulou_shoupai,
+    gang_shoupai,
+};
 use crate::hule::Win;
 use crate::meld::{Call, Kan, Meld, MeldCount, Relative};
 use crate::player::Player;
@@ -243,7 +246,12 @@ impl Strategy for Player0201 {
             .unwrap_or_default()
         {
             let call = Call::Daiminkan(kan);
-            if self.xiangting(player, &suanpai, &Shape::of(&waiting.clone().fulou(call))) == n {
+            if self.xiangting(
+                player,
+                &suanpai,
+                &Shape::of(&fulou_shoupai(waiting.clone(), call)),
+            ) == n
+            {
                 return Some(call);
             }
         }
@@ -257,7 +265,11 @@ impl Strategy for Player0201 {
             .map(Call::Pon)
             .chain(chis.into_iter().map(Call::Chi))
             .find(|&call| {
-                self.xiangting(player, &suanpai, &Shape::of(&waiting.clone().fulou(call))) < n
+                self.xiangting(
+                    player,
+                    &suanpai,
+                    &Shape::of(&fulou_shoupai(waiting.clone(), call)),
+                ) < n
             })
     }
 
@@ -276,7 +288,11 @@ impl Strategy for Player0201 {
             .unwrap_or_default()
             .into_iter()
             .find(|&kan| {
-                self.xiangting(player, &suanpai, &Shape::of(&drawn.clone().gang(kan))) == n
+                self.xiangting(
+                    player,
+                    &suanpai,
+                    &Shape::of(&gang_shoupai(drawn.clone(), kan)),
+                ) == n
             })
     }
 

@@ -1,4 +1,5 @@
 use super::{Strategy, after_dapai, riichi_seats};
+use crate::hand::gang_shoupai;
 use crate::hand::{Discard, DiscardKind, Hand};
 use crate::hule::Win;
 use crate::meld::{Call, Kan, Relative};
@@ -42,7 +43,7 @@ impl Strategy for Player0102 {
             .get_gang_mianzi(hand)
             .unwrap_or_default()
             .into_iter()
-            .find(|&kan| xiangting(&drawn.clone().gang(kan)) == n)
+            .find(|&kan| xiangting(&gang_shoupai(drawn.clone(), kan)) == n)
     }
 
     fn select_dapai(&self, player: &Player) -> (Discard, DiscardKind) {

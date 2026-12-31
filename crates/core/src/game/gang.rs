@@ -2,6 +2,7 @@ use super::hule::{self, Cause};
 use super::ju::Ju;
 use super::{Phase, Shared, Utterance, zimo};
 use crate::hand::Hand;
+use crate::hand::gang_shoupai;
 use crate::meld::Kan;
 use crate::message::{self, Message, Reply};
 use crate::seat::{PlayerId, Wind};
@@ -17,7 +18,7 @@ pub(super) fn enter(mut ju: Ju, lunban: Wind, kan: Kan, shared: &mut Shared) -> 
     let Hand::AfterZimo(hand) = ju.shoupai[lunban].clone() else {
         panic!("ツモ牌がある");
     };
-    ju.shoupai[lunban] = hand.gang(kan).into();
+    ju.shoupai[lunban] = gang_shoupai(hand, kan).into();
     if ju.gang {
         ju.kaigang(shared);
     }

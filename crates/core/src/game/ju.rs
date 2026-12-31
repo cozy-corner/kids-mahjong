@@ -3,7 +3,7 @@ use std::collections::VecDeque;
 use super::Shared;
 use super::hule::Cause;
 use crate::choice::{Diyizimo, NGang, NengRong, allow_hule};
-use crate::hand::{Discard, DiscardKind, Hand};
+use crate::hand::Hand;
 use crate::he::He;
 use crate::hule::{RiichiKind, Ron, Win};
 use crate::meld::Relative;
@@ -22,14 +22,6 @@ pub(super) fn zimo_hand(hand: Hand, tile: Tile) -> Hand {
         panic!("ツモ牌か副露直後の牌がある");
     };
     hand.zimo(tile).into()
-}
-
-pub(super) fn dapai_hand(hand: Hand, discard: Discard, kind: DiscardKind) -> Hand {
-    match hand {
-        Hand::AfterZimo(hand) => hand.dapai(discard, kind).into(),
-        Hand::AfterFulou(hand) => hand.dapai(discard, kind).into(),
-        Hand::WaitingZimo(_) => panic!("ツモ牌か副露直後の牌がない"),
-    }
 }
 
 /// 四風連打になりうるか。第一ツモ巡の打牌が、同じ風牌だけで続いているあいだ `Same`。

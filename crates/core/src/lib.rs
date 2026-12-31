@@ -27,7 +27,8 @@ pub use choice::{Diyizimo, NGang, NengRong};
 pub use cpu::{Player0102, Player0201, Strategy};
 pub use game::{Game, Player, Response, State, Step, StepError, Utterance};
 pub use hand::{
-    AfterFulou, AfterZimo, Discard, DiscardFrom, DiscardKind, Hand, HandBody, WaitingZimo,
+    AfterFulou, AfterZimo, Discard, DiscardFrom, DiscardKind, FulouShoupai, Hand, HandBody,
+    MenqianShoupai, RiichiShoupai, WaitingZimo, ZimoShoupai,
 };
 pub use he::{Discarded, He};
 pub use hule::{

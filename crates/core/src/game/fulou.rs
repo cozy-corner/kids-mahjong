@@ -1,6 +1,7 @@
 use super::ju::Ju;
 use super::{Phase, Shared, dapai, zimo};
 use crate::choice::{Diyizimo, get_dapai};
+use crate::hand::fulou_shoupai;
 use crate::hand::{DiscardKind, Hand};
 use crate::meld::Call;
 use crate::message::{self, Message, Reply};
@@ -26,7 +27,7 @@ pub(super) fn enter(
     let Hand::WaitingZimo(hand) = ju.shoupai[menfeng].clone() else {
         panic!("ツモ牌か副露直後の牌がある");
     };
-    ju.shoupai[menfeng] = hand.fulou(call);
+    ju.shoupai[menfeng] = fulou_shoupai(hand, call);
     if matches!(call, Call::Daiminkan(_)) {
         ju.gang = true;
         ju.n_gang = ju.n_gang.increment();
