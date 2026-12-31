@@ -4,7 +4,7 @@ use mahjong_core::rule::{
     DealerContinuation, Extension, GameLength, Kuikae, RankPoint, RankPoints,
     RedTiles as CoreRedTiles, RiichiAnkan, Rule as CoreRule, SimultaneousWins, StartingPoints,
 };
-use mahjong_core::tile::TileCount;
+use mahjong_core::tile::NPai;
 use mahjong_core::{
     Call, Discard, DiscardFrom, DiscardKind, Discarded, Dragon, FanpaiKind, FourWinds, Fulou,
     GuoshiWait, HandBody, Heavenly, HudiItem as CoreHudiItem, HuleDetail, HuleValue, JiulianWait,
@@ -744,9 +744,9 @@ fn rank_points([first, second, third, fourth]: [String; 4]) -> Option<RankPoints
 
 fn red_tiles(red: RedTiles) -> Option<CoreRedTiles> {
     Some(CoreRedTiles::new(
-        TileCount::new(red.m)?,
-        TileCount::new(red.p)?,
-        TileCount::new(red.s)?,
+        NPai::new(red.m)?,
+        NPai::new(red.p)?,
+        NPai::new(red.s)?,
     ))
 }
 
@@ -867,7 +867,7 @@ mod tests {
         DealerContinuation, Extension, GameLength, Kuikae, RankPoints, RedTiles, RiichiAnkan, Rule,
         SimultaneousWins, StartingPoints,
     };
-    use mahjong_core::tile::TileCount;
+    use mahjong_core::tile::NPai;
     use mahjong_core::{
         Deposits, Gang, Hand, Hule, HuleParam, HuleResult, Jieju, Jushu, Kaigang, Kaiju, Pingju,
         Placing, PlayerId, Players, QipaiAll, Relative, Ron, Round, Seats, WaitingZimo, Win,
@@ -1167,7 +1167,7 @@ mod tests {
             "役満パオあり": false,
             "切り上げ満貫あり": true,
         }));
-        let count = |n| TileCount::new(n).unwrap();
+        let count = |n| NPai::new(n).unwrap();
         let want = Rule {
             starting_points: StartingPoints::new(30000).unwrap(),
             rank_points: RankPoints::new(

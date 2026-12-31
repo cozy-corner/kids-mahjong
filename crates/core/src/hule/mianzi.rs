@@ -1,7 +1,7 @@
 use super::param::Completion;
 use crate::fulou::Fulou;
 use crate::hand::TileCounts;
-use crate::tile::{Honor, Rank, Suit, TileCount, TileKind};
+use crate::tile::{Honor, NPai, Rank, Suit, TileKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Shape {
@@ -182,7 +182,7 @@ pub(super) fn hule_mianzi(counts: &TileCounts, melds: &[Fulou], win: TileKind) -
     let counts = *counts;
     let mut out = Vec::new();
     for kind in TileKind::all() {
-        let Some(rest) = counts[kind].checked_sub(TileCount::TWO) else {
+        let Some(rest) = counts[kind].checked_sub(NPai::TWO) else {
             continue;
         };
         let mut without_pair = counts;
@@ -207,8 +207,8 @@ fn is_seven_pairs(counts: &TileCounts, melds: &[Fulou]) -> bool {
     melds.is_empty()
         && counts
             .iter()
-            .all(|(_, n)| n == TileCount::ZERO || n == TileCount::TWO)
-        && counts.iter().filter(|&(_, n)| n == TileCount::TWO).count() == 7
+            .all(|(_, n)| n == NPai::ZERO || n == NPai::TWO)
+        && counts.iter().filter(|&(_, n)| n == NPai::TWO).count() == 7
 }
 
 pub(super) fn readings(counts: &TileCounts, melds: &[Fulou], win: TileKind) -> Vec<Reading> {

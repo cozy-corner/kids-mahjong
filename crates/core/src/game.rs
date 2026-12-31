@@ -387,11 +387,11 @@ mod tests {
 
     /// 2回目の配牌（次の局）で止まるように包む。
     fn stop_at_second_qipai(mut behavior: Behavior) -> Behavior {
-        let mut qipai_count = 0;
+        let mut n_qipai = 0;
         Box::new(move |msg| {
             if matches!(msg, Message::Qipai(_)) {
-                qipai_count += 1;
-                if qipai_count == 2 {
+                n_qipai += 1;
+                if n_qipai == 2 {
                     return Response::Pending;
                 }
             }
@@ -594,13 +594,13 @@ mod tests {
     fn game_at_last_discard() -> Game {
         let hands = ["", "", "m123p456s789z55m99", ""];
         let wall = wall(hands, &[(121, "z5"), (122, "m9"), (123, "m9"), (124, "z5")]);
-        let mut zimo_count = 0;
+        let mut n_zimo = 0;
         let west: Behavior = Box::new(move |msg| {
             if matches!(msg, Message::Zimo(_)) {
-                zimo_count += 1;
+                n_zimo += 1;
             }
             match msg {
-                Message::Dapai(dapai) if zimo_count == 70 && dapai.menfeng == Wind::South => {
+                Message::Dapai(dapai) if n_zimo == 70 && dapai.menfeng == Wind::South => {
                     Response::Pending
                 }
                 _ => tsumogiri(msg),
@@ -860,13 +860,13 @@ mod tests {
         };
         let south_hand = "m123456p123s789z1";
         let wall = wall(["", south_hand, "", ""], &[]);
-        let mut zimo_count = 0;
+        let mut n_zimo = 0;
         let south: Behavior = Box::new(move |msg| {
             if matches!(msg, Message::Zimo(_)) {
-                zimo_count += 1;
+                n_zimo += 1;
             }
             match msg {
-                Message::Dapai(dapai) if zimo_count == 70 && dapai.menfeng == Wind::South => {
+                Message::Dapai(dapai) if n_zimo == 70 && dapai.menfeng == Wind::South => {
                     Response::Pending
                 }
                 _ => tsumogiri(msg),

@@ -1,5 +1,5 @@
 use super::{Strategy, after_dapai, riichi_seats};
-use crate::fulou::{Call, Fulou, FulouCount, Kan, Relative};
+use crate::fulou::{Call, Fulou, Kan, NFulou, Relative};
 use crate::hand::{
     Discard, DiscardKind, Hand, HandBody, HandCounts, TileCounts, WaitingZimo, fulou_shoupai,
     gang_shoupai,
@@ -8,7 +8,7 @@ use crate::hule::Win;
 use crate::player::Player;
 use crate::seat::Wind;
 use crate::suanpai::SuanPai;
-use crate::tile::{Honor, Suit, Tile, TileCount, TileKind};
+use crate::tile::{Honor, NPai, Suit, Tile, TileKind};
 use crate::xiangting::{Shanten, xiangting, xiangting_counts};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -26,7 +26,7 @@ impl YakuShanten {
 struct Shape {
     counts: TileCounts,
     melds: Vec<Fulou>,
-    n_fulou: FulouCount,
+    n_fulou: NFulou,
     drawn_from_fulou: bool,
 }
 
@@ -65,9 +65,9 @@ fn fulou_kinds(fulou: &Fulou) -> impl Iterator<Item = TileKind> {
     fulou.tiles().into_iter().map(|tile| tile.kind())
 }
 
-fn wait_count(count: TileCount) -> TileCount {
+fn n_wait(count: NPai) -> NPai {
     count
-        .checked_add(TileCount::ONE)
+        .checked_add(NPai::ONE)
         .expect("引く牌は手の内に4枚ない")
 }
 
@@ -92,7 +92,7 @@ fn xiangting_duanyao(player: &Player, shape: &Shape) -> YakuShanten {
     }
     let tanyao = shape.with(|counts| {
         for kind in TileKind::all().filter(|kind| kind.is_yaojiu()) {
-            counts[kind] = TileCount::ZERO;
+            counts[kind] = NPai::ZERO;
         }
     });
     YakuShanten::Finite(tanyao.shanten())
@@ -135,7 +135,7 @@ fn xiangting_yise(shape: &Shape, suit: Suit) -> YakuShanten {
     }
     let yise = shape.with(|counts| {
         for kind in TileKind::all().filter(|&kind| !in_suit(kind)) {
-            counts[kind] = TileCount::ZERO;
+            counts[kind] = NPai::ZERO;
         }
     });
     YakuShanten::Finite(yise.shanten())
@@ -175,7 +175,7 @@ fn xiangting_fanpai(
     match back {
         Some(kind) => {
             let triplet = shape.with(|counts| {
-                counts[kind] = TileCount::new(3).expect("3枚");
+                counts[kind] = NPai::new(3).expect("3枚");
             });
             let n = triplet.shanten().get() + 1;
             YakuShanten::finite(n)
@@ -218,7 +218,7 @@ impl Player0201 {
             .filter(|&kind| {
                 let drawn = Shape {
                     drawn_from_fulou: false,
-                    ..shape.with(|counts| counts[kind] = wait_count(counts[kind]))
+                    ..shape.with(|counts| counts[kind] = n_wait(counts[kind]))
                 };
                 self.xiangting(player, suanpai, &drawn) < n
             })

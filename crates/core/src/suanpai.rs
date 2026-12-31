@@ -4,7 +4,7 @@ use crate::hand::{HandBody, RedCounts, TileCounts};
 use crate::he::Discarded;
 use crate::player::Player;
 use crate::seat::{Seats, Wind};
-use crate::tile::{KIND_COUNT, Rank, Suit, Tile, TileCount, TileKind};
+use crate::tile::{N_KIND, NPai, Rank, Suit, Tile, TileKind};
 
 fn number(suit: Suit, n: i32) -> Option<TileKind> {
     let rank = u8::try_from(n).ok().and_then(Rank::new)?;
@@ -19,7 +19,7 @@ pub struct SuanPai {
     zhuangfeng: Wind,
     menfeng: Wind,
     baopai: Vec<TileKind>,
-    dapai: Seats<[bool; KIND_COUNT]>,
+    dapai: Seats<[bool; N_KIND]>,
 }
 
 impl SuanPai {
@@ -84,7 +84,7 @@ impl SuanPai {
     fn from_hongpai(hongpai: RedCounts) -> SuanPai {
         let mut paishu = TileCounts::new();
         for kind in TileKind::all() {
-            paishu[kind] = TileCount::new(4).expect("4枚");
+            paishu[kind] = NPai::new(4).expect("4枚");
         }
         SuanPai {
             paishu,
@@ -92,14 +92,14 @@ impl SuanPai {
             zhuangfeng: Wind::East,
             menfeng: Wind::East,
             baopai: Vec::new(),
-            dapai: Seats::from_fn(|| [false; KIND_COUNT]),
+            dapai: Seats::from_fn(|| [false; N_KIND]),
         }
     }
 
     fn decrease(&mut self, tile: Tile) {
         let kind = tile.kind();
         self.paishu[kind] = self.paishu[kind]
-            .checked_sub(TileCount::ONE)
+            .checked_sub(NPai::ONE)
             .expect("見えた牌は4枚まで");
         if let (true, TileKind::Number(suit, _)) = (tile.is_red(), kind) {
             assert!(self.reds.take(suit), "見えた赤牌は牌山の枚数まで");
@@ -209,7 +209,7 @@ mod tests {
     use crate::rule::Rule;
 
     fn reds(m: u8, p: u8, s: u8) -> Rule {
-        let count = |n| TileCount::new(n).unwrap();
+        let count = |n| NPai::new(n).unwrap();
         Rule {
             red_tiles: RedTiles::new(count(m), count(p), count(s)),
             ..Rule::default()
@@ -281,7 +281,7 @@ mod tests {
 
     #[test]
     fn from_hongpai_counts_four_of_each_kind_and_the_red_fives() {
-        let count = |n| TileCount::new(n).unwrap();
+        let count = |n| NPai::new(n).unwrap();
         let suanpai = SuanPai::from_hongpai(RedCounts::new(count(1), count(2), count(3)));
         assert_eq!(counts(&suanpai, 'm'), [1, 4, 4, 4, 4, 4, 4, 4, 4, 4]);
         assert_eq!(counts(&suanpai, 'p'), [2, 4, 4, 4, 4, 4, 4, 4, 4, 4]);
@@ -451,7 +451,7 @@ mod tests {
     #[test]
     fn paijia_at_the_start() {
         let suanpai = {
-            let count = |n| TileCount::new(n).unwrap();
+            let count = |n| NPai::new(n).unwrap();
             SuanPai::from_hongpai(RedCounts::new(count(0), count(1), count(2)))
         };
         assert_eq!(

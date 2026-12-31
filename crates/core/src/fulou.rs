@@ -419,20 +419,20 @@ impl From<Kan> for Fulou {
 
 /// 副露の数。0〜4。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct FulouCount(u8);
+pub struct NFulou(u8);
 
-impl FulouCount {
+impl NFulou {
     const MAX: u8 = 4;
 
     /// 副露が1つもない。
-    pub const ZERO: FulouCount = FulouCount(0);
+    pub const ZERO: NFulou = NFulou(0);
 
     /// `n` から副露の数を作る。4を超えれば `None`。
-    pub fn new(n: usize) -> Option<FulouCount> {
+    pub fn new(n: usize) -> Option<NFulou> {
         u8::try_from(n)
             .ok()
-            .filter(|&n| n <= FulouCount::MAX)
-            .map(FulouCount)
+            .filter(|&n| n <= NFulou::MAX)
+            .map(NFulou)
     }
 
     /// 副露の数を数値で返す。
@@ -532,11 +532,11 @@ mod tests {
     }
 
     #[test]
-    fn fulou_count_is_range_checked() {
-        assert!(FulouCount::new(5).is_none());
-        assert!(FulouCount::new(usize::MAX).is_none());
-        assert_eq!(FulouCount::new(0).unwrap().get(), 0);
-        assert_eq!(FulouCount::new(4).unwrap().get(), 4);
+    fn n_fulou_is_range_checked() {
+        assert!(NFulou::new(5).is_none());
+        assert!(NFulou::new(usize::MAX).is_none());
+        assert_eq!(NFulou::new(0).unwrap().get(), 0);
+        assert_eq!(NFulou::new(4).unwrap().get(), 4);
     }
 
     #[test]

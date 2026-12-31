@@ -137,12 +137,12 @@ impl HuleParam {
             return Err(HuleParamError::DoraCount);
         }
         if let Some(r) = &riichi {
-            let ura_count = match (rule.ura_dora, rule.kan_ura_dora) {
+            let n_ura = match (rule.ura_dora, rule.kan_ura_dora) {
                 (false, _) => 0,
                 (true, true) => dora.len(),
                 (true, false) => 1,
             };
-            if r.ura_dora.len() != ura_count {
+            if r.ura_dora.len() != n_ura {
                 return Err(HuleParamError::UraDoraCount);
             }
             if r.ippatsu && !rule.ippatsu {

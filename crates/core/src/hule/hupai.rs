@@ -107,16 +107,16 @@ impl TileSet {
         set
     }
 
-    fn suit_count(&self) -> usize {
+    fn n_suit(&self) -> usize {
         self.suits.len()
     }
 
     fn hunyise(&self) -> bool {
-        self.honors && self.suit_count() == 1
+        self.honors && self.n_suit() == 1
     }
 
     fn qingyise(&self) -> bool {
-        !self.honors && self.suit_count() == 1
+        !self.honors && self.n_suit() == 1
     }
 
     fn hunlaotou(&self) -> bool {
@@ -124,7 +124,7 @@ impl TileSet {
     }
 
     pub(super) fn ziyise(&self) -> bool {
-        self.suit_count() == 0
+        self.n_suit() == 0
     }
 
     pub(super) fn lvyise(&self) -> bool {

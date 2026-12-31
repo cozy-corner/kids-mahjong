@@ -14,7 +14,7 @@ use crate::fulou::Fulou;
 use crate::hand::TileCounts;
 use crate::hand::{HandBody, HandCounts};
 use crate::seat::{Seats, Wind};
-use crate::tile::{Tile, TileCount, TileKind};
+use crate::tile::{NPai, Tile, TileKind};
 use crate::yaku::{Han, Heavenly, Value, Yaku, YakumanCount, YakumanMultiple};
 pub use hudi::{Fu, HudiItem, HudiList, HudiRow};
 use hupai::HanList;
@@ -188,7 +188,7 @@ fn winning_counts(hand: &impl HandBody, win: Win) -> Result<(TileCounts, Tile), 
         return Err(HuleError::FifthTile);
     }
     counts[kind] = counts[kind]
-        .checked_add(TileCount::ONE)
+        .checked_add(NPai::ONE)
         .ok_or(HuleError::FifthTile)?;
     Ok((counts, tile))
 }
@@ -349,9 +349,9 @@ fn yakuman_result(yakuman: Yakuman, melds: &[Fulou], win: Win, param: &HuleParam
 }
 
 /// 手牌に `win` を足した和了形の、面子の分け方の数。一般形・七対子・国士無双・九蓮宝燈を数える。`win` を足すと同じ牌が5枚になるなら0。
-pub(crate) fn hule_mianzi_count(hand: &impl HandBody, win: TileKind) -> usize {
+pub(crate) fn n_hule_mianzi(hand: &impl HandBody, win: TileKind) -> usize {
     let mut counts = *hand.kind_counts();
-    let Some(more) = counts[win].checked_add(TileCount::ONE) else {
+    let Some(more) = counts[win].checked_add(NPai::ONE) else {
         return 0;
     };
     counts[win] = more;
@@ -954,39 +954,39 @@ mod tests {
         assert_eq!(r.fenpei, Seats::from([-16000, 32000, -8000, -8000]));
     }
 
-    fn mianzi_count(hand: &str, win: &str) -> usize {
+    fn n_mianzi(hand: &str, win: &str) -> usize {
         let hand = Hand::from_notation(hand).unwrap();
-        hule_mianzi_count(&hand, Tile::parse(win).unwrap().kind())
+        n_hule_mianzi(&hand, Tile::parse(win).unwrap().kind())
     }
 
     #[test]
-    fn hule_mianzi_count_counts_regular_readings() {
-        assert_eq!(mianzi_count("m22234p456s789z11", "m2"), 2);
+    fn n_hule_mianzi_counts_regular_readings() {
+        assert_eq!(n_mianzi("m22234p456s789z11", "m2"), 2);
     }
 
     #[test]
-    fn hule_mianzi_count_is_zero_for_a_fifth_tile() {
-        assert_eq!(mianzi_count("m1111p456s789z112", "m1"), 0);
+    fn n_hule_mianzi_is_zero_for_a_fifth_tile() {
+        assert_eq!(n_mianzi("m1111p456s789z112", "m1"), 0);
     }
 
     #[test]
-    fn hule_mianzi_count_counts_seven_pairs() {
-        assert_eq!(mianzi_count("m1122p3344s5566z1", "z1"), 1);
+    fn n_hule_mianzi_counts_seven_pairs() {
+        assert_eq!(n_mianzi("m1122p3344s5566z1", "z1"), 1);
     }
 
     #[test]
-    fn hule_mianzi_count_counts_kokushi() {
-        assert_eq!(mianzi_count("m19p19s19z1234567", "m1"), 1);
+    fn n_hule_mianzi_counts_kokushi() {
+        assert_eq!(n_mianzi("m19p19s19z1234567", "m1"), 1);
     }
 
     #[test]
-    fn hule_mianzi_count_counts_chuuren_on_top_of_regular_readings() {
+    fn n_hule_mianzi_counts_chuuren_on_top_of_regular_readings() {
         let hand = Hand::from_notation("m1112345678999").unwrap();
         let win = Tile::parse("m5").unwrap().kind();
         let mut counts = *hand.kind_counts();
-        counts[win] = counts[win].checked_add(TileCount::ONE).unwrap();
+        counts[win] = counts[win].checked_add(NPai::ONE).unwrap();
         assert_eq!(mianzi::hule_mianzi(&counts, &hand.melds(), win).len(), 1);
-        assert_eq!(hule_mianzi_count(&hand, win), 2);
+        assert_eq!(n_hule_mianzi(&hand, win), 2);
     }
 
     fn seats_param(rule: Rule, round: Wind, seat: Wind, dora: &str) -> HuleParam {

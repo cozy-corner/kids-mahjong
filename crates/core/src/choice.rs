@@ -5,7 +5,7 @@ use crate::hand::{
     AfterZimo, Discard, DiscardFrom, DiscardKind, Hand, HandBody, HandCounts, WaitingZimo,
     dapai_shoupai, gang_shoupai,
 };
-use crate::hule::{Deposits, HuleParam, Riichi, RiichiKind, Ron, Win, hule, hule_mianzi_count};
+use crate::hule::{Deposits, HuleParam, Riichi, RiichiKind, Ron, Win, hule, n_hule_mianzi};
 use crate::rule::{RiichiAnkan, Rule};
 use crate::seat::Wind;
 use crate::shan::TilesLeft;
@@ -178,7 +178,7 @@ fn after_gang(hand: &AfterZimo, kan: Kan) -> WaitingZimo {
 fn hule_mianzi_total(hand: &WaitingZimo) -> usize {
     tingpai(hand)
         .iter()
-        .map(|tile| hule_mianzi_count(hand, tile.kind()))
+        .map(|tile| n_hule_mianzi(hand, tile.kind()))
         .sum()
 }
 

@@ -1,8 +1,8 @@
 //! 向聴数と待ち牌の計算。
 
-use crate::fulou::FulouCount;
+use crate::fulou::NFulou;
 use crate::hand::{HandBody, HandCounts, TileCounts, WaitingZimo};
-use crate::tile::{Honor, Suit, Tile, TileCount, TileKind};
+use crate::tile::{Honor, NPai, Suit, Tile, TileKind};
 
 /// 向聴数。聴牌になるまでに必要な、牌の入れ替えの最少回数。和了形は -1、聴牌は 0。範囲は -1〜13。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -153,7 +153,7 @@ fn split_suit(suit: &mut [u8; SUIT_LEN], n: usize) -> Split {
     max
 }
 
-fn all_groups(counts: &TileCounts, n_fulou: FulouCount, has_pair: bool) -> Shanten {
+fn all_groups(counts: &TileCounts, n_fulou: NFulou, has_pair: bool) -> Shanten {
     let mut splits = [Split::default(); 3];
     for (split, suit) in splits.iter_mut().zip(Suit::ALL) {
         *split = split_suit(&mut counts.suit_counts(suit), 0);
@@ -185,11 +185,11 @@ fn all_groups(counts: &TileCounts, n_fulou: FulouCount, has_pair: bool) -> Shant
     min
 }
 
-fn regular(counts: &TileCounts, n_fulou: FulouCount, drawn_from_fulou: bool) -> Shanten {
+fn regular(counts: &TileCounts, n_fulou: NFulou, drawn_from_fulou: bool) -> Shanten {
     let mut min = all_groups(counts, n_fulou, false);
     for kind in TileKind::all() {
         let mut work = *counts;
-        if let Some(rest) = work[kind].checked_sub(TileCount::TWO) {
+        if let Some(rest) = work[kind].checked_sub(NPai::TWO) {
             work[kind] = rest;
             min = min.min(all_groups(&work, n_fulou, true));
         }
@@ -205,10 +205,10 @@ fn kokushi(counts: &TileCounts) -> Shanten {
     let mut has_pair = false;
     for (kind, c) in counts.iter() {
         if kind.is_yaojiu() {
-            if c >= TileCount::ONE {
+            if c >= NPai::ONE {
                 kinds += 1;
             }
-            if c >= TileCount::TWO {
+            if c >= NPai::TWO {
                 has_pair = true;
             }
         }
@@ -220,9 +220,9 @@ fn chiitoi(counts: &TileCounts) -> Shanten {
     let mut pairs = 0;
     let mut singles = 0;
     for (_, c) in counts.iter() {
-        if c >= TileCount::TWO {
+        if c >= NPai::TWO {
             pairs += 1;
-        } else if c == TileCount::ONE {
+        } else if c == NPai::ONE {
             singles += 1;
         }
     }
@@ -256,7 +256,7 @@ pub fn xiangting(hand: &impl HandBody) -> Shanten {
 /// 手の内の牌の枚数と副露の数から、一般形・国士無双・七対子のうち最も小さい向聴数を返す。手牌から牌を抜き差しした形の向聴数を求めるときに使う。
 pub(crate) fn xiangting_counts(
     counts: &TileCounts,
-    n_fulou: FulouCount,
+    n_fulou: NFulou,
     drawn_from_fulou: bool,
 ) -> Shanten {
     let mut min = regular(counts, n_fulou, drawn_from_fulou);
@@ -274,7 +274,7 @@ pub fn tingpai(hand: &WaitingZimo) -> Vec<Tile> {
     let mut waits = Vec::new();
     for kind in TileKind::all() {
         let mut with = counts;
-        let Some(more) = with[kind].checked_add(TileCount::ONE) else {
+        let Some(more) = with[kind].checked_add(NPai::ONE) else {
             continue;
         };
         with[kind] = more;

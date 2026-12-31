@@ -26,7 +26,7 @@ pub use board::{Board, OpenHand};
 pub use choice::{Diyizimo, NGang, NengRong};
 pub use cpu::{Player0102, Player0201, Strategy};
 pub use fulou::{
-    Ankan, Call, Chi, Daiminkan, Fulou, FulouCount, FulouTiles, Kakan, Kan, Peng, Relative,
+    Ankan, Call, Chi, Daiminkan, Fulou, FulouTiles, Kakan, Kan, NFulou, Peng, Relative,
 };
 pub use game::{Game, Player, Response, State, Step, StepError, Utterance};
 pub use hand::{
