@@ -24,10 +24,10 @@ function manguan_name(manguan: number): string {
   return '';
 }
 
-function hudi_name(item: wire.HudiItem, tiles: string[], yaojiu?: boolean): string {
+function hudi_name(item: wire.HudiItem, pai: string[], yaojiu?: boolean): string {
   const { hudi, hudi_gang, yaojiu: terminal, zhongzhang } = t();
   if (item !== 'Ankezi' && item !== 'FulouKezi' && item !== 'RongKezi') return hudi[item];
-  const name = tiles.length === 4 && item !== 'RongKezi' ? hudi_gang[item] : hudi[item];
+  const name = pai.length === 4 && item !== 'RongKezi' ? hudi_gang[item] : hudi[item];
   return `${yaojiu ? terminal : zhongzhang} ${name}`;
 }
 
@@ -100,13 +100,13 @@ export class HuleDialog {
   }
 
   private _hudi({ hudi, hudi_total, fu }: Hule): void {
-    const rows = hudi.map(({ item, fu, tiles, hulepai, fulou, yaojiu }) => {
-      const pai = tiles.map((p) => this._pai(p));
-      if (hulepai !== undefined) pai[hulepai].classList.add('hulepai');
+    const rows = hudi.map(({ item, fu, pai, hulepai, fulou, yaojiu }) => {
+      const images = pai.map((p) => this._pai(p));
+      if (hulepai !== undefined) images[hulepai].classList.add('hulepai');
       const cell = this._cell('tiles', '');
-      cell.append(...(fulou ? [mianzi(this._pai)(fulou)] : pai));
+      cell.append(...(fulou ? [mianzi(this._pai)(fulou)] : images));
       const row = document.createElement('tr');
-      row.append(cell, this._cell('name', hudi_name(item, tiles, yaojiu)), this._cell('fu', String(fu)));
+      row.append(cell, this._cell('name', hudi_name(item, pai, yaojiu)), this._cell('fu', String(fu)));
       return row;
     });
 

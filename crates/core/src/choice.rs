@@ -6,6 +6,7 @@ pub(crate) use dapai::{DapaiResult, try_dapai};
 
 use crate::fulou::{Chi, Daiminkan, Kan, Peng, Relative};
 use crate::hule::{HuleParam, Jicun, Lizhi, LizhiKind, Rong, Win, hule, n_hule_mianzi};
+use crate::pai::{Pai, PaiKind, Zipai};
 use crate::rule::{LizhiAnkan, Rule};
 use crate::seat::Wind;
 use crate::shan::Paishu;
@@ -13,7 +14,6 @@ use crate::shoupai::{
     AfterZimo, Discard, DiscardKind, Shoupai, ShoupaiCounts, ShoupaiView, WaitingZimo,
     dapai_shoupai, gang_shoupai,
 };
-use crate::tile::{Tile, TileKind, Zipai};
 use crate::xiangting::{tingpai, xiangting};
 
 /// 卓の槓の数。0〜4。
@@ -80,7 +80,7 @@ pub fn get_dapai(rule: &Rule, shoupai: &Shoupai) -> Option<Vec<Discard>> {
 pub fn get_chi_mianzi(
     rule: &Rule,
     shoupai: &Shoupai,
-    tile: Tile,
+    tile: Pai,
     from: Relative,
     paishu: Paishu,
 ) -> Option<Vec<Chi>> {
@@ -94,7 +94,7 @@ pub fn get_chi_mianzi(
 /// 他家の打牌 `tile` をポンする候補。ツモ牌か副露直後の牌があれば `None`。山が尽きていれば、候補はない。
 pub fn get_peng_mianzi(
     shoupai: &Shoupai,
-    tile: Tile,
+    tile: Pai,
     from: Relative,
     paishu: Paishu,
 ) -> Option<Vec<Peng>> {
@@ -109,7 +109,7 @@ pub fn get_peng_mianzi(
 /// 山が尽きているか、槓が上限に達していれば、候補はない。
 pub fn get_daiminkan_mianzi(
     shoupai: &Shoupai,
-    tile: Tile,
+    tile: Pai,
     from: Relative,
     paishu: Paishu,
     n_gang: NGang,
@@ -233,8 +233,8 @@ pub fn allow_lizhi_with(
 }
 
 /// 役の有無を調べるための、ドラ表示牌。役はドラに左右されないが、`HuleParam` が1枚以上を求める。
-fn placeholder_baopai() -> Tile {
-    Tile::plain(TileKind::Zipai(Zipai::East))
+fn placeholder_baopai() -> Pai {
+    Pai::plain(PaiKind::Zipai(Zipai::East))
 }
 
 /// 和了できるか。和了形で、役があること。ロンは `neng_rong` が `NengRong::Yes` のときだけ。
@@ -252,7 +252,7 @@ pub fn allow_hule(
         return false;
     }
     let complete = match (shoupai, ron) {
-        (Shoupai::WaitingZimo(shoupai), Some(Rong { tile, .. })) => {
+        (Shoupai::WaitingZimo(shoupai), Some(Rong { pai: tile, .. })) => {
             Shoupai::from(shoupai.clone().zimo(tile))
         }
         (_, Some(_)) => panic!("ロンはツモ待ちの手牌でする"),
@@ -291,7 +291,7 @@ pub fn allow_pingju(rule: &Rule, shoupai: &Shoupai, diyizimo: Diyizimo) -> bool 
         return false;
     }
     let counts = shoupai.kind_counts();
-    TileKind::all()
+    PaiKind::all()
         .filter(|&kind| kind.is_yaojiu() && counts[kind].get() > 0)
         .count()
         >= 9
@@ -322,8 +322,8 @@ mod tests {
         Shoupai::from_notation(s).unwrap()
     }
 
-    fn tile(s: &str) -> Tile {
-        Tile::parse(s).unwrap()
+    fn tile(s: &str) -> Pai {
+        Pai::parse(s).unwrap()
     }
 
     fn paishu(n: u8) -> Paishu {
@@ -341,7 +341,7 @@ mod tests {
 
     fn discard(s: &str) -> Discard {
         Discard {
-            tile: tile(s),
+            pai: tile(s),
             from: DiscardFrom::Hand,
         }
     }
@@ -350,8 +350,8 @@ mod tests {
         discards
             .iter()
             .map(|d| match d.from {
-                DiscardFrom::Hand => d.tile.to_string(),
-                DiscardFrom::Drawn => format!("{}_", d.tile),
+                DiscardFrom::Hand => d.pai.to_string(),
+                DiscardFrom::Drawn => format!("{}_", d.pai),
             })
             .collect()
     }
@@ -564,7 +564,7 @@ mod tests {
     fn allow_lizhi_needs_a_draw_left() {
         let h = shoupai("m123p456s789z11223");
         let z3 = Discard {
-            tile: tile("z3"),
+            pai: tile("z3"),
             from: DiscardFrom::Drawn,
         };
         assert!(!allow_lizhi_with(
@@ -583,7 +583,7 @@ mod tests {
     fn allow_lizhi_needs_points_when_bust_ends_the_game() {
         let h = shoupai("m123p456s789z11223");
         let z3 = Discard {
-            tile: tile("z3"),
+            pai: tile("z3"),
             from: DiscardFrom::Drawn,
         };
         assert!(!allow_lizhi_with(&Rule::default(), &h, z3, paishu(4), 900));
@@ -606,7 +606,7 @@ mod tests {
             &rule,
             &h,
             Discard {
-                tile: tile("z2"),
+                pai: tile("z2"),
                 from: DiscardFrom::Drawn
             },
             paishu(70),
@@ -636,10 +636,7 @@ mod tests {
     }
 
     fn ron(s: &str, from: Relative) -> Win {
-        Win::Rong(Rong {
-            tile: tile(s),
-            from,
-        })
+        Win::Rong(Rong { pai: tile(s), from })
     }
 
     fn hule_allowed(
@@ -761,7 +758,7 @@ mod tests {
     #[test]
     fn allow_hule_by_ron_on_the_last_discard() {
         let win = Win::Houtei(Rong {
-            tile: tile("z1"),
+            pai: tile("z1"),
             from: Relative::Across,
         });
         assert!(hule_allowed(
@@ -803,7 +800,7 @@ mod tests {
             (
                 "m123p456z1122,s789-",
                 Win::Qianggang(Rong {
-                    tile: tile("z1"),
+                    pai: tile("z1"),
                     from: Relative::Across,
                 }),
                 Wind::South,

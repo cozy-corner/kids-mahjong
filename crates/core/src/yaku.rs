@@ -2,8 +2,8 @@
 
 use std::num::NonZeroU32;
 
+use crate::pai::Zipai;
 use crate::seat::Wind;
-use crate::tile::Zipai;
 
 /// 最後の牌での和了の種類。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

@@ -1,8 +1,8 @@
 //! 向聴数と待ち牌の計算。
 
 use crate::fulou::NFulou;
-use crate::shoupai::{ShoupaiCounts, ShoupaiView, TileCounts, WaitingZimo};
-use crate::tile::{NPai, Suit, Tile, TileKind, Zipai};
+use crate::pai::{NPai, Pai, PaiKind, Suit, Zipai};
+use crate::shoupai::{PaiCounts, ShoupaiCounts, ShoupaiView, WaitingZimo};
 
 /// 向聴数。聴牌になるまでに必要な、牌の入れ替えの最少回数。和了形は -1、聴牌は 0。範囲は -1〜13。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -153,7 +153,7 @@ fn split_suit(suit: &mut [u8; SUIT_LEN], n: usize) -> Split {
     max
 }
 
-fn all_groups(counts: &TileCounts, n_fulou: NFulou, has_pair: bool) -> Xiangting {
+fn all_groups(counts: &PaiCounts, n_fulou: NFulou, has_pair: bool) -> Xiangting {
     let mut splits = [Split::default(); 3];
     for (split, suit) in splits.iter_mut().zip(Suit::ALL) {
         *split = split_suit(&mut counts.suit_counts(suit), 0);
@@ -161,7 +161,7 @@ fn all_groups(counts: &TileCounts, n_fulou: NFulou, has_pair: bool) -> Xiangting
 
     let mut z = Groups::default();
     for honor in Zipai::ALL {
-        match counts[TileKind::Zipai(honor)].get() {
+        match counts[PaiKind::Zipai(honor)].get() {
             3.. => z.sets += 1,
             2 => z.dazi += 1,
             1 => z.guli += 1,
@@ -185,9 +185,9 @@ fn all_groups(counts: &TileCounts, n_fulou: NFulou, has_pair: bool) -> Xiangting
     min
 }
 
-fn yiban(counts: &TileCounts, n_fulou: NFulou, drawn_from_fulou: bool) -> Xiangting {
+fn yiban(counts: &PaiCounts, n_fulou: NFulou, drawn_from_fulou: bool) -> Xiangting {
     let mut min = all_groups(counts, n_fulou, false);
-    for kind in TileKind::all() {
+    for kind in PaiKind::all() {
         let mut work = *counts;
         if let Some(rest) = work[kind].checked_sub(NPai::TWO) {
             work[kind] = rest;
@@ -200,7 +200,7 @@ fn yiban(counts: &TileCounts, n_fulou: NFulou, drawn_from_fulou: bool) -> Xiangt
     min
 }
 
-fn guoshi(counts: &TileCounts) -> Xiangting {
+fn guoshi(counts: &PaiCounts) -> Xiangting {
     let mut kinds = 0;
     let mut has_pair = false;
     for (kind, c) in counts.iter() {
@@ -216,7 +216,7 @@ fn guoshi(counts: &TileCounts) -> Xiangting {
     Xiangting::THIRTEEN.lowered_by(kinds + u8::from(has_pair))
 }
 
-fn qidui(counts: &TileCounts) -> Xiangting {
+fn qidui(counts: &PaiCounts) -> Xiangting {
     let mut pairs = 0;
     let mut singles = 0;
     for (_, c) in counts.iter() {
@@ -269,7 +269,7 @@ pub fn xiangting(shoupai: &impl ShoupaiView) -> Xiangting {
 
 /// 手の内の牌の枚数と副露の数から、一般形・国士無双・七対子のうち最も小さい向聴数を返す。手牌から牌を抜き差しした形の向聴数を求めるときに使う。
 pub(crate) fn xiangting_counts(
-    counts: &TileCounts,
+    counts: &PaiCounts,
     n_fulou: NFulou,
     drawn_from_fulou: bool,
 ) -> Xiangting {
@@ -281,19 +281,19 @@ pub(crate) fn xiangting_counts(
 }
 
 /// ツモ待ちの手牌の待ち牌を返す。引くと向聴数が下がる牌の種類を並べる。
-pub fn tingpai(shoupai: &WaitingZimo) -> Vec<Tile> {
+pub fn tingpai(shoupai: &WaitingZimo) -> Vec<Pai> {
     let n_fulou = shoupai.n_fulou();
     let counts = *shoupai.kind_counts();
     let current = xiangting_counts(&counts, n_fulou, false);
     let mut waits = Vec::new();
-    for kind in TileKind::all() {
+    for kind in PaiKind::all() {
         let mut with = counts;
         let Some(more) = with[kind].checked_add(NPai::ONE) else {
             continue;
         };
         with[kind] = more;
         if xiangting_counts(&with, n_fulou, false) < current {
-            waits.push(Tile::plain(kind));
+            waits.push(Pai::plain(kind));
         }
     }
     waits
@@ -316,7 +316,7 @@ mod tests {
     fn waits(s: &str) -> Vec<String> {
         tingpai(&waiting_zimo(s))
             .iter()
-            .map(Tile::to_string)
+            .map(Pai::to_string)
             .collect()
     }
 

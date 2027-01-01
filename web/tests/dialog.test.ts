@@ -53,11 +53,11 @@ function hule(change: Partial<Hule> = {}): Hule {
 const dialog = () => new HuleDialog($('.hule-dialog'), pai);
 
 const rows: Hule['hudi'] = [
-  { item: 'Fudi', fu: 20, tiles: [] },
-  { item: 'MenqianRong', fu: 10, tiles: [] },
-  { item: 'Ankezi', fu: 8, tiles: ['z7', 'z7', 'z7'], yaojiu: true },
-  { item: 'Jiangpai', fu: 2, tiles: ['z6', 'z6'] },
-  { item: 'Kanzhang', fu: 2, tiles: ['m4', 'm0', 'm6'], hulepai: 1 },
+  { item: 'Fudi', fu: 20, pai: [] },
+  { item: 'MenqianRong', fu: 10, pai: [] },
+  { item: 'Ankezi', fu: 8, pai: ['z7', 'z7', 'z7'], yaojiu: true },
+  { item: 'Jiangpai', fu: 2, pai: ['z6', 'z6'] },
+  { item: 'Kanzhang', fu: 2, pai: ['m4', 'm0', 'm6'], hulepai: 1 },
 ];
 const total = () => [...document.querySelectorAll('.hudi .total')].map((r) => [...r.children].map((e) => e.textContent));
 const cells = (c: string) => [...document.querySelectorAll(`.hudi tr:not(.total) ${c}`)].map((e) => e.textContent);
@@ -74,10 +74,10 @@ describe('HuleDialog', () => {
 
   it('calls a set of four a kan', () => {
     const hudi: Hule['hudi'] = [
-      { item: 'Ankezi', fu: 32, tiles: ['z7', 'z7', 'z7', 'z7'], yaojiu: true },
-      { item: 'FulouKezi', fu: 8, tiles: ['p2', 'p2', 'p2', 'p2'] },
-      { item: 'FulouKezi', fu: 2, tiles: ['s2', 's2', 's2'] },
-      { item: 'RongKezi', fu: 4, tiles: ['z6', 'z6', 'z6'], hulepai: 2, yaojiu: true },
+      { item: 'Ankezi', fu: 32, pai: ['z7', 'z7', 'z7', 'z7'], yaojiu: true },
+      { item: 'FulouKezi', fu: 8, pai: ['p2', 'p2', 'p2', 'p2'] },
+      { item: 'FulouKezi', fu: 2, pai: ['s2', 's2', 's2'] },
+      { item: 'RongKezi', fu: 4, pai: ['z6', 'z6', 'z6'], hulepai: 2, yaojiu: true },
     ];
     dialog().hule(hule({ fu: 50, hudi_total: 50, hudi }), board());
     expect(cells('.name')).toEqual(['1・9・じはい あんかん', '2から8 みんかん', '2から8 みんこ', '1・9・じはい みんこ']);
@@ -85,8 +85,8 @@ describe('HuleDialog', () => {
 
   it('draws a called set and a concealed kan as in the hand', () => {
     const hudi: Hule['hudi'] = [
-      { item: 'FulouKezi', fu: 2, tiles: ['p2', 'p2', 'p2'], fulou: 'p222=' },
-      { item: 'Ankezi', fu: 32, tiles: ['z7', 'z7', 'z7', 'z7'], fulou: 'z7777', yaojiu: true },
+      { item: 'FulouKezi', fu: 2, pai: ['p2', 'p2', 'p2'], fulou: 'p222=' },
+      { item: 'Ankezi', fu: 32, pai: ['z7', 'z7', 'z7', 'z7'], fulou: 'z7777', yaojiu: true },
     ];
     dialog().hule(hule({ fu: 60, hudi_total: 54, hudi }), board());
     expect(document.querySelectorAll('.hudi .rotate')).toHaveLength(1);
@@ -96,28 +96,28 @@ describe('HuleDialog', () => {
   });
 
   it('raises an open ron without fu to thirty without a row for it', () => {
-    const hudi: Hule['hudi'] = [{ item: 'Fudi', fu: 20, tiles: [] }];
+    const hudi: Hule['hudi'] = [{ item: 'Fudi', fu: 20, pai: [] }];
     dialog().hule(hule({ fu: 30, hudi_total: 20, hudi }), board());
     expect(total()).toEqual([['', 'あわせて', '20', ''], ['', '→', '30', 'ふ']]);
   });
 
   it('drops the arrow when nothing is rounded', () => {
-    const hudi: Hule['hudi'] = [{ item: 'Fudi', fu: 20, tiles: [] }];
+    const hudi: Hule['hudi'] = [{ item: 'Fudi', fu: 20, pai: [] }];
     dialog().hule(hule({ fu: 20, hudi_total: 20, hudi }), board());
     expect(total()).toEqual([['', 'あわせて', '20', 'ふ']]);
   });
 
   it('names the two winds of a double wind pair', () => {
     const hudi: Hule['hudi'] = [
-      { item: 'Zhuangfeng', fu: 2, tiles: ['z1', 'z1'] },
-      { item: 'Menfeng', fu: 2, tiles: ['z1', 'z1'] },
+      { item: 'Zhuangfeng', fu: 2, pai: ['z1', 'z1'] },
+      { item: 'Menfeng', fu: 2, pai: ['z1', 'z1'] },
     ];
     dialog().hule(hule({ fu: 30, hudi_total: 24, hudi }), board());
     expect(cells('.name')).toEqual(['ばかぜ あたま', 'じかぜ あたま']);
   });
 
   it('shows seven pairs as a single row', () => {
-    const hudi: Hule['hudi'] = [{ item: 'Qiduizi', fu: 25, tiles: [] }];
+    const hudi: Hule['hudi'] = [{ item: 'Qiduizi', fu: 25, pai: [] }];
     dialog().hule(hule({ fu: 25, hudi_total: 25, hudi }), board());
     expect(cells('.name')).toEqual(['ちーといつ']);
     expect(document.querySelector('.hudi .total')).toBeNull();

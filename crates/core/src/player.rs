@@ -6,10 +6,10 @@ use crate::fulou::{Chi, Daiminkan, Kan, Peng, Relative};
 use crate::he::He;
 use crate::hule::{Rong, Win};
 use crate::message::{Dapai, Gang, Kaiju, Message};
+use crate::pai::Pai;
 use crate::rule::Rule;
 use crate::seat::{PlayerId, Wind};
 use crate::shoupai::{Discard, Shoupai, ShoupaiView};
-use crate::tile::Tile;
 use crate::xiangting::tingpai;
 use crate::yaku::Tianhu;
 
@@ -100,7 +100,7 @@ impl Player {
             if self.hulepai().into_iter().any(|tile| he.find(tile)) {
                 self.neng_rong = NengRong::Furiten;
             }
-        } else if self.is_waiting_on(dapai.dapai.tile) {
+        } else if self.is_waiting_on(dapai.dapai.pai) {
             self.neng_rong = NengRong::Furiten;
         }
     }
@@ -114,7 +114,7 @@ impl Player {
         }
     }
 
-    fn is_waiting_on(&self, tile: Tile) -> bool {
+    fn is_waiting_on(&self, tile: Pai) -> bool {
         self.hulepai()
             .into_iter()
             .any(|wait| wait.kind() == tile.kind())
@@ -131,7 +131,7 @@ impl Player {
     }
 
     /// 自席の待ち牌。聴牌していないとき、ツモ待ちでないときは空。
-    pub fn hulepai(&self) -> Vec<Tile> {
+    pub fn hulepai(&self) -> Vec<Pai> {
         match self.shoupai() {
             Shoupai::WaitingZimo(shoupai) if choice::is_tingpai(shoupai) => tingpai(shoupai),
             _ => Vec::new(),
@@ -194,12 +194,12 @@ impl Player {
     pub fn rong_win(&self, message: &Message) -> Option<Win> {
         let own = self.menfeng();
         let ron = |tile, menfeng| Rong {
-            tile,
+            pai: tile,
             from: own.relative_to(menfeng).expect("他家"),
         };
         match message {
             Message::Dapai(dapai) if dapai.menfeng != own => {
-                let ron = ron(dapai.dapai.tile, dapai.menfeng);
+                let ron = ron(dapai.dapai.pai, dapai.menfeng);
                 Some(if self.model.paishu().is_empty() {
                     Win::Houtei(ron)
                 } else {
@@ -220,12 +220,7 @@ impl Player {
     }
 
     /// 上家の打牌 `tile` をチーする候補。
-    pub fn get_chi_mianzi(
-        &self,
-        shoupai: &Shoupai,
-        tile: Tile,
-        from: Relative,
-    ) -> Option<Vec<Chi>> {
+    pub fn get_chi_mianzi(&self, shoupai: &Shoupai, tile: Pai, from: Relative) -> Option<Vec<Chi>> {
         choice::get_chi_mianzi(&self.rule, shoupai, tile, from, self.model.paishu())
     }
 
@@ -233,7 +228,7 @@ impl Player {
     pub fn get_peng_mianzi(
         &self,
         shoupai: &Shoupai,
-        tile: Tile,
+        tile: Pai,
         from: Relative,
     ) -> Option<Vec<Peng>> {
         choice::get_peng_mianzi(shoupai, tile, from, self.model.paishu())
@@ -243,7 +238,7 @@ impl Player {
     pub fn get_daiminkan_mianzi(
         &self,
         shoupai: &Shoupai,
-        tile: Tile,
+        tile: Pai,
         from: Relative,
     ) -> Option<Vec<Daiminkan>> {
         choice::get_daiminkan_mianzi(shoupai, tile, from, self.model.paishu(), self.n_gang)
@@ -302,7 +297,7 @@ mod tests {
     use super::*;
     use crate::hule::Rong;
     use crate::message::testing;
-    use crate::message::testing::{dapai, fulou, gang, kaigang, tile, zimo};
+    use crate::message::testing::{dapai, fulou, gang, kaigang, pai, zimo};
     use crate::shoupai::{DiscardFrom, DiscardKind};
 
     fn id(n: u8) -> PlayerId {
@@ -551,21 +546,21 @@ mod tests {
     fn a_new_indicator_is_added_to_the_board() {
         let mut player = player(0, "m123p456s789z1234");
         player.on_message(&kaigang("p1"));
-        assert_eq!(player.model().baopai().last(), Some(&tile("p1")));
+        assert_eq!(player.model().baopai().last(), Some(&pai("p1")));
     }
 
     #[test]
     fn the_waits_are_empty_unless_the_shoupai_is_ready() {
         assert_eq!(
             player(0, "m123p456s789z1122").hulepai(),
-            [tile("z1"), tile("z2")]
+            [pai("z1"), pai("z2")]
         );
         assert_eq!(player(0, "m135p246s789z1234").hulepai(), []);
     }
 
     fn ron(s: &str) -> Win {
         Win::Rong(Rong {
-            tile: tile(s),
+            pai: pai(s),
             from: Relative::Across,
         })
     }

@@ -6,13 +6,13 @@ use crate::message::{
     Dapai, Fulou as FulouMessage, Gang, Hule, Jieju, Kaigang, Kaiju, Message, Pingju, PingjuKind,
     Qipai, Zimo,
 };
+use crate::pai::Pai;
 use crate::seat::{PlayerId, Players, Seats, Wind};
 use crate::seating::{Jushu, Round, Seating};
 use crate::shan::Paishu;
 use crate::shoupai::{
     AfterZimo, DiscardKind, Shoupai, WaitingZimo, dapai_shoupai, fulou_shoupai, gang_shoupai,
 };
-use crate::tile::Tile;
 
 const SHOUPAI_SIZE: u8 = 13;
 
@@ -107,8 +107,8 @@ struct Deal {
     open: Seats<OpenHand>,
     he: Seats<He>,
     paishu: Paishu,
-    baopai: Vec<Tile>,
-    fubaopai: Option<Vec<Tile>>,
+    baopai: Vec<Pai>,
+    fubaopai: Option<Vec<Pai>>,
     revealed: Seats<Option<Shoupai>>,
     lunban: Option<Wind>,
     lizhi: Option<Wind>,
@@ -206,12 +206,12 @@ impl Board {
     }
 
     /// ドラ表示牌。配牌の前は panic する。
-    pub fn baopai(&self) -> &[Tile] {
+    pub fn baopai(&self) -> &[Pai] {
         &self.deal().baopai
     }
 
     /// 裏ドラ表示牌。和了で見えたときだけ `Some`。配牌の前は panic する。
-    pub fn fubaopai(&self) -> Option<&[Tile]> {
+    pub fn fubaopai(&self) -> Option<&[Pai]> {
         self.deal().fubaopai.as_deref()
     }
 
@@ -288,11 +288,11 @@ impl Board {
         deal.paishu = deal.paishu.decrement();
         deal.open[zimo.menfeng].zimo();
         assert_eq!(
-            zimo.tile.is_some(),
+            zimo.pai.is_some(),
             zimo.menfeng == own,
             "自席のツモ牌だけが見える"
         );
-        if let Some(tile) = zimo.tile {
+        if let Some(tile) = zimo.pai {
             deal.shoupai = Board::zimo_shoupai(deal.shoupai.clone(), tile);
         }
     }
@@ -348,11 +348,11 @@ impl Board {
     }
 
     /// 和了した牌を河から取り出した手牌にする。
-    fn without_winning_tile(shoupai: AfterZimo) -> WaitingZimo {
+    fn without_hulepai(shoupai: AfterZimo) -> WaitingZimo {
         shoupai.moqie()
     }
 
-    fn zimo_shoupai(shoupai: Shoupai, tile: Tile) -> Shoupai {
+    fn zimo_shoupai(shoupai: Shoupai, tile: Pai) -> Shoupai {
         let Shoupai::WaitingZimo(shoupai) = shoupai else {
             panic!("ツモ牌か副露直後の牌がある");
         };
@@ -375,7 +375,7 @@ impl Board {
 
     fn hule(&mut self, hule: &Hule) {
         let shoupai = if hule.baojia.is_some() {
-            Board::without_winning_tile(hule.shoupai.clone()).into()
+            Board::without_hulepai(hule.shoupai.clone()).into()
         } else {
             hule.shoupai.clone().into()
         };
@@ -457,8 +457,8 @@ mod tests {
         PlayerId::new(n).unwrap()
     }
 
-    fn tile(s: &str) -> Tile {
-        Tile::parse(s).unwrap()
+    fn tile(s: &str) -> Pai {
+        Pai::parse(s).unwrap()
     }
 
     fn shoupai(s: &str) -> Shoupai {
@@ -483,10 +483,7 @@ mod tests {
     }
 
     fn discard(s: &str, from: DiscardFrom) -> Discard {
-        Discard {
-            tile: tile(s),
-            from,
-        }
+        Discard { pai: tile(s), from }
     }
 
     #[test]
@@ -544,7 +541,7 @@ mod tests {
 
     fn zimo(board: &mut Board, menfeng: Wind, t: &str) {
         let tile = (menfeng == OWN).then(|| tile(t));
-        board.apply(&Message::Zimo(Zimo { menfeng, tile }));
+        board.apply(&Message::Zimo(Zimo { menfeng, pai: tile }));
     }
 
     fn dapai(board: &mut Board, menfeng: Wind, t: &str, from: DiscardFrom, kind: DiscardKind) {
@@ -672,7 +669,7 @@ mod tests {
         let mut board = init_board();
         board.apply(&Message::Gangzimo(Zimo {
             menfeng: OWN,
-            tile: Some(tile("m1")),
+            pai: Some(tile("m1")),
         }));
         assert_eq!(board.paishu().get(), 69);
         assert_eq!(board.open_hand(OWN).bingpai(), 14);

@@ -1,8 +1,8 @@
 use mahjong_core::rule::Rule;
 use mahjong_core::{
     DamanguanCount, DamanguanMultiple, FanpaiKind, Fanshu, Fu, GuoshiWait, Haidi, HuleParam,
-    HuleValue, Jicun, JiulianWait, Lizhi, LizhiKind, Relative, Rong, Sanyuanpai, Seats, Shoupai,
-    SiankeWait, Sixihu, Tianhu, Tile, Value, Win, Wind, Xiangting, Yaku,
+    HuleValue, Jicun, JiulianWait, Lizhi, LizhiKind, Pai, Relative, Rong, Sanyuanpai, Seats,
+    Shoupai, SiankeWait, Sixihu, Tianhu, Value, Win, Wind, Xiangting, Yaku,
 };
 use serde::Deserialize;
 
@@ -118,8 +118,8 @@ fn wind(n: usize) -> Wind {
     Wind::ALL[n]
 }
 
-fn tiles(v: &[String]) -> Vec<Tile> {
-    v.iter().map(|s| Tile::parse(s).unwrap()).collect()
+fn tiles(v: &[String]) -> Vec<Pai> {
+    v.iter().map(|s| Pai::parse(s).unwrap()).collect()
 }
 
 fn ron(s: &str) -> Rong {
@@ -131,7 +131,7 @@ fn ron(s: &str) -> Rong {
         _ => panic!("{s}"),
     };
     Rong {
-        tile: Tile::parse(tile).unwrap(),
+        pai: Pai::parse(tile).unwrap(),
         from,
     }
 }

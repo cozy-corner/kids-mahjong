@@ -3,9 +3,9 @@
 use std::collections::VecDeque;
 use std::num::NonZeroUsize;
 
+use crate::pai::{Pai, PaiKind, Suit};
 use crate::rng::Rng;
 use crate::rule::Rule;
-use crate::tile::{Suit, Tile, TileKind};
 
 const BAOPAI_INDICATOR: usize = 4;
 const FUBAOPAI_INDICATOR: usize = 9;
@@ -46,10 +46,10 @@ impl Paishu {
 /// 山。ツモは後ろから、槓ツモは前から取る。王牌は最後の14枚。
 #[derive(Debug, Clone)]
 pub struct Shan {
-    pai: VecDeque<Tile>,
+    pai: VecDeque<Pai>,
     paishu: Paishu,
-    baopai: Vec<Option<Tile>>,
-    fubaopai: Option<Vec<Tile>>,
+    baopai: Vec<Option<Pai>>,
+    fubaopai: Option<Vec<Pai>>,
     weikaigang: bool,
     closed: bool,
     kan_dora: bool,
@@ -64,13 +64,13 @@ impl Shan {
             Suit::Pin => rule.hongpai.pin(),
             Suit::Sou => rule.hongpai.sou(),
         };
-        let mut pool: Vec<Tile> = TileKind::all()
+        let mut pool: Vec<Pai> = PaiKind::all()
             .flat_map(|kind| (0..4).map(move |i| (kind, i)))
             .map(|(kind, i)| match kind {
-                TileKind::Shupai(suit, rank) if rank.get() == 5 && i < reds(suit).get() => {
-                    Tile::hongpai(suit)
+                PaiKind::Shupai(suit, rank) if rank.get() == 5 && i < reds(suit).get() => {
+                    Pai::hongpai(suit)
                 }
-                _ => Tile::plain(kind),
+                _ => Pai::plain(kind),
             })
             .collect();
         let mut pai = VecDeque::with_capacity(pool.len());
@@ -91,9 +91,9 @@ impl Shan {
 
     /// ツモる順に牌を並べた山を作る。ドラ表示牌と裏ドラ表示牌は、`Shan::new` と同じ位置から取る。
     #[cfg(test)]
-    pub(crate) fn stacked(rule: &Rule, draw_order: Vec<Tile>) -> Shan {
+    pub(crate) fn stacked(rule: &Rule, draw_order: Vec<Pai>) -> Shan {
         assert_eq!(draw_order.len(), 136, "山は136枚");
-        let pai: VecDeque<Tile> = draw_order.into_iter().rev().collect();
+        let pai: VecDeque<Pai> = draw_order.into_iter().rev().collect();
         Shan {
             baopai: vec![Some(pai[BAOPAI_INDICATOR])],
             fubaopai: rule.fubaopai.then(|| vec![pai[FUBAOPAI_INDICATOR]]),
@@ -107,7 +107,7 @@ impl Shan {
     }
 
     /// 牌をツモる。山が固定されている、山が尽きている、または開槓の前なら panic する。
-    pub fn zimo(&mut self) -> Tile {
+    pub fn zimo(&mut self) -> Pai {
         assert!(!self.closed, "山が固定されている");
         assert!(!self.paishu().is_empty(), "山が尽きている");
         assert!(!self.weikaigang, "開槓の前");
@@ -116,7 +116,7 @@ impl Shan {
     }
 
     /// 嶺上牌をツモる。山が固定されている、山が尽きている、開槓の前、または5つ目の槓なら panic する。
-    pub fn gangzimo(&mut self) -> Tile {
+    pub fn gangzimo(&mut self) -> Pai {
         assert!(!self.closed, "山が固定されている");
         assert!(!self.paishu().is_empty(), "山が尽きている");
         assert!(!self.weikaigang, "開槓の前");
@@ -153,12 +153,12 @@ impl Shan {
     }
 
     /// ドラ表示牌。
-    pub fn baopai(&self) -> Vec<Tile> {
+    pub fn baopai(&self) -> Vec<Pai> {
         self.baopai.iter().flatten().copied().collect()
     }
 
     /// 裏ドラ表示牌。山が固定された後で、裏ドラがあるときだけ `Some`。
-    pub fn fubaopai(&self) -> Option<&[Tile]> {
+    pub fn fubaopai(&self) -> Option<&[Pai]> {
         if self.closed {
             self.fubaopai.as_deref()
         } else {
@@ -170,9 +170,9 @@ impl Shan {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::pai::NPai;
     use crate::rng::Seed;
     use crate::rule::Hongpai;
-    use crate::tile::NPai;
 
     fn shan_with(rule: &Rule) -> Shan {
         Shan::new(rule, &mut Rng::new(Seed(0)))
@@ -183,7 +183,7 @@ mod tests {
     }
 
     fn sorted(shan: &Shan) -> String {
-        let mut tiles: Vec<String> = shan.pai.iter().map(Tile::to_string).collect();
+        let mut tiles: Vec<String> = shan.pai.iter().map(Pai::to_string).collect();
         tiles.sort();
         tiles.join(",")
     }

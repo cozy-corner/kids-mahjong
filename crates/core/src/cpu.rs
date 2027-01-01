@@ -10,10 +10,10 @@ use crate::fulou::{Call, Kan, Relative};
 use crate::game::{self, Response};
 use crate::hule::Win;
 use crate::message::{Dapai, Fulou as FulouMessage, Gang, Message, Reply, Zimo};
+use crate::pai::Pai;
 use crate::player;
 use crate::seat::Wind;
 use crate::shoupai::{Discard, DiscardKind, Shoupai, WaitingZimo, dapai_shoupai};
-use crate::tile::Tile;
 
 /// CPU の判断。
 pub trait Strategy {
@@ -24,7 +24,7 @@ pub trait Strategy {
     fn select_pingju(&self, player: &player::Player) -> bool;
 
     /// 他家 `from` の打牌 `tile` を副露するなら、その副露。
-    fn select_fulou(&self, player: &player::Player, tile: Tile, from: Relative) -> Option<Call>;
+    fn select_fulou(&self, player: &player::Player, tile: Pai, from: Relative) -> Option<Call>;
 
     /// カンするなら、そのカン。
     fn select_gang(&self, player: &player::Player) -> Option<Kan>;
@@ -109,7 +109,7 @@ fn action_dapai(
     let from = relative(own, dapai.menfeng);
     if wins_by_rong(strategy, player, msg) {
         Reply::Hule
-    } else if let Some(call) = strategy.select_fulou(player, dapai.dapai.tile, from) {
+    } else if let Some(call) = strategy.select_fulou(player, dapai.dapai.pai, from) {
         Reply::Fulou(call)
     } else if declares_daopai(strategy, player) {
         Reply::Daopai
@@ -170,7 +170,7 @@ mod tests {
     use super::*;
     use crate::choice::NGang;
     use crate::game::Player as _;
-    use crate::message::testing::{self, call, fulou, gang, kaigang, kan, tile, zimo};
+    use crate::message::testing::{self, call, fulou, gang, kaigang, kan, pai, zimo};
     use crate::rule::Rule;
     use crate::shoupai::DiscardFrom;
     use crate::suanpai::SuanPai;
@@ -205,7 +205,7 @@ mod tests {
     fn hand_discard(s: &str) -> Reply {
         Reply::Dapai(
             Discard {
-                tile: tile(s),
+                pai: pai(s),
                 from: DiscardFrom::Hand,
             },
             DiscardKind::Normal,
@@ -213,7 +213,7 @@ mod tests {
     }
 
     fn remaining(cpu: &Player<Player0201>, s: &str) -> u8 {
-        SuanPai::new(cpu.player.as_ref().unwrap()).paishu(tile(s).kind())
+        SuanPai::new(cpu.player.as_ref().unwrap()).paishu(pai(s).kind())
     }
 
     fn own_n_gang(cpu: &Player<Player0201>) -> NGang {
@@ -255,7 +255,7 @@ mod tests {
         let mut cpu = cpu("m123p456s789z2,z1111");
         let lingshang = Message::Gangzimo(Zimo {
             menfeng: OWN,
-            tile: Some(tile("z3")),
+            pai: Some(pai("z3")),
         });
         assert!(matches!(act(&mut cpu, lingshang), Reply::Dapai(..)));
         assert_eq!(own_n_gang(&cpu), NGang::ZERO.increment());
@@ -272,7 +272,7 @@ mod tests {
         let mut cpu = cpu("m123p456s789z1,z222=2");
         let lingshang = Message::Gangzimo(Zimo {
             menfeng: OWN,
-            tile: Some(tile("z1")),
+            pai: Some(pai("z1")),
         });
         assert_eq!(act(&mut cpu, lingshang), Reply::Hule);
     }

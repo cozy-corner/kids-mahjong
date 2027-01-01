@@ -21,7 +21,7 @@ pub(super) fn zimo(mut ju: Ju, lunban: Wind, shared: &mut Shared) -> Status {
     ju.shoupai[lunban] = zimo_shoupai(ju.shoupai[lunban].clone(), tile);
     let all = ZimoAll {
         menfeng: lunban,
-        tile,
+        pai: tile,
     };
     let messages = ju.to_each(|wind| Message::Zimo(all.view_for(wind)));
     let phase = Status::Zimo(Zimo {
@@ -43,7 +43,7 @@ pub(super) fn gangzimo(mut ju: Ju, lunban: Wind, fulou: Fulou, shared: &mut Shar
     }
     let all = ZimoAll {
         menfeng: lunban,
-        tile,
+        pai: tile,
     };
     let messages = ju.to_each(|wind| Message::Gangzimo(all.view_for(wind)));
     let phase = Status::Zimo(Zimo {

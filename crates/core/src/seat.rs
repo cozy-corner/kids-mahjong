@@ -3,7 +3,7 @@
 use std::ops::{Index, IndexMut};
 
 use crate::fulou::Relative;
-use crate::tile::Zipai;
+use crate::pai::Zipai;
 
 /// 風。座席と、場風・自風の区別に使う。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]

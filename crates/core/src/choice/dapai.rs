@@ -43,9 +43,9 @@ pub(crate) fn try_dapai(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::pai::Pai;
     use crate::rule::Kuikae;
     use crate::shoupai::{DiscardFrom, ShoupaiView};
-    use crate::tile::Tile;
     use DiscardFrom::{Drawn, Hand};
     use DiscardKind::{Lizhi, Normal};
 
@@ -56,7 +56,7 @@ mod tests {
         kind: DiscardKind,
     ) -> Option<DapaiResult> {
         let discard = Discard {
-            tile: Tile::parse(tile).unwrap(),
+            pai: Pai::parse(tile).unwrap(),
             from,
         };
         try_dapai(
@@ -97,7 +97,7 @@ mod tests {
             ..Rule::default()
         };
         let discard = Discard {
-            tile: Tile::parse("m4").unwrap(),
+            pai: Pai::parse("m4").unwrap(),
             from: Hand,
         };
         let shoupai = Shoupai::from_notation("m456p456s789z11,m1-23,").unwrap();

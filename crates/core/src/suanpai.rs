@@ -1,24 +1,24 @@
 //! 牌数の把握。見えている牌から、残りの枚数・牌の価値・捨て牌の危険度を数える。
 
 use crate::he::Discarded;
+use crate::pai::{N_KIND, NPai, Pai, PaiKind, Rank, Suit};
 use crate::player::Player;
 use crate::seat::{Seats, Wind};
-use crate::shoupai::{HongpaiCounts, ShoupaiView, TileCounts};
-use crate::tile::{N_KIND, NPai, Rank, Suit, Tile, TileKind};
+use crate::shoupai::{HongpaiCounts, PaiCounts, ShoupaiView};
 
-fn shupai(suit: Suit, n: i32) -> Option<TileKind> {
+fn shupai(suit: Suit, n: i32) -> Option<PaiKind> {
     let rank = u8::try_from(n).ok().and_then(Rank::new)?;
-    Some(TileKind::Shupai(suit, rank))
+    Some(PaiKind::Shupai(suit, rank))
 }
 
 /// 牌数の把握。自席から見える牌を卓の情報から数えて、牌の残り枚数・価値・捨て牌の危険度を求める。
 #[derive(Debug, Clone)]
 pub struct SuanPai {
-    paishu: TileCounts,
+    paishu: PaiCounts,
     hongpai: HongpaiCounts,
     zhuangfeng: Wind,
     menfeng: Wind,
-    baopai: Vec<TileKind>,
+    baopai: Vec<PaiKind>,
     dapai: Seats<[bool; N_KIND]>,
 }
 
@@ -49,14 +49,14 @@ impl SuanPai {
                 model.open_hand(menfeng).melds().to_vec()
             };
             for fulou in melds {
-                for &tile in fulou.tiles().as_slice() {
+                for &tile in fulou.pai().as_slice() {
                     suanpai.decrease(tile);
                 }
             }
             // 鳴かれた牌は、副露のほうで数える。
             for discarded in model.he(menfeng) {
                 if discarded.called_from.is_none() {
-                    suanpai.decrease(discarded.dapai.tile);
+                    suanpai.decrease(discarded.dapai.pai);
                 }
             }
         }
@@ -76,14 +76,14 @@ impl SuanPai {
 
     fn add_dapai<'a>(&mut self, menfeng: Wind, he: impl IntoIterator<Item = &'a Discarded>) {
         for discarded in he {
-            let slot = TileCounts::slot(discarded.dapai.tile.kind());
+            let slot = PaiCounts::slot(discarded.dapai.pai.kind());
             self.dapai[menfeng][slot] = true;
         }
     }
 
     fn from_hongpai(hongpai: HongpaiCounts) -> SuanPai {
-        let mut paishu = TileCounts::new();
-        for kind in TileKind::all() {
+        let mut paishu = PaiCounts::new();
+        for kind in PaiKind::all() {
             paishu[kind] = NPai::new(4).expect("4枚");
         }
         SuanPai {
@@ -96,29 +96,29 @@ impl SuanPai {
         }
     }
 
-    fn decrease(&mut self, tile: Tile) {
+    fn decrease(&mut self, tile: Pai) {
         let kind = tile.kind();
         self.paishu[kind] = self.paishu[kind]
             .checked_sub(NPai::ONE)
             .expect("見えた牌は4枚まで");
-        if let (true, TileKind::Shupai(suit, _)) = (tile.is_hongpai(), kind) {
+        if let (true, PaiKind::Shupai(suit, _)) = (tile.is_hongpai(), kind) {
             assert!(self.hongpai.take(suit), "見えた赤牌は牌山の枚数まで");
         }
     }
 
     /// 牌種 `kind` の、まだ見えていない枚数。赤5も数える。
-    pub fn paishu(&self, kind: TileKind) -> u8 {
+    pub fn paishu(&self, kind: PaiKind) -> u8 {
         self.paishu[kind].get()
     }
 
-    fn weight(&self, kind: Option<TileKind>) -> u32 {
+    fn weight(&self, kind: Option<PaiKind>) -> u32 {
         let Some(kind) = kind else {
             return 0;
         };
         let doubled = self
             .baopai
             .iter()
-            .filter(|&&indicator| TileKind::zhenbaopai(indicator) == kind)
+            .filter(|&&indicator| PaiKind::zhenbaopai(indicator) == kind)
             .count();
         1 << doubled
     }
@@ -128,10 +128,10 @@ impl SuanPai {
     }
 
     /// 牌 `tile` の価値。待ちになりやすい牌ほど大きく、ドラや役牌に関わる牌ほど大きい。
-    pub fn paijia(&self, tile: Tile) -> u32 {
+    pub fn paijia(&self, tile: Pai) -> u32 {
         let kind = tile.kind();
         let value = match kind {
-            TileKind::Zipai(honor) => {
+            PaiKind::Zipai(honor) => {
                 let mut value = u32::from(self.paishu(kind)) * self.weight(Some(kind));
                 if honor == self.zhuangfeng.zipai() {
                     value *= 2;
@@ -144,12 +144,12 @@ impl SuanPai {
                 }
                 value
             }
-            TileKind::Shupai(suit, rank) => self.shupai_paijia(tile, suit, i32::from(rank.get())),
+            PaiKind::Shupai(suit, rank) => self.shupai_paijia(tile, suit, i32::from(rank.get())),
         };
         value * self.weight(Some(kind))
     }
 
-    fn shupai_paijia(&self, tile: Tile, suit: Suit, n: i32) -> u32 {
+    fn shupai_paijia(&self, tile: Pai, suit: Suit, n: i32) -> u32 {
         let count = |i: i32| self.remaining(suit, i);
         let left = count(n - 2).min(count(n - 1));
         let center = count(n - 1).min(count(n + 1));
@@ -168,15 +168,15 @@ impl SuanPai {
     }
 
     /// 席 `menfeng` の打牌に対する、牌 `tile` の危険度。現物は0。
-    pub fn suan_weixian(&self, tile: Tile, menfeng: Wind) -> u32 {
+    pub fn suan_weixian(&self, tile: Pai, menfeng: Wind) -> u32 {
         let kind = tile.kind();
-        let discarded = |kind: Option<TileKind>| {
-            kind.is_some_and(|kind| self.dapai[menfeng][TileCounts::slot(kind)])
+        let discarded = |kind: Option<PaiKind>| {
+            kind.is_some_and(|kind| self.dapai[menfeng][PaiCounts::slot(kind)])
         };
         if discarded(Some(kind)) {
             return 0;
         }
-        let TileKind::Shupai(suit, rank) = kind else {
+        let PaiKind::Shupai(suit, rank) = kind else {
             return u32::from(self.paishu(kind).min(3));
         };
         let n = i32::from(rank.get());
@@ -202,7 +202,7 @@ mod tests {
     use super::*;
     use crate::message::Message;
     use crate::message::testing;
-    use crate::message::testing::{fulou, gang, kaigang, tile, zimo};
+    use crate::message::testing::{fulou, gang, kaigang, pai, zimo};
     use crate::player::Player;
     use crate::rule::Hongpai;
     use crate::rule::Rule;
@@ -228,7 +228,7 @@ mod tests {
             counts[0] = suanpai.hongpai[suit_of(suit)].get();
         }
         for n in 1..=9u8 {
-            counts[usize::from(n)] = suanpai.paishu(tile(&format!("{suit}{n}")).kind());
+            counts[usize::from(n)] = suanpai.paishu(pai(&format!("{suit}{n}")).kind());
         }
         counts
     }
@@ -236,7 +236,7 @@ mod tests {
     fn honors(suanpai: &SuanPai) -> [u8; 8] {
         let mut counts = [0; 8];
         for n in 1..=7u8 {
-            counts[usize::from(n)] = suanpai.paishu(tile(&format!("z{n}")).kind());
+            counts[usize::from(n)] = suanpai.paishu(pai(&format!("z{n}")).kind());
         }
         counts
     }
@@ -304,7 +304,7 @@ mod tests {
         let suanpai = table.suanpai();
         assert_eq!(suanpai.zhuangfeng, Wind::South);
         assert_eq!(suanpai.menfeng, Wind::West);
-        assert_eq!(suanpai.baopai, [tile("m1").kind()]);
+        assert_eq!(suanpai.baopai, [pai("m1").kind()]);
         assert_eq!(counts(&suanpai, 'm'), [1, 2, 3, 3, 4, 4, 4, 4, 4, 4]);
         assert_eq!(counts(&suanpai, 'p'), [0, 4, 4, 4, 3, 3, 3, 4, 4, 4]);
         assert_eq!(counts(&suanpai, 's'), [1, 4, 4, 4, 4, 4, 4, 3, 3, 3]);
@@ -328,7 +328,7 @@ mod tests {
         table.feed(&testing::qipai(Wind::East, 0, "z2", "m123p456s789z1234"));
         let suanpai = table.suanpai();
         assert_eq!(counts(&suanpai, 'm'), [1, 3, 3, 3, 4, 4, 4, 4, 4, 4]);
-        assert_eq!(suanpai.suan_weixian(tile("m1"), OTHER), 6);
+        assert_eq!(suanpai.suan_weixian(pai("m1"), OTHER), 6);
     }
 
     #[test]
@@ -445,12 +445,12 @@ mod tests {
         let mut table = table();
         table.feed(&kaigang("s0"));
         let suanpai = table.suanpai();
-        assert_eq!(suanpai.baopai, [tile("z1").kind(), tile("s0").kind()]);
+        assert_eq!(suanpai.baopai, [pai("z1").kind(), pai("s0").kind()]);
         assert_eq!(counts(&suanpai, 's'), [0, 4, 4, 4, 4, 3, 4, 4, 4, 4]);
     }
 
     fn paijia_all(suanpai: &SuanPai, suit: char) -> [u32; 10] {
-        std::array::from_fn(|n| suanpai.paijia(tile(&format!("{suit}{n}"))))
+        std::array::from_fn(|n| suanpai.paijia(pai(&format!("{suit}{n}"))))
     }
 
     #[test]
@@ -473,7 +473,7 @@ mod tests {
         );
         for n in 1..=7 {
             let expected = [0, 16, 4, 4, 4, 8, 8, 8][n];
-            assert_eq!(suanpai.paijia(tile(&format!("z{n}"))), expected);
+            assert_eq!(suanpai.paijia(pai(&format!("z{n}"))), expected);
         }
     }
 
@@ -496,12 +496,12 @@ mod tests {
         );
         for n in 1..=7 {
             let expected = [0, 0, 48, 3, 4, 8, 8, 8][n];
-            assert_eq!(suanpai.paijia(tile(&format!("z{n}"))), expected);
+            assert_eq!(suanpai.paijia(pai(&format!("z{n}"))), expected);
         }
     }
 
     fn danger(table: &Table, s: &str) -> u32 {
-        table.suanpai().suan_weixian(tile(s), OTHER)
+        table.suanpai().suan_weixian(pai(s), OTHER)
     }
 
     #[test]
@@ -580,7 +580,7 @@ mod tests {
         table.feed(&dapai(OTHER, "m1", DiscardKind::Lizhi));
         table.feed(&dapai(Wind::West, "p5", DiscardKind::Normal));
         assert_eq!(danger(&table, "p0"), 0);
-        assert_eq!(table.suanpai().suan_weixian(tile("p5"), Wind::North), 12);
+        assert_eq!(table.suanpai().suan_weixian(pai("p5"), Wind::North), 12);
     }
 
     #[test]
@@ -602,6 +602,6 @@ mod tests {
             DiscardKind::Lizhi,
         ));
         table.feed(&dapai(Wind::West, "p5", DiscardKind::Normal));
-        assert_eq!(table.suanpai().suan_weixian(tile("p5"), OWN), 12);
+        assert_eq!(table.suanpai().suan_weixian(pai("p5"), OWN), 12);
     }
 }

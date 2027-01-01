@@ -1,11 +1,11 @@
 use super::{Strategy, after_dapai, lizhi_seats};
 use crate::fulou::{Call, Kan, Relative};
 use crate::hule::Win;
+use crate::pai::Pai;
 use crate::player::Player;
 use crate::shoupai::gang_shoupai;
 use crate::shoupai::{Discard, DiscardKind, Shoupai};
 use crate::suanpai::SuanPai;
-use crate::tile::Tile;
 use crate::xiangting::{tingpai, xiangting};
 
 /// 思考ルーチン 0102。
@@ -29,7 +29,7 @@ impl Strategy for Player0102 {
         xiangting(shoupai).get() >= 4 && player.allow_pingju(shoupai)
     }
 
-    fn select_fulou(&self, _player: &Player, _tile: Tile, _from: Relative) -> Option<Call> {
+    fn select_fulou(&self, _player: &Player, _tile: Pai, _from: Relative) -> Option<Call> {
         None
     }
 
@@ -52,7 +52,7 @@ impl Strategy for Player0102 {
         let suanpai = SuanPai::new(player);
 
         let lizhi_seats = lizhi_seats(player);
-        let weixian = |tile: Tile| {
+        let weixian = |tile: Pai| {
             lizhi_seats
                 .iter()
                 .map(|&seat| suanpai.suan_weixian(tile, seat))
@@ -62,7 +62,7 @@ impl Strategy for Player0102 {
         let anquan = if lizhi_seats.is_empty() {
             None
         } else {
-            candidates.iter().copied().min_by_key(|d| weixian(d.tile))
+            candidates.iter().copied().min_by_key(|d| weixian(d.pai))
         };
 
         let n = xiangting(shoupai);
@@ -74,7 +74,7 @@ impl Strategy for Player0102 {
             if xiangting(&after) > n {
                 continue;
             }
-            let mut x = 1.0 - f64::from(suanpai.paijia(discard.tile)) / 100.0;
+            let mut x = 1.0 - f64::from(suanpai.paijia(discard.pai)) / 100.0;
             for wait in tingpai(&after) {
                 x += f64::from(suanpai.paishu(wait.kind()));
             }
@@ -86,7 +86,7 @@ impl Strategy for Player0102 {
         let mut dapai = dapai.expect("打牌の候補がある");
 
         if let Some(anquan) = anquan
-            && (n.get() > 1 || n.get() == 1 && weixian(dapai.tile) > 5)
+            && (n.get() > 1 || n.get() == 1 && weixian(dapai.pai) > 5)
         {
             dapai = anquan;
         }
@@ -109,7 +109,7 @@ mod tests {
     use super::*;
     use crate::hule::Rong;
     use crate::message::Message;
-    use crate::message::testing::{self, kan, tile, zimo};
+    use crate::message::testing::{self, kan, pai, zimo};
     use crate::rule::Rule;
     use crate::seat::Wind;
     use crate::shoupai::DiscardFrom;
@@ -157,18 +157,18 @@ mod tests {
         }
     }
 
-    fn selected(table: &Table) -> (Tile, DiscardFrom, DiscardKind) {
+    fn selected(table: &Table) -> (Pai, DiscardFrom, DiscardKind) {
         let (discard, kind) = table.cpu.select_dapai(&table.player);
-        (discard.tile, discard.from, kind)
+        (discard.pai, discard.from, kind)
     }
 
-    fn from_hand(s: &str) -> (Tile, DiscardFrom, DiscardKind) {
-        (tile(s), DiscardFrom::Hand, DiscardKind::Normal)
+    fn from_hand(s: &str) -> (Pai, DiscardFrom, DiscardKind) {
+        (pai(s), DiscardFrom::Hand, DiscardKind::Normal)
     }
 
     fn ron(s: &str) -> Rong {
         Rong {
-            tile: tile(s),
+            pai: pai(s),
             from: Relative::Next,
         }
     }
@@ -216,7 +216,7 @@ mod tests {
         table.discard(Wind::South, "z7", DiscardKind::Normal);
         let call = table
             .cpu
-            .select_fulou(&table.player, tile("z7"), Relative::Next);
+            .select_fulou(&table.player, pai("z7"), Relative::Next);
         assert_eq!(call, None);
     }
 
@@ -269,7 +269,7 @@ mod tests {
         table.draw("z4");
         assert_eq!(
             selected(&table),
-            (tile("z4"), DiscardFrom::Drawn, DiscardKind::Normal)
+            (pai("z4"), DiscardFrom::Drawn, DiscardKind::Normal)
         );
     }
 
@@ -288,7 +288,7 @@ mod tests {
         table.draw("z2");
         assert_eq!(
             selected(&table),
-            (tile("s5"), DiscardFrom::Hand, DiscardKind::Lizhi)
+            (pai("s5"), DiscardFrom::Hand, DiscardKind::Lizhi)
         );
     }
 

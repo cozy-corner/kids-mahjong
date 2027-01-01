@@ -6,16 +6,16 @@ use super::{Shared, Status};
 use crate::fulou::Kakan;
 use crate::hule::{HuleParam, Lizhi, Win, hule};
 use crate::message::{self, Message, Reply};
+use crate::pai::Pai;
 use crate::rule::{GameLength, Lianzhuang};
 use crate::seat::Wind;
 use crate::shoupai::Shoupai;
-use crate::tile::Tile;
 
 #[derive(Debug, Clone, Copy)]
 pub(super) enum Cause {
     Zimo,
     Lingshang,
-    Dapai(Tile),
+    Dapai(Pai),
     Qianggang(Kakan),
 }
 
@@ -52,7 +52,7 @@ fn announce(
     let menfeng = winners.pop_front().unwrap_or(lunban);
     let win = ju.win_for(menfeng, lunban, cause);
     let shoupai = ju.shoupai[menfeng].clone();
-    let ura_dora = ju.shan.fubaopai().map(<[Tile]>::to_vec);
+    let ura_dora = ju.shan.fubaopai().map(<[Pai]>::to_vec);
     let fubaopai = ju.lizhi[menfeng].and(ura_dora.clone());
     let lizhi = ju.lizhi[menfeng].map(|kind| Lizhi {
         kind,
@@ -75,7 +75,7 @@ fn announce(
         (
             Shoupai::WaitingZimo(shoupai),
             Win::Rong(ron) | Win::Qianggang(ron) | Win::Houtei(ron),
-        ) => (shoupai.zimo(ron.tile), Some(lunban)),
+        ) => (shoupai.zimo(ron.pai), Some(lunban)),
         (Shoupai::AfterZimo(shoupai), _) => (shoupai, None),
         _ => panic!("和了の種類が手牌に合う"),
     };

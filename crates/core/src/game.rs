@@ -279,6 +279,7 @@ mod tests {
     use crate::hule::Jicun;
     use crate::message::testing::{call, kan};
     use crate::message::{Hule, PingjuKind, Zimo as ZimoMessage};
+    use crate::pai::Pai;
     use crate::rng::Seed;
     use crate::rule::Lianzhuang;
     use crate::rule::{GameLength, Rule, SimultaneousWins};
@@ -287,7 +288,6 @@ mod tests {
     use crate::shoupai::DiscardFrom;
     use crate::shoupai::DiscardKind;
     use crate::shoupai::Shoupai;
-    use crate::tile::Tile;
     use crate::yaku::Yaku;
     use crate::yaku::{Haidi, Tianhu};
 
@@ -299,12 +299,12 @@ mod tests {
         }
     }
 
-    fn tile(s: &str) -> Tile {
-        Tile::parse(s).unwrap()
+    fn tile(s: &str) -> Pai {
+        Pai::parse(s).unwrap()
     }
 
     /// `m123p4` のような表記を牌の列にする。
-    fn tiles(s: &str) -> Vec<Tile> {
+    fn tiles(s: &str) -> Vec<Pai> {
         let mut suit = ' ';
         let mut out = Vec::new();
         for c in s.chars() {
@@ -318,8 +318,8 @@ mod tests {
     }
 
     /// 4席の配牌（表記）と、ツモ順の位置（0〜51が配牌、52からが配牌の後のツモ、122からが王牌）に置く牌を決めた山。残りの牌は並べ順に埋める。
-    fn wall(shoupai: [&str; 4], placed: &[(usize, &str)]) -> Vec<Tile> {
-        let mut deck: Vec<Tile> = Vec::new();
+    fn wall(shoupai: [&str; 4], placed: &[(usize, &str)]) -> Vec<Pai> {
+        let mut deck: Vec<Pai> = Vec::new();
         for suit in ["m", "p", "s"] {
             for n in 1..=9 {
                 for i in 0..4 {
@@ -333,8 +333,8 @@ mod tests {
                 deck.push(tile(&format!("z{n}")));
             }
         }
-        let mut slots: Vec<Option<Tile>> = vec![None; 136];
-        let mut place = |slots: &mut Vec<Option<Tile>>, index: usize, t: Tile| {
+        let mut slots: Vec<Option<Pai>> = vec![None; 136];
+        let mut place = |slots: &mut Vec<Option<Pai>>, index: usize, t: Pai| {
             let at = deck.iter().position(|&d| d == t).unwrap();
             deck.remove(at);
             slots[index] = Some(t);
@@ -356,10 +356,10 @@ mod tests {
 
     fn tsumogiri(msg: &Message) -> Response {
         match msg {
-            Message::Zimo(zimo) | Message::Gangzimo(zimo) => match zimo.tile {
+            Message::Zimo(zimo) | Message::Gangzimo(zimo) => match zimo.pai {
                 Some(tile) => Response::Reply(Reply::Dapai(
                     Discard {
-                        tile,
+                        pai: tile,
                         from: DiscardFrom::Drawn,
                     },
                     DiscardKind::Normal,
@@ -376,7 +376,7 @@ mod tests {
         Box::new(tsumogiri)
     }
 
-    fn game(wall: Vec<Tile>, behaviors: [Behavior; 4]) -> Game {
+    fn game(wall: Vec<Pai>, behaviors: [Behavior; 4]) -> Game {
         game_with(Rule::default(), wall, behaviors)
     }
 
@@ -399,7 +399,7 @@ mod tests {
         })
     }
 
-    fn game_with(rule: Rule, wall: Vec<Tile>, behaviors: [Behavior; 4]) -> Game {
+    fn game_with(rule: Rule, wall: Vec<Pai>, behaviors: [Behavior; 4]) -> Game {
         let players = Players::from(
             behaviors.map(|b| Box::new(FnPlayer(stop_at_second_qipai(b))) as Box<dyn Player>),
         );
@@ -431,7 +431,7 @@ mod tests {
     const SOUTH: PlayerId = PlayerId::ALL[1];
 
     /// 親の最初のツモで和了できる配牌と山。
-    fn tenhou_wall() -> Vec<Tile> {
+    fn tenhou_wall() -> Vec<Pai> {
         wall(["m123456p123s789z1", "", "", ""], &[(52, "z1")])
     }
 
@@ -439,7 +439,7 @@ mod tests {
     #[test]
     fn tenhou_ends_the_round_with_a_win_by_the_dealer() {
         let hule_on_zimo: Behavior = Box::new(|msg| match msg {
-            Message::Zimo(zimo) if zimo.tile.is_some() => Response::Reply(Reply::Hule),
+            Message::Zimo(zimo) if zimo.pai.is_some() => Response::Reply(Reply::Hule),
             _ => Response::Reply(Reply::None),
         });
         let mut game = game(tenhou_wall(), [hule_on_zimo, cpu(), cpu(), cpu()]);
@@ -462,7 +462,7 @@ mod tests {
     #[test]
     fn a_win_ends_a_one_round_match() {
         let hule_on_zimo: Behavior = Box::new(|msg| match msg {
-            Message::Zimo(zimo) if zimo.tile.is_some() => Response::Reply(Reply::Hule),
+            Message::Zimo(zimo) if zimo.pai.is_some() => Response::Reply(Reply::Hule),
             _ => Response::Reply(Reply::None),
         });
         let rule = Rule {
@@ -484,7 +484,7 @@ mod tests {
     #[test]
     fn the_match_ends_after_every_seat_replies_to_the_final_notice() {
         let hule_on_zimo: Behavior = Box::new(|msg| match msg {
-            Message::Zimo(zimo) if zimo.tile.is_some() => Response::Reply(Reply::Hule),
+            Message::Zimo(zimo) if zimo.pai.is_some() => Response::Reply(Reply::Hule),
             _ => Response::Reply(Reply::None),
         });
         let south: Behavior = Box::new(|msg| match msg {
@@ -536,7 +536,7 @@ mod tests {
     fn a_missed_ron_makes_the_seat_furiten() {
         let wall = wall(["", "", "", WAITS_P1_P4], &[(52, "p4"), (53, "p1")]);
         let north: Behavior = Box::new(|msg| match msg {
-            Message::Dapai(dapai) if dapai.dapai.tile == tile("p1") => Response::Pending,
+            Message::Dapai(dapai) if dapai.dapai.pai == tile("p1") => Response::Pending,
             _ => tsumogiri(msg),
         });
         let north_id = PlayerId::new(3).unwrap();
@@ -557,10 +557,10 @@ mod tests {
     fn ron_on_the_lizhi_declaration_tile_keeps_the_stick() {
         let east: Behavior = Box::new(|msg| match msg {
             Message::Zimo(ZimoMessage {
-                tile: Some(tile), ..
+                pai: Some(tile), ..
             }) => Response::Reply(Reply::Dapai(
                 Discard {
-                    tile: *tile,
+                    pai: *tile,
                     from: DiscardFrom::Drawn,
                 },
                 DiscardKind::Lizhi,
@@ -661,12 +661,12 @@ mod tests {
             crate::fulou::Peng::new([tile("m2"); 2], tile("m2"), Relative::Prev).unwrap(),
         );
         let south: Behavior = Box::new(move |msg| match msg {
-            Message::Dapai(dapai) if dapai.dapai.tile == tile("m2") => {
+            Message::Dapai(dapai) if dapai.dapai.pai == tile("m2") => {
                 Response::Reply(Reply::Fulou(peng))
             }
             Message::Fulou(_) => Response::Reply(Reply::Dapai(
                 Discard {
-                    tile: tile("z6"),
+                    pai: tile("z6"),
                     from: DiscardFrom::Hand,
                 },
                 DiscardKind::Normal,
@@ -697,7 +697,7 @@ mod tests {
         let ankan = Kan::Ankan(crate::fulou::Ankan::new([tile("z1"); 4]).unwrap());
         let east: Behavior = Box::new(move |msg| match msg {
             Message::Zimo(ZimoMessage {
-                tile: Some(drawn), ..
+                pai: Some(drawn), ..
             }) if *drawn == tile("z1") => Response::Reply(Reply::Gang(ankan)),
             _ => tsumogiri(msg),
         });
@@ -735,18 +735,18 @@ mod tests {
             .unwrap(),
         );
         let south: Behavior = Box::new(move |msg| match msg {
-            Message::Dapai(dapai) if dapai.dapai.tile == tile("m2") => {
+            Message::Dapai(dapai) if dapai.dapai.pai == tile("m2") => {
                 Response::Reply(Reply::Fulou(peng))
             }
             Message::Fulou(_) => Response::Reply(Reply::Dapai(
                 Discard {
-                    tile: tile("z6"),
+                    pai: tile("z6"),
                     from: DiscardFrom::Hand,
                 },
                 DiscardKind::Normal,
             )),
             Message::Zimo(ZimoMessage {
-                tile: Some(drawn), ..
+                pai: Some(drawn), ..
             }) if *drawn == tile("m2") => Response::Reply(Reply::Gang(kakan)),
             _ => tsumogiri(msg),
         });
@@ -779,7 +779,7 @@ mod tests {
     fn pending_on_own_zimo() -> Behavior {
         let mut asked = false;
         Box::new(move |msg| match msg {
-            Message::Zimo(ZimoMessage { tile: Some(_), .. }) if !asked => {
+            Message::Zimo(ZimoMessage { pai: Some(_), .. }) if !asked => {
                 asked = true;
                 Response::Pending
             }
@@ -802,13 +802,13 @@ mod tests {
             .iter()
             .find_map(|(id, message)| match message {
                 Message::Zimo(ZimoMessage {
-                    tile: Some(tile), ..
+                    pai: Some(tile), ..
                 }) if *id == west => Some(*tile),
                 _ => None,
             })
             .unwrap();
         let absent = Discard {
-            tile: tile("z7"),
+            pai: tile("z7"),
             from: DiscardFrom::Hand,
         };
         assert_eq!(
@@ -817,7 +817,7 @@ mod tests {
         );
         assert_ne!(drawn, tile("m1"));
         let not_drawn = Discard {
-            tile: tile("m1"),
+            pai: tile("m1"),
             from: DiscardFrom::Drawn,
         };
         assert_eq!(
@@ -825,7 +825,7 @@ mod tests {
             Err(StepError::InvalidReply)
         );
         let discard = Discard {
-            tile: drawn,
+            pai: drawn,
             from: DiscardFrom::Drawn,
         };
         let step = game
@@ -903,7 +903,7 @@ mod tests {
         );
     }
 
-    fn two_winners_wall() -> Vec<Tile> {
+    fn two_winners_wall() -> Vec<Pai> {
         wall(["", WAITS_P1_P4, "m123456p23s11z666", ""], &[(52, "p4")])
     }
 
@@ -996,13 +996,13 @@ mod tests {
         let mut turns = 0;
         Box::new(move |msg| match msg {
             Message::Zimo(ZimoMessage {
-                tile: Some(drawn), ..
+                pai: Some(drawn), ..
             }) => {
                 turns += 1;
                 if turns == 1 {
                     Response::Reply(Reply::Dapai(
                         Discard {
-                            tile: *drawn,
+                            pai: *drawn,
                             from: DiscardFrom::Drawn,
                         },
                         DiscardKind::Lizhi,
@@ -1035,12 +1035,12 @@ mod tests {
             let mut turns = 0;
             Box::new(move |msg| match msg {
                 Message::Zimo(ZimoMessage {
-                    tile: Some(drawn), ..
+                    pai: Some(drawn), ..
                 }) => {
                     turns += 1;
                     Response::Reply(Reply::Dapai(
                         Discard {
-                            tile: *drawn,
+                            pai: *drawn,
                             from: DiscardFrom::Drawn,
                         },
                         if turns == 1 {
@@ -1050,7 +1050,7 @@ mod tests {
                         },
                     ))
                 }
-                Message::Dapai(dapai) if dapai.dapai.tile == tile("p1") => Response::Pending,
+                Message::Dapai(dapai) if dapai.dapai.pai == tile("p1") => Response::Pending,
                 _ => Response::Reply(Reply::None),
             })
         };
@@ -1073,7 +1073,7 @@ mod tests {
             crate::fulou::Daiminkan::new([tile("m2"); 3], tile("m2"), Relative::Prev).unwrap(),
         );
         let south: Behavior = Box::new(move |msg| match msg {
-            Message::Dapai(dapai) if dapai.dapai.tile == tile("m2") => {
+            Message::Dapai(dapai) if dapai.dapai.pai == tile("m2") => {
                 Response::Reply(Reply::Fulou(kan))
             }
             _ => tsumogiri(msg),
@@ -1128,17 +1128,17 @@ mod tests {
     #[test]
     fn chi_passes_the_turn_to_the_caller_who_discards() {
         let wall = wall(["", "m13p456s789z55m99z6", "", ""], &[(52, "m2")]);
-        let numbered = |s: &str| crate::tile::Shupai::try_from(tile(s)).unwrap();
+        let numbered = |s: &str| crate::pai::Shupai::try_from(tile(s)).unwrap();
         let chi = Call::Chi(
             crate::fulou::Chi::new(numbered("m2"), [numbered("m1"), numbered("m3")]).unwrap(),
         );
         let south: Behavior = Box::new(move |msg| match msg {
-            Message::Dapai(dapai) if dapai.dapai.tile == tile("m2") => {
+            Message::Dapai(dapai) if dapai.dapai.pai == tile("m2") => {
                 Response::Reply(Reply::Fulou(chi))
             }
             Message::Fulou(_) => Response::Reply(Reply::Dapai(
                 Discard {
-                    tile: tile("z6"),
+                    pai: tile("z6"),
                     from: DiscardFrom::Hand,
                 },
                 DiscardKind::Normal,
@@ -1232,7 +1232,7 @@ mod tests {
     }
 
     /// 四風連打の山。4人が第一ツモ巡で、東をツモ切りする。
-    fn four_winds_wall() -> Vec<Tile> {
+    fn four_winds_wall() -> Vec<Pai> {
         wall(
             ["", "", "", ""],
             &[(52, "z1"), (53, "z1"), (54, "z1"), (55, "z1")],
@@ -1282,12 +1282,12 @@ mod tests {
         let mut declared = false;
         Box::new(move |msg| match msg {
             Message::Zimo(ZimoMessage {
-                tile: Some(drawn), ..
+                pai: Some(drawn), ..
             }) if !declared => {
                 declared = true;
                 Response::Reply(Reply::Dapai(
                     Discard {
-                        tile: *drawn,
+                        pai: *drawn,
                         from: DiscardFrom::Drawn,
                     },
                     DiscardKind::Lizhi,
@@ -1299,7 +1299,7 @@ mod tests {
 
     const DANQI_Z1: &str = "m123789p123s789z1";
 
-    fn four_lizhi_wall() -> Vec<Tile> {
+    fn four_lizhi_wall() -> Vec<Pai> {
         wall([DANQI_Z1; 4], &[])
     }
 
@@ -1343,13 +1343,13 @@ mod tests {
         let ankan = Kan::Ankan(crate::fulou::Ankan::new([kind; 4]).unwrap());
         Box::new(move |msg| match msg {
             Message::Zimo(ZimoMessage {
-                tile: Some(drawn), ..
+                pai: Some(drawn), ..
             }) if *drawn == kind => Response::Reply(Reply::Gang(ankan)),
             _ => tsumogiri(msg),
         })
     }
 
-    fn four_kans_wall() -> Vec<Tile> {
+    fn four_kans_wall() -> Vec<Pai> {
         let shoupai = [
             "z111m123789p123s9",
             "z222m123789p123s9",
@@ -1395,10 +1395,10 @@ mod tests {
     fn ankan_of_every_wind() -> Behavior {
         Box::new(|msg| match msg {
             Message::Zimo(ZimoMessage {
-                tile: Some(drawn), ..
+                pai: Some(drawn), ..
             })
             | Message::Gangzimo(ZimoMessage {
-                tile: Some(drawn), ..
+                pai: Some(drawn), ..
             }) if (1..=4).any(|n| *drawn == tile(&format!("z{n}"))) => {
                 let ankan = crate::fulou::Ankan::new([*drawn; 4]).unwrap();
                 Response::Reply(Reply::Gang(Kan::Ankan(ankan)))
@@ -1470,7 +1470,7 @@ mod tests {
     ];
 
     /// `seat`（配牌後のツモ順の0〜3）の席が、すべてのツモ牌を幺九牌にする山。
-    fn yaojiu_draws_wall(seat: usize) -> Vec<Tile> {
+    fn yaojiu_draws_wall(seat: usize) -> Vec<Pai> {
         let placed: Vec<(usize, &str)> = YAOJIU_DRAWS
             .iter()
             .enumerate()
@@ -1536,12 +1536,12 @@ mod tests {
             crate::fulou::Peng::new([tile("z5"); 2], tile("z5"), Relative::Prev).unwrap(),
         );
         let south: Behavior = Box::new(move |msg| match msg {
-            Message::Dapai(dapai) if dapai.dapai.tile == tile("z5") => {
+            Message::Dapai(dapai) if dapai.dapai.pai == tile("z5") => {
                 Response::Reply(Reply::Fulou(peng))
             }
             Message::Fulou(_) => Response::Reply(Reply::Dapai(
                 Discard {
-                    tile: tile("z6"),
+                    pai: tile("z6"),
                     from: DiscardFrom::Hand,
                 },
                 DiscardKind::Normal,
@@ -1550,10 +1550,10 @@ mod tests {
         });
         let mut game = game(wall, [cpu(), south, cpu(), cpu()]);
         let delivered = run(&mut game).delivered;
-        let east_discards: Vec<Tile> = messages_for(&delivered, EAST)
+        let east_discards: Vec<Pai> = messages_for(&delivered, EAST)
             .into_iter()
             .filter_map(|message| match message {
-                Message::Dapai(dapai) if dapai.menfeng == Wind::East => Some(dapai.dapai.tile),
+                Message::Dapai(dapai) if dapai.menfeng == Wind::East => Some(dapai.dapai.pai),
                 _ => None,
             })
             .collect();
@@ -1677,7 +1677,7 @@ mod tests {
 
     fn dapai(name: &str, from: DiscardFrom, kind: DiscardKind) -> Reply {
         let discard = Discard {
-            tile: tile(name),
+            pai: tile(name),
             from,
         };
         Reply::Dapai(discard, kind)

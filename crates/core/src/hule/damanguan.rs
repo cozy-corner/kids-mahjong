@@ -1,9 +1,9 @@
-use super::hupai::{TileSet, kezi, n_gangzi};
+use super::hupai::{PaiSet, kezi, n_gangzi};
 use super::mianzi::{Group, Reading, Shape};
 use super::param::{Completion, Win};
 use crate::fulou::{Fulou, Relative};
-use crate::shoupai::TileCounts;
-use crate::tile::{TileKind, Zipai};
+use crate::pai::{PaiKind, Zipai};
+use crate::shoupai::PaiCounts;
 use crate::yaku::{DamanguanMultiple, GuoshiWait, JiulianWait, SiankeWait, Sixihu, Yaku};
 
 const SINGLE: DamanguanMultiple = DamanguanMultiple::Single;
@@ -44,14 +44,14 @@ impl Damanguan {
 
 fn zipai_kezi(groups: &[Group], pick: fn(Zipai) -> bool) -> usize {
     kezi(groups)
-        .filter(|k| matches!(k, TileKind::Zipai(h) if pick(*h)))
+        .filter(|k| matches!(k, PaiKind::Zipai(h) if pick(*h)))
         .count()
 }
 
 fn jiangpai_is(groups: &[Group], pick: fn(Zipai) -> bool) -> bool {
     groups
         .iter()
-        .any(|g| matches!(g.shape, Shape::Jiangpai(TileKind::Zipai(h)) if pick(h)))
+        .any(|g| matches!(g.shape, Shape::Jiangpai(PaiKind::Zipai(h)) if pick(h)))
 }
 
 fn yiban_damanguan(groups: &[Group], completion: Completion) -> DamanguanList {
@@ -86,7 +86,7 @@ fn tianhu(win: Win) -> Option<Entry> {
     }
 }
 
-pub(super) fn damanguan(reading: &Reading, tiles: &TileSet, win: Win) -> Option<Damanguan> {
+pub(super) fn damanguan(reading: &Reading, tiles: &PaiSet, win: Win) -> Option<Damanguan> {
     let mut yaku: DamanguanList = tianhu(win).into_iter().collect();
     if let Reading::Yiban(groups) = reading {
         yaku.extend(yiban_damanguan(groups, win.completion()));
@@ -109,8 +109,8 @@ pub(super) fn damanguan(reading: &Reading, tiles: &TileSet, win: Win) -> Option<
     Damanguan::from_list(yaku)
 }
 
-fn guoshiwushuang(counts: &TileCounts, win: TileKind) -> Option<(Yaku, DamanguanMultiple)> {
-    let yaojiu = || TileKind::all().filter(|k| k.is_yaojiu());
+fn guoshiwushuang(counts: &PaiCounts, win: PaiKind) -> Option<(Yaku, DamanguanMultiple)> {
+    let yaojiu = || PaiKind::all().filter(|k| k.is_yaojiu());
     let pairs = yaojiu().filter(|k| counts[*k].get() == 2).count();
     let shape = pairs == 1 && yaojiu().all(|k| matches!(counts[k].get(), 1 | 2));
     let entry = if counts[win].get() == 2 {
@@ -121,9 +121,9 @@ fn guoshiwushuang(counts: &TileCounts, win: TileKind) -> Option<(Yaku, Damanguan
     shape.then_some(entry)
 }
 
-fn jiulianbaodeng(counts: &TileCounts, win: TileKind) -> Option<(Yaku, DamanguanMultiple)> {
+fn jiulianbaodeng(counts: &PaiCounts, win: PaiKind) -> Option<(Yaku, DamanguanMultiple)> {
     const PURE: [u8; 9] = [3, 1, 1, 1, 1, 1, 1, 1, 3];
-    let TileKind::Shupai(suit, rank) = win else {
+    let PaiKind::Shupai(suit, rank) = win else {
         return None;
     };
     let mut suit_counts = counts.suit_counts(suit);
@@ -141,14 +141,14 @@ fn jiulianbaodeng(counts: &TileCounts, win: TileKind) -> Option<(Yaku, Damanguan
 fn called_zipai(fulou: &Fulou) -> Option<(Zipai, Option<Relative>)> {
     let (tile, from) = match fulou {
         Fulou::Chi(_) => return None,
-        Fulou::Peng(m) => (m.tiles()[0], Some(m.from())),
+        Fulou::Peng(m) => (m.pai()[0], Some(m.from())),
         Fulou::Daiminkan(m) => (m.called(), Some(m.from())),
         Fulou::Kakan(m) => (m.added(), Some(m.peng().from())),
-        Fulou::Ankan(m) => (m.tiles()[0], None),
+        Fulou::Ankan(m) => (m.pai()[0], None),
     };
     match tile.kind() {
-        TileKind::Zipai(honor) => Some((honor, from)),
-        TileKind::Shupai(..) => None,
+        PaiKind::Zipai(honor) => Some((honor, from)),
+        PaiKind::Shupai(..) => None,
     }
 }
 
@@ -172,9 +172,9 @@ pub(super) fn baojia(melds: &[Fulou], yaku: Yaku) -> Option<Relative> {
 }
 
 pub(super) fn shape_damanguan(
-    counts: &TileCounts,
+    counts: &PaiCounts,
     melds: &[Fulou],
-    win: TileKind,
+    win: PaiKind,
 ) -> Option<(Yaku, DamanguanMultiple)> {
     if !melds.is_empty() {
         return None;
@@ -188,11 +188,11 @@ mod tests {
         HuleError, HuleParam, HuleResult, HuleValue, Jicun, Lizhi, LizhiKind, Rong, Win, hule,
     };
     use super::*;
+    use crate::pai::Pai;
     use crate::rule::Rule;
     use crate::seat::{Seats, Wind};
     use crate::shoupai::Shoupai;
     use crate::shoupai::ShoupaiView;
-    use crate::tile::Tile;
     use crate::yaku::{DamanguanCount, Tianhu, Value};
 
     fn hule_with(shoupai: &str, ron: Option<&str>, rule: Rule, dora: &str) -> HuleResult {
@@ -200,7 +200,7 @@ mod tests {
             rule,
             Wind::East,
             Wind::South,
-            vec![Tile::parse(dora).unwrap()],
+            vec![Pai::parse(dora).unwrap()],
             None,
             Jicun::default(),
         )
@@ -208,7 +208,7 @@ mod tests {
         let win = match ron {
             None => Win::Zimo,
             Some(t) => Win::Rong(Rong {
-                tile: Tile::parse(t).unwrap(),
+                pai: Pai::parse(t).unwrap(),
                 from: Relative::Across,
             }),
         };
@@ -397,13 +397,13 @@ mod tests {
             Rule::default(),
             Wind::East,
             Wind::South,
-            vec![Tile::parse("z1").unwrap()],
+            vec![Pai::parse("z1").unwrap()],
             None,
             Jicun::default(),
         )
         .unwrap();
         let win = Win::Rong(Rong {
-            tile: Tile::parse("m1").unwrap(),
+            pai: Pai::parse("m1").unwrap(),
             from: Relative::Across,
         });
         let shoupai = Shoupai::from_notation("m19p19s19z1234566").unwrap();
@@ -416,11 +416,11 @@ mod tests {
             Rule::default(),
             Wind::East,
             Wind::South,
-            vec![Tile::parse("m2").unwrap()],
+            vec![Pai::parse("m2").unwrap()],
             Some(Lizhi {
                 kind: LizhiKind::Single,
                 yifa: true,
-                fubaopai: vec![Tile::parse("m5").unwrap()],
+                fubaopai: vec![Pai::parse("m5").unwrap()],
             }),
             Jicun::default(),
         )
@@ -440,7 +440,7 @@ mod tests {
             rule,
             Wind::East,
             Wind::South,
-            vec![Tile::parse("m1").unwrap()],
+            vec![Pai::parse("m1").unwrap()],
             None,
             Jicun {
                 changbang: 1,
@@ -451,7 +451,7 @@ mod tests {
         let win = match ron {
             None => Win::Zimo,
             Some((t, from)) => Win::Rong(Rong {
-                tile: Tile::parse(t).unwrap(),
+                pai: Pai::parse(t).unwrap(),
                 from,
             }),
         };
@@ -557,11 +557,11 @@ mod tests {
             Rule::default(),
             Wind::East,
             seat,
-            dora.iter().map(|t| Tile::parse(t).unwrap()).collect(),
+            dora.iter().map(|t| Pai::parse(t).unwrap()).collect(),
             lizhi.then(|| Lizhi {
                 kind: LizhiKind::Double,
                 yifa: false,
-                fubaopai: dora.iter().map(|t| Tile::parse(t).unwrap()).collect(),
+                fubaopai: dora.iter().map(|t| Pai::parse(t).unwrap()).collect(),
             }),
             Jicun::default(),
         )
