@@ -59,12 +59,12 @@ pub(super) fn get_defen(
     base: Base,
     rule: &Rule,
     ron: Option<Relative>,
-    seat_wind: Wind,
+    menfeng: Wind,
     deposits: Deposits,
 ) -> Defen {
     let honba = i32::from(deposits.honba);
     let sticks = i32::from(deposits.lizhibang);
-    let dealer = seat_wind == Wind::East;
+    let dealer = menfeng == Wind::East;
     let rate = if dealer { 6 } else { 4 };
     let mut fenpei = Seats::default();
     let mut score = 0;
@@ -78,25 +78,25 @@ pub(super) fn get_defen(
             let liable = YakumanCount::from(pao.count).min(total);
             let share = yakuman_base(liable) / if ron.is_some() { 2 } else { 1 };
             score += share * rate;
-            fenpei[seat_wind] += share * rate;
+            fenpei[menfeng] += share * rate;
             fenpei[pao.seat] -= share * rate;
             let all = ron.is_none() && liable == total;
             (yakuman_base(total) - share, all.then_some(pao.seat))
         }
     };
-    let payer = ron.map(|from| seat_wind.shift(from)).or(pao_pays_all);
+    let payer = ron.map(|from| menfeng.shift(from)).or(pao_pays_all);
     match payer {
         Some(payer) => {
             let points = round_up(rest * rate);
             score += points;
-            fenpei[seat_wind] += points + honba * 300 + sticks * 1000;
+            fenpei[menfeng] += points + honba * 300 + sticks * 1000;
             fenpei[payer] -= points + honba * 300;
         }
         None => {
             let from_dealer = round_up(rest * 2);
             let from_other = round_up(rest);
             let mut points = 0;
-            for wind in Wind::ALL.into_iter().filter(|w| *w != seat_wind) {
+            for wind in Wind::ALL.into_iter().filter(|w| *w != menfeng) {
                 let share = if wind == Wind::East || dealer {
                     from_dealer
                 } else {
@@ -106,7 +106,7 @@ pub(super) fn get_defen(
                 fenpei[wind] -= share + honba * 100;
             }
             score += points;
-            fenpei[seat_wind] += points + honba * 300 + sticks * 1000;
+            fenpei[menfeng] += points + honba * 300 + sticks * 1000;
         }
     }
     Defen { score, fenpei }

@@ -180,8 +180,8 @@ fn beikou(groups: &[Group]) -> usize {
 
 fn fanpai(groups: &[Group], param: &HuleParam) -> HanList {
     [
-        FanpaiKind::RoundWind(param.round_wind),
-        FanpaiKind::SeatWind(param.seat_wind),
+        FanpaiKind::Zhuangfeng(param.zhuangfeng),
+        FanpaiKind::Menfeng(param.menfeng),
         FanpaiKind::Dragon(Dragon::White),
         FanpaiKind::Dragon(Dragon::Green),
         FanpaiKind::Dragon(Dragon::Red),
@@ -191,7 +191,7 @@ fn fanpai(groups: &[Group], param: &HuleParam) -> HanList {
         has_kezi(
             groups,
             match kind {
-                FanpaiKind::RoundWind(w) | FanpaiKind::SeatWind(w) => w.honor(),
+                FanpaiKind::Zhuangfeng(w) | FanpaiKind::Menfeng(w) => w.honor(),
                 FanpaiKind::Dragon(d) => d.honor(),
             },
         )

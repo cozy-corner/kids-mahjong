@@ -470,13 +470,13 @@ fn yaku_name(yaku: Yaku) -> YakuName {
         Yaku::Lingshang => Name::Lingshang,
         Yaku::Qianggang => Name::Qianggang,
         Yaku::Menqianqing => Name::Menqianqing,
-        Yaku::Fanpai(FanpaiKind::RoundWind(wind)) => match wind {
+        Yaku::Fanpai(FanpaiKind::Zhuangfeng(wind)) => match wind {
             Wind::East => Name::ZhuangfengEast,
             Wind::South => Name::ZhuangfengSouth,
             Wind::West => Name::ZhuangfengWest,
             Wind::North => Name::ZhuangfengNorth,
         },
-        Yaku::Fanpai(FanpaiKind::SeatWind(wind)) => match wind {
+        Yaku::Fanpai(FanpaiKind::Menfeng(wind)) => match wind {
             Wind::East => Name::MenfengEast,
             Wind::South => Name::MenfengSouth,
             Wind::West => Name::MenfengWest,
