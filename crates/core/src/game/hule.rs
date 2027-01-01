@@ -25,7 +25,7 @@ pub(super) struct Hule {
     lunban: Wind,
     cause: Cause,
     fenpei: crate::seat::Seats<i32>,
-    winners: VecDeque<Wind>,
+    hule: VecDeque<Wind>,
     lianzhuang: bool,
 }
 
@@ -96,7 +96,7 @@ fn announce(
         lunban,
         cause,
         fenpei,
-        winners,
+        hule: winners,
         lianzhuang: lianzhuang || dealer_stays,
     });
     shared.call_players(&phase, messages);
@@ -114,7 +114,7 @@ impl Hule {
             lunban,
             cause,
             fenpei,
-            winners,
+            hule: winners,
             lianzhuang,
         } = self;
         shared.pay(&ju.seating, fenpei);
