@@ -18,7 +18,7 @@ impl DapaiResult {
     }
 }
 
-/// `discard` が打牌の候補にないか、リーチを宣言できないのに `kind` がリーチなら `None`。
+/// `dapai` が打牌の候補にないか、リーチを宣言できないのに `kind` がリーチなら `None`。
 pub(crate) fn try_dapai(
     rule: &Rule,
     shoupai: &Shoupai,

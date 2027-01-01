@@ -254,7 +254,7 @@ impl Player {
         choice::allow_lizhi(&self.rule, shoupai, self.model.paishu(), self.defen())
     }
 
-    /// 打牌 `discard` でリーチを宣言できるか。`discard` が手牌に合わなければ panic する。
+    /// 打牌 `dapai` でリーチを宣言できるか。`dapai` が手牌に合わなければ panic する。
     pub fn allow_lizhi_with(&self, shoupai: &Shoupai, dapai: Dapai) -> bool {
         choice::allow_lizhi_with(
             &self.rule,
@@ -319,7 +319,7 @@ mod tests {
         })
     }
 
-    fn discard(menfeng: Wind, s: &str) -> Message {
+    fn hand_dapai(menfeng: Wind, s: &str) -> Message {
         dapai(menfeng, s, DapaiFrom::Hand, DapaiKind::Normal)
     }
 
@@ -360,7 +360,7 @@ mod tests {
     #[test]
     fn a_new_deal_resets_the_values_of_the_last_deal() {
         let mut player = player(0, "m123p456s789z1234");
-        feed(&mut player, &[discard(Wind::South, "z1")]);
+        feed(&mut player, &[hand_dapai(Wind::South, "z1")]);
         feed(&mut player, &[fulou(Wind::West, "z111-")]);
         assert_eq!(player.diyizimo(), Diyizimo::No);
         player.on_message(&qipai(1, "m123p456s789z1234"));
@@ -399,7 +399,7 @@ mod tests {
         let mut player = player(3, "m123p456s789z1234");
         let own = player.menfeng();
         assert_eq!(own, Wind::South);
-        player.on_message(&discard(Wind::East, "z1"));
+        player.on_message(&hand_dapai(Wind::East, "z1"));
         assert_eq!(player.diyizimo(), Diyizimo::Yes);
         feed(
             &mut player,
@@ -427,7 +427,7 @@ mod tests {
     #[test]
     fn a_discard_releases_the_furiten_when_the_winning_tiles_are_not_in_the_river() {
         let mut player = player(0, "m123p456s789z1122");
-        feed(&mut player, &[discard(OTHER, "z1")]);
+        feed(&mut player, &[hand_dapai(OTHER, "z1")]);
         assert_eq!(player.neng_rong(), NengRong::Furiten);
         feed(
             &mut player,
@@ -442,7 +442,7 @@ mod tests {
     #[test]
     fn the_furiten_is_released_up_to_the_lizhi_declaration() {
         let mut player = player(0, "m123p456s789z1122");
-        feed(&mut player, &[discard(OTHER, "z1")]);
+        feed(&mut player, &[hand_dapai(OTHER, "z1")]);
         feed(
             &mut player,
             &[
@@ -456,7 +456,7 @@ mod tests {
     #[test]
     fn the_furiten_is_not_released_after_the_lizhi() {
         let mut player = player(0, "m123p456s789z1122*");
-        feed(&mut player, &[discard(OTHER, "z1")]);
+        feed(&mut player, &[hand_dapai(OTHER, "z1")]);
         assert_eq!(player.neng_rong(), NengRong::Furiten);
         feed(
             &mut player,
@@ -471,14 +471,14 @@ mod tests {
     #[test]
     fn missing_a_winning_tile_makes_the_player_furiten() {
         let mut player = player(0, "m123p46s789z11122");
-        player.on_message(&discard(OTHER, "p0"));
+        player.on_message(&hand_dapai(OTHER, "p0"));
         assert_eq!(player.neng_rong(), NengRong::Furiten);
     }
 
     #[test]
     fn the_furiten_of_a_missed_tile_is_decided_after_the_response() {
         let mut player = player(0, "m123p46s789z11122");
-        let during = player.action(&discard(OTHER, "p0"), |player| player.neng_rong());
+        let during = player.action(&hand_dapai(OTHER, "p0"), |player| player.neng_rong());
         assert_eq!(during, NengRong::Yes);
         assert_eq!(player.neng_rong(), NengRong::Furiten);
     }
@@ -486,7 +486,7 @@ mod tests {
     #[test]
     fn the_first_round_of_draws_ends_after_the_response_to_a_fulou() {
         let mut player = player(1, "m123p456s789z1234");
-        feed(&mut player, &[discard(OWN, "z3")]);
+        feed(&mut player, &[hand_dapai(OWN, "z3")]);
         let during = player.action(&fulou(Wind::West, "z333="), |player| player.diyizimo());
         assert_eq!(during, Diyizimo::Yes);
         assert_eq!(player.diyizimo(), Diyizimo::No);
@@ -495,14 +495,14 @@ mod tests {
     #[test]
     fn a_discard_that_is_not_a_winning_tile_is_not_missed() {
         let mut player = player(0, "m123p46s789z11122");
-        player.on_message(&discard(OTHER, "p1"));
+        player.on_message(&hand_dapai(OTHER, "p1"));
         assert_eq!(player.neng_rong(), NengRong::Yes);
     }
 
     #[test]
     fn a_fulou_ends_the_first_round_of_draws() {
         let mut player = player(1, "m123p456s789z1234");
-        feed(&mut player, &[discard(OWN, "z3")]);
+        feed(&mut player, &[hand_dapai(OWN, "z3")]);
         assert_eq!(player.diyizimo(), Diyizimo::Yes);
         feed(&mut player, &[fulou(Wind::West, "z333=")]);
         assert_eq!(player.diyizimo(), Diyizimo::No);
@@ -521,12 +521,12 @@ mod tests {
         feed(
             &mut player,
             &[
-                discard(Wind::North, "m5"),
+                hand_dapai(Wind::North, "m5"),
                 fulou(Wind::West, "m555-"),
-                discard(Wind::North, "s4"),
+                hand_dapai(Wind::North, "s4"),
                 fulou(Wind::West, "s444-"),
                 zimo(OWN, Some("s9")),
-                discard(OWN, "s8"),
+                hand_dapai(OWN, "s8"),
                 gang(Wind::West, "s444-4"),
             ],
         );
@@ -601,7 +601,7 @@ mod tests {
     #[test]
     fn the_last_discard_is_a_yaku_for_ron() {
         let mut player = player(0, "m123p456s789z1122");
-        let last = discard(OTHER, "z2");
+        let last = hand_dapai(OTHER, "z2");
         let allowed = |player: &Player| {
             let win = player.rong_win(&last).unwrap();
             player.allow_hule(player.shoupai(), win)

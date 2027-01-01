@@ -272,7 +272,7 @@ pub enum Reply {
 }
 
 /// 打牌の表記。ツモ切りは `_`、リーチは `*`。
-pub(crate) fn discard(dapai: Dapai, kind: DapaiKind) -> String {
+pub(crate) fn dapai(dapai: Dapai, kind: DapaiKind) -> String {
     let mut p = dapai.pai.to_string();
     if dapai.from == DapaiFrom::Drawn {
         p.push('_');
@@ -319,9 +319,9 @@ pub(crate) fn hidden(shoupai: &OpenHand) -> Shoupai {
 }
 
 /// 河の牌の表記。
-pub(crate) fn discarded(discarded: &HeDapai) -> String {
-    let mut p = discard(discarded.dapai, discarded.kind);
-    p.extend(discarded.called_from.map(Relative::symbol));
+pub(crate) fn he_dapai(he_dapai: &HeDapai) -> String {
+    let mut p = dapai(he_dapai.dapai, he_dapai.kind);
+    p.extend(he_dapai.called_from.map(Relative::symbol));
     p
 }
 
@@ -351,7 +351,7 @@ pub fn msg(message: &Message, own: Wind) -> Msg {
         },
         Message::Dapai(dapai) => Msg::Dapai {
             l: l(dapai.menfeng),
-            p: discard(dapai.dapai, dapai.kind),
+            p: self::dapai(dapai.dapai, dapai.kind),
         },
         Message::Fulou(fulou) => Msg::Fulou {
             l: l(fulou.menfeng),

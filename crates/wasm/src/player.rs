@@ -118,7 +118,7 @@ fn fulou<M>(mianzi: Option<Vec<M>>, fulou: fn(M) -> Call) -> impl Iterator<Item 
 
 fn dapai_reply(dapai: Dapai, kind: DapaiKind) -> Reply {
     Reply::Dapai {
-        dapai: notation::discard(dapai, kind),
+        dapai: notation::dapai(dapai, kind),
     }
 }
 
@@ -169,7 +169,7 @@ mod tests {
         })
     }
 
-    fn discard(menfeng: Wind, s: &str, from: DapaiFrom, kind: DapaiKind) -> Message {
+    fn dapai_with(menfeng: Wind, s: &str, from: DapaiFrom, kind: DapaiKind) -> Message {
         Message::Dapai(DapaiMessage {
             menfeng,
             dapai: Dapai { pai: pai(s), from },
@@ -178,7 +178,7 @@ mod tests {
     }
 
     fn dapai(menfeng: Wind, s: &str) -> Message {
-        discard(menfeng, s, DapaiFrom::Drawn, DapaiKind::Normal)
+        dapai_with(menfeng, s, DapaiFrom::Drawn, DapaiKind::Normal)
     }
 
     fn fulou(s: &str) -> Reply {
@@ -232,7 +232,7 @@ mod tests {
         act(&mut player, zimo(Wind::East, Some("s1")));
         act(
             &mut player,
-            discard(Wind::East, "s1", DapaiFrom::Drawn, DapaiKind::Lizhi),
+            dapai_with(Wind::East, "s1", DapaiFrom::Drawn, DapaiKind::Lizhi),
         );
         let seen = act(&mut player, zimo(Wind::East, Some("p9")));
         assert_eq!(seen, dapai_replies(&["p9_"]));
