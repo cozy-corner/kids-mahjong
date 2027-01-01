@@ -4,16 +4,16 @@ use crate::tile::NPai;
 
 /// 色ごとの赤5の枚数。各色0〜4枚。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct RedTiles {
+pub struct Hongpai {
     man: NPai,
     pin: NPai,
     sou: NPai,
 }
 
-impl RedTiles {
+impl Hongpai {
     /// 色ごとの赤5の枚数から作る。
-    pub fn new(man: NPai, pin: NPai, sou: NPai) -> RedTiles {
-        RedTiles { man, pin, sou }
+    pub fn new(man: NPai, pin: NPai, sou: NPai) -> Hongpai {
+        Hongpai { man, pin, sou }
     }
 
     /// 萬子の赤5の枚数。
@@ -203,7 +203,7 @@ pub struct Rule {
     /// 場風と自風が同じ風の雀頭を2符にするか。しないと4符。
     pub double_wind_jiangpai_two_fu: bool,
     /// 牌山に入れる赤5の枚数（色ごと）。
-    pub red_tiles: RedTiles,
+    pub hongpai: Hongpai,
     /// 副露した手でも断幺九を認めるか（喰いタン）。
     pub open_tanyao: bool,
     /// 喰い替えの許可の範囲。
@@ -265,7 +265,7 @@ impl Default for Rule {
                 fourth: RankPoint::Tenths(-200),
             },
             double_wind_jiangpai_two_fu: false,
-            red_tiles: RedTiles::new(NPai::ONE, NPai::ONE, NPai::ONE),
+            hongpai: Hongpai::new(NPai::ONE, NPai::ONE, NPai::ONE),
             open_tanyao: true,
             kuikae: Kuikae::Forbidden,
             game_length: GameLength::EastSouth,
@@ -313,7 +313,7 @@ mod tests {
             .unwrap()
         );
         assert!(!r.double_wind_jiangpai_two_fu);
-        assert_eq!(r.red_tiles, RedTiles::new(NPai::ONE, NPai::ONE, NPai::ONE));
+        assert_eq!(r.hongpai, Hongpai::new(NPai::ONE, NPai::ONE, NPai::ONE));
         assert!(r.open_tanyao);
         assert_eq!(r.kuikae, Kuikae::Forbidden);
         assert_eq!(r.game_length, GameLength::EastSouth);
@@ -342,10 +342,10 @@ mod tests {
 
     #[test]
     fn red_tiles_hold_checked_counts_per_suit() {
-        let d = Rule::default().red_tiles;
+        let d = Rule::default().hongpai;
         assert_eq!((d.man().get(), d.pin().get(), d.sou().get()), (1, 1, 1));
         let count = |n| NPai::new(n).unwrap();
-        let r = RedTiles::new(count(2), count(1), count(0));
+        let r = Hongpai::new(count(2), count(1), count(0));
         assert_eq!((r.man().get(), r.pin().get(), r.sou().get()), (2, 1, 0));
         assert!(NPai::new(5).is_none());
     }

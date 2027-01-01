@@ -117,15 +117,15 @@ impl TileCounts {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub(crate) struct RedCounts {
+pub(crate) struct HongpaiCounts {
     man: NPai,
     pin: NPai,
     sou: NPai,
 }
 
-impl RedCounts {
-    pub(crate) fn new(man: NPai, pin: NPai, sou: NPai) -> RedCounts {
-        RedCounts { man, pin, sou }
+impl HongpaiCounts {
+    pub(crate) fn new(man: NPai, pin: NPai, sou: NPai) -> HongpaiCounts {
+        HongpaiCounts { man, pin, sou }
     }
 
     fn add(&mut self, suit: Suit) -> Result<(), ParseError> {
@@ -146,7 +146,7 @@ impl RedCounts {
     }
 }
 
-impl Index<Suit> for RedCounts {
+impl Index<Suit> for HongpaiCounts {
     type Output = NPai;
 
     fn index(&self, suit: Suit) -> &NPai {
@@ -158,7 +158,7 @@ impl Index<Suit> for RedCounts {
     }
 }
 
-impl IndexMut<Suit> for RedCounts {
+impl IndexMut<Suit> for HongpaiCounts {
     fn index_mut(&mut self, suit: Suit) -> &mut NPai {
         match suit {
             Suit::Man => &mut self.man,
@@ -234,13 +234,13 @@ impl ChiOrPeng {
 }
 
 mod sealed {
-    use super::{Fulou, RedCounts, Tile, TileCounts};
+    use super::{Fulou, HongpaiCounts, Tile, TileCounts};
 
     /// 手の内の牌。ツモ牌も含む。
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Bingpai {
         pub(super) counts: TileCounts,
-        pub(super) reds: RedCounts,
+        pub(super) hongpai: HongpaiCounts,
     }
 
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -292,17 +292,17 @@ impl Bingpai {
     fn new() -> Bingpai {
         Bingpai {
             counts: TileCounts::new(),
-            reds: RedCounts::default(),
+            hongpai: HongpaiCounts::default(),
         }
     }
 
     fn tiles(&self) -> Vec<Tile> {
         let mut tiles = Vec::new();
-        let mut reds = self.reds;
+        let mut reds = self.hongpai;
         for (kind, n) in self.counts.iter() {
             tiles.extend((0..n.get()).map(|_| match kind {
                 TileKind::Shupai(suit, rank) if rank.get() == 5 && reds.take(suit) => {
-                    Tile::red_five(suit)
+                    Tile::hongpai(suit)
                 }
                 _ => Tile::plain(kind),
             }));
@@ -390,8 +390,8 @@ impl Bingpai {
         let plain = Tile::plain(kind);
         let pairs = match kind {
             TileKind::Shupai(suit, rank) if rank.get() == 5 => {
-                let red = Tile::red_five(suit);
-                let reds = self.reds[suit].get();
+                let red = Tile::hongpai(suit);
+                let reds = self.hongpai[suit].get();
                 let plains = count.saturating_sub(reds);
                 let mut pairs = Vec::new();
                 if reds >= 2 {
@@ -435,8 +435,8 @@ impl Bingpai {
             return Vec::new();
         }
         let added = match kind {
-            TileKind::Shupai(suit, rank) if rank.get() == 5 && self.reds[suit].get() > 0 => {
-                Tile::red_five(suit)
+            TileKind::Shupai(suit, rank) if rank.get() == 5 && self.hongpai[suit].get() > 0 => {
+                Tile::hongpai(suit)
             }
             _ => Tile::plain(kind),
         };
@@ -473,8 +473,8 @@ impl Bingpai {
     fn tiles_of(&self, kind: TileKind) -> Vec<Tile> {
         (0..self.counts[kind].get())
             .map(|i| match kind {
-                TileKind::Shupai(suit, rank) if rank.get() == 5 && i < self.reds[suit].get() => {
-                    Tile::red_five(suit)
+                TileKind::Shupai(suit, rank) if rank.get() == 5 && i < self.hongpai[suit].get() => {
+                    Tile::hongpai(suit)
                 }
                 _ => Tile::plain(kind),
             })
@@ -487,13 +487,13 @@ impl Bingpai {
         };
         let total = self.counts[TileKind::Shupai(suit, rank)].get();
         let reds = if rank.get() == 5 {
-            self.reds[suit].get()
+            self.hongpai[suit].get()
         } else {
             0
         };
         let mut tiles = Vec::new();
         if reds > 0 {
-            tiles.extend(Shupai::try_from(Tile::red_five(suit)).ok());
+            tiles.extend(Shupai::try_from(Tile::hongpai(suit)).ok());
         }
         if total > reds {
             let plain = Tile::plain(TileKind::Shupai(suit, rank));
@@ -507,8 +507,8 @@ impl Bingpai {
         let count = self.counts[kind]
             .checked_add(NPai::ONE)
             .expect("同じ牌は手の内に4枚まで");
-        if let (true, TileKind::Shupai(suit, _)) = (tile.is_red(), kind) {
-            self.reds.add(suit).expect("赤牌は手の内に4枚まで");
+        if let (true, TileKind::Shupai(suit, _)) = (tile.is_hongpai(), kind) {
+            self.hongpai.add(suit).expect("赤牌は手の内に4枚まで");
         }
         self.counts[kind] = count;
     }
@@ -520,11 +520,11 @@ impl Bingpai {
             return false;
         };
         if let TileKind::Shupai(suit, rank) = kind {
-            if tile.is_red() {
-                if !self.reds.take(suit) {
+            if tile.is_hongpai() {
+                if !self.hongpai.take(suit) {
                     return false;
                 }
-            } else if rank.get() == 5 && self.counts[kind] <= self.reds[suit] {
+            } else if rank.get() == 5 && self.counts[kind] <= self.hongpai[suit] {
                 return false;
             }
         }
@@ -534,10 +534,10 @@ impl Bingpai {
 
     /// 全部を手の内から取り除く。1枚でも手の内になければ、手牌を変えず false を返す。
     fn decrease_all(&mut self, tiles: &[Tile]) -> bool {
-        let saved = (self.counts, self.reds);
+        let saved = (self.counts, self.hongpai);
         for &tile in tiles {
             if !self.decrease(tile) {
-                (self.counts, self.reds) = saved;
+                (self.counts, self.hongpai) = saved;
                 return false;
             }
         }
@@ -682,8 +682,8 @@ impl Shoupai {
             bingpai.counts[t.kind()] = bingpai.counts[t.kind()]
                 .checked_add(NPai::ONE)
                 .ok_or(ParseError::TooMany)?;
-            if let (true, TileKind::Shupai(suit, _)) = (t.is_red(), t.kind()) {
-                bingpai.reds.add(suit)?;
+            if let (true, TileKind::Shupai(suit, _)) = (t.is_hongpai(), t.kind()) {
+                bingpai.hongpai.add(suit)?;
             }
         }
         let mut total = bingpai.counts;
@@ -1514,7 +1514,7 @@ mod tests {
 
     #[test]
     fn red_counts_are_kept_per_suit() {
-        let mut reds = RedCounts::default();
+        let mut reds = HongpaiCounts::default();
         assert!(!reds.take(Suit::Man));
         assert_eq!(reds.add(Suit::Pin), Ok(()));
         assert_eq!(reds[Suit::Pin], NPai::ONE);

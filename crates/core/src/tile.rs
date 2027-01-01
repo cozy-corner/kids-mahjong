@@ -164,7 +164,7 @@ pub enum TileKind {
 
 pub(crate) const ZIPAI_LETTER: char = 'z';
 
-const RED_DIGIT: char = '0';
+const HONGPAI_DIGIT: char = '0';
 
 pub(crate) const N_KIND: usize = 34;
 
@@ -247,26 +247,32 @@ impl NPai {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Tile {
     kind: TileKind,
-    red: bool,
+    hongpai: bool,
 }
 
 impl Tile {
     /// 牌を作る。5の数牌以外を赤にしようとすると `ParseError::InvalidTile`。
     pub fn new(kind: TileKind, red: bool) -> Result<Tile, ParseError> {
         match kind {
-            TileKind::Shupai(_, rank) if rank.get() == 5 => Ok(Tile { kind, red }),
-            _ if !red => Ok(Tile { kind, red }),
+            TileKind::Shupai(_, rank) if rank.get() == 5 => Ok(Tile { kind, hongpai: red }),
+            _ if !red => Ok(Tile { kind, hongpai: red }),
             _ => Err(ParseError::InvalidTile),
         }
     }
 
     pub(crate) fn plain(kind: TileKind) -> Tile {
-        Tile { kind, red: false }
+        Tile {
+            kind,
+            hongpai: false,
+        }
     }
 
-    pub(crate) fn red_five(suit: Suit) -> Tile {
+    pub(crate) fn hongpai(suit: Suit) -> Tile {
         let kind = TileKind::Shupai(suit, Rank(5));
-        Tile { kind, red: true }
+        Tile {
+            kind,
+            hongpai: true,
+        }
     }
 
     /// 牌の種類を返す。
@@ -275,8 +281,8 @@ impl Tile {
     }
 
     /// 赤牌かを返す。
-    pub fn is_red(self) -> bool {
-        self.red
+    pub fn is_hongpai(self) -> bool {
+        self.hongpai
     }
 
     /// `m1`・`z7` のような2文字の表記から牌を読む。赤5は `m0`・`p0`・`s0`。
@@ -295,8 +301,8 @@ impl Tile {
             return Ok(Tile::plain(TileKind::Zipai(honor)));
         }
         let suit = Suit::from_letter(suit).ok_or(ParseError::InvalidTile)?;
-        if digit == RED_DIGIT {
-            return Ok(Tile::red_five(suit));
+        if digit == HONGPAI_DIGIT {
+            return Ok(Tile::hongpai(suit));
         }
         let rank = Rank::from_digit(digit).ok_or(ParseError::InvalidTile)?;
         Ok(Tile::plain(TileKind::Shupai(suit, rank)))
@@ -304,7 +310,7 @@ impl Tile {
 
     pub(crate) fn digit(self) -> char {
         match self.kind {
-            TileKind::Shupai(_, _) if self.red => RED_DIGIT,
+            TileKind::Shupai(_, _) if self.hongpai => HONGPAI_DIGIT,
             TileKind::Shupai(_, rank) => rank.digit(),
             TileKind::Zipai(honor) => honor.digit(),
         }
@@ -316,7 +322,7 @@ impl Tile {
 pub struct Shupai {
     suit: Suit,
     rank: Rank,
-    red: bool,
+    hongpai: bool,
 }
 
 impl Shupai {
@@ -335,7 +341,7 @@ impl From<Shupai> for Tile {
     fn from(t: Shupai) -> Tile {
         Tile {
             kind: TileKind::Shupai(t.suit, t.rank),
-            red: t.red,
+            hongpai: t.hongpai,
         }
     }
 }
@@ -348,7 +354,7 @@ impl TryFrom<Tile> for Shupai {
             TileKind::Shupai(suit, rank) => Ok(Shupai {
                 suit,
                 rank,
-                red: t.red,
+                hongpai: t.hongpai,
             }),
             TileKind::Zipai(_) => Err(ParseError::InvalidTile),
         }
@@ -375,7 +381,7 @@ mod tests {
         let three = Tile::parse("m3").unwrap();
         assert_eq!(Tile::new(three.kind(), true), Err(ParseError::InvalidTile));
         let red = Tile::parse("p0").unwrap();
-        assert!(red.is_red());
+        assert!(red.is_hongpai());
         assert_eq!(red.to_string(), "p0");
         assert_eq!(Tile::parse("z7").unwrap().to_string(), "z7");
         assert_eq!(Tile::parse("s5").unwrap().to_string(), "s5");

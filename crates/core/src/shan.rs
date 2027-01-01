@@ -60,15 +60,15 @@ impl Shan {
     /// `rule` の赤牌の枚数で136枚を用意し、`rng` で切る。
     pub fn new(rule: &Rule, rng: &mut Rng) -> Shan {
         let reds = |suit: Suit| match suit {
-            Suit::Man => rule.red_tiles.man(),
-            Suit::Pin => rule.red_tiles.pin(),
-            Suit::Sou => rule.red_tiles.sou(),
+            Suit::Man => rule.hongpai.man(),
+            Suit::Pin => rule.hongpai.pin(),
+            Suit::Sou => rule.hongpai.sou(),
         };
         let mut pool: Vec<Tile> = TileKind::all()
             .flat_map(|kind| (0..4).map(move |i| (kind, i)))
             .map(|(kind, i)| match kind {
                 TileKind::Shupai(suit, rank) if rank.get() == 5 && i < reds(suit).get() => {
-                    Tile::red_five(suit)
+                    Tile::hongpai(suit)
                 }
                 _ => Tile::plain(kind),
             })
@@ -171,7 +171,7 @@ impl Shan {
 mod tests {
     use super::*;
     use crate::rng::Seed;
-    use crate::rule::RedTiles;
+    use crate::rule::Hongpai;
     use crate::tile::NPai;
 
     fn shan_with(rule: &Rule) -> Shan {
@@ -188,16 +188,16 @@ mod tests {
         tiles.join(",")
     }
 
-    fn counts(m: u8, p: u8, s: u8) -> RedTiles {
+    fn counts(m: u8, p: u8, s: u8) -> Hongpai {
         let count = |n| NPai::new(n).unwrap();
-        RedTiles::new(count(m), count(p), count(s))
+        Hongpai::new(count(m), count(p), count(s))
     }
 
     /// 赤牌なしでインスタンスが生成できること
     #[test]
     fn a_shan_without_red_tiles() {
         let rule = Rule {
-            red_tiles: counts(0, 0, 0),
+            hongpai: counts(0, 0, 0),
             ..Rule::default()
         };
         let expected = "m1,m1,m1,m1,m2,m2,m2,m2,m3,m3,m3,m3,m4,m4,m4,m4,m5,m5,m5,m5,\
@@ -215,7 +215,7 @@ mod tests {
     #[test]
     fn a_shan_with_red_tiles() {
         let rule = Rule {
-            red_tiles: counts(1, 2, 3),
+            hongpai: counts(1, 2, 3),
             ..Rule::default()
         };
         let expected = "m0,m1,m1,m1,m1,m2,m2,m2,m2,m3,m3,m3,m3,m4,m4,m4,m4,m5,m5,m5,\

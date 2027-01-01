@@ -1,8 +1,8 @@
 //! 電脳麻将の表記との変換。
 
 use mahjong_core::rule::{
-    DealerContinuation, Extension, GameLength, Kuikae, LizhiAnkan, RankPoint, RankPoints,
-    RedTiles as CoreRedTiles, Rule as CoreRule, SimultaneousWins, StartingPoints,
+    DealerContinuation, Extension, GameLength, Hongpai as CoreRedTiles, Kuikae, LizhiAnkan,
+    RankPoint, RankPoints, Rule as CoreRule, SimultaneousWins, StartingPoints,
 };
 use mahjong_core::tile::NPai;
 use mahjong_core::{
@@ -590,7 +590,7 @@ pub fn reply(reply: &Reply) -> Result<mahjong_core::Reply, ParseError> {
 /// 赤牌の枚数（色ごと）。
 #[allow(missing_docs)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Tsify)]
-pub struct RedTiles {
+pub struct Hongpai {
     pub m: u8,
     pub p: u8,
     pub s: u8,
@@ -629,7 +629,7 @@ pub struct Rule {
     #[serde(rename = "連風牌は2符", skip_serializing_if = "Option::is_none")]
     pub double_wind_jiangpai_two_fu: Option<bool>,
     #[serde(rename = "赤牌", skip_serializing_if = "Option::is_none")]
-    pub red_tiles: Option<RedTiles>,
+    pub hongpai: Option<Hongpai>,
     #[serde(rename = "クイタンあり", skip_serializing_if = "Option::is_none")]
     pub open_tanyao: Option<bool>,
     #[serde(rename = "喰い替え許可レベル", skip_serializing_if = "Option::is_none")]
@@ -742,7 +742,7 @@ fn rank_points([first, second, third, fourth]: [String; 4]) -> Option<RankPoints
     )
 }
 
-fn red_tiles(red: RedTiles) -> Option<CoreRedTiles> {
+fn hongpai(red: Hongpai) -> Option<CoreRedTiles> {
     Some(CoreRedTiles::new(
         NPai::new(red.m)?,
         NPai::new(red.p)?,
@@ -766,7 +766,7 @@ pub fn rule(rule: &Rule) -> Result<CoreRule, RuleError> {
             default.rank_points,
             rank_points,
         )?,
-        red_tiles: item("赤牌", rule.red_tiles, default.red_tiles, red_tiles)?,
+        hongpai: item("赤牌", rule.hongpai, default.hongpai, hongpai)?,
         kuikae: item(
             "喰い替え許可レベル",
             rule.kuikae,
@@ -864,7 +864,7 @@ mod tests {
     use super::*;
     use crate::testing::{ankan, chi, peng};
     use mahjong_core::rule::{
-        DealerContinuation, Extension, GameLength, Kuikae, LizhiAnkan, RankPoints, RedTiles, Rule,
+        DealerContinuation, Extension, GameLength, Hongpai, Kuikae, LizhiAnkan, RankPoints, Rule,
         SimultaneousWins, StartingPoints,
     };
     use mahjong_core::tile::NPai;
@@ -1178,7 +1178,7 @@ mod tests {
             )
             .unwrap(),
             double_wind_jiangpai_two_fu: true,
-            red_tiles: RedTiles::new(count(0), count(2), count(3)),
+            hongpai: Hongpai::new(count(0), count(2), count(3)),
             open_tanyao: false,
             kuikae: Kuikae::SujiAndGenbutsu,
             game_length: GameLength::Full,
