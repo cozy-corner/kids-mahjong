@@ -57,7 +57,7 @@ fn announce(
     let lizhi = ju.lizhi[menfeng].map(|kind| Lizhi {
         kind,
         yifa: ju.yifa[menfeng],
-        ura_dora: ura_dora.unwrap_or_default(),
+        fubaopai: ura_dora.unwrap_or_default(),
     });
     let param = HuleParam::new(
         shared.rule.clone(),

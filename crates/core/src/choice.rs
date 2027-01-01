@@ -233,7 +233,7 @@ pub fn allow_lizhi_with(
 }
 
 /// 役の有無を調べるための、ドラ表示牌。役はドラに左右されないが、`HuleParam` が1枚以上を求める。
-fn placeholder_indicator() -> Tile {
+fn placeholder_baopai() -> Tile {
     Tile::plain(TileKind::Zipai(Zipai::East))
 }
 
@@ -264,8 +264,8 @@ pub fn allow_hule(
     let lizhi = shoupai.is_lizhi().then(|| Lizhi {
         kind: LizhiKind::Single,
         yifa: false,
-        ura_dora: if rule.ura_dora {
-            vec![placeholder_indicator()]
+        fubaopai: if rule.fubaopai {
+            vec![placeholder_baopai()]
         } else {
             Vec::new()
         },
@@ -274,7 +274,7 @@ pub fn allow_hule(
         rule.clone(),
         zhuangfeng,
         menfeng,
-        vec![placeholder_indicator()],
+        vec![placeholder_baopai()],
         lizhi,
         Jicun::default(),
     )
@@ -788,7 +788,7 @@ mod tests {
     #[test]
     fn allow_hule_by_lizhi() {
         let win = ron("z3", Relative::Next);
-        let no_ura_dora = rule_with(|r| r.ura_dora = false);
+        let no_ura_dora = rule_with(|r| r.fubaopai = false);
         for rule in [Rule::default(), no_ura_dora] {
             assert!(lizhi_hule_allowed(&rule, "m123p456s789z3377*", win));
         }

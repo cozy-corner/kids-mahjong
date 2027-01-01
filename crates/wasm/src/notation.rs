@@ -657,7 +657,7 @@ pub struct Rule {
     #[serde(rename = "一発あり", skip_serializing_if = "Option::is_none")]
     pub yifa: Option<bool>,
     #[serde(rename = "裏ドラあり", skip_serializing_if = "Option::is_none")]
-    pub ura_dora: Option<bool>,
+    pub fubaopai: Option<bool>,
     #[serde(rename = "カンドラあり", skip_serializing_if = "Option::is_none")]
     pub kan_dora: Option<bool>,
     #[serde(rename = "カン裏あり", skip_serializing_if = "Option::is_none")]
@@ -844,7 +844,7 @@ pub fn rule(rule: &Rule) -> Result<CoreRule, RuleError> {
             .stop_at_last_round
             .unwrap_or(default.stop_at_last_round),
         yifa: rule.yifa.unwrap_or(default.yifa),
-        ura_dora: rule.ura_dora.unwrap_or(default.ura_dora),
+        fubaopai: rule.fubaopai.unwrap_or(default.fubaopai),
         kan_dora: rule.kan_dora.unwrap_or(default.kan_dora),
         kan_ura_dora: rule.kan_ura_dora.unwrap_or(default.kan_ura_dora),
         kan_dora_delayed: rule.kan_dora_delayed.unwrap_or(default.kan_dora_delayed),
@@ -1192,7 +1192,7 @@ mod tests {
             stop_at_last_round: false,
             extension: Extension::FixedFourRounds,
             yifa: false,
-            ura_dora: false,
+            fubaopai: false,
             kan_dora: false,
             kan_ura_dora: false,
             kan_dora_delayed: false,

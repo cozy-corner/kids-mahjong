@@ -420,7 +420,7 @@ mod tests {
             Some(Lizhi {
                 kind: LizhiKind::Single,
                 yifa: true,
-                ura_dora: vec![Tile::parse("m5").unwrap()],
+                fubaopai: vec![Tile::parse("m5").unwrap()],
             }),
             Jicun::default(),
         )
@@ -561,7 +561,7 @@ mod tests {
             lizhi.then(|| Lizhi {
                 kind: LizhiKind::Double,
                 yifa: false,
-                ura_dora: dora.iter().map(|t| Tile::parse(t).unwrap()).collect(),
+                fubaopai: dora.iter().map(|t| Tile::parse(t).unwrap()).collect(),
             }),
             Jicun::default(),
         )

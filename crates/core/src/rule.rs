@@ -231,7 +231,7 @@ pub struct Rule {
     /// 一発を認めるか。
     pub yifa: bool,
     /// 裏ドラを認めるか。
-    pub ura_dora: bool,
+    pub fubaopai: bool,
     /// カンドラを認めるか。
     pub kan_dora: bool,
     /// カン裏ドラを認めるか。
@@ -279,7 +279,7 @@ impl Default for Rule {
             stop_at_last_round: true,
             extension: Extension::SuddenDeath,
             yifa: true,
-            ura_dora: true,
+            fubaopai: true,
             kan_dora: true,
             kan_ura_dora: true,
             kan_dora_delayed: true,
@@ -327,7 +327,7 @@ mod tests {
         assert!(r.stop_at_last_round);
         assert_eq!(r.extension, Extension::SuddenDeath);
         assert!(r.yifa);
-        assert!(r.ura_dora);
+        assert!(r.fubaopai);
         assert!(r.kan_dora);
         assert!(r.kan_ura_dora);
         assert!(r.kan_dora_delayed);
