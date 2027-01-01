@@ -208,7 +208,7 @@ pub fn hule(
     check_situation(shoupai, win, param)?;
     let (counts, hulepai) = winning_counts(shoupai, win)?;
     let rong = win.rong();
-    let mut pai = shoupai.concealed_tiles();
+    let mut pai = shoupai.bingpai_pai();
     pai.extend(shoupai.melds().iter().flat_map(|m| m.pai()));
     pai.extend(rong.map(|r| r.pai));
     let situational = hupai::pre_hupai(param, win);

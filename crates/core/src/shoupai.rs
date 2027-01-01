@@ -1066,7 +1066,7 @@ pub trait ShoupaiView: Sealed {
     }
 
     /// 副露していない牌。理牌順で、ツモ牌も含む。
-    fn concealed_tiles(&self) -> Vec<Pai> {
+    fn bingpai_pai(&self) -> Vec<Pai> {
         self.bingpai().pai()
     }
 

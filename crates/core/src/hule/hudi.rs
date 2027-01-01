@@ -305,7 +305,7 @@ pub(super) fn hudi_list(
     hulepai: Pai,
     completion: Completion,
 ) -> HudiList {
-    let mut pool = shoupai.concealed_tiles();
+    let mut pool = shoupai.bingpai_pai();
     if completion == Completion::Zimo {
         let at = pool.iter().position(|&t| t == hulepai);
         pool.remove(at.expect("the hand holds the drawn tile"));
