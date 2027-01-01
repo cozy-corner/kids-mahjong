@@ -132,7 +132,7 @@ pub enum PingjuName {
     NagashiMangan,
     KyuushuKyuuhai,
     FourWinds,
-    FourKan,
+    FourGang,
     FourLizhi,
     TripleRong,
 }
@@ -531,7 +531,7 @@ fn pingju_name(kind: PingjuKind) -> PingjuName {
         PingjuKind::NagashiMangan => PingjuName::NagashiMangan,
         PingjuKind::KyuushuKyuuhai => PingjuName::KyuushuKyuuhai,
         PingjuKind::FourWinds => PingjuName::FourWinds,
-        PingjuKind::FourKan => PingjuName::FourKan,
+        PingjuKind::FourGang => PingjuName::FourGang,
         PingjuKind::FourLizhi => PingjuName::FourLizhi,
         PingjuKind::TripleRong => PingjuName::TripleRong,
     }

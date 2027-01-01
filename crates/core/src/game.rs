@@ -1373,7 +1373,7 @@ mod tests {
     fn four_kans_by_different_seats_end_the_round_as_no_game() {
         let mut game = game(four_kans_wall(), four_kans_players());
         let pingju = pingju_in(&run(&mut game).delivered);
-        assert_eq!(pingju.kind, PingjuKind::FourKan);
+        assert_eq!(pingju.kind, PingjuKind::FourGang);
         assert!(shown_seats(&pingju).is_empty());
     }
 
@@ -1387,7 +1387,7 @@ mod tests {
         );
         assert_ne!(
             pingju_in(&run(&mut game).delivered).kind,
-            PingjuKind::FourKan
+            PingjuKind::FourGang
         );
     }
 
@@ -1421,7 +1421,7 @@ mod tests {
             .filter(|m| matches!(m, Message::Gang(gang) if gang.menfeng == Wind::East))
             .count();
         assert_eq!(kans, 4);
-        assert_ne!(pingju_in(&delivered).kind, PingjuKind::FourKan);
+        assert_ne!(pingju_in(&delivered).kind, PingjuKind::FourGang);
     }
 
     /// 三家和: 3人が同じ打牌にロンすると、和了せずに流局する。

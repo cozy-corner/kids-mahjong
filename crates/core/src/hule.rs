@@ -32,7 +32,7 @@ pub enum HuleError {
     /// 手牌のリーチと、場の条件のリーチが一致しない。
     LizhiMismatch,
     /// 嶺上開花なのに、手牌にカンがない。
-    LingshangWithoutKan,
+    LingshangWithoutGang,
     /// 嶺上開花なのに、一発がある。
     YifaOnLingshang,
     /// 天和・地和の和了が、席に合わない（天和は親だけ、地和は子だけ）。
@@ -47,7 +47,7 @@ impl fmt::Display for HuleError {
             HuleError::TileCount => "tile count does not fit the win",
             HuleError::FifthTile => "fifth copy of a tile",
             HuleError::LizhiMismatch => "riichi differs between hand and parameters",
-            HuleError::LingshangWithoutKan => "rinshan win without a kan",
+            HuleError::LingshangWithoutGang => "rinshan win without a kan",
             HuleError::YifaOnLingshang => "ippatsu on a rinshan win",
             HuleError::HeavenlySeat => "heavenly win does not fit the seat",
             HuleError::HeavenlyInterrupted => {
@@ -142,7 +142,7 @@ fn sum_fanshu(han: impl IntoIterator<Item = Fanshu>) -> Option<Fanshu> {
     Some(add_fanshu(first, han))
 }
 
-fn is_kan(fulou: &Fulou) -> bool {
+fn is_gang(fulou: &Fulou) -> bool {
     matches!(
         fulou,
         Fulou::Daiminkan(_) | Fulou::Kakan(_) | Fulou::Ankan(_)
@@ -160,8 +160,8 @@ fn check_situation(
     if param.lizhi.as_ref().is_some_and(|r| r.yifa) && win == Win::Lingshang {
         return Err(HuleError::YifaOnLingshang);
     }
-    if win == Win::Lingshang && !shoupai.melds().iter().any(is_kan) {
-        return Err(HuleError::LingshangWithoutKan);
+    if win == Win::Lingshang && !shoupai.melds().iter().any(is_gang) {
+        return Err(HuleError::LingshangWithoutGang);
     }
     if let Win::Heavenly(heavenly) = win {
         if (heavenly == Heavenly::Tenhou) != (param.menfeng == Wind::East) {
@@ -817,7 +817,7 @@ mod tests {
                 "m234p456s789m66p55p5",
                 Win::Lingshang,
                 &param(),
-                HuleError::LingshangWithoutKan,
+                HuleError::LingshangWithoutGang,
             ),
             (
                 "m234p456s78z11s9*,z3333",

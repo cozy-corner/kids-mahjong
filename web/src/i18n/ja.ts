@@ -119,7 +119,7 @@ export const ja: Dictionary = {
     NagashiMangan: 'ながし まんがん',
     KyuushuKyuuhai: 'きゅうしゅ きゅうはい',
     FourWinds: 'すーふー れんだ',
-    FourKan: 'すー かいかん',
+    FourGang: 'すー かいかん',
     FourLizhi: 'すーちゃ りーち',
     TripleRong: 'さんちゃほー',
   },

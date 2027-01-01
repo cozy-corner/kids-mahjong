@@ -126,7 +126,7 @@ pub enum PingjuKind {
     /// 四風連打。
     FourWinds,
     /// 四開槓。
-    FourKan,
+    FourGang,
     /// 四家立直。
     FourLizhi,
     /// 三家和。
