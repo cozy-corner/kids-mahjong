@@ -162,7 +162,7 @@ fn fulou_group(fulou: &Fulou) -> Group {
     }
 }
 
-fn add_win(groups: &[Group], win: TileKind) -> Vec<Vec<Group>> {
+fn add_hulepai(groups: &[Group], win: TileKind) -> Vec<Vec<Group>> {
     let mut out = Vec::new();
     for (i, g) in groups.iter().enumerate() {
         if g.exposure == Exposure::Open || (i > 0 && groups[i - 1] == *g) {
@@ -192,7 +192,7 @@ pub(super) fn hule_mianzi(counts: &TileCounts, melds: &[Fulou], win: TileKind) -
                 .chain(sets.into_iter().map(Group::concealed))
                 .chain(melds.iter().copied())
                 .collect();
-            out.extend(add_win(&groups, win));
+            out.extend(add_hulepai(&groups, win));
         }
     }
     out
