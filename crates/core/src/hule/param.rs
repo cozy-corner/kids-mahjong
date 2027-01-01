@@ -53,7 +53,7 @@ impl Win {
     pub(crate) fn rong(self) -> Option<Rong> {
         match self {
             Win::Zimo | Win::Tianhu(_) | Win::Lingshang | Win::Haitei => None,
-            Win::Rong(ron) | Win::Qianggang(ron) | Win::Houtei(ron) => Some(ron),
+            Win::Rong(rong) | Win::Qianggang(rong) | Win::Houtei(rong) => Some(rong),
         }
     }
 }
@@ -128,18 +128,18 @@ impl HuleParam {
         rule: Rule,
         zhuangfeng: Wind,
         menfeng: Wind,
-        dora: Vec<Pai>,
+        baopai: Vec<Pai>,
         lizhi: Option<Lizhi>,
         jicun: Jicun,
     ) -> Result<HuleParam, HuleParamError> {
-        let max_dora = if rule.kan_dora { MAX_BAOPAI } else { 1 };
-        if !(1..=max_dora).contains(&dora.len()) {
+        let max_baopai = if rule.kan_dora { MAX_BAOPAI } else { 1 };
+        if !(1..=max_baopai).contains(&baopai.len()) {
             return Err(HuleParamError::BaopaiCount);
         }
         if let Some(r) = &lizhi {
             let n_ura = match (rule.fubaopai, rule.kan_ura_dora) {
                 (false, _) => 0,
-                (true, true) => dora.len(),
+                (true, true) => baopai.len(),
                 (true, false) => 1,
             };
             if r.fubaopai.len() != n_ura {
@@ -153,7 +153,7 @@ impl HuleParam {
             rule,
             zhuangfeng,
             menfeng,
-            baopai: dora,
+            baopai,
             lizhi,
             jicun,
         })
@@ -164,7 +164,7 @@ impl HuleParam {
 mod tests {
     use super::*;
 
-    fn tiles(s: &[&str]) -> Vec<Pai> {
+    fn pai(s: &[&str]) -> Vec<Pai> {
         s.iter().map(|t| Pai::parse(t).unwrap()).collect()
     }
 
@@ -172,16 +172,16 @@ mod tests {
         Some(Lizhi {
             kind: LizhiKind::Single,
             yifa,
-            fubaopai: tiles(ura),
+            fubaopai: pai(ura),
         })
     }
 
-    fn new(rule: Rule, dora: &[&str], lizhi: Option<Lizhi>) -> Result<HuleParam, HuleParamError> {
+    fn new(rule: Rule, baopai: &[&str], lizhi: Option<Lizhi>) -> Result<HuleParam, HuleParamError> {
         HuleParam::new(
             rule,
             Wind::East,
             Wind::South,
-            tiles(dora),
+            pai(baopai),
             lizhi,
             Jicun::default(),
         )
@@ -213,24 +213,24 @@ mod tests {
     #[test]
     fn ura_dora_count_follows_the_rule() {
         let rule = Rule::default();
-        let dora = ["m1", "m2"];
-        assert!(new(rule.clone(), &dora, lizhi(&["p1", "p2"], false)).is_ok());
+        let baopai = ["m1", "m2"];
+        assert!(new(rule.clone(), &baopai, lizhi(&["p1", "p2"], false)).is_ok());
         assert_eq!(
-            new(rule.clone(), &dora, lizhi(&["p1"], false)),
+            new(rule.clone(), &baopai, lizhi(&["p1"], false)),
             Err(HuleParamError::FubaopaiCount)
         );
         let no_kan_ura = Rule {
             kan_ura_dora: false,
             ..rule.clone()
         };
-        assert!(new(no_kan_ura, &dora, lizhi(&["p1"], false)).is_ok());
+        assert!(new(no_kan_ura, &baopai, lizhi(&["p1"], false)).is_ok());
         let no_ura = Rule {
             fubaopai: false,
             ..rule
         };
-        assert!(new(no_ura.clone(), &dora, lizhi(&[], false)).is_ok());
+        assert!(new(no_ura.clone(), &baopai, lizhi(&[], false)).is_ok());
         assert_eq!(
-            new(no_ura, &dora, lizhi(&["p1"], false)),
+            new(no_ura, &baopai, lizhi(&["p1"], false)),
             Err(HuleParamError::FubaopaiCount)
         );
     }

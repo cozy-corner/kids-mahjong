@@ -24,7 +24,7 @@ pub trait Strategy {
     fn select_pingju(&self, player: &player::Player) -> bool;
 
     /// 他家 `from` の打牌 `tile` を副露するなら、その副露。
-    fn select_fulou(&self, player: &player::Player, tile: Pai, from: Relative) -> Option<Call>;
+    fn select_fulou(&self, player: &player::Player, pai: Pai, from: Relative) -> Option<Call>;
 
     /// カンするなら、そのカン。
     fn select_gang(&self, player: &player::Player) -> Option<Kan>;
@@ -84,11 +84,11 @@ fn action_zimo(
         Reply::Hule
     } else if strategy.select_pingju(player) {
         Reply::Daopai
-    } else if let Some(kan) = strategy.select_gang(player) {
-        Reply::Gang(kan)
+    } else if let Some(gang) = strategy.select_gang(player) {
+        Reply::Gang(gang)
     } else {
-        let (discard, kind) = strategy.select_dapai(player);
-        Reply::Dapai(discard, kind)
+        let (dapai, kind) = strategy.select_dapai(player);
+        Reply::Dapai(dapai, kind)
     }
 }
 
@@ -109,8 +109,8 @@ fn action_dapai(
     let from = relative(own, dapai.menfeng);
     if wins_by_rong(strategy, player, msg) {
         Reply::Hule
-    } else if let Some(call) = strategy.select_fulou(player, dapai.dapai.pai, from) {
-        Reply::Fulou(call)
+    } else if let Some(fulou) = strategy.select_fulou(player, dapai.dapai.pai, from) {
+        Reply::Fulou(fulou)
     } else if declares_daopai(strategy, player) {
         Reply::Daopai
     } else {
@@ -122,8 +122,8 @@ fn action_fulou(strategy: &impl Strategy, player: &player::Player, fulou: &Fulou
     if fulou.menfeng != player.menfeng() || matches!(fulou.m, Call::Daiminkan(_)) {
         Reply::None
     } else {
-        let (discard, kind) = strategy.select_dapai(player);
-        Reply::Dapai(discard, kind)
+        let (dapai, kind) = strategy.select_dapai(player);
+        Reply::Dapai(dapai, kind)
     }
 }
 
@@ -154,8 +154,8 @@ fn relative(own: Wind, other: Wind) -> Relative {
     own.relative_to(other).expect("他家")
 }
 
-fn after_dapai(shoupai: &Shoupai, discard: Discard) -> WaitingZimo {
-    dapai_shoupai(shoupai.clone(), discard, DiscardKind::Normal)
+fn after_dapai(shoupai: &Shoupai, dapai: Discard) -> WaitingZimo {
+    dapai_shoupai(shoupai.clone(), dapai, DiscardKind::Normal)
 }
 
 fn lizhi_seats(player: &player::Player) -> Vec<Wind> {
@@ -408,8 +408,8 @@ mod tests {
         act(&mut cpu, discard(WEST, "m2"));
         act(&mut cpu, fulou(SOUTH, "m222+"));
         act(&mut cpu, zimo(OWN, Some("z1")));
-        let tenpai = testing::dapai(OWN, "z2", DiscardFrom::Hand, DiscardKind::Normal);
-        act(&mut cpu, tenpai);
+        let tingpai = testing::dapai(OWN, "z2", DiscardFrom::Hand, DiscardKind::Normal);
+        act(&mut cpu, tingpai);
         assert_eq!(act(&mut cpu, gang(SOUTH, "m222+2")), Reply::Hule);
     }
 

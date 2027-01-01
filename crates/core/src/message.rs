@@ -247,7 +247,7 @@ mod tests {
     use crate::seating::Jushu;
     use crate::shoupai::testing::waiting_zimo;
 
-    fn tile(s: &str) -> Pai {
+    fn pai(s: &str) -> Pai {
         Pai::parse(s).unwrap()
     }
 
@@ -260,7 +260,7 @@ mod tests {
                 jicun: Jicun::default(),
             },
             defen: Seats::from([25000; 4]),
-            baopai: tile("m1"),
+            baopai: pai("m1"),
             shoupai: Seats::from([
                 shoupai("m123p456s789z1234"),
                 shoupai("m234p567s789z2233"),
@@ -286,10 +286,10 @@ mod tests {
     fn zimo_view_for_hides_other_seats_tile() {
         let zimo = ZimoAll {
             menfeng: Wind::South,
-            pai: tile("p5"),
+            pai: pai("p5"),
         };
         for own in Wind::ALL {
-            let expected = (own == Wind::South).then_some(tile("p5"));
+            let expected = (own == Wind::South).then_some(pai("p5"));
             assert_eq!(zimo.view_for(own).pai, expected);
             assert_eq!(zimo.view_for(own).menfeng, Wind::South);
         }

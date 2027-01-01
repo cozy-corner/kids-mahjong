@@ -272,9 +272,9 @@ pub enum Reply {
 }
 
 /// 打牌の表記。ツモ切りは `_`、リーチは `*`。
-pub(crate) fn discard(discard: Discard, kind: DiscardKind) -> String {
-    let mut p = discard.pai.to_string();
-    if discard.from == DiscardFrom::Drawn {
+pub(crate) fn discard(dapai: Discard, kind: DiscardKind) -> String {
+    let mut p = dapai.pai.to_string();
+    if dapai.from == DiscardFrom::Drawn {
         p.push('_');
     }
     if kind == DiscardKind::Lizhi {
@@ -287,8 +287,8 @@ pub(crate) fn mianzi(fulou: impl Into<Fulou>) -> String {
     fulou.into().to_string()
 }
 
-pub(crate) fn pai(tiles: &[Pai]) -> Vec<String> {
-    tiles.iter().map(Pai::to_string).collect()
+pub(crate) fn pai(pai: &[Pai]) -> Vec<String> {
+    pai.iter().map(Pai::to_string).collect()
 }
 
 /// 見えている手牌。
@@ -309,9 +309,9 @@ pub(crate) fn shoupai(shoupai: &impl ShoupaiView) -> Shoupai {
 /// 伏せた手牌。
 pub(crate) fn hidden(shoupai: &OpenHand) -> Shoupai {
     let zimo = shoupai.has_zimo();
-    let concealed = usize::from(shoupai.bingpai()) - usize::from(zimo);
+    let bingpai = usize::from(shoupai.bingpai()) - usize::from(zimo);
     Shoupai {
-        bingpai: vec!["_".to_string(); concealed],
+        bingpai: vec!["_".to_string(); bingpai],
         zimo: zimo.then(|| "_".to_string()),
         fulou: shoupai.melds().iter().map(ToString::to_string).collect(),
         lizhi: shoupai.is_lizhi(),
@@ -366,7 +366,7 @@ pub fn msg(message: &Message, own: Wind) -> Msg {
         },
         Message::Hule(hule) => {
             let (fu, fanshu, damanguan) = match hule.result.value() {
-                HuleValue::Fanshu { fanshu: han, fu } => (Some(fu.get()), Some(han.get()), None),
+                HuleValue::Fanshu { fanshu, fu } => (Some(fu.get()), Some(fanshu.get()), None),
                 HuleValue::Damanguan(count) => (None, None, Some(count.get())),
             };
             let (hudi, hudi_total) = match &hule.result.detail {
@@ -422,7 +422,7 @@ fn point(point: RankPoint) -> String {
 
 fn hupai(&(yaku, value): &(Yaku, Value)) -> Hupai {
     let (fanshu, damanguan) = match value {
-        Value::Fanshu(han) => (Some(han.get()), None),
+        Value::Fanshu(fanshu) => (Some(fanshu.get()), None),
         Value::Damanguan(multiple) => (None, Some(Damanguan::from(multiple).get())),
     };
     Hupai {
@@ -482,7 +482,7 @@ fn hupai_name(yaku: Yaku) -> HupaiName {
             Wind::West => Name::MenfengWest,
             Wind::North => Name::MenfengNorth,
         },
-        Yaku::Fanpai(FanpaiKind::Sanyuanpai(dragon)) => match dragon {
+        Yaku::Fanpai(FanpaiKind::Sanyuanpai(sanyuanpai)) => match sanyuanpai {
             Sanyuanpai::White => Name::FanpaiWhite,
             Sanyuanpai::Green => Name::FanpaiGreen,
             Sanyuanpai::Red => Name::FanpaiRed,
@@ -580,8 +580,8 @@ pub fn reply(reply: &Reply) -> Result<mahjong_core::Reply, ParseError> {
                 Some(rest) => (rest, DiscardFrom::Drawn),
                 None => (p, DiscardFrom::Hand),
             };
-            let tile = Pai::parse(p)?;
-            Core::Dapai(Discard { pai: tile, from }, kind)
+            let pai = Pai::parse(p)?;
+            Core::Dapai(Discard { pai, from }, kind)
         }
         Reply::None(Empty {}) => Core::None,
     })
@@ -742,11 +742,11 @@ fn rank_points([first, second, third, fourth]: [String; 4]) -> Option<RankPoints
     )
 }
 
-fn hongpai(red: Hongpai) -> Option<CoreHongpai> {
+fn hongpai(hongpai: Hongpai) -> Option<CoreHongpai> {
     Some(CoreHongpai::new(
-        NPai::new(red.m)?,
-        NPai::new(red.p)?,
-        NPai::new(red.s)?,
+        NPai::new(hongpai.m)?,
+        NPai::new(hongpai.p)?,
+        NPai::new(hongpai.s)?,
     ))
 }
 
@@ -877,7 +877,7 @@ mod tests {
     };
     use serde_json::{Value as Json, json};
 
-    fn tile(s: &str) -> Pai {
+    fn pai(s: &str) -> Pai {
         Pai::parse(s).unwrap()
     }
 
@@ -915,7 +915,7 @@ mod tests {
             core_reply(json!({"dapai": "m0_*"})),
             Some(Ok(mahjong_core::Reply::Dapai(
                 Discard {
-                    pai: tile("m0"),
+                    pai: pai("m0"),
                     from: DiscardFrom::Drawn
                 },
                 DiscardKind::Lizhi
@@ -925,7 +925,7 @@ mod tests {
             core_reply(json!({"dapai": "p3"})),
             Some(Ok(mahjong_core::Reply::Dapai(
                 Discard {
-                    pai: tile("p3"),
+                    pai: pai("p3"),
                     from: DiscardFrom::Hand
                 },
                 DiscardKind::Normal
@@ -974,7 +974,7 @@ mod tests {
     fn other_seats_tiles_are_hidden() {
         let zimo = ZimoAll {
             menfeng: Wind::East,
-            pai: tile("p5"),
+            pai: pai("p5"),
         };
         assert_eq!(
             json_of(Message::Zimo(zimo.view_for(Wind::South))),
@@ -995,7 +995,7 @@ mod tests {
                 },
             },
             defen: Seats::from([25000, 24000, 26000, 25000]),
-            baopai: tile("m1"),
+            baopai: pai("m1"),
             shoupai: Seats::from([
                 waiting("m123p456s789z1234"),
                 waiting("m40p567s789z2233"),
@@ -1028,7 +1028,7 @@ mod tests {
         let dapai = Message::Dapai(mahjong_core::Dapai {
             menfeng: Wind::West,
             dapai: Discard {
-                pai: tile("s1"),
+                pai: pai("s1"),
                 from: DiscardFrom::Drawn,
             },
             kind: DiscardKind::Lizhi,
@@ -1046,22 +1046,22 @@ mod tests {
             m: ankan.into(),
         });
         assert_eq!(json_of(gang), json!({"gang": {"l": 0, "m": "z1111"}}));
-        let kaigang = Message::Kaigang(Kaigang { baopai: tile("z7") });
+        let kaigang = Message::Kaigang(Kaigang { baopai: pai("z7") });
         assert_eq!(json_of(kaigang), json!({"kaigang": {"baopai": "z7"}}));
     }
 
-    fn ron_result(shoupai: &str, win: &str) -> HuleResult {
+    fn rong_result(shoupai: &str, win: &str) -> HuleResult {
         let param = HuleParam::new(
             Rule::default(),
             Wind::East,
             Wind::West,
-            vec![tile("z1")],
+            vec![pai("z1")],
             None,
             Jicun::default(),
         )
         .unwrap();
         let win = Win::Rong(Rong {
-            pai: tile(win),
+            pai: pai(win),
             from: Relative::Across,
         });
         hule(&CoreShoupai::from_notation(shoupai).unwrap(), win, &param)
@@ -1073,10 +1073,10 @@ mod tests {
     fn the_end_of_a_hand_is_written() {
         let hule = Message::Hule(Hule {
             menfeng: Wind::West,
-            shoupai: waiting("m123p456s789z1112").zimo(tile("z2")),
+            shoupai: waiting("m123p456s789z1112").zimo(pai("z2")),
             baojia: Some(Wind::East),
-            fubaopai: Some(vec![tile("p0")]),
-            result: ron_result("m46p234s789z66777", "m0"),
+            fubaopai: Some(vec![pai("p0")]),
+            result: rong_result("m46p234s789z66777", "m0"),
         });
         assert_eq!(
             json_of(hule),

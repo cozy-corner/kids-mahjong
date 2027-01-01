@@ -17,11 +17,11 @@ pub(super) struct Zimo {
 }
 
 pub(super) fn zimo(mut ju: Ju, lunban: Wind, shared: &mut Shared) -> Status {
-    let tile = ju.shan.zimo();
-    ju.shoupai[lunban] = zimo_shoupai(ju.shoupai[lunban].clone(), tile);
+    let pai = ju.shan.zimo();
+    ju.shoupai[lunban] = zimo_shoupai(ju.shoupai[lunban].clone(), pai);
     let all = ZimoAll {
         menfeng: lunban,
-        pai: tile,
+        pai,
     };
     let messages = ju.to_each(|wind| Message::Zimo(all.view_for(wind)));
     let status = Status::Zimo(Zimo {
@@ -36,14 +36,14 @@ pub(super) fn zimo(mut ju: Ju, lunban: Wind, shared: &mut Shared) -> Status {
 pub(super) fn gangzimo(mut ju: Ju, lunban: Wind, fulou: Fulou, shared: &mut Shared) -> Status {
     ju.diyizimo = Diyizimo::No;
     ju.yifa = Seats::from([false; 4]);
-    let tile = ju.shan.gangzimo();
-    ju.shoupai[lunban] = zimo_shoupai(ju.shoupai[lunban].clone(), tile);
+    let pai = ju.shan.gangzimo();
+    ju.shoupai[lunban] = zimo_shoupai(ju.shoupai[lunban].clone(), pai);
     if !shared.rule.kan_dora_delayed || matches!(fulou, Fulou::Ankan(_)) {
         ju.kaigang(shared);
     }
     let all = ZimoAll {
         menfeng: lunban,
-        pai: tile,
+        pai,
     };
     let messages = ju.to_each(|wind| Message::Gangzimo(all.view_for(wind)));
     let status = Status::Zimo(Zimo {
@@ -64,13 +64,11 @@ impl Zimo {
         let shoupai = &self.ju.shoupai[menfeng];
         match reply {
             Reply::Hule => self.ju.allow_hule(shared, menfeng, self.lunban, self.cause),
-            Reply::Gang(kan) => {
+            Reply::Gang(gang) => {
                 get_gang_mianzi(&shared.rule, shoupai, self.ju.shan.paishu(), self.ju.n_gang)
-                    .is_some_and(|kans| kans.contains(&kan))
+                    .is_some_and(|mianzi| mianzi.contains(&gang))
             }
-            Reply::Dapai(discard, kind) => {
-                self.ju.try_dapai(shared, menfeng, discard, kind).is_some()
-            }
+            Reply::Dapai(dapai, kind) => self.ju.try_dapai(shared, menfeng, dapai, kind).is_some(),
             Reply::Daopai => allow_pingju(&shared.rule, shoupai, self.ju.diyizimo),
             Reply::None | Reply::Fulou(_) => false,
         }
@@ -83,13 +81,13 @@ impl Zimo {
                 shared.say(lunban, Utterance::Zimo);
                 hule::start(ju, lunban, cause, VecDeque::new(), shared)
             }
-            Reply::Gang(kan) => {
+            Reply::Gang(gang) => {
                 shared.say(lunban, Utterance::Gang);
-                gang::enter(ju, lunban, kan, shared)
+                gang::enter(ju, lunban, gang, shared)
             }
-            Reply::Dapai(discard, kind) => {
+            Reply::Dapai(dapai, kind) => {
                 let result = ju
-                    .try_dapai(shared, lunban, discard, kind)
+                    .try_dapai(shared, lunban, dapai, kind)
                     .expect("検査済みの返答");
                 if kind == DiscardKind::Lizhi {
                     shared.say(lunban, Utterance::Lizhi);

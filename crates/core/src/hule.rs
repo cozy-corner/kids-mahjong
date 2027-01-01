@@ -103,8 +103,8 @@ impl HuleResult {
     /// 和了の価値（翻と符、または役満の倍数）。
     pub fn value(&self) -> HuleValue {
         match &self.detail {
-            HuleDetail::Fanshu { fanshu: han, hudi } => HuleValue::Fanshu {
-                fanshu: *han,
+            HuleDetail::Fanshu { fanshu, hudi } => HuleValue::Fanshu {
+                fanshu: *fanshu,
                 fu: hudi.fu(),
             },
             HuleDetail::Damanguan(count) => HuleValue::Damanguan(*count),
@@ -112,8 +112,8 @@ impl HuleResult {
     }
 }
 
-fn outranks((score, value): (i32, HuleValue), (other_score, other): (i32, HuleValue)) -> bool {
-    match score.cmp(&other_score) {
+fn outranks((defen, value): (i32, HuleValue), (other_defen, other): (i32, HuleValue)) -> bool {
+    match defen.cmp(&other_defen) {
         Ordering::Greater => true,
         Ordering::Less => false,
         Ordering::Equal => match (value, other) {
@@ -135,10 +135,10 @@ fn add_fanshu(total: Fanshu, more: impl IntoIterator<Item = Fanshu>) -> Fanshu {
         .fold(total, |total, n| total.checked_add(n).expect(FANSHU_BOUND))
 }
 
-fn sum_fanshu(han: impl IntoIterator<Item = Fanshu>) -> Option<Fanshu> {
-    let mut han = han.into_iter();
-    let first = han.next()?;
-    Some(add_fanshu(first, han))
+fn sum_fanshu(fanshu: impl IntoIterator<Item = Fanshu>) -> Option<Fanshu> {
+    let mut fanshu = fanshu.into_iter();
+    let first = fanshu.next()?;
+    Some(add_fanshu(first, fanshu))
 }
 
 fn is_gang(fulou: &Fulou) -> bool {
@@ -162,8 +162,8 @@ fn check_situation(
     if win == Win::Lingshang && !shoupai.melds().iter().any(is_gang) {
         return Err(HuleError::LingshangWithoutGang);
     }
-    if let Win::Tianhu(heavenly) = win {
-        if (heavenly == Tianhu::Tenhou) != (param.menfeng == Wind::East) {
+    if let Win::Tianhu(tianhu) = win {
+        if (tianhu == Tianhu::Tenhou) != (param.menfeng == Wind::East) {
             return Err(HuleError::TianhuSeat);
         }
         if param.lizhi.is_some() || !shoupai.melds().is_empty() || param.baopai.len() > 1 {
@@ -175,14 +175,14 @@ fn check_situation(
 
 fn winning_counts(shoupai: &impl ShoupaiView, win: Win) -> Result<(PaiCounts, Pai), HuleError> {
     let mut counts = *shoupai.kind_counts();
-    let Some(Rong { pai: tile, .. }) = win.rong() else {
+    let Some(Rong { pai, .. }) = win.rong() else {
         let drawn = shoupai.drawn_tile().ok_or(HuleError::PaiCount)?;
         return Ok((counts, drawn));
     };
     if !shoupai.awaits_pai() {
         return Err(HuleError::PaiCount);
     }
-    let kind = tile.kind();
+    let kind = pai.kind();
     let in_melds = shoupai
         .melds()
         .iter()
@@ -195,7 +195,7 @@ fn winning_counts(shoupai: &impl ShoupaiView, win: Win) -> Result<(PaiCounts, Pa
     counts[kind] = counts[kind]
         .checked_add(NPai::ONE)
         .ok_or(HuleError::FifthPai)?;
-    Ok((counts, tile))
+    Ok((counts, pai))
 }
 
 /// 手牌が和了しているかを判定し、複数の解釈のうち最も点の高いものを返す。
@@ -206,37 +206,37 @@ pub fn hule(
     param: &HuleParam,
 ) -> Result<Option<HuleResult>, HuleError> {
     check_situation(shoupai, win, param)?;
-    let (counts, win_tile) = winning_counts(shoupai, win)?;
-    let ron = win.rong();
-    let mut tiles = shoupai.concealed_tiles();
-    tiles.extend(shoupai.melds().iter().flat_map(|m| m.pai()));
-    tiles.extend(ron.map(|r| r.pai));
+    let (counts, hulepai) = winning_counts(shoupai, win)?;
+    let rong = win.rong();
+    let mut pai = shoupai.concealed_tiles();
+    pai.extend(shoupai.melds().iter().flat_map(|m| m.pai()));
+    pai.extend(rong.map(|r| r.pai));
     let situational = hupai::pre_hupai(param, win);
-    let dora = hupai::post_hupai(&tiles, param);
-    let tile_set = hupai::PaiSet::new(&tiles);
+    let baopai = hupai::post_hupai(&pai, param);
+    let pai_set = hupai::PaiSet::new(&pai);
 
     let melds = shoupai.melds();
-    let readings = mianzi::hule_mianzi(&counts, &melds, win_tile.kind());
-    let shape = damanguan::shape_damanguan(&counts, &melds, win_tile.kind());
+    let readings = mianzi::hule_mianzi(&counts, &melds, hulepai.kind());
+    let shape = damanguan::shape_damanguan(&counts, &melds, hulepai.kind());
     let results = readings
         .iter()
         .filter_map(
-            |reading| match damanguan::damanguan(reading, &tile_set, win) {
-                Some(yakuman) => Some(damanguan_result(yakuman, &melds, win, param)),
+            |reading| match damanguan::damanguan(reading, &pai_set, win) {
+                Some(damanguan) => Some(damanguan_result(damanguan, &melds, win, param)),
                 None => regular_result(
                     reading,
                     &situational,
-                    &dora,
-                    &tile_set,
-                    (shoupai, win_tile),
+                    &baopai,
+                    &pai_set,
+                    (shoupai, hulepai),
                     win,
                     param,
                 ),
             },
         )
         .chain(shape.map(|shape| {
-            let yakuman = damanguan::Damanguan::with_shape(win, shape);
-            damanguan_result(yakuman, &melds, win, param)
+            let damanguan = damanguan::Damanguan::with_shape(win, shape);
+            damanguan_result(damanguan, &melds, win, param)
         }));
     let mut best: Option<HuleResult> = None;
     for result in results {
@@ -253,13 +253,13 @@ pub fn hule(
 fn regular_result(
     reading: &Reading,
     situational: &FanshuList,
-    dora: &FanshuList,
-    tile_set: &hupai::PaiSet,
-    (shoupai, win_tile): (&impl ShoupaiView, Pai),
+    baopai: &FanshuList,
+    pai_set: &hupai::PaiSet,
+    (shoupai, hulepai): (&impl ShoupaiView, Pai),
     win: Win,
     param: &HuleParam,
 ) -> Option<HuleResult> {
-    let ron = win.rong();
+    let rong = win.rong();
     let (hand_yaku, hudi) = match reading {
         Reading::Yiban(groups) => {
             let (hudi, parts) = hudi::get_hudi(
@@ -269,13 +269,12 @@ fn regular_result(
                 param.menfeng,
                 &param.rule,
             );
-            let yaku = hupai::yiban_hupai(groups, hudi, tile_set, win.completion(), param);
-            let list =
-                hudi::hudi_list(hudi.fu, &parts, groups, shoupai, win_tile, win.completion());
+            let yaku = hupai::yiban_hupai(groups, hudi, pai_set, win.completion(), param);
+            let list = hudi::hudi_list(hudi.fu, &parts, groups, shoupai, hulepai, win.completion());
             (yaku, list)
         }
         Reading::Qidui => (
-            hupai::qidui_hupai(tile_set, win.completion()),
+            hupai::qidui_hupai(pai_set, win.completion()),
             HudiList::qiduizi(),
         ),
     };
@@ -283,16 +282,16 @@ fn regular_result(
     yaku.extend(hand_yaku);
     let total = add_fanshu(
         sum_fanshu(yaku.iter().map(|&(_, n)| n))?,
-        dora.iter().map(|&(_, n)| n),
+        baopai.iter().map(|&(_, n)| n),
     );
-    yaku.extend(dora.iter().copied());
+    yaku.extend(baopai.iter().copied());
     let defen = defen::get_defen(
         defen::Base::Fanshu {
             fanshu: total,
             fu: hudi.fu(),
         },
         &param.rule,
-        ron.map(|r| r.from),
+        rong.map(|r| r.from),
         param.menfeng,
         param.jicun,
     );
@@ -311,7 +310,7 @@ fn regular_result(
 }
 
 fn damanguan_result(
-    yakuman: damanguan::Damanguan,
+    damanguan: damanguan::Damanguan,
     melds: &[Fulou],
     win: Win,
     param: &HuleParam,
@@ -324,8 +323,8 @@ fn damanguan_result(
             DamanguanMultiple::Single
         }
     };
-    let first = (yakuman.first.0, count(yakuman.first.1));
-    let rest: Vec<_> = yakuman
+    let first = (damanguan.first.0, count(damanguan.first.1));
+    let rest: Vec<_> = damanguan
         .rest
         .into_iter()
         .map(|(y, n)| (y, count(n)))
@@ -339,7 +338,7 @@ fn damanguan_result(
         Damanguan::from(DamanguanMultiple::Single)
     };
     let yaku: Vec<_> = std::iter::once(first).chain(rest).collect();
-    let pao = yaku
+    let baojia = yaku
         .iter()
         .filter(|_| rule.damanguan_baojia)
         .find_map(|&(y, n)| {
@@ -350,7 +349,7 @@ fn damanguan_result(
             })
         });
     let defen = defen::get_defen(
-        defen::Base::Damanguan { total, baojia: pao },
+        defen::Base::Damanguan { total, baojia },
         rule,
         win.rong().map(|r| r.from),
         param.menfeng,
@@ -391,27 +390,27 @@ mod tests {
 
     pub(super) type HanTable = &'static [(Yaku, u8)];
 
-    fn han(n: u8) -> Value {
+    fn fanshu(n: u8) -> Value {
         Value::Fanshu(Fanshu::new(n.into()).unwrap())
     }
 
-    fn total(han: u8, fu: u8) -> HuleValue {
+    fn total(fanshu: u8, fu: u8) -> HuleValue {
         HuleValue::Fanshu {
-            fanshu: Fanshu::new(han.into()).unwrap(),
+            fanshu: Fanshu::new(fanshu.into()).unwrap(),
             fu: Fu::new(fu).unwrap(),
         }
     }
 
-    fn tiles(s: &[&str]) -> Vec<Pai> {
+    fn pai(s: &[&str]) -> Vec<Pai> {
         s.iter().map(|t| Pai::parse(t).unwrap()).collect()
     }
 
-    fn param_with(dora: &[&str], lizhi: Option<Lizhi>) -> HuleParam {
+    fn param_with(baopai: &[&str], lizhi: Option<Lizhi>) -> HuleParam {
         HuleParam::new(
             Rule::default(),
             Wind::East,
             Wind::South,
-            tiles(dora),
+            pai(baopai),
             lizhi,
             Jicun::default(),
         )
@@ -426,11 +425,11 @@ mod tests {
         Some(Lizhi {
             kind,
             yifa,
-            fubaopai: tiles(ura),
+            fubaopai: pai(ura),
         })
     }
 
-    fn ron(s: &str, from: Relative) -> Rong {
+    fn rong(s: &str, from: Relative) -> Rong {
         Rong {
             pai: Pai::parse(s).unwrap(),
             from,
@@ -453,25 +452,25 @@ mod tests {
         hudi.rows()
             .iter()
             .map(|r| {
-                let tiles: Vec<_> = r.pai().iter().map(|t| t.to_string()).collect();
-                (r.item(), r.fu(), tiles.join(" "), r.hulepai())
+                let pai: Vec<_> = r.pai().iter().map(|t| t.to_string()).collect();
+                (r.item(), r.fu(), pai.join(" "), r.hulepai())
             })
             .collect()
     }
 
-    fn row(item: HudiItem, fu: u8, tiles: &str, winning: Option<usize>) -> Row {
-        (item, fu, tiles.to_string(), winning)
+    fn row(item: HudiItem, fu: u8, pai: &str, winning: Option<usize>) -> Row {
+        (item, fu, pai.to_string(), winning)
     }
 
-    fn rows_on_ron(h: &str, tile: &str) -> Vec<Row> {
-        rows(h, Win::Rong(ron(tile, Relative::Next)))
+    fn rows_on_rong(h: &str, pai: &str) -> Vec<Row> {
+        rows(h, Win::Rong(rong(pai, Relative::Next)))
     }
 
     #[test]
     fn a_closed_ron_lists_every_source_of_fu() {
         use HudiItem::*;
         assert_eq!(
-            rows_on_ron("m46p234s789z66777", "m0"),
+            rows_on_rong("m46p234s789z66777", "m0"),
             [
                 row(Fudi, 20, "", None),
                 row(MenqianRong, 10, "", None),
@@ -486,7 +485,7 @@ mod tests {
     fn red_fives_stay_in_their_group() {
         use HudiItem::*;
         assert_eq!(
-            rows_on_ron("m055p234s78z66777", "s9"),
+            rows_on_rong("m055p234s78z66777", "s9"),
             [
                 row(Fudi, 20, "", None),
                 row(MenqianRong, 10, "", None),
@@ -537,7 +536,7 @@ mod tests {
     fn an_open_ron_without_fu_is_raised_to_thirty() {
         use HudiItem::*;
         assert_eq!(
-            rows_on_ron("m34p456s678p88,m567-", "m2"),
+            rows_on_rong("m34p456s678p88,m567-", "m2"),
             [row(Fudi, 20, "", None)]
         );
     }
@@ -546,7 +545,7 @@ mod tests {
     fn a_triplet_completed_by_ron_counts_as_open() {
         use HudiItem::*;
         assert_eq!(
-            rows_on_ron("m234s678s33z66,p222=", "z6"),
+            rows_on_rong("m234s678s33z66,p222=", "z6"),
             [
                 row(Fudi, 20, "", None),
                 row(RongKezi, 4, "z6 z6 z6", Some(2)),
@@ -559,7 +558,7 @@ mod tests {
     fn a_concealed_quad_and_an_edge_wait() {
         use HudiItem::*;
         assert_eq!(
-            rows_on_ron("m12p456s789z44,z7777", "m3"),
+            rows_on_rong("m12p456s789z44,z7777", "m3"),
             [
                 row(Fudi, 20, "", None),
                 row(MenqianRong, 10, "", None),
@@ -574,7 +573,7 @@ mod tests {
         use HudiItem::*;
         // 嵌張と双碰がどちらも50符の同点で、先に見つかる嵌張の読みが残る。
         assert_eq!(
-            rows_on_ron("m46m555s789z66777", "m5"),
+            rows_on_rong("m46m555s789z66777", "m5"),
             [
                 row(Fudi, 20, "", None),
                 row(MenqianRong, 10, "", None),
@@ -597,16 +596,16 @@ mod tests {
     #[test]
     fn a_double_wind_pair_of_four_fu_is_split_by_wind() {
         use HudiItem::*;
-        for (double_wind_pair_two_fu, fu) in [(false, 4), (true, 2)] {
+        for (double_wind_jiangpai_two_fu, fu) in [(false, 4), (true, 2)] {
             let rule = Rule {
-                double_wind_jiangpai_two_fu: double_wind_pair_two_fu,
+                double_wind_jiangpai_two_fu,
                 ..Rule::default()
             };
             let param = HuleParam::new(
                 rule,
                 Wind::East,
                 Wind::East,
-                tiles(&["z2"]),
+                pai(&["z2"]),
                 None,
                 Jicun::default(),
             )
@@ -632,7 +631,7 @@ mod tests {
     fn an_open_quad_is_listed_as_open() {
         use HudiItem::*;
         assert_eq!(
-            rows_on_ron("m23p456s789z66,z7777-", "m4"),
+            rows_on_rong("m23p456s789z66,z7777-", "m4"),
             [
                 row(Fudi, 20, "", None),
                 row(FulouKezi, 16, "z7 z7 z7 z7", None),
@@ -645,7 +644,7 @@ mod tests {
     fn a_called_red_five_comes_first_in_its_triplet() {
         use HudiItem::*;
         assert_eq!(
-            rows_on_ron("m23p99s789z777,p550=", "m4"),
+            rows_on_rong("m23p99s789z777,p550=", "m4"),
             [
                 row(Fudi, 20, "", None),
                 row(Ankezi, 8, "z7 z7 z7", None),
@@ -675,7 +674,7 @@ mod tests {
 
     #[test]
     fn winning_without_yaku_is_no_win() {
-        let win = Win::Rong(ron("z3", Relative::Next));
+        let win = Win::Rong(rong("z3", Relative::Next));
         assert_eq!(
             hule(&shoupai("m123p456s789m11z33"), win, &param()),
             Ok(None)
@@ -684,25 +683,25 @@ mod tests {
         let r = hule(&shoupai("m123p456s789m11z33*"), win, &p)
             .unwrap()
             .unwrap();
-        assert_eq!(r.yaku, [(Yaku::Lizhi, han(1))]);
+        assert_eq!(r.yaku, [(Yaku::Lizhi, fanshu(1))]);
         assert_eq!((r.value(), r.defen), (total(1, 40), 1300));
     }
 
     #[test]
     fn tile_count_must_fit_the_win() {
         let p = param();
-        let ron_p5 = Win::Rong(ron("p5", Relative::Next));
+        let rong_p5 = Win::Rong(rong("p5", Relative::Next));
         let cases = [
             ("m234p456s789m66z1", Win::Zimo),
-            ("m234p456s789m66p55p5", ron_p5),
-            ("m234p456s789z1", ron_p5),
+            ("m234p456s789m66p55p5", rong_p5),
+            ("m234p456s789z1", rong_p5),
             ("m234p456m66p555,s7-89,", Win::Zimo),
         ];
         for (h, win) in cases {
             assert_eq!(hule(&shoupai(h), win, &p), Err(HuleError::PaiCount), "{h}");
         }
         assert_eq!(
-            hule(&shoupai("m234s789z11p55556"), ron_p5, &p),
+            hule(&shoupai("m234s789z11p55556"), rong_p5, &p),
             Err(HuleError::FifthPai)
         );
     }
@@ -712,18 +711,18 @@ mod tests {
         let h = shoupai("m234s789z11p45,p555=");
         let p = param();
         assert_eq!(
-            hule(&h, Win::Rong(ron("p5", Relative::Next)), &p),
+            hule(&h, Win::Rong(rong("p5", Relative::Next)), &p),
             Err(HuleError::FifthPai)
         );
-        assert!(hule(&h, Win::Rong(ron("p3", Relative::Next)), &p).is_ok());
+        assert!(hule(&h, Win::Rong(rong("p3", Relative::Next)), &p).is_ok());
     }
 
     #[test]
     fn open_tanyao_follows_the_rule() {
         let h = shoupai("m2366p345678,s2-34");
-        let win = Win::Rong(ron("m4", Relative::Next));
+        let win = Win::Rong(rong("m4", Relative::Next));
         let r = hule(&h, win, &param()).unwrap().unwrap();
-        assert_eq!(r.yaku, [(Yaku::Duanyaojiu, han(1))]);
+        assert_eq!(r.yaku, [(Yaku::Duanyaojiu, fanshu(1))]);
         let closed_only = HuleParam {
             rule: Rule {
                 open_duanyao: false,
@@ -736,7 +735,7 @@ mod tests {
 
     #[test]
     fn only_the_rows_of_melds_carry_their_fulou() {
-        let win = Win::Rong(ron("m1", Relative::Across));
+        let win = Win::Rong(rong("m1", Relative::Across));
         let result = hule(&shoupai("m23z55,p222=,z7777,s333-"), win, &param())
             .unwrap()
             .unwrap();
@@ -761,7 +760,7 @@ mod tests {
 
     #[test]
     fn an_open_ron_without_fu_counts_thirty_from_a_total_of_twenty() {
-        let win = Win::Rong(ron("m2", Relative::Across));
+        let win = Win::Rong(rong("m2", Relative::Across));
         let result = hule(&shoupai("m34p456s678p88,m567-"), win, &param())
             .unwrap()
             .unwrap();
@@ -773,7 +772,7 @@ mod tests {
 
     #[test]
     fn triplet_rows_say_whether_the_tile_is_a_terminal_or_honor() {
-        let win = Win::Rong(ron("z6", Relative::Across));
+        let win = Win::Rong(rong("z6", Relative::Across));
         let result = hule(&shoupai("m234s678s33z66,p222="), win, &param())
             .unwrap()
             .unwrap();
@@ -793,16 +792,16 @@ mod tests {
 
     #[test]
     fn outranks_compares_score_then_value_then_fu() {
-        let yakuman = HuleValue::Damanguan(Damanguan::from(DamanguanMultiple::Single));
-        let r = |score, han, fu| (score, total(han, fu));
+        let damanguan = HuleValue::Damanguan(Damanguan::from(DamanguanMultiple::Single));
+        let r = |defen, fanshu, fu| (defen, total(fanshu, fu));
         assert!(outranks(r(8000, 2, 30), r(7700, 4, 30)));
         assert!(!outranks(r(7700, 4, 30), r(8000, 2, 30)));
         assert!(outranks(r(8000, 4, 30), r(8000, 3, 70)));
         assert!(outranks(r(8000, 4, 40), r(8000, 4, 30)));
         assert!(!outranks(r(8000, 4, 30), r(8000, 4, 30)));
-        assert!(outranks((8000, yakuman), r(8000, 4, 30)));
-        assert!(!outranks(r(8000, 4, 30), (8000, yakuman)));
-        assert!(outranks((32000, yakuman), (32000, yakuman)));
+        assert!(outranks((8000, damanguan), r(8000, 4, 30)));
+        assert!(!outranks(r(8000, 4, 30), (8000, damanguan)));
+        assert!(outranks((32000, damanguan), (32000, damanguan)));
     }
 
     #[test]
@@ -810,7 +809,7 @@ mod tests {
         let ura = ["p9"];
         let single = param_with(&["z1"], lizhi(LizhiKind::Single, false, &ura));
         let yifa = param_with(&["z1"], lizhi(LizhiKind::Single, true, &ura));
-        let m4 = Win::Rong(ron("m4", Relative::Next));
+        let m4 = Win::Rong(rong("m4", Relative::Next));
         let cases = [
             ("m23p456s789m11z333", m4, &single, HuleError::LizhiMismatch),
             (
@@ -842,16 +841,16 @@ mod tests {
         let p = param();
         assert_eq!(
             yaku_of("m234p456s78z11s9,z3333", Win::Lingshang, &p),
-            [(Yaku::Lingshang, han(1)), (Yaku::Menqianqing, han(1))]
+            [(Yaku::Lingshang, fanshu(1)), (Yaku::Menqianqing, fanshu(1))]
         );
-        let m4 = ron("m4", Relative::Next);
+        let m4 = rong("m4", Relative::Next);
         assert_eq!(
             yaku_of("m23p456s789m11z333", Win::Qianggang(m4), &p),
-            [(Yaku::Qianggang, han(1))]
+            [(Yaku::Qianggang, fanshu(1))]
         );
         assert_eq!(
             yaku_of("m23p456s789m11z333", Win::Houtei(m4), &p),
-            [(Yaku::Haidi(Haidi::Houtei), han(1))]
+            [(Yaku::Haidi(Haidi::Houtei), fanshu(1))]
         );
         assert_eq!(
             hule(&shoupai("m23p456s789m11z333"), Win::Rong(m4), &p),
@@ -862,15 +861,15 @@ mod tests {
     #[test]
     fn highest_reading_wins() {
         let h = shoupai("m22233344p234s66");
-        let r = hule(&h, Win::Rong(ron("m4", Relative::Prev)), &param())
+        let r = hule(&h, Win::Rong(rong("m4", Relative::Prev)), &param())
             .unwrap()
             .unwrap();
         assert_eq!(
             r.yaku,
             [
-                (Yaku::Pinghu, han(1)),
-                (Yaku::Duanyaojiu, han(1)),
-                (Yaku::Yibeikou, han(1))
+                (Yaku::Pinghu, fanshu(1)),
+                (Yaku::Duanyaojiu, fanshu(1)),
+                (Yaku::Yibeikou, fanshu(1))
             ]
         );
         assert_eq!((r.value(), r.defen), (total(3, 30), 3900));
@@ -926,26 +925,26 @@ mod tests {
                 16000,
             ),
         ];
-        for (h, tile, yaku, fu, score) in cases {
+        for (h, pai, yaku, fu, defen) in cases {
             let r = hule(
                 &shoupai(h),
-                Win::Rong(ron(tile, Relative::Across)),
+                Win::Rong(rong(pai, Relative::Across)),
                 &param(),
             )
             .unwrap()
             .unwrap();
             let sum = yaku.iter().map(|(_, n)| n).sum();
-            let yaku: Vec<_> = yaku.iter().map(|&(y, n)| (y, han(n))).collect();
+            let yaku: Vec<_> = yaku.iter().map(|&(y, n)| (y, fanshu(n))).collect();
             assert_eq!(r.yaku, yaku, "{h}");
-            assert_eq!((r.value(), r.defen), (total(sum, fu), score), "{h}");
-            assert_eq!(r.fenpei, Seats::from([0, score, 0, -score]), "{h}");
+            assert_eq!((r.value(), r.defen), (total(sum, fu), defen), "{h}");
+            assert_eq!(r.fenpei, Seats::from([0, defen, 0, -defen]), "{h}");
         }
     }
 
     #[test]
     fn qidui_have_25_fu() {
         let p = param_with(&["p9"], None);
-        let win = Win::Rong(ron("s8", Relative::Across));
+        let win = Win::Rong(rong("s8", Relative::Across));
         let r = hule(&shoupai("m115599p2233s8z22"), win, &p)
             .unwrap()
             .unwrap();
@@ -965,14 +964,14 @@ mod tests {
         assert_eq!(
             r.yaku,
             [
-                (Yaku::DoubleLizhi, han(2)),
-                (Yaku::Yifa, han(1)),
-                (Yaku::Haidi(Haidi::Haitei), han(1)),
-                (Yaku::Menqianqing, han(1)),
-                (Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::East)), han(1)),
-                (Yaku::Baopai, han(6)),
-                (Yaku::Hongpai, han(1)),
-                (Yaku::Fubaopai, han(2)),
+                (Yaku::DoubleLizhi, fanshu(2)),
+                (Yaku::Yifa, fanshu(1)),
+                (Yaku::Haidi(Haidi::Haitei), fanshu(1)),
+                (Yaku::Menqianqing, fanshu(1)),
+                (Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::East)), fanshu(1)),
+                (Yaku::Baopai, fanshu(6)),
+                (Yaku::Hongpai, fanshu(1)),
+                (Yaku::Fubaopai, fanshu(2)),
             ]
         );
         assert_eq!(r.value(), total(15, 40));
@@ -1017,8 +1016,8 @@ mod tests {
         assert_eq!(n_hule_mianzi(&shoupai, win), 2);
     }
 
-    fn seats_param(rule: Rule, round: Wind, seat: Wind, dora: &str) -> HuleParam {
-        HuleParam::new(rule, round, seat, tiles(&[dora]), None, Jicun::default()).unwrap()
+    fn seats_param(rule: Rule, round: Wind, seat: Wind, baopai: &str) -> HuleParam {
+        HuleParam::new(rule, round, seat, pai(&[baopai]), None, Jicun::default()).unwrap()
     }
 
     fn assert_scored(
@@ -1027,13 +1026,13 @@ mod tests {
         param: &HuleParam,
         yaku: &[(Yaku, u8)],
         value: (u8, u8),
-        score: i32,
+        defen: i32,
         fenpei: [i32; 4],
     ) {
         let r = hule(&shoupai(h), win, param).unwrap().unwrap();
-        let yaku: Vec<_> = yaku.iter().map(|&(y, n)| (y, han(n))).collect();
+        let yaku: Vec<_> = yaku.iter().map(|&(y, n)| (y, fanshu(n))).collect();
         assert_eq!(r.yaku, yaku);
-        assert_eq!((r.value(), r.defen), (total(value.0, value.1), score));
+        assert_eq!((r.value(), r.defen), (total(value.0, value.1), defen));
         assert_eq!(r.fenpei, Seats::from(fenpei));
     }
 
@@ -1042,7 +1041,7 @@ mod tests {
     fn fu80_han1_dealer_ron() {
         assert_scored(
             "m22s888p34,z222+2,z4444",
-            Win::Rong(ron("p5", Relative::Across)),
+            Win::Rong(rong("p5", Relative::Across)),
             &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
             &[(Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1)],
             (1, 80),
@@ -1056,7 +1055,7 @@ mod tests {
     fn fu80_han2_non_dealer_ron() {
         assert_scored(
             "m22s888p34,z222+2,z4444",
-            Win::Rong(ron("p5", Relative::Prev)),
+            Win::Rong(rong("p5", Relative::Prev)),
             &seats_param(Rule::default(), Wind::South, Wind::South, "m6"),
             &[
                 (Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1),
@@ -1091,7 +1090,7 @@ mod tests {
     fn fu90_han1_dealer_ron() {
         assert_scored(
             "p88m123s99,s6666,z2222",
-            Win::Rong(ron("s9", Relative::Across)),
+            Win::Rong(rong("s9", Relative::Across)),
             &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
             &[(Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1)],
             (1, 90),
@@ -1105,7 +1104,7 @@ mod tests {
     fn fu90_han2_non_dealer_ron() {
         assert_scored(
             "p88m123s99,s6666,z2222",
-            Win::Rong(ron("s9", Relative::Prev)),
+            Win::Rong(rong("s9", Relative::Prev)),
             &seats_param(Rule::default(), Wind::South, Wind::South, "m6"),
             &[
                 (Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1),
@@ -1140,7 +1139,7 @@ mod tests {
     fn fu100_han1_dealer_ron() {
         assert_scored(
             "m22p345s67,z2222,s9999",
-            Win::Rong(ron("s8", Relative::Across)),
+            Win::Rong(rong("s8", Relative::Across)),
             &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
             &[(Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1)],
             (1, 100),
@@ -1154,7 +1153,7 @@ mod tests {
     fn fu100_han2_non_dealer_ron() {
         assert_scored(
             "m22p345s67,z2222,s9999",
-            Win::Rong(ron("s8", Relative::Prev)),
+            Win::Rong(rong("s8", Relative::Prev)),
             &seats_param(Rule::default(), Wind::South, Wind::South, "m6"),
             &[
                 (Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1),
@@ -1185,7 +1184,7 @@ mod tests {
     fn fu110_han1_dealer_ron() {
         assert_scored(
             "m234z1177,p1111,s9999",
-            Win::Rong(ron("z7", Relative::Across)),
+            Win::Rong(rong("z7", Relative::Across)),
             &seats_param(Rule::default(), Wind::East, Wind::East, "m6"),
             &[(Yaku::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::Red)), 1)],
             (1, 110),
@@ -1199,7 +1198,7 @@ mod tests {
     fn fu110_han2_non_dealer_ron() {
         assert_scored(
             "m234z2277,p1111,z5555",
-            Win::Rong(ron("z7", Relative::Prev)),
+            Win::Rong(rong("z7", Relative::Prev)),
             &seats_param(Rule::default(), Wind::South, Wind::South, "m6"),
             &[
                 (Yaku::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::White)), 1),
@@ -1233,7 +1232,7 @@ mod tests {
     fn closed_tanyao_is_a_yaku_without_open_tanyao() {
         assert_scored(
             "m22555p234777s78",
-            Win::Rong(ron("s6", Relative::Across)),
+            Win::Rong(rong("s6", Relative::Across)),
             &seats_param(
                 Rule {
                     open_duanyao: false,
@@ -1280,7 +1279,7 @@ mod tests {
     #[test]
     fn an_open_pinfu_is_no_win() {
         let param = seats_param(Rule::default(), Wind::East, Wind::South, "m6");
-        let win = Win::Rong(ron("p9", Relative::Across));
+        let win = Win::Rong(rong("p9", Relative::Across));
         assert_eq!(hule(&shoupai("z33m234456p78,s1-23"), win, &param), Ok(None));
     }
 
@@ -1288,7 +1287,7 @@ mod tests {
     #[test]
     fn dora_alone_is_no_win() {
         let param = seats_param(Rule::default(), Wind::East, Wind::South, "m2");
-        let win = Win::Rong(ron("s3", Relative::Across));
+        let win = Win::Rong(rong("s3", Relative::Across));
         assert_eq!(hule(&shoupai("m344556s24678z66"), win, &param), Ok(None));
     }
 }

@@ -18,26 +18,26 @@ pub(super) fn enter(
     mut ju: Ju,
     menfeng: Wind,
     from: Wind,
-    call: Call,
+    fulou: Call,
     shared: &mut Shared,
 ) -> Status {
     ju.diyizimo = Diyizimo::No;
     ju.yifa = Seats::from([false; 4]);
-    ju.he[from].fulou(call);
+    ju.he[from].fulou(fulou);
     let Shoupai::WaitingZimo(shoupai) = ju.shoupai[menfeng].clone() else {
         panic!("ツモ牌か副露直後の牌がある");
     };
-    ju.shoupai[menfeng] = fulou_shoupai(shoupai, call);
-    if matches!(call, Call::Daiminkan(_)) {
+    ju.shoupai[menfeng] = fulou_shoupai(shoupai, fulou);
+    if matches!(fulou, Call::Daiminkan(_)) {
         ju.gang = true;
         ju.n_gang = ju.n_gang.increment();
     }
-    let message = Message::Fulou(message::Fulou { menfeng, m: call });
+    let message = Message::Fulou(message::Fulou { menfeng, m: fulou });
     let messages = ju.to_all(&message);
     let status = Status::Fulou(Fulou {
         ju,
         lunban: menfeng,
-        fulou: call,
+        fulou,
     });
     shared.call_players(&status, messages);
     status
@@ -50,27 +50,23 @@ impl Fulou {
             return reply == Reply::None;
         }
         match reply {
-            Reply::Dapai(discard, DiscardKind::Normal) => self
+            Reply::Dapai(dapai, DiscardKind::Normal) => self
                 .ju
-                .try_dapai(shared, menfeng, discard, DiscardKind::Normal)
+                .try_dapai(shared, menfeng, dapai, DiscardKind::Normal)
                 .is_some(),
             _ => false,
         }
     }
 
     pub(super) fn next(self, shared: &mut Shared) -> Status {
-        let Fulou {
-            ju,
-            lunban,
-            fulou: call,
-        } = self;
-        if matches!(call, Call::Daiminkan(_)) {
-            return zimo::gangzimo(ju, lunban, call.into(), shared);
+        let Fulou { ju, lunban, fulou } = self;
+        if matches!(fulou, Call::Daiminkan(_)) {
+            return zimo::gangzimo(ju, lunban, fulou.into(), shared);
         }
         match ju.reply(shared, lunban) {
-            Reply::Dapai(discard, kind) => {
+            Reply::Dapai(dapai, kind) => {
                 let result = ju
-                    .try_dapai(shared, lunban, discard, kind)
+                    .try_dapai(shared, lunban, dapai, kind)
                     .expect("検査済みの返答");
                 dapai::enter(ju, lunban, result, shared)
             }

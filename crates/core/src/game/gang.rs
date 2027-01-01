@@ -14,11 +14,11 @@ pub(super) struct Gang {
     gang: Kan,
 }
 
-pub(super) fn enter(mut ju: Ju, lunban: Wind, kan: Kan, shared: &mut Shared) -> Status {
+pub(super) fn enter(mut ju: Ju, lunban: Wind, gang: Kan, shared: &mut Shared) -> Status {
     let Shoupai::AfterZimo(shoupai) = ju.shoupai[lunban].clone() else {
         panic!("ツモ牌がある");
     };
-    ju.shoupai[lunban] = gang_shoupai(shoupai, kan).into();
+    ju.shoupai[lunban] = gang_shoupai(shoupai, gang).into();
     if ju.gang {
         ju.kaigang(shared);
     }
@@ -26,14 +26,10 @@ pub(super) fn enter(mut ju: Ju, lunban: Wind, kan: Kan, shared: &mut Shared) -> 
     ju.n_gang = ju.n_gang.increment();
     let message = Message::Gang(message::Gang {
         menfeng: lunban,
-        m: kan,
+        m: gang,
     });
     let messages = ju.to_all(&message);
-    let status = Status::Gang(Gang {
-        ju,
-        lunban,
-        gang: kan,
-    });
+    let status = Status::Gang(Gang { ju, lunban, gang });
     shared.call_players(&status, messages);
     status
 }
@@ -58,19 +54,19 @@ impl Gang {
         let Gang {
             mut ju,
             lunban,
-            gang: kan,
+            gang,
         } = self;
-        let Kan::Kakan(kakan) = kan else {
-            return zimo::gangzimo(ju, lunban, kan.into(), shared);
+        let Kan::Kakan(kakan) = gang else {
+            return zimo::gangzimo(ju, lunban, gang.into(), shared);
         };
-        let winners = ju.collect_rong(shared, lunban, kakan.added());
-        for &wind in &winners {
+        let hule = ju.collect_rong(shared, lunban, kakan.added());
+        for &wind in &hule {
             shared.say(wind, Utterance::Rong);
         }
-        if winners.is_empty() {
-            zimo::gangzimo(ju, lunban, kan.into(), shared)
+        if hule.is_empty() {
+            zimo::gangzimo(ju, lunban, gang.into(), shared)
         } else {
-            hule::start(ju, lunban, Cause::Qianggang(kakan), winners, shared)
+            hule::start(ju, lunban, Cause::Qianggang(kakan), hule, shared)
         }
     }
 }

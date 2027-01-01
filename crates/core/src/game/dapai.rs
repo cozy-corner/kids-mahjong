@@ -24,14 +24,14 @@ pub(super) struct Dapai {
 }
 
 pub(super) fn enter(mut ju: Ju, lunban: Wind, result: DapaiResult, shared: &mut Shared) -> Status {
-    let (discard, kind, waiting) = result.into_parts();
+    let (dapai, kind, waiting) = result.into_parts();
     ju.yifa[lunban] = false;
-    ju.fengpai = ju.fengpai.dapai(ju.diyizimo, discard.pai);
+    ju.fengpai = ju.fengpai.dapai(ju.diyizimo, dapai.pai);
     if !ju.shoupai[lunban].is_lizhi() {
         ju.neng_rong[lunban] = NengRong::Yes;
     }
     let shoupai = Shoupai::from(waiting);
-    ju.he[lunban].dapai(discard, kind);
+    ju.he[lunban].dapai(dapai, kind);
     if kind == DiscardKind::Lizhi {
         ju.lizhi[lunban] = Some(if ju.diyizimo == Diyizimo::Yes {
             LizhiKind::Double
@@ -44,7 +44,7 @@ pub(super) fn enter(mut ju: Ju, lunban: Wind, result: DapaiResult, shared: &mut 
         && xiangting(waiting).get() == 0
         && tingpai(waiting)
             .into_iter()
-            .any(|tile| ju.he[lunban].find(tile))
+            .any(|pai| ju.he[lunban].find(pai))
     {
         ju.neng_rong[lunban] = NengRong::Furiten;
     }
@@ -54,14 +54,14 @@ pub(super) fn enter(mut ju: Ju, lunban: Wind, result: DapaiResult, shared: &mut 
     }
     let message = Message::Dapai(message::Dapai {
         menfeng: lunban,
-        dapai: discard,
+        dapai,
         kind,
     });
     let messages = ju.to_all(&message);
     let status = Status::Dapai(Dapai {
         ju,
         lunban,
-        dapai: discard,
+        dapai,
         kind,
     });
     shared.call_players(&status, messages);
@@ -70,14 +70,14 @@ pub(super) fn enter(mut ju: Ju, lunban: Wind, result: DapaiResult, shared: &mut 
 
 /// 4つ目の槓が出て、4つとも1人の槓ではない（四槓子の可能性がない）か。
 fn is_four_gang_draw(ju: &Ju) -> bool {
-    let kans = |wind| {
+    let n_gang = |wind| {
         ju.shoupai[wind]
             .melds()
             .iter()
             .filter(|fulou| !matches!(fulou, Fulou::Chi(_) | Fulou::Peng(_)))
             .count()
     };
-    ju.n_gang.is_max() && Wind::ALL.iter().all(|&wind| kans(wind) < 4)
+    ju.n_gang.is_max() && Wind::ALL.iter().all(|&wind| n_gang(wind) < 4)
 }
 
 impl Dapai {
@@ -89,24 +89,24 @@ impl Dapai {
                 || (reply == Reply::Daopai
                     && allow_no_daopai(&shared.rule, &self.ju.shoupai[menfeng], paishu));
         };
-        let tile = self.dapai.pai;
+        let pai = self.dapai.pai;
         let shoupai = &self.ju.shoupai[menfeng];
         match reply {
             Reply::None => true,
             Reply::Hule => self
                 .ju
-                .allow_hule(shared, menfeng, self.lunban, Cause::Dapai(tile)),
+                .allow_hule(shared, menfeng, self.lunban, Cause::Dapai(pai)),
             Reply::Daopai => allow_no_daopai(&shared.rule, shoupai, paishu),
             Reply::Fulou(Call::Chi(chi)) => {
                 menfeng == self.lunban.shift(Relative::Next)
-                    && get_chi_mianzi(&shared.rule, shoupai, tile, Relative::Prev, paishu)
+                    && get_chi_mianzi(&shared.rule, shoupai, pai, Relative::Prev, paishu)
                         .is_some_and(|chis| chis.contains(&chi))
             }
-            Reply::Fulou(Call::Peng(peng)) => get_peng_mianzi(shoupai, tile, from, paishu)
+            Reply::Fulou(Call::Peng(peng)) => get_peng_mianzi(shoupai, pai, from, paishu)
                 .is_some_and(|pengs| pengs.contains(&peng)),
-            Reply::Fulou(Call::Daiminkan(kan)) => {
-                get_daiminkan_mianzi(shoupai, tile, from, paishu, self.ju.n_gang)
-                    .is_some_and(|kans| kans.contains(&kan))
+            Reply::Fulou(Call::Daiminkan(gang)) => {
+                get_daiminkan_mianzi(shoupai, pai, from, paishu, self.ju.n_gang)
+                    .is_some_and(|mianzi| mianzi.contains(&gang))
             }
             Reply::Gang(_) | Reply::Dapai(..) => false,
         }
@@ -116,22 +116,22 @@ impl Dapai {
         let Dapai {
             mut ju,
             lunban,
-            dapai: discard,
+            dapai,
             kind,
         } = self;
-        let winners = ju.collect_rong(shared, lunban, discard.pai);
-        for &wind in &winners {
+        let hule = ju.collect_rong(shared, lunban, dapai.pai);
+        for &wind in &hule {
             shared.say(wind, Utterance::Rong);
         }
-        if winners.len() == 3 && shared.rule.simultaneous_wins == SimultaneousWins::Double {
+        if hule.len() == 3 && shared.rule.simultaneous_wins == SimultaneousWins::Double {
             let mut shoupai = no_shoupai();
-            for &wind in &winners {
+            for &wind in &hule {
                 shoupai[wind] = Some(ju.shoupai[wind].clone());
             }
             return pingju::abortive(ju, PingjuKind::TripleRong, shoupai, shared);
         }
-        if !winners.is_empty() {
-            return hule::start(ju, lunban, Cause::Dapai(discard.pai), winners, shared);
+        if !hule.is_empty() {
+            return hule::start(ju, lunban, Cause::Dapai(dapai.pai), hule, shared);
         }
         if kind == DiscardKind::Lizhi {
             shared.defen[ju.seating.player_id(lunban)] -= 1000;
@@ -156,21 +156,21 @@ impl Dapai {
         }
         for relative in OTHERS {
             let menfeng = lunban.shift(relative);
-            if let Reply::Fulou(call @ (Call::Peng(_) | Call::Daiminkan(_))) =
+            if let Reply::Fulou(fulou @ (Call::Peng(_) | Call::Daiminkan(_))) =
                 ju.reply(shared, menfeng)
             {
-                let utterance = match call {
+                let utterance = match fulou {
                     Call::Peng(_) => Utterance::Peng,
                     _ => Utterance::Gang,
                 };
                 shared.say(menfeng, utterance);
-                return fulou::enter(ju, menfeng, lunban, call, shared);
+                return fulou::enter(ju, menfeng, lunban, fulou, shared);
             }
         }
         let next = lunban.shift(Relative::Next);
-        if let Reply::Fulou(call @ Call::Chi(_)) = ju.reply(shared, next) {
+        if let Reply::Fulou(fulou @ Call::Chi(_)) = ju.reply(shared, next) {
             shared.say(next, Utterance::Chi);
-            return fulou::enter(ju, next, lunban, call, shared);
+            return fulou::enter(ju, next, lunban, fulou, shared);
         }
         zimo::zimo(ju, next, shared)
     }

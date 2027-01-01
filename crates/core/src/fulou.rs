@@ -35,17 +35,17 @@ impl Relative {
     }
 }
 
-fn same_kind(tiles: &[Pai]) -> Result<PaiKind, ParseError> {
-    let first = tiles.first().ok_or(ParseError::InvalidFulou)?.kind();
-    if tiles.iter().all(|t| t.kind() == first) {
+fn same_kind(pai: &[Pai]) -> Result<PaiKind, ParseError> {
+    let first = pai.first().ok_or(ParseError::InvalidFulou)?.kind();
+    if pai.iter().all(|t| t.kind() == first) {
         Ok(first)
     } else {
         Err(ParseError::InvalidFulou)
     }
 }
 
-fn write_pai(f: &mut fmt::Formatter<'_>, tiles: &[Pai]) -> fmt::Result {
-    for t in tiles {
+fn write_pai(f: &mut fmt::Formatter<'_>, pai: &[Pai]) -> fmt::Result {
+    for t in pai {
         write!(f, "{}", t.digit())?;
     }
     Ok(())
@@ -105,8 +105,8 @@ impl fmt::Display for Chi {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let sorted = self.sorted();
         write!(f, "{}", sorted[0].0.suit().letter())?;
-        for (tile, is_called) in sorted {
-            write!(f, "{}", Pai::from(tile).digit())?;
+        for (pai, is_called) in sorted {
+            write!(f, "{}", Pai::from(pai).digit())?;
             if is_called {
                 f.write_str("-")?;
             }
@@ -242,10 +242,10 @@ pub struct Ankan {
 
 impl Ankan {
     /// 暗槓を作る。4枚が同じ牌種でなければ `ParseError::InvalidFulou`。
-    pub fn new(mut tiles: [Pai; 4]) -> Result<Ankan, ParseError> {
-        same_kind(&tiles)?;
-        tiles.sort_unstable();
-        Ok(Ankan { pai: tiles })
+    pub fn new(mut pai: [Pai; 4]) -> Result<Ankan, ParseError> {
+        same_kind(&pai)?;
+        pai.sort_unstable();
+        Ok(Ankan { pai })
     }
 
     /// カンした4枚を返す。
@@ -295,9 +295,9 @@ impl Fulou {
                 after.push(c);
             }
         }
-        let tile = |c: &char| Pai::from_chars(suit, *c).map_err(|_| ParseError::InvalidFulou);
-        let before = before.iter().map(tile).collect::<Result<Vec<_>, _>>()?;
-        let after = after.iter().map(tile).collect::<Result<Vec<_>, _>>()?;
+        let pai = |c: &char| Pai::from_chars(suit, *c).map_err(|_| ParseError::InvalidFulou);
+        let before = before.iter().map(pai).collect::<Result<Vec<_>, _>>()?;
+        let after = after.iter().map(pai).collect::<Result<Vec<_>, _>>()?;
 
         match (symbol, before.as_slice(), after.as_slice()) {
             (None, &[a, b, c, d], []) => Ok(Fulou::Ankan(Ankan::new([a, b, c, d])?)),
@@ -319,11 +319,11 @@ impl Fulou {
                 own.extend_from_slice(after);
                 match own.as_slice() {
                     &[x, y] => {
-                        let number =
+                        let shupai =
                             |t: Pai| Shupai::try_from(t).map_err(|_| ParseError::InvalidFulou);
                         Ok(Fulou::Chi(Chi::new(
-                            number(called)?,
-                            [number(x)?, number(y)?],
+                            shupai(called)?,
+                            [shupai(x)?, shupai(y)?],
                         )?))
                     }
                     _ => Err(ParseError::InvalidFulou),
@@ -378,8 +378,8 @@ impl From<Daiminkan> for Call {
 }
 
 impl From<Call> for Fulou {
-    fn from(call: Call) -> Fulou {
-        match call {
+    fn from(fulou: Call) -> Fulou {
+        match fulou {
             Call::Chi(m) => Fulou::Chi(m),
             Call::Peng(m) => Fulou::Peng(m),
             Call::Daiminkan(m) => Fulou::Daiminkan(m),
@@ -409,8 +409,8 @@ impl From<Ankan> for Kan {
 }
 
 impl From<Kan> for Fulou {
-    fn from(kan: Kan) -> Fulou {
-        match kan {
+    fn from(gang: Kan) -> Fulou {
+        match gang {
             Kan::Kakan(m) => Fulou::Kakan(m),
             Kan::Ankan(m) => Fulou::Ankan(m),
         }
@@ -454,8 +454,8 @@ impl FulouPai {
     /// 牌を、枚数によらない列として返す。
     pub fn as_slice(&self) -> &[Pai] {
         match self {
-            FulouPai::Three(tiles) => tiles,
-            FulouPai::Four(tiles) => tiles,
+            FulouPai::Three(pai) => pai,
+            FulouPai::Four(pai) => pai,
         }
     }
 }
@@ -550,10 +550,9 @@ mod tests {
         assert_eq!(size("m5550+"), 4);
         assert_eq!(size("m555=5"), 4);
         assert_eq!(size("m5555"), 4);
-        let tiles = Fulou::parse("m5505+").unwrap().pai();
+        let pai = Fulou::parse("m5505+").unwrap().pai();
         assert_eq!(
-            tiles
-                .as_slice()
+            pai.as_slice()
                 .iter()
                 .map(Pai::to_string)
                 .collect::<Vec<_>>(),

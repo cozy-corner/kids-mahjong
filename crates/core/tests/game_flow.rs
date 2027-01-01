@@ -11,9 +11,9 @@ impl Player for Tsumogiri {
     fn action(&mut self, msg: &Message) -> Response {
         match msg {
             Message::Zimo(zimo) | Message::Gangzimo(zimo) => Response::Reply(match zimo.pai {
-                Some(tile) => Reply::Dapai(
+                Some(pai) => Reply::Dapai(
                     Discard {
-                        pai: tile,
+                        pai,
                         from: DiscardFrom::Drawn,
                     },
                     DiscardKind::Normal,

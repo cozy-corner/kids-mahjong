@@ -59,7 +59,7 @@ pub struct Shan {
 impl Shan {
     /// `rule` の赤牌の枚数で136枚を用意し、`rng` で切る。
     pub fn new(rule: &Rule, rng: &mut Rng) -> Shan {
-        let reds = |suit: Suit| match suit {
+        let hongpai = |suit: Suit| match suit {
             Suit::Man => rule.hongpai.man(),
             Suit::Pin => rule.hongpai.pin(),
             Suit::Sou => rule.hongpai.sou(),
@@ -67,7 +67,7 @@ impl Shan {
         let mut pool: Vec<Pai> = PaiKind::all()
             .flat_map(|kind| (0..4).map(move |i| (kind, i)))
             .map(|(kind, i)| match kind {
-                PaiKind::Shupai(suit, rank) if rank.get() == 5 && i < reds(suit).get() => {
+                PaiKind::Shupai(suit, rank) if rank.get() == 5 && i < hongpai(suit).get() => {
                     Pai::hongpai(suit)
                 }
                 _ => Pai::plain(kind),
@@ -183,9 +183,9 @@ mod tests {
     }
 
     fn sorted(shan: &Shan) -> String {
-        let mut tiles: Vec<String> = shan.pai.iter().map(Pai::to_string).collect();
-        tiles.sort();
-        tiles.join(",")
+        let mut pai: Vec<String> = shan.pai.iter().map(Pai::to_string).collect();
+        pai.sort();
+        pai.join(",")
     }
 
     fn counts(m: u8, p: u8, s: u8) -> Hongpai {
@@ -475,13 +475,13 @@ mod tests {
     #[test]
     fn indicators_come_from_fixed_positions() {
         let mut w = shan();
-        let (dora, ura_dora) = (w.pai[4], w.pai[9]);
-        assert_eq!(w.baopai(), [dora]);
+        let (baopai, fubaopai) = (w.pai[4], w.pai[9]);
+        assert_eq!(w.baopai(), [baopai]);
         w.gangzimo();
         let (kan_dora, kan_ura_dora) = (w.pai[4], w.pai[9]);
         w.kaigang();
-        assert_eq!(w.baopai(), [dora, kan_dora]);
+        assert_eq!(w.baopai(), [baopai, kan_dora]);
         w.close();
-        assert_eq!(w.fubaopai().unwrap(), [ura_dora, kan_ura_dora]);
+        assert_eq!(w.fubaopai().unwrap(), [fubaopai, kan_ura_dora]);
     }
 }

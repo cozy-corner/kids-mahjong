@@ -22,21 +22,21 @@ impl DapaiResult {
 pub(crate) fn try_dapai(
     rule: &Rule,
     shoupai: &Shoupai,
-    discard: Discard,
+    dapai: Discard,
     kind: DiscardKind,
     paishu: Paishu,
     defen: i32,
 ) -> Option<DapaiResult> {
-    if !get_dapai(rule, shoupai)?.contains(&discard) {
+    if !get_dapai(rule, shoupai)?.contains(&dapai) {
         return None;
     }
-    if kind == DiscardKind::Lizhi && !allow_lizhi_with(rule, shoupai, discard, paishu, defen) {
+    if kind == DiscardKind::Lizhi && !allow_lizhi_with(rule, shoupai, dapai, paishu, defen) {
         return None;
     }
     Some(DapaiResult {
-        dapai: discard,
+        dapai,
         kind,
-        shoupai: dapai_shoupai(shoupai.clone(), discard, kind),
+        shoupai: dapai_shoupai(shoupai.clone(), dapai, kind),
     })
 }
 
@@ -51,18 +51,18 @@ mod tests {
 
     fn try_on(
         shoupai: &str,
-        tile: &str,
+        pai: &str,
         from: DiscardFrom,
         kind: DiscardKind,
     ) -> Option<DapaiResult> {
-        let discard = Discard {
-            pai: Pai::parse(tile).unwrap(),
+        let dapai = Discard {
+            pai: Pai::parse(pai).unwrap(),
             from,
         };
         try_dapai(
             &Rule::default(),
             &Shoupai::from_notation(shoupai).unwrap(),
-            discard,
+            dapai,
             kind,
             Paishu::new(70).unwrap(),
             25000,
@@ -96,18 +96,18 @@ mod tests {
             kuikae: Kuikae::Suji,
             ..Rule::default()
         };
-        let discard = Discard {
+        let dapai = Discard {
             pai: Pai::parse("m4").unwrap(),
             from: Hand,
         };
         let shoupai = Shoupai::from_notation("m456p456s789z11,m1-23,").unwrap();
         let paishu = Paishu::new(70).unwrap();
-        assert!(try_dapai(&rule, &shoupai, discard, Normal, paishu, 25000).is_some());
+        assert!(try_dapai(&rule, &shoupai, dapai, Normal, paishu, 25000).is_some());
     }
 
     #[test]
     fn try_dapai_rejects_what_cannot_be_discarded() {
-        for (shoupai, tile, from, kind) in [
+        for (shoupai, pai, from, kind) in [
             ("m123p456s789z11223", "m1", Drawn, Normal),
             ("m123p456s789z11223", "z3", Hand, Normal),
             ("m123p456s789z23,z111=,", "z2", Drawn, Normal),
@@ -117,8 +117,8 @@ mod tests {
             ("m123p456s789z1122", "z1", Hand, Normal),
         ] {
             assert!(
-                try_on(shoupai, tile, from, kind).is_none(),
-                "{shoupai} {tile} {from:?} {kind:?}"
+                try_on(shoupai, pai, from, kind).is_none(),
+                "{shoupai} {pai} {from:?} {kind:?}"
             );
         }
     }

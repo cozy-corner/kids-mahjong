@@ -28,9 +28,9 @@ impl He {
     }
 
     /// 牌を捨てる。
-    pub fn dapai(&mut self, discard: Discard, kind: DiscardKind) {
+    pub fn dapai(&mut self, p: Discard, kind: DiscardKind) {
         self.pai.push(Discarded {
-            dapai: discard,
+            dapai: p,
             kind,
             called_from: None,
         });
@@ -38,11 +38,11 @@ impl He {
 
     /// 直前の捨て牌が鳴かれたことを記録する。河の長さは変わらない。
     /// 河が空、または `call` で取られた牌の種類が直前の捨て牌と違えば panic する。
-    pub fn fulou(&mut self, call: Call) {
-        let (kind, from) = match call {
+    pub fn fulou(&mut self, fulou: Call) {
+        let (kind, from) = match fulou {
             Call::Chi(chi) => (Pai::from(chi.called()).kind(), Relative::Prev),
             Call::Peng(peng) => (peng.pai()[0].kind(), peng.from()),
-            Call::Daiminkan(kan) => (kan.called().kind(), kan.from()),
+            Call::Daiminkan(gang) => (gang.called().kind(), gang.from()),
         };
         let last = self.pai.last_mut().expect("河が空");
         assert_eq!(last.dapai.pai.kind(), kind, "直前の捨て牌と違う牌");
@@ -50,8 +50,8 @@ impl He {
     }
 
     /// 牌を捨てたことがあるか。赤5と普通の5は同じ牌として探す。鳴かれた牌も含む。
-    pub fn find(&self, tile: Pai) -> bool {
-        let kind: PaiKind = tile.kind();
+    pub fn find(&self, pai: Pai) -> bool {
+        let kind: PaiKind = pai.kind();
         self.pai.iter().any(|t| t.dapai.pai.kind() == kind)
     }
 
@@ -76,12 +76,12 @@ mod tests {
     use crate::fulou::Fulou;
     use crate::shoupai::DiscardFrom;
 
-    fn tile(s: &str) -> Pai {
+    fn pai(s: &str) -> Pai {
         Pai::parse(s).unwrap()
     }
 
     fn discard(s: &str, from: DiscardFrom) -> Discard {
-        Discard { pai: tile(s), from }
+        Discard { pai: pai(s), from }
     }
 
     fn call(s: &str) -> Call {
@@ -93,9 +93,9 @@ mod tests {
         }
     }
 
-    fn he_of(tiles: &[(&str, DiscardFrom, DiscardKind)]) -> He {
+    fn he_of(pai: &[(&str, DiscardFrom, DiscardKind)]) -> He {
         let mut he = He::new();
-        for &(s, from, kind) in tiles {
+        for &(s, from, kind) in pai {
             he.dapai(discard(s, from), kind);
         }
         he
@@ -177,19 +177,19 @@ mod tests {
             ("m3", DiscardFrom::Hand, DiscardKind::Lizhi),
         ]);
         for s in ["m1", "m2", "m3"] {
-            assert!(he.find(tile(s)), "{s}");
+            assert!(he.find(pai(s)), "{s}");
         }
-        assert!(!he.find(tile("m4")));
+        assert!(!he.find(pai("m4")));
     }
 
     /// 赤牌を探せること / 入力が正規化されていない場合でも探せること
     #[test]
     fn find_treats_red_five_as_five() {
         let he = he_of(&[("m0", DiscardFrom::Hand, DiscardKind::Normal)]);
-        assert!(he.find(tile("m5")));
-        assert!(he.find(tile("m0")));
+        assert!(he.find(pai("m5")));
+        assert!(he.find(pai("m0")));
         let he = he_of(&[("p5", DiscardFrom::Hand, DiscardKind::Normal)]);
-        assert!(he.find(tile("p0")));
+        assert!(he.find(pai("p0")));
     }
 
     /// 鳴かれた牌を探せること
@@ -197,6 +197,6 @@ mod tests {
     fn find_called_tiles() {
         let mut he = he_of(&[("m4", DiscardFrom::Drawn, DiscardKind::Normal)]);
         he.fulou(call("m234-"));
-        assert!(he.find(tile("m4")));
+        assert!(he.find(pai("m4")));
     }
 }

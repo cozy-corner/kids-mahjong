@@ -17,11 +17,11 @@ use crate::yaku::Tianhu;
 
 pub(super) const OTHERS: [Relative; 3] = [Relative::Next, Relative::Across, Relative::Prev];
 
-pub(super) fn zimo_shoupai(shoupai: Shoupai, tile: Pai) -> Shoupai {
+pub(super) fn zimo_shoupai(shoupai: Shoupai, pai: Pai) -> Shoupai {
     let Shoupai::WaitingZimo(shoupai) = shoupai else {
         panic!("ツモ牌か副露直後の牌がある");
     };
-    shoupai.zimo(tile).into()
+    shoupai.zimo(pai).into()
 }
 
 /// 四風連打になりうるか。第一ツモ巡の打牌が、同じ風牌だけで続いているあいだ `Same`。
@@ -37,9 +37,9 @@ pub(super) enum Fengpai {
 
 impl Fengpai {
     /// `tile` が打牌されたあとの状態。
-    pub(super) fn dapai(self, diyizimo: Diyizimo, tile: Pai) -> Fengpai {
-        let kind = tile.kind();
-        let is_wind = matches!(kind, PaiKind::Zipai(honor) if honor.is_wind());
+    pub(super) fn dapai(self, diyizimo: Diyizimo, pai: Pai) -> Fengpai {
+        let kind = pai.kind();
+        let is_wind = matches!(kind, PaiKind::Zipai(zipai) if zipai.is_wind());
         if diyizimo == Diyizimo::No || !is_wind {
             return Fengpai::No;
         }
@@ -87,13 +87,13 @@ impl Ju {
         &self,
         shared: &Shared,
         menfeng: Wind,
-        discard: Discard,
+        dapai: Discard,
         kind: DiscardKind,
     ) -> Option<DapaiResult> {
         try_dapai(
             &shared.rule,
             &self.shoupai[menfeng],
-            discard,
+            dapai,
             kind,
             self.shan.paishu(),
             shared.defen[self.seating.player_id(menfeng)],
@@ -102,8 +102,8 @@ impl Ju {
 
     pub(super) fn win_for(&self, menfeng: Wind, lunban: Wind, cause: Cause) -> Win {
         let last = self.shan.paishu().is_empty();
-        let ron_on = |tile| Rong {
-            pai: tile,
+        let rong_on = |pai| Rong {
+            pai,
             from: menfeng
                 .relative_to(lunban)
                 .expect("ロンは他家の牌に対する和了"),
@@ -119,15 +119,15 @@ impl Ju {
             Cause::Zimo if last => Win::Haitei,
             Cause::Zimo => Win::Zimo,
             Cause::Lingshang => Win::Lingshang,
-            Cause::Dapai(tile) => {
-                let ron = ron_on(tile);
+            Cause::Dapai(pai) => {
+                let rong = rong_on(pai);
                 if last {
-                    Win::Houtei(ron)
+                    Win::Houtei(rong)
                 } else {
-                    Win::Rong(ron)
+                    Win::Rong(rong)
                 }
             }
-            Cause::Qianggang(kakan) => Win::Qianggang(ron_on(kakan.added())),
+            Cause::Qianggang(kakan) => Win::Qianggang(rong_on(kakan.added())),
         }
     }
 
@@ -159,11 +159,11 @@ impl Ju {
         shared.notify_players(self.to_all(&message));
     }
 
-    fn miss_rong(&mut self, menfeng: Wind, tile: Pai) {
+    fn miss_rong(&mut self, menfeng: Wind, pai: Pai) {
         let Shoupai::WaitingZimo(shoupai) = &self.shoupai[menfeng] else {
             panic!("ツモ牌か副露直後の牌がない");
         };
-        if xiangting(&shoupai.clone().zimo(tile)).get() == -1 {
+        if xiangting(&shoupai.clone().zimo(pai)).get() == -1 {
             self.neng_rong[menfeng] = NengRong::Furiten;
         }
     }
@@ -173,22 +173,22 @@ impl Ju {
         &mut self,
         shared: &Shared,
         lunban: Wind,
-        tile: Pai,
+        pai: Pai,
     ) -> VecDeque<Wind> {
-        let mut winners = VecDeque::new();
+        let mut hule = VecDeque::new();
         for relative in OTHERS {
             let menfeng = lunban.shift(relative);
             if self.reply(shared, menfeng) == Reply::Hule {
                 if shared.rule.simultaneous_wins == crate::rule::SimultaneousWins::HeadBump
-                    && !winners.is_empty()
+                    && !hule.is_empty()
                 {
                     continue;
                 }
-                winners.push_back(menfeng);
+                hule.push_back(menfeng);
             } else {
-                self.miss_rong(menfeng, tile);
+                self.miss_rong(menfeng, pai);
             }
         }
-        winners
+        hule
     }
 }

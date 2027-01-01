@@ -29,7 +29,7 @@ impl Strategy for Player0102 {
         xiangting(shoupai).get() >= 4 && player.allow_pingju(shoupai)
     }
 
-    fn select_fulou(&self, _player: &Player, _tile: Pai, _from: Relative) -> Option<Call> {
+    fn select_fulou(&self, _player: &Player, _pai: Pai, _from: Relative) -> Option<Call> {
         None
     }
 
@@ -43,7 +43,7 @@ impl Strategy for Player0102 {
             .get_gang_mianzi(shoupai)
             .unwrap_or_default()
             .into_iter()
-            .find(|&kan| xiangting(&gang_shoupai(drawn.clone(), kan)) == n)
+            .find(|&gang| xiangting(&gang_shoupai(drawn.clone(), gang)) == n)
     }
 
     fn select_dapai(&self, player: &Player) -> (Discard, DiscardKind) {
@@ -52,10 +52,10 @@ impl Strategy for Player0102 {
         let suanpai = SuanPai::new(player);
 
         let lizhi_seats = lizhi_seats(player);
-        let weixian = |tile: Pai| {
+        let weixian = |pai: Pai| {
             lizhi_seats
                 .iter()
-                .map(|&seat| suanpai.suan_weixian(tile, seat))
+                .map(|&seat| suanpai.suan_weixian(pai, seat))
                 .max()
                 .unwrap_or(0)
         };
@@ -68,19 +68,19 @@ impl Strategy for Player0102 {
         let n = xiangting(shoupai);
         let mut dapai = None;
         let mut max = 0.0;
-        for &discard in &candidates {
-            dapai.get_or_insert(discard);
-            let after = after_dapai(shoupai, discard);
+        for &p in &candidates {
+            dapai.get_or_insert(p);
+            let after = after_dapai(shoupai, p);
             if xiangting(&after) > n {
                 continue;
             }
-            let mut x = 1.0 - f64::from(suanpai.paijia(discard.pai)) / 100.0;
+            let mut x = 1.0 - f64::from(suanpai.paijia(p.pai)) / 100.0;
             for wait in tingpai(&after) {
                 x += f64::from(suanpai.paishu(wait.kind()));
             }
             if x >= max {
                 max = x;
-                dapai = Some(discard);
+                dapai = Some(p);
             }
         }
         let mut dapai = dapai.expect("打牌の候補がある");
@@ -158,15 +158,15 @@ mod tests {
     }
 
     fn selected(table: &Table) -> (Pai, DiscardFrom, DiscardKind) {
-        let (discard, kind) = table.cpu.select_dapai(&table.player);
-        (discard.pai, discard.from, kind)
+        let (dapai, kind) = table.cpu.select_dapai(&table.player);
+        (dapai.pai, dapai.from, kind)
     }
 
     fn from_hand(s: &str) -> (Pai, DiscardFrom, DiscardKind) {
         (pai(s), DiscardFrom::Hand, DiscardKind::Normal)
     }
 
-    fn ron(s: &str) -> Rong {
+    fn rong(s: &str) -> Rong {
         Rong {
             pai: pai(s),
             from: Relative::Next,
@@ -188,13 +188,13 @@ mod tests {
     #[test]
     fn select_hule_by_ron() {
         let table = Table::new("m123p456s789z1122");
-        assert!(table.cpu.select_hule(&table.player, Win::Rong(ron("z1"))));
+        assert!(table.cpu.select_hule(&table.player, Win::Rong(rong("z1"))));
     }
 
     #[test]
     fn select_hule_by_qianggang() {
         let table = Table::new("m13p456s789z11,z222=");
-        let win = Win::Qianggang(ron("m2"));
+        let win = Win::Qianggang(rong("m2"));
         assert!(table.cpu.select_hule(&table.player, win));
     }
 
@@ -214,10 +214,10 @@ mod tests {
     fn select_fulou_never_calls() {
         let mut table = Table::new("m11233z55566677");
         table.discard(Wind::South, "z7", DiscardKind::Normal);
-        let call = table
+        let fulou = table
             .cpu
             .select_fulou(&table.player, pai("z7"), Relative::Next);
-        assert_eq!(call, None);
+        assert_eq!(fulou, None);
     }
 
     #[test]

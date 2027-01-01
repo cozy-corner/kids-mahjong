@@ -86,16 +86,16 @@ fn tianhu(win: Win) -> Option<Entry> {
     }
 }
 
-pub(super) fn damanguan(reading: &Reading, tiles: &PaiSet, win: Win) -> Option<Damanguan> {
+pub(super) fn damanguan(reading: &Reading, pai: &PaiSet, win: Win) -> Option<Damanguan> {
     let mut yaku: DamanguanList = tianhu(win).into_iter().collect();
     if let Reading::Yiban(groups) = reading {
         yaku.extend(yiban_damanguan(groups, win.completion()));
     }
     yaku.extend(
         [
-            (Yaku::Ziyise, tiles.ziyise()),
-            (Yaku::Lvyise, tiles.lvyise()),
-            (Yaku::Qinglaotou, tiles.qinglaotou()),
+            (Yaku::Ziyise, pai.ziyise()),
+            (Yaku::Lvyise, pai.lvyise()),
+            (Yaku::Qinglaotou, pai.qinglaotou()),
         ]
         .into_iter()
         .filter(|(_, holds)| *holds)
@@ -111,8 +111,8 @@ pub(super) fn damanguan(reading: &Reading, tiles: &PaiSet, win: Win) -> Option<D
 
 fn guoshiwushuang(counts: &PaiCounts, win: PaiKind) -> Option<(Yaku, DamanguanMultiple)> {
     let yaojiu = || PaiKind::all().filter(|k| k.is_yaojiu());
-    let pairs = yaojiu().filter(|k| counts[*k].get() == 2).count();
-    let shape = pairs == 1 && yaojiu().all(|k| matches!(counts[k].get(), 1 | 2));
+    let duizi = yaojiu().filter(|k| counts[*k].get() == 2).count();
+    let shape = duizi == 1 && yaojiu().all(|k| matches!(counts[k].get(), 1 | 2));
     let entry = if counts[win].get() == 2 {
         (Yaku::Guoshiwushuang(GuoshiWait::Thirteen), DOUBLE)
     } else {
@@ -139,15 +139,15 @@ fn jiulianbaodeng(counts: &PaiCounts, win: PaiKind) -> Option<(Yaku, DamanguanMu
 }
 
 fn called_zipai(fulou: &Fulou) -> Option<(Zipai, Option<Relative>)> {
-    let (tile, from) = match fulou {
+    let (pai, from) = match fulou {
         Fulou::Chi(_) => return None,
         Fulou::Peng(m) => (m.pai()[0], Some(m.from())),
         Fulou::Daiminkan(m) => (m.called(), Some(m.from())),
         Fulou::Kakan(m) => (m.added(), Some(m.peng().from())),
         Fulou::Ankan(m) => (m.pai()[0], None),
     };
-    match tile.kind() {
-        PaiKind::Zipai(honor) => Some((honor, from)),
+    match pai.kind() {
+        PaiKind::Zipai(zipai) => Some((zipai, from)),
         PaiKind::Shupai(..) => None,
     }
 }
@@ -161,7 +161,7 @@ pub(super) fn baojia(melds: &[Fulou], yaku: Yaku) -> Option<Relative> {
     let called: Vec<Option<Relative>> = melds
         .iter()
         .filter_map(called_zipai)
-        .filter(|(honor, _)| pick(*honor))
+        .filter(|(zipai, _)| pick(*zipai))
         .map(|(_, from)| from)
         .collect();
     if called.len() == needed {
@@ -195,17 +195,17 @@ mod tests {
     use crate::shoupai::ShoupaiView;
     use crate::yaku::{Damanguan, Tianhu, Value};
 
-    fn hule_with(shoupai: &str, ron: Option<&str>, rule: Rule, dora: &str) -> HuleResult {
+    fn hule_with(shoupai: &str, rong: Option<&str>, rule: Rule, baopai: &str) -> HuleResult {
         let param = HuleParam::new(
             rule,
             Wind::East,
             Wind::South,
-            vec![Pai::parse(dora).unwrap()],
+            vec![Pai::parse(baopai).unwrap()],
             None,
             Jicun::default(),
         )
         .unwrap();
-        let win = match ron {
+        let win = match rong {
             None => Win::Zimo,
             Some(t) => Win::Rong(Rong {
                 pai: Pai::parse(t).unwrap(),
@@ -217,7 +217,7 @@ mod tests {
             .unwrap()
     }
 
-    fn yakuman(list: &[(Yaku, u8)]) -> Vec<(Yaku, Value)> {
+    fn damanguan(list: &[(Yaku, u8)]) -> Vec<(Yaku, Value)> {
         list.iter()
             .map(|&(y, n)| (y, Value::Damanguan(multiple(n))))
             .collect()
@@ -275,19 +275,19 @@ mod tests {
                 1,
             ),
         ];
-        for (shoupai, ron, yaku, n) in cases {
-            let r = hule_with(shoupai, ron, Rule::default(), "m2");
-            assert_eq!(r.yaku, yakuman(&[(yaku, n)]), "{shoupai}");
+        for (shoupai, rong, yaku, n) in cases {
+            let r = hule_with(shoupai, rong, Rule::default(), "m2");
+            assert_eq!(r.yaku, damanguan(&[(yaku, n)]), "{shoupai}");
             assert_eq!(r.value(), count(n), "{shoupai}");
-            let score = 32000 * i32::from(n);
-            assert_eq!(r.defen, score, "{shoupai}");
+            let defen = 32000 * i32::from(n);
+            assert_eq!(r.defen, defen, "{shoupai}");
         }
     }
 
     #[test]
     fn compound_yakuman() {
         let shoupai = "z77111z444,z222+,z333-";
-        let yaku = yakuman(&[(Yaku::Sixihu(Sixihu::Big), 2), (Yaku::Ziyise, 1)]);
+        let yaku = damanguan(&[(Yaku::Sixihu(Sixihu::Big), 2), (Yaku::Ziyise, 1)]);
         let r = hule_with(shoupai, None, Rule::default(), "z1");
         assert_eq!(r.yaku, yaku);
         assert_eq!((r.value(), r.defen), (count(3), 96000));
@@ -305,7 +305,7 @@ mod tests {
         let r = hule_with("s22233344466s88s8", None, single, "z1");
         assert_eq!(
             r.yaku,
-            yakuman(&[(Yaku::Sianke(SiankeWait::Shanpon), 1), (Yaku::Lvyise, 1)])
+            damanguan(&[(Yaku::Sianke(SiankeWait::Shanpon), 1), (Yaku::Lvyise, 1)])
         );
     }
 
@@ -319,9 +319,9 @@ mod tests {
             ("m111p333s777z111m3", "m3", Yaku::Sianke(SiankeWait::Danqi)),
             ("m22z22244,z333+,z111-", "z4", Yaku::Sixihu(Sixihu::Big)),
         ];
-        for (shoupai, ron, yaku) in cases {
-            let r = hule_with(shoupai, Some(ron), rule.clone(), "z1");
-            assert_eq!(r.yaku, yakuman(&[(yaku, 1)]), "{shoupai}");
+        for (shoupai, rong, yaku) in cases {
+            let r = hule_with(shoupai, Some(rong), rule.clone(), "z1");
+            assert_eq!(r.yaku, damanguan(&[(yaku, 1)]), "{shoupai}");
             assert_eq!((r.value(), r.defen), (count(1), 32000), "{shoupai}");
             assert_eq!(r.fenpei, Seats::from([0, 32000, 0, -32000]), "{shoupai}");
         }
@@ -367,9 +367,9 @@ mod tests {
                 1,
             ),
         ];
-        for (shoupai, ron, yaku, n) in cases {
-            let r = hule_with(shoupai, ron, Rule::default(), "m9");
-            assert_eq!(r.yaku, yakuman(&[(yaku, n)]), "{shoupai}");
+        for (shoupai, rong, yaku, n) in cases {
+            let r = hule_with(shoupai, rong, Rule::default(), "m9");
+            assert_eq!(r.yaku, damanguan(&[(yaku, n)]), "{shoupai}");
             assert_eq!(r.value(), count(n), "{shoupai}");
         }
     }
@@ -382,12 +382,12 @@ mod tests {
         };
         let r = hule_with("m19p19s19z1234567", Some("m1"), rule.clone(), "z1");
         let thirteen = Yaku::Guoshiwushuang(GuoshiWait::Thirteen);
-        assert_eq!(r.yaku, yakuman(&[(thirteen, 1)]));
+        assert_eq!(r.yaku, damanguan(&[(thirteen, 1)]));
         assert_eq!((r.value(), r.defen), (count(1), 32000));
         let r = hule_with("m1112345678999", Some("m2"), rule, "z1");
         assert_eq!(
             r.yaku,
-            yakuman(&[(Yaku::Jiulianbaodeng(JiulianWait::Nine), 1)])
+            damanguan(&[(Yaku::Jiulianbaodeng(JiulianWait::Nine), 1)])
         );
     }
 
@@ -429,13 +429,13 @@ mod tests {
         let r = hule(&shoupai, Win::Zimo, &param).unwrap().unwrap();
         assert_eq!(
             r.yaku,
-            yakuman(&[(Yaku::Jiulianbaodeng(JiulianWait::Single), 1)])
+            damanguan(&[(Yaku::Jiulianbaodeng(JiulianWait::Single), 1)])
         );
         assert_eq!((r.value(), r.defen), (count(1), 32000));
         assert_eq!(r.fenpei, Seats::from([-16000, 32000, -8000, -8000]));
     }
 
-    fn pao_hule(shoupai: &str, ron: Option<(&str, Relative)>, rule: Rule) -> HuleResult {
+    fn baojia_hule(shoupai: &str, rong: Option<(&str, Relative)>, rule: Rule) -> HuleResult {
         let param = HuleParam::new(
             rule,
             Wind::East,
@@ -448,7 +448,7 @@ mod tests {
             },
         )
         .unwrap();
-        let win = match ron {
+        let win = match rong {
             None => Win::Zimo,
             Some((t, from)) => Win::Rong(Rong {
                 pai: Pai::parse(t).unwrap(),
@@ -462,7 +462,7 @@ mod tests {
 
     #[test]
     fn the_last_called_fulou_makes_pao() {
-        let no_pao = Rule {
+        let no_baojia = Rule {
             damanguan_baojia: false,
             ..Rule::default()
         };
@@ -480,12 +480,12 @@ mod tests {
                 Seats::from([0, 65300, 0, -64300]),
             ),
         ];
-        for (shoupai, tile, with_pao, without) in cases {
-            let ron = Some((tile, Relative::Across));
-            let r = pao_hule(shoupai, ron, Rule::default());
-            assert_eq!(r.fenpei, with_pao, "{shoupai}");
+        for (shoupai, pai, with_baojia, without) in cases {
+            let rong = Some((pai, Relative::Across));
+            let r = baojia_hule(shoupai, rong, Rule::default());
+            assert_eq!(r.fenpei, with_baojia, "{shoupai}");
             assert_eq!(
-                pao_hule(shoupai, ron, no_pao.clone()).fenpei,
+                baojia_hule(shoupai, rong, no_baojia.clone()).fenpei,
                 without,
                 "{shoupai}"
             );
@@ -523,7 +523,7 @@ mod tests {
 
     #[test]
     fn ankan_makes_no_pao() {
-        let r = pao_hule(
+        let r = baojia_hule(
             "m2234,z555+,z666+,z7777",
             Some(("m5", Relative::Across)),
             Rule::default(),
@@ -537,14 +537,14 @@ mod tests {
             damanguan_compound: false,
             ..Rule::default()
         };
-        let r = pao_hule("z77,z111-,z2222,z333=3,z444+", None, single.clone());
+        let r = baojia_hule("z77,z111-,z2222,z333=3,z444+", None, single.clone());
         assert_eq!(
             r.yaku,
-            yakuman(&[(Yaku::Sixihu(Sixihu::Big), 2), (Yaku::Ziyise, 1)])
+            damanguan(&[(Yaku::Sixihu(Sixihu::Big), 2), (Yaku::Ziyise, 1)])
         );
         assert_eq!((r.value(), r.defen), (count(1), 32000));
         assert_eq!(r.fenpei, Seats::from([0, 33300, -32300, 0]));
-        let r = pao_hule(
+        let r = baojia_hule(
             "z7,z111-,z2222,z333=3,z444+",
             Some(("z7", Relative::Prev)),
             single,
@@ -552,16 +552,16 @@ mod tests {
         assert_eq!(r.fenpei, Seats::from([-16300, 33300, -16000, 0]));
     }
 
-    fn heavenly_param(seat: Wind, dora: &[&str], lizhi: bool) -> HuleParam {
+    fn tianhu_param(seat: Wind, baopai: &[&str], lizhi: bool) -> HuleParam {
         HuleParam::new(
             Rule::default(),
             Wind::East,
             seat,
-            dora.iter().map(|t| Pai::parse(t).unwrap()).collect(),
+            baopai.iter().map(|t| Pai::parse(t).unwrap()).collect(),
             lizhi.then(|| Lizhi {
                 kind: LizhiKind::Double,
                 yifa: false,
-                fubaopai: dora.iter().map(|t| Pai::parse(t).unwrap()).collect(),
+                fubaopai: baopai.iter().map(|t| Pai::parse(t).unwrap()).collect(),
             }),
             Jicun::default(),
         )
@@ -574,16 +574,16 @@ mod tests {
         let chiihou = Win::Tianhu(Tianhu::Chiihou);
         let shoupai = |s| Shoupai::from_notation(s).unwrap();
         let plain = shoupai("m344556s24678z66s3");
-        let dealer = heavenly_param(Wind::East, &["z1"], false);
-        let south = heavenly_param(Wind::South, &["z1"], false);
+        let dealer = tianhu_param(Wind::East, &["z1"], false);
+        let south = tianhu_param(Wind::South, &["z1"], false);
 
         let r = hule(&plain, tenhou, &dealer).unwrap().unwrap();
-        assert_eq!(r.yaku, yakuman(&[(Yaku::Tianhu(Tianhu::Tenhou), 1)]));
+        assert_eq!(r.yaku, damanguan(&[(Yaku::Tianhu(Tianhu::Tenhou), 1)]));
         assert_eq!((r.value(), r.defen), (count(1), 48000));
         assert_eq!(r.fenpei, Seats::from([48000, -16000, -16000, -16000]));
 
         let r = hule(&plain, chiihou, &south).unwrap().unwrap();
-        assert_eq!(r.yaku, yakuman(&[(Yaku::Tianhu(Tianhu::Chiihou), 1)]));
+        assert_eq!(r.yaku, damanguan(&[(Yaku::Tianhu(Tianhu::Chiihou), 1)]));
         assert_eq!((r.value(), r.defen), (count(1), 32000));
 
         let r = hule(&shoupai("m19p19s19z1234567m1"), tenhou, &dealer)
@@ -592,7 +592,7 @@ mod tests {
         let thirteen = Yaku::Guoshiwushuang(GuoshiWait::Thirteen);
         assert_eq!(
             r.yaku,
-            yakuman(&[(Yaku::Tianhu(Tianhu::Tenhou), 1), (thirteen, 2)])
+            damanguan(&[(Yaku::Tianhu(Tianhu::Tenhou), 1), (thirteen, 2)])
         );
         assert_eq!((r.value(), r.defen), (count(3), 144000));
 
@@ -601,7 +601,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             r.yaku,
-            yakuman(&[
+            damanguan(&[
                 (Yaku::Tianhu(Tianhu::Chiihou), 1),
                 (Yaku::Sianke(SiankeWait::Shanpon), 1)
             ])
@@ -615,13 +615,13 @@ mod tests {
 
     #[test]
     fn the_later_of_equal_yakuman_readings_wins() {
-        let mut param = heavenly_param(Wind::South, &["z1"], false);
+        let mut param = tianhu_param(Wind::South, &["z1"], false);
         param.rule.damanguan_compound = false;
         let shoupai = Shoupai::from_notation("m11222333444z555").unwrap();
         let r = hule(&shoupai, Win::Tianhu(Tianhu::Chiihou), &param)
             .unwrap()
             .unwrap();
-        assert_eq!(r.yaku, yakuman(&[(Yaku::Tianhu(Tianhu::Chiihou), 1)]));
+        assert_eq!(r.yaku, damanguan(&[(Yaku::Tianhu(Tianhu::Chiihou), 1)]));
         assert_eq!((r.value(), r.defen), (count(1), 32000));
     }
 
@@ -631,21 +631,21 @@ mod tests {
         let chiihou = Win::Tianhu(Tianhu::Chiihou);
         let shoupai = |s| Shoupai::from_notation(s).unwrap();
         let plain = shoupai("m344556s24678z66s3");
-        let dealer = heavenly_param(Wind::East, &["z1"], false);
-        let south = heavenly_param(Wind::South, &["z1"], false);
+        let dealer = tianhu_param(Wind::East, &["z1"], false);
+        let south = tianhu_param(Wind::South, &["z1"], false);
         assert_eq!(hule(&plain, tenhou, &south), Err(HuleError::TianhuSeat));
         assert_eq!(hule(&plain, chiihou, &dealer), Err(HuleError::TianhuSeat));
         let interrupted = [
             (
                 shoupai("m344556s24678z66s3*"),
-                heavenly_param(Wind::South, &["z1"], true),
+                tianhu_param(Wind::South, &["z1"], true),
             ),
             (
                 shoupai("m344556s24z66s3,z7777"),
-                heavenly_param(Wind::South, &["z1", "z2"], false),
+                tianhu_param(Wind::South, &["z1", "z2"], false),
             ),
             (shoupai("m344556s24z66s3,p888+"), south.clone()),
-            (plain, heavenly_param(Wind::South, &["z1", "z2"], false)),
+            (plain, tianhu_param(Wind::South, &["z1", "z2"], false)),
         ];
         for (h, p) in interrupted {
             assert_eq!(hule(&h, chiihou, &p), Err(HuleError::TianhuInterrupted));

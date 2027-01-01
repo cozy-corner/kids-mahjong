@@ -62,7 +62,7 @@ impl Shape {
 }
 
 fn fulou_kinds(fulou: &Fulou) -> impl Iterator<Item = PaiKind> {
-    fulou.pai().into_iter().map(|tile| tile.kind())
+    fulou.pai().into_iter().map(|pai| pai.kind())
 }
 
 fn n_tingpai(count: NPai) -> NPai {
@@ -156,8 +156,8 @@ fn xiangting_fanpai(
         Zipai::Green,
         Zipai::Red,
     ];
-    for honor in fanpai {
-        let kind = PaiKind::Zipai(honor);
+    for zipai in fanpai {
+        let kind = PaiKind::Zipai(zipai);
         match shape.counts[kind].get() {
             3.. => n_fanpai += 1,
             2 if suanpai.paishu(kind) > 0 => back = Some(kind),
@@ -236,7 +236,7 @@ impl Strategy for Player0201 {
         xiangting(shoupai).get() >= 4 && player.allow_pingju(shoupai)
     }
 
-    fn select_fulou(&self, player: &Player, tile: Pai, from: Relative) -> Option<Call> {
+    fn select_fulou(&self, player: &Player, pai: Pai, from: Relative) -> Option<Call> {
         let shoupai = player.shoupai();
         let Shoupai::WaitingZimo(waiting) = shoupai else {
             return None;
@@ -247,18 +247,18 @@ impl Strategy for Player0201 {
             return None;
         }
 
-        for kan in player
-            .get_daiminkan_mianzi(shoupai, tile, from)
+        for gang in player
+            .get_daiminkan_mianzi(shoupai, pai, from)
             .unwrap_or_default()
         {
-            let call = Call::Daiminkan(kan);
+            let fulou = Call::Daiminkan(gang);
             if self.xiangting(
                 player,
                 &suanpai,
-                &Shape::of(&fulou_shoupai(waiting.clone(), call)),
+                &Shape::of(&fulou_shoupai(waiting.clone(), fulou)),
             ) == n
             {
-                return Some(call);
+                return Some(fulou);
             }
         }
 
@@ -266,20 +266,20 @@ impl Strategy for Player0201 {
             return None;
         }
         let pengs = player
-            .get_peng_mianzi(shoupai, tile, from)
+            .get_peng_mianzi(shoupai, pai, from)
             .unwrap_or_default();
         let chis = player
-            .get_chi_mianzi(shoupai, tile, from)
+            .get_chi_mianzi(shoupai, pai, from)
             .unwrap_or_default();
         pengs
             .into_iter()
             .map(Call::Peng)
             .chain(chis.into_iter().map(Call::Chi))
-            .find(|&call| {
+            .find(|&fulou| {
                 self.xiangting(
                     player,
                     &suanpai,
-                    &Shape::of(&fulou_shoupai(waiting.clone(), call)),
+                    &Shape::of(&fulou_shoupai(waiting.clone(), fulou)),
                 ) < n
             })
     }
@@ -298,11 +298,11 @@ impl Strategy for Player0201 {
             .get_gang_mianzi(shoupai)
             .unwrap_or_default()
             .into_iter()
-            .find(|&kan| {
+            .find(|&gang| {
                 self.xiangting(
                     player,
                     &suanpai,
-                    &Shape::of(&gang_shoupai(drawn.clone(), kan)),
+                    &Shape::of(&gang_shoupai(drawn.clone(), gang)),
                 ) == n
             })
     }
@@ -313,10 +313,10 @@ impl Strategy for Player0201 {
         let suanpai = SuanPai::new(player);
 
         let lizhi_seats = lizhi_seats(player);
-        let weixian = |tile: Pai| {
+        let weixian = |pai: Pai| {
             lizhi_seats
                 .iter()
-                .map(|&seat| suanpai.suan_weixian(tile, seat))
+                .map(|&seat| suanpai.suan_weixian(pai, seat))
                 .max()
                 .unwrap_or(0)
         };
@@ -329,19 +329,19 @@ impl Strategy for Player0201 {
         let n = self.xiangting(player, &suanpai, &Shape::of(shoupai));
         let mut dapai = None;
         let mut max = 0.0;
-        for &discard in &candidates {
-            dapai.get_or_insert(discard);
-            let after = after_dapai(shoupai, discard);
+        for &p in &candidates {
+            dapai.get_or_insert(p);
+            let after = after_dapai(shoupai, p);
             if self.xiangting(player, &suanpai, &Shape::of(&after)) > n {
                 continue;
             }
-            let mut x = 1.0 - f64::from(suanpai.paijia(discard.pai)) / 100.0;
+            let mut x = 1.0 - f64::from(suanpai.paijia(p.pai)) / 100.0;
             for kind in self.tingpai(player, &suanpai, &after) {
                 x += f64::from(suanpai.paishu(kind));
             }
             if x >= max {
                 max = x;
-                dapai = Some(discard);
+                dapai = Some(p);
             }
         }
         let mut dapai = dapai.expect("打牌の候補がある");
@@ -450,11 +450,11 @@ mod tests {
         )
     }
 
-    fn kinds(tiles: &[&str]) -> Vec<PaiKind> {
-        tiles.iter().map(|s| pai(s).kind()).collect()
+    fn kinds(paistr: &[&str]) -> Vec<PaiKind> {
+        paistr.iter().map(|s| pai(s).kind()).collect()
     }
 
-    fn ron(s: &str, from: Relative) -> Rong {
+    fn rong(s: &str, from: Relative) -> Rong {
         Rong { pai: pai(s), from }
     }
 
@@ -481,14 +481,14 @@ mod tests {
     #[test]
     fn select_hule_by_ron() {
         let table = Table::new("m123p456s789z1122");
-        let win = Win::Rong(ron("z1", Relative::Next));
+        let win = Win::Rong(rong("z1", Relative::Next));
         assert!(table.cpu.select_hule(&table.player, win));
     }
 
     #[test]
     fn select_hule_by_qianggang() {
         let table = Table::new("m13p456s789z11,z222=");
-        let win = Win::Qianggang(ron("m2", Relative::Next));
+        let win = Win::Qianggang(rong("m2", Relative::Next));
         assert!(table.cpu.select_hule(&table.player, win));
     }
 
@@ -589,9 +589,9 @@ mod tests {
         let mut table = Table::new("m123p456s578z1122");
         table.discard(Wind::North, "p5", DiscardKind::Lizhi);
         table.draw("z4");
-        let (discard, kind) = table.cpu.select_dapai(&table.player);
+        let (dapai, kind) = table.cpu.select_dapai(&table.player);
         assert_eq!(
-            (discard.pai, discard.from, kind),
+            (dapai.pai, dapai.from, kind),
             (pai("z4"), DiscardFrom::Drawn, DiscardKind::Normal)
         );
     }
