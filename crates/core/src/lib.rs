@@ -25,7 +25,9 @@ pub mod yaku;
 pub use board::{Board, OpenHand};
 pub use choice::{Diyizimo, NGang, NengRong};
 pub use cpu::{Player0102, Player0201, Strategy};
-pub use fulou::{Ankan, Call, Chi, Daiminkan, Fulou, FulouPai, Kakan, Kan, NFulou, Peng, Relative};
+pub use fulou::{
+    Ankan, Call, Chi, Daiminkan, Fulou, FulouPai, Gang, Kakan, NFulou, Peng, Relative,
+};
 pub use game::{Game, Player, Response, State, Step, StepError, Utterance};
 pub use he::{Discarded, He};
 pub use hule::{
@@ -33,8 +35,8 @@ pub use hule::{
     HuleValue, Jicun, Lizhi, LizhiKind, Rong, Win, hule,
 };
 pub use message::{
-    Dapai, Fulou as FulouMessage, Gang, Hule, Jieju, Kaigang, Kaiju, Message, Pingju, PingjuKind,
-    Placing, Qipai, QipaiAll, Reply, Zimo, ZimoAll,
+    Dapai, Fulou as FulouMessage, Gang as GangMessage, Hule, Jieju, Kaigang, Kaiju, Message,
+    Pingju, PingjuKind, Placing, Qipai, QipaiAll, Reply, Zimo, ZimoAll,
 };
 pub use pai::{Pai, PaiKind, ParseError, Rank, Shupai, Suit, Zipai};
 pub use rng::{Rng, Seed};

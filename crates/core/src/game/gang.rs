@@ -1,7 +1,6 @@
 use super::hule::{self, Cause};
 use super::ju::Ju;
 use super::{Shared, Status, Utterance, zimo};
-use crate::fulou::Kan;
 use crate::message::{self, Message, Reply};
 use crate::seat::{PlayerId, Wind};
 use crate::shoupai::Shoupai;
@@ -11,10 +10,15 @@ use crate::shoupai::gang_shoupai;
 pub(super) struct Gang {
     ju: Ju,
     lunban: Wind,
-    gang: Kan,
+    gang: crate::fulou::Gang,
 }
 
-pub(super) fn enter(mut ju: Ju, lunban: Wind, gang: Kan, shared: &mut Shared) -> Status {
+pub(super) fn enter(
+    mut ju: Ju,
+    lunban: Wind,
+    gang: crate::fulou::Gang,
+    shared: &mut Shared,
+) -> Status {
     let Shoupai::AfterZimo(shoupai) = ju.shoupai[lunban].clone() else {
         panic!("ツモ牌がある");
     };
@@ -42,7 +46,7 @@ impl Gang {
         }
         match (reply, self.gang) {
             (Reply::None, _) => true,
-            (Reply::Hule, Kan::Kakan(kakan)) => {
+            (Reply::Hule, crate::fulou::Gang::Kakan(kakan)) => {
                 self.ju
                     .allow_hule(shared, menfeng, self.lunban, Cause::Qianggang(kakan))
             }
@@ -56,7 +60,7 @@ impl Gang {
             lunban,
             gang,
         } = self;
-        let Kan::Kakan(kakan) = gang else {
+        let crate::fulou::Gang::Kakan(kakan) = gang else {
             return zimo::gangzimo(ju, lunban, gang.into(), shared);
         };
         let hule = ju.collect_rong(shared, lunban, kakan.added());

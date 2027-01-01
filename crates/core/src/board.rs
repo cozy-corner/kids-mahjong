@@ -1,10 +1,10 @@
 //! 卓の情報。席から見える範囲の通知を積み上げて作る。
 
-use crate::fulou::{Call, Fulou, Kan};
+use crate::fulou::{Call, Fulou, Gang};
 use crate::he::He;
 use crate::message::{
-    Dapai, Fulou as FulouMessage, Gang, Hule, Jieju, Kaigang, Kaiju, Message, Pingju, PingjuKind,
-    Qipai, Zimo,
+    Dapai, Fulou as FulouMessage, Gang as GangMessage, Hule, Jieju, Kaigang, Kaiju, Message,
+    Pingju, PingjuKind, Qipai, Zimo,
 };
 use crate::pai::Pai;
 use crate::seat::{PlayerId, Players, Seats, Wind};
@@ -79,14 +79,14 @@ impl OpenHand {
         self.zimo = false;
     }
 
-    fn gang(&mut self, gang: Kan) {
+    fn gang(&mut self, gang: Gang) {
         self.zimo = false;
         match gang {
-            Kan::Ankan(_) => {
+            Gang::Ankan(_) => {
                 self.conceal_less(4);
                 self.melds.push(gang.into());
             }
-            Kan::Kakan(kakan) => {
+            Gang::Kakan(kakan) => {
                 self.conceal_less(1);
                 let index = self
                     .melds
@@ -329,7 +329,7 @@ impl Board {
         }
     }
 
-    fn gang(&mut self, gang: &Gang) {
+    fn gang(&mut self, gang: &GangMessage) {
         let own = self.own();
         let deal = self.deal_mut();
         deal.lunban = Some(gang.menfeng);
@@ -366,7 +366,7 @@ impl Board {
         fulou_shoupai(shoupai, fulou)
     }
 
-    fn gang_shoupai(shoupai: Shoupai, gang: Kan) -> Shoupai {
+    fn gang_shoupai(shoupai: Shoupai, gang: Gang) -> Shoupai {
         let Shoupai::AfterZimo(shoupai) = shoupai else {
             panic!("ツモ牌がない、または副露の直後");
         };
@@ -474,10 +474,10 @@ mod tests {
         }
     }
 
-    fn kan(s: &str) -> Kan {
+    fn gang_of(s: &str) -> Gang {
         match Fulou::parse(s).unwrap() {
-            Fulou::Kakan(m) => Kan::Kakan(m),
-            Fulou::Ankan(m) => Kan::Ankan(m),
+            Fulou::Kakan(m) => Gang::Kakan(m),
+            Fulou::Ankan(m) => Gang::Ankan(m),
             m => panic!("カンではない: {m}"),
         }
     }
@@ -560,7 +560,10 @@ mod tests {
     }
 
     fn gang(board: &mut Board, menfeng: Wind, m: &str) {
-        board.apply(&Message::Gang(Gang { menfeng, m: kan(m) }));
+        board.apply(&Message::Gang(GangMessage {
+            menfeng,
+            m: gang_of(m),
+        }));
     }
 
     fn result(fenpei: [i32; 4]) -> HuleResult {

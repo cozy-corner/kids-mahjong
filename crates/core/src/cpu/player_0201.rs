@@ -1,5 +1,5 @@
 use super::{Strategy, after_dapai, lizhi_seats};
-use crate::fulou::{Call, Fulou, Kan, NFulou, Relative};
+use crate::fulou::{Call, Fulou, Gang, NFulou, Relative};
 use crate::hule::Win;
 use crate::pai::{NPai, Pai, PaiKind, Suit, Zipai};
 use crate::player::Player;
@@ -284,7 +284,7 @@ impl Strategy for Player0201 {
             })
     }
 
-    fn select_gang(&self, player: &Player) -> Option<Kan> {
+    fn select_gang(&self, player: &Player) -> Option<Gang> {
         let shoupai = player.shoupai();
         let Shoupai::AfterZimo(drawn) = shoupai else {
             return None;
@@ -371,7 +371,7 @@ mod tests {
     use super::*;
     use crate::hule::Rong;
     use crate::message::Message;
-    use crate::message::testing::{self, call, kan, pai, zimo};
+    use crate::message::testing::{self, call, gang_of, pai, zimo};
     use crate::rule::Rule;
     use crate::shoupai::DiscardFrom;
 
@@ -542,7 +542,7 @@ mod tests {
     #[test]
     fn select_gang_when_the_shanten_stays() {
         let table = Table::drawn("m123p456s789z1222", "z2");
-        assert_eq!(table.cpu.select_gang(&table.player), Some(kan("z2222")));
+        assert_eq!(table.cpu.select_gang(&table.player), Some(gang_of("z2222")));
     }
 
     #[test]

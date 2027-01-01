@@ -2,10 +2,10 @@
 
 use crate::board::Board;
 use crate::choice::{self, Diyizimo, NGang, NengRong};
-use crate::fulou::{Chi, Daiminkan, Kan, Peng, Relative};
+use crate::fulou::{Chi, Daiminkan, Gang, Peng, Relative};
 use crate::he::He;
 use crate::hule::{Rong, Win};
-use crate::message::{Dapai, Gang, Kaiju, Message};
+use crate::message::{Dapai, Gang as GangMessage, Kaiju, Message};
 use crate::pai::Pai;
 use crate::rule::Rule;
 use crate::seat::{PlayerId, Wind};
@@ -105,9 +105,9 @@ impl Player {
         }
     }
 
-    fn after_gang(&mut self, gang: &Gang) {
+    fn after_gang(&mut self, gang: &GangMessage) {
         self.diyizimo = Diyizimo::No;
-        if let (true, Kan::Kakan(kakan)) = (gang.menfeng != self.menfeng(), gang.m)
+        if let (true, Gang::Kakan(kakan)) = (gang.menfeng != self.menfeng(), gang.m)
             && self.is_waiting_on(kakan.added())
         {
             self.neng_rong = NengRong::Furiten;
@@ -207,8 +207,8 @@ impl Player {
                 })
             }
             Message::Gang(gang) if gang.menfeng != own => match gang.m {
-                Kan::Kakan(kakan) => Some(Win::Qianggang(rong(kakan.added(), gang.menfeng))),
-                Kan::Ankan(_) => None,
+                Gang::Kakan(kakan) => Some(Win::Qianggang(rong(kakan.added(), gang.menfeng))),
+                Gang::Ankan(_) => None,
             },
             _ => None,
         }
@@ -245,7 +245,7 @@ impl Player {
     }
 
     /// ツモ牌のあとの加槓・暗槓の候補。
-    pub fn get_gang_mianzi(&self, shoupai: &Shoupai) -> Option<Vec<Kan>> {
+    pub fn get_gang_mianzi(&self, shoupai: &Shoupai) -> Option<Vec<Gang>> {
         choice::get_gang_mianzi(&self.rule, shoupai, self.model.paishu(), self.n_gang)
     }
 

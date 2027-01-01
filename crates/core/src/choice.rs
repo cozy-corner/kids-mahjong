@@ -4,7 +4,7 @@ mod dapai;
 
 pub(crate) use dapai::{DapaiResult, try_dapai};
 
-use crate::fulou::{Chi, Daiminkan, Kan, Peng, Relative};
+use crate::fulou::{Chi, Daiminkan, Gang, Peng, Relative};
 use crate::hule::{HuleParam, Jicun, Lizhi, LizhiKind, Rong, Win, hule, n_hule_mianzi};
 use crate::pai::{Pai, PaiKind, Zipai};
 use crate::rule::{LizhiAnkan, Rule};
@@ -132,7 +132,7 @@ pub fn get_gang_mianzi(
     shoupai: &Shoupai,
     paishu: Paishu,
     n_gang: NGang,
-) -> Option<Vec<Kan>> {
+) -> Option<Vec<Gang>> {
     let Shoupai::AfterZimo(shoupai) = shoupai else {
         return None;
     };
@@ -150,7 +150,7 @@ pub fn get_gang_mianzi(
     })
 }
 
-fn allows_lizhi_ankan(rule: &Rule, shoupai: &AfterZimo, gang: Kan) -> bool {
+fn allows_lizhi_ankan(rule: &Rule, shoupai: &AfterZimo, gang: Gang) -> bool {
     match rule.lizhi_ankan {
         LizhiAnkan::Forbidden => false,
         LizhiAnkan::KeepShape => {
@@ -171,7 +171,7 @@ fn after_discarding_drawn(shoupai: &AfterZimo) -> WaitingZimo {
     shoupai.clone().moqie()
 }
 
-fn after_gang(shoupai: &AfterZimo, gang: Kan) -> WaitingZimo {
+fn after_gang(shoupai: &AfterZimo, gang: Gang) -> WaitingZimo {
     gang_shoupai(shoupai.clone(), gang)
 }
 
@@ -360,7 +360,7 @@ mod tests {
         candidates.iter().map(T::to_string).collect()
     }
 
-    fn kans(candidates: &[Kan]) -> Vec<String> {
+    fn kans(candidates: &[Gang]) -> Vec<String> {
         candidates
             .iter()
             .map(|&k| Fulou::from(k).to_string())

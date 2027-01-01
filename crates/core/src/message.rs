@@ -1,6 +1,6 @@
 //! 対局の通知と返答。
 
-use crate::fulou::{Call, Kan};
+use crate::fulou::Call;
 use crate::hule::HuleResult;
 use crate::pai::Pai;
 use crate::rule::{RankPoint, Rule};
@@ -89,7 +89,7 @@ pub struct Gang {
     /// カンした席。
     pub menfeng: Wind,
     /// カンの面子。
-    pub m: Kan,
+    pub m: crate::fulou::Gang,
 }
 
 /// カンドラの表示。
@@ -233,7 +233,7 @@ pub enum Reply {
     /// 九種九牌で流局する。
     Daopai,
     /// 加槓・暗槓する。
-    Gang(Kan),
+    Gang(crate::fulou::Gang),
     /// 打牌する。
     Dapai(Discard, DiscardKind),
     /// チー・ポン・大明槓する。
@@ -329,10 +329,10 @@ pub(crate) mod testing {
         }
     }
 
-    pub(crate) fn kan(s: &str) -> Kan {
+    pub(crate) fn gang_of(s: &str) -> crate::fulou::Gang {
         match Fulou::parse(s).unwrap() {
-            Fulou::Kakan(m) => Kan::Kakan(m),
-            Fulou::Ankan(m) => Kan::Ankan(m),
+            Fulou::Kakan(m) => crate::fulou::Gang::Kakan(m),
+            Fulou::Ankan(m) => crate::fulou::Gang::Ankan(m),
             m => panic!("カンではない: {m}"),
         }
     }
@@ -375,7 +375,7 @@ pub(crate) mod testing {
     pub(crate) fn gang(menfeng: Wind, fulou: &str) -> Message {
         Message::Gang(Gang {
             menfeng,
-            m: kan(fulou),
+            m: gang_of(fulou),
         })
     }
 
