@@ -3,7 +3,7 @@
 use std::num::NonZeroU32;
 
 use crate::seat::Wind;
-use crate::tile::Honor;
+use crate::tile::Zipai;
 
 /// 最後の牌での和了の種類。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -37,11 +37,11 @@ pub enum Sanyuanpai {
 }
 
 impl Sanyuanpai {
-    pub(crate) fn honor(self) -> Honor {
+    pub(crate) fn zipai(self) -> Zipai {
         match self {
-            Sanyuanpai::White => Honor::White,
-            Sanyuanpai::Green => Honor::Green,
-            Sanyuanpai::Red => Honor::Red,
+            Sanyuanpai::White => Zipai::White,
+            Sanyuanpai::Green => Zipai::Green,
+            Sanyuanpai::Red => Zipai::Red,
         }
     }
 }

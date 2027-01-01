@@ -54,7 +54,7 @@ impl Suit {
 
 /// 字牌。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Honor {
+pub enum Zipai {
     /// 東。表記は `z1`。
     East,
     /// 南。表記は `z2`。
@@ -71,44 +71,44 @@ pub enum Honor {
     Red,
 }
 
-impl Honor {
-    pub(crate) const ALL: [Honor; 7] = [
-        Honor::East,
-        Honor::South,
-        Honor::West,
-        Honor::North,
-        Honor::White,
-        Honor::Green,
-        Honor::Red,
+impl Zipai {
+    pub(crate) const ALL: [Zipai; 7] = [
+        Zipai::East,
+        Zipai::South,
+        Zipai::West,
+        Zipai::North,
+        Zipai::White,
+        Zipai::Green,
+        Zipai::Red,
     ];
 
     pub(crate) fn digit(self) -> char {
         match self {
-            Honor::East => '1',
-            Honor::South => '2',
-            Honor::West => '3',
-            Honor::North => '4',
-            Honor::White => '5',
-            Honor::Green => '6',
-            Honor::Red => '7',
+            Zipai::East => '1',
+            Zipai::South => '2',
+            Zipai::West => '3',
+            Zipai::North => '4',
+            Zipai::White => '5',
+            Zipai::Green => '6',
+            Zipai::Red => '7',
         }
     }
 
-    pub(crate) fn from_digit(c: char) -> Option<Honor> {
-        Honor::ALL.into_iter().find(|h| h.digit() == c)
+    pub(crate) fn from_digit(c: char) -> Option<Zipai> {
+        Zipai::ALL.into_iter().find(|h| h.digit() == c)
     }
 
     pub(crate) fn is_wind(self) -> bool {
         match self {
-            Honor::East | Honor::South | Honor::West | Honor::North => true,
-            Honor::White | Honor::Green | Honor::Red => false,
+            Zipai::East | Zipai::South | Zipai::West | Zipai::North => true,
+            Zipai::White | Zipai::Green | Zipai::Red => false,
         }
     }
 
     pub(crate) fn is_sanyuanpai(self) -> bool {
         match self {
-            Honor::East | Honor::South | Honor::West | Honor::North => false,
-            Honor::White | Honor::Green | Honor::Red => true,
+            Zipai::East | Zipai::South | Zipai::West | Zipai::North => false,
+            Zipai::White | Zipai::Green | Zipai::Red => true,
         }
     }
 }
@@ -159,10 +159,10 @@ pub enum TileKind {
     /// 数牌。色と数字で決まる。
     Number(Suit, Rank),
     /// 字牌。
-    Honor(Honor),
+    Zipai(Zipai),
 }
 
-pub(crate) const HONOR_LETTER: char = 'z';
+pub(crate) const ZIPAI_LETTER: char = 'z';
 
 const RED_DIGIT: char = '0';
 
@@ -175,21 +175,21 @@ impl TileKind {
                 .into_iter()
                 .map(move |rank| TileKind::Number(suit, rank))
         });
-        numbers.chain(Honor::ALL.into_iter().map(TileKind::Honor))
+        numbers.chain(Zipai::ALL.into_iter().map(TileKind::Zipai))
     }
 
     /// ドラ表示牌 `indicator` が指す、ドラの牌種。数牌は次の数字（9の次は1）、風牌は東南西北の順、三元牌は白發中の順。
     pub fn zhenbaopai(indicator: TileKind) -> TileKind {
         match indicator {
             TileKind::Number(suit, rank) => TileKind::Number(suit, rank.next_wrapping()),
-            TileKind::Honor(honor) => TileKind::Honor(match honor {
-                Honor::East => Honor::South,
-                Honor::South => Honor::West,
-                Honor::West => Honor::North,
-                Honor::North => Honor::East,
-                Honor::White => Honor::Green,
-                Honor::Green => Honor::Red,
-                Honor::Red => Honor::White,
+            TileKind::Zipai(honor) => TileKind::Zipai(match honor {
+                Zipai::East => Zipai::South,
+                Zipai::South => Zipai::West,
+                Zipai::West => Zipai::North,
+                Zipai::North => Zipai::East,
+                Zipai::White => Zipai::Green,
+                Zipai::Green => Zipai::Red,
+                Zipai::Red => Zipai::White,
             }),
         }
     }
@@ -197,14 +197,14 @@ impl TileKind {
     pub(crate) fn is_yaojiu(self) -> bool {
         match self {
             TileKind::Number(_, rank) => matches!(rank.get(), 1 | 9),
-            TileKind::Honor(_) => true,
+            TileKind::Zipai(_) => true,
         }
     }
 
     pub(crate) fn suit_letter(self) -> char {
         match self {
             TileKind::Number(suit, _) => suit.letter(),
-            TileKind::Honor(_) => HONOR_LETTER,
+            TileKind::Zipai(_) => ZIPAI_LETTER,
         }
     }
 }
@@ -290,9 +290,9 @@ impl Tile {
     }
 
     pub(crate) fn from_chars(suit: char, digit: char) -> Result<Tile, ParseError> {
-        if suit == HONOR_LETTER {
-            let honor = Honor::from_digit(digit).ok_or(ParseError::InvalidTile)?;
-            return Ok(Tile::plain(TileKind::Honor(honor)));
+        if suit == ZIPAI_LETTER {
+            let honor = Zipai::from_digit(digit).ok_or(ParseError::InvalidTile)?;
+            return Ok(Tile::plain(TileKind::Zipai(honor)));
         }
         let suit = Suit::from_letter(suit).ok_or(ParseError::InvalidTile)?;
         if digit == RED_DIGIT {
@@ -306,7 +306,7 @@ impl Tile {
         match self.kind {
             TileKind::Number(_, _) if self.red => RED_DIGIT,
             TileKind::Number(_, rank) => rank.digit(),
-            TileKind::Honor(honor) => honor.digit(),
+            TileKind::Zipai(honor) => honor.digit(),
         }
     }
 }
@@ -350,7 +350,7 @@ impl TryFrom<Tile> for NumberTile {
                 rank,
                 red: t.red,
             }),
-            TileKind::Honor(_) => Err(ParseError::InvalidTile),
+            TileKind::Zipai(_) => Err(ParseError::InvalidTile),
         }
     }
 }
@@ -368,7 +368,7 @@ mod tests {
     #[test]
     fn tile_construction_rules() {
         assert_eq!(
-            Tile::new(TileKind::Honor(Honor::East), true),
+            Tile::new(TileKind::Zipai(Zipai::East), true),
             Err(ParseError::InvalidTile)
         );
         assert_eq!(Tile::parse("z0"), Err(ParseError::InvalidTile));
@@ -403,8 +403,8 @@ mod tests {
         assert_eq!(Rank::ALL.map(Rank::get), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
         assert!(Rank::new(0).is_none());
         assert!(Rank::new(10).is_none());
-        assert_eq!(Honor::from_digit('8'), None);
-        assert_eq!(Honor::from_digit('0'), None);
+        assert_eq!(Zipai::from_digit('8'), None);
+        assert_eq!(Zipai::from_digit('0'), None);
         assert_eq!(Rank::from_digit('0'), None);
     }
 

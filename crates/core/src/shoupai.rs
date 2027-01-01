@@ -3,7 +3,7 @@
 use crate::fulou::{Ankan, Call, Chi, Daiminkan, Fulou, Kakan, Kan, NFulou, Peng, Relative};
 use crate::rule::Kuikae;
 use crate::tile::{
-    HONOR_LETTER, Honor, N_KIND, NPai, NumberTile, ParseError, Rank, Suit, Tile, TileKind,
+    N_KIND, NPai, NumberTile, ParseError, Rank, Suit, Tile, TileKind, ZIPAI_LETTER, Zipai,
 };
 use std::ops::{Index, IndexMut};
 
@@ -88,16 +88,16 @@ impl TileCounts {
         };
         match kind {
             TileKind::Number(suit, rank) => suit_start(suit) + usize::from(rank.get()) - 1,
-            TileKind::Honor(honor) => {
+            TileKind::Zipai(honor) => {
                 Rank::ALL.len() * Suit::ALL.len()
                     + match honor {
-                        Honor::East => 0,
-                        Honor::South => 1,
-                        Honor::West => 2,
-                        Honor::North => 3,
-                        Honor::White => 4,
-                        Honor::Green => 5,
-                        Honor::Red => 6,
+                        Zipai::East => 0,
+                        Zipai::South => 1,
+                        Zipai::West => 2,
+                        Zipai::North => 3,
+                        Zipai::White => 4,
+                        Zipai::Green => 5,
+                        Zipai::Red => 6,
                     }
             }
         }
@@ -269,7 +269,7 @@ fn parse_tiles(s: &str) -> Result<Vec<Tile>, ParseError> {
     let mut suit: Option<char> = None;
     let mut run_has_tile = true;
     for c in s.chars() {
-        if c == HONOR_LETTER || Suit::from_letter(c).is_some() {
+        if c == ZIPAI_LETTER || Suit::from_letter(c).is_some() {
             if !run_has_tile {
                 return Err(ParseError::InvalidTile);
             }

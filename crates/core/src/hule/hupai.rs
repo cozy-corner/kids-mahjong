@@ -4,7 +4,7 @@ use super::hudi::Hudi;
 use super::mianzi::{Group, Shape};
 use super::param::{Completion, HuleParam, LizhiKind, Win};
 use super::sum_fanshu;
-use crate::tile::{Honor, Rank, Suit, Tile, TileKind};
+use crate::tile::{Rank, Suit, Tile, TileKind, Zipai};
 use crate::yaku::{FanpaiKind, Fanshu, LastTile, Sanyuanpai, Yaku};
 
 const ONE: Fanshu = Fanshu::new(1).unwrap();
@@ -71,13 +71,13 @@ fn is_green(kind: TileKind) -> bool {
     match kind {
         TileKind::Number(Suit::Sou, rank) => matches!(rank.get(), 2 | 3 | 4 | 6 | 8),
         TileKind::Number(..) => false,
-        TileKind::Honor(honor) => honor == Honor::Green,
+        TileKind::Zipai(honor) => honor == Zipai::Green,
     }
 }
 
 pub(super) struct TileSet {
     suits: BTreeSet<Suit>,
-    honors: bool,
+    zipai: bool,
     all_yaojiu: bool,
     all_simple: bool,
     all_green: bool,
@@ -87,7 +87,7 @@ impl TileSet {
     pub(super) fn new(tiles: &[Tile]) -> TileSet {
         let mut set = TileSet {
             suits: BTreeSet::new(),
-            honors: false,
+            zipai: false,
             all_yaojiu: true,
             all_simple: true,
             all_green: true,
@@ -97,7 +97,7 @@ impl TileSet {
                 TileKind::Number(suit, _) => {
                     set.suits.insert(suit);
                 }
-                TileKind::Honor(_) => set.honors = true,
+                TileKind::Zipai(_) => set.zipai = true,
             }
             let yaojiu = kind.is_yaojiu();
             set.all_yaojiu &= yaojiu;
@@ -112,15 +112,15 @@ impl TileSet {
     }
 
     fn hunyise(&self) -> bool {
-        self.honors && self.n_suit() == 1
+        self.zipai && self.n_suit() == 1
     }
 
     fn qingyise(&self) -> bool {
-        !self.honors && self.n_suit() == 1
+        !self.zipai && self.n_suit() == 1
     }
 
     fn hunlaotou(&self) -> bool {
-        self.honors && self.all_yaojiu
+        self.zipai && self.all_yaojiu
     }
 
     pub(super) fn ziyise(&self) -> bool {
@@ -132,7 +132,7 @@ impl TileSet {
     }
 
     pub(super) fn qinglaotou(&self) -> bool {
-        !self.honors && self.all_yaojiu
+        !self.zipai && self.all_yaojiu
     }
 }
 
@@ -147,8 +147,8 @@ pub(super) fn kezi(groups: &[Group]) -> impl Iterator<Item = TileKind> + '_ {
     groups.iter().filter_map(|g| g.shape.kezi())
 }
 
-fn has_kezi(groups: &[Group], honor: Honor) -> bool {
-    kezi(groups).any(|k| k == TileKind::Honor(honor))
+fn has_kezi(groups: &[Group], honor: Zipai) -> bool {
+    kezi(groups).any(|k| k == TileKind::Zipai(honor))
 }
 
 fn has_shunzi(groups: &[Group], suit: Suit, low: Rank) -> bool {
@@ -191,8 +191,8 @@ fn fanpai(groups: &[Group], param: &HuleParam) -> FanshuList {
         has_kezi(
             groups,
             match kind {
-                FanpaiKind::Zhuangfeng(w) | FanpaiKind::Menfeng(w) => w.honor(),
-                FanpaiKind::Sanyuanpai(d) => d.honor(),
+                FanpaiKind::Zhuangfeng(w) | FanpaiKind::Menfeng(w) => w.zipai(),
+                FanpaiKind::Sanyuanpai(d) => d.zipai(),
             },
         )
     })
@@ -210,15 +210,15 @@ pub(super) fn yiban_yaku(
     let menqian = hudi.menqian;
     let by_menqian = |closed, open| if menqian { closed } else { open };
     let n_shunzi = shunzi(groups).count();
-    let n_zipai = groups.iter().filter(|g| g.shape.honor().is_some()).count();
+    let n_zipai = groups.iter().filter(|g| g.shape.zipai().is_some()).count();
     let all_yaojiu = groups.iter().all(|g| g.shape.has_yaojiu());
     let beikou = if menqian { beikou(groups) } else { 0 };
     let dragon_kezi = kezi(groups)
-        .filter(|k| matches!(k, TileKind::Honor(h) if h.is_sanyuanpai()))
+        .filter(|k| matches!(k, TileKind::Zipai(h) if h.is_sanyuanpai()))
         .count();
     let dragon_pair = groups
         .iter()
-        .any(|g| matches!(g.shape, Shape::Jiangpai(TileKind::Honor(h)) if h.is_sanyuanpai()));
+        .any(|g| matches!(g.shape, Shape::Jiangpai(TileKind::Zipai(h)) if h.is_sanyuanpai()));
 
     let tsumo = completion == Completion::Zimo;
     let mut yaku: FanshuList = when(menqian && tsumo, Yaku::Menqianqing, ONE)

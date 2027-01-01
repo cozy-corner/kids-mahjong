@@ -131,12 +131,12 @@ impl SuanPai {
     pub fn paijia(&self, tile: Tile) -> u32 {
         let kind = tile.kind();
         let value = match kind {
-            TileKind::Honor(honor) => {
+            TileKind::Zipai(honor) => {
                 let mut value = u32::from(self.paishu(kind)) * self.weight(Some(kind));
-                if honor == self.zhuangfeng.honor() {
+                if honor == self.zhuangfeng.zipai() {
                     value *= 2;
                 }
-                if honor == self.menfeng.honor() {
+                if honor == self.menfeng.zipai() {
                     value *= 2;
                 }
                 if honor.is_sanyuanpai() {

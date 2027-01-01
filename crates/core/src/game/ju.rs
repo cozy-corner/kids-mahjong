@@ -39,7 +39,7 @@ impl Fengpai {
     /// `tile` が打牌されたあとの状態。
     pub(super) fn dapai(self, diyizimo: Diyizimo, tile: Tile) -> Fengpai {
         let kind = tile.kind();
-        let is_wind = matches!(kind, TileKind::Honor(honor) if honor.is_wind());
+        let is_wind = matches!(kind, TileKind::Zipai(honor) if honor.is_wind());
         if diyizimo == Diyizimo::No || !is_wind {
             return Fengpai::No;
         }

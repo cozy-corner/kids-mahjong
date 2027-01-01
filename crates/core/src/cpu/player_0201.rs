@@ -8,7 +8,7 @@ use crate::shoupai::{
     fulou_shoupai, gang_shoupai,
 };
 use crate::suanpai::SuanPai;
-use crate::tile::{Honor, NPai, Suit, Tile, TileKind};
+use crate::tile::{NPai, Suit, Tile, TileKind, Zipai};
 use crate::xiangting::{Shanten, xiangting, xiangting_counts};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -124,7 +124,7 @@ fn xiangting_duidui(shape: &Shape) -> YakuShanten {
 fn xiangting_yise(shape: &Shape, suit: Suit) -> YakuShanten {
     let in_suit = |kind: TileKind| match kind {
         TileKind::Number(s, _) => s == suit,
-        TileKind::Honor(_) => true,
+        TileKind::Zipai(_) => true,
     };
     if shape
         .melds
@@ -150,14 +150,14 @@ fn xiangting_fanpai(
     let mut n_fanpai = 0;
     let mut back = None;
     let fanpai = [
-        zhuangfeng.honor(),
-        menfeng.honor(),
-        Honor::White,
-        Honor::Green,
-        Honor::Red,
+        zhuangfeng.zipai(),
+        menfeng.zipai(),
+        Zipai::White,
+        Zipai::Green,
+        Zipai::Red,
     ];
     for honor in fanpai {
-        let kind = TileKind::Honor(honor);
+        let kind = TileKind::Zipai(honor);
         match shape.counts[kind].get() {
             3.. => n_fanpai += 1,
             2 if suanpai.paishu(kind) > 0 => back = Some(kind),
