@@ -6,7 +6,7 @@ use std::fmt;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ParseError {
     /// 牌の表記が不正（存在しない牌、余分な文字など）、または赤にできない牌を赤にした。
-    InvalidTile,
+    InvalidPai,
     /// 副露の表記が不正、または副露と手牌の組み合わせが成り立たない。
     InvalidFulou,
     /// 同じ牌が5枚以上、または手牌・副露の枚数が上限を超える。
@@ -16,7 +16,7 @@ pub enum ParseError {
 impl fmt::Display for ParseError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            ParseError::InvalidTile => "invalid tile",
+            ParseError::InvalidPai => "invalid tile",
             ParseError::InvalidFulou => "invalid meld",
             ParseError::TooMany => "too many tiles",
         })
@@ -155,7 +155,7 @@ impl Rank {
 
 /// 牌の種類。赤かどうかを区別しない。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum TileKind {
+pub enum PaiKind {
     /// 数牌。色と数字で決まる。
     Shupai(Suit, Rank),
     /// 字牌。
@@ -168,21 +168,21 @@ const HONGPAI_DIGIT: char = '0';
 
 pub(crate) const N_KIND: usize = 34;
 
-impl TileKind {
-    pub(crate) fn all() -> impl Iterator<Item = TileKind> {
+impl PaiKind {
+    pub(crate) fn all() -> impl Iterator<Item = PaiKind> {
         let numbers = Suit::ALL.into_iter().flat_map(|suit| {
             Rank::ALL
                 .into_iter()
-                .map(move |rank| TileKind::Shupai(suit, rank))
+                .map(move |rank| PaiKind::Shupai(suit, rank))
         });
-        numbers.chain(Zipai::ALL.into_iter().map(TileKind::Zipai))
+        numbers.chain(Zipai::ALL.into_iter().map(PaiKind::Zipai))
     }
 
     /// ドラ表示牌 `indicator` が指す、ドラの牌種。数牌は次の数字（9の次は1）、風牌は東南西北の順、三元牌は白發中の順。
-    pub fn zhenbaopai(indicator: TileKind) -> TileKind {
+    pub fn zhenbaopai(indicator: PaiKind) -> PaiKind {
         match indicator {
-            TileKind::Shupai(suit, rank) => TileKind::Shupai(suit, rank.next_wrapping()),
-            TileKind::Zipai(honor) => TileKind::Zipai(match honor {
+            PaiKind::Shupai(suit, rank) => PaiKind::Shupai(suit, rank.next_wrapping()),
+            PaiKind::Zipai(honor) => PaiKind::Zipai(match honor {
                 Zipai::East => Zipai::South,
                 Zipai::South => Zipai::West,
                 Zipai::West => Zipai::North,
@@ -196,15 +196,15 @@ impl TileKind {
 
     pub(crate) fn is_yaojiu(self) -> bool {
         match self {
-            TileKind::Shupai(_, rank) => matches!(rank.get(), 1 | 9),
-            TileKind::Zipai(_) => true,
+            PaiKind::Shupai(_, rank) => matches!(rank.get(), 1 | 9),
+            PaiKind::Zipai(_) => true,
         }
     }
 
     pub(crate) fn suit_letter(self) -> char {
         match self {
-            TileKind::Shupai(suit, _) => suit.letter(),
-            TileKind::Zipai(_) => ZIPAI_LETTER,
+            PaiKind::Shupai(suit, _) => suit.letter(),
+            PaiKind::Zipai(_) => ZIPAI_LETTER,
         }
     }
 }
@@ -245,38 +245,38 @@ impl NPai {
 
 /// 牌1枚。牌の種類と、赤かどうかを持つ。赤にできるのは5の数牌だけ。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Tile {
-    kind: TileKind,
+pub struct Pai {
+    kind: PaiKind,
     hongpai: bool,
 }
 
-impl Tile {
+impl Pai {
     /// 牌を作る。5の数牌以外を赤にしようとすると `ParseError::InvalidTile`。
-    pub fn new(kind: TileKind, red: bool) -> Result<Tile, ParseError> {
+    pub fn new(kind: PaiKind, red: bool) -> Result<Pai, ParseError> {
         match kind {
-            TileKind::Shupai(_, rank) if rank.get() == 5 => Ok(Tile { kind, hongpai: red }),
-            _ if !red => Ok(Tile { kind, hongpai: red }),
-            _ => Err(ParseError::InvalidTile),
+            PaiKind::Shupai(_, rank) if rank.get() == 5 => Ok(Pai { kind, hongpai: red }),
+            _ if !red => Ok(Pai { kind, hongpai: red }),
+            _ => Err(ParseError::InvalidPai),
         }
     }
 
-    pub(crate) fn plain(kind: TileKind) -> Tile {
-        Tile {
+    pub(crate) fn plain(kind: PaiKind) -> Pai {
+        Pai {
             kind,
             hongpai: false,
         }
     }
 
-    pub(crate) fn hongpai(suit: Suit) -> Tile {
-        let kind = TileKind::Shupai(suit, Rank(5));
-        Tile {
+    pub(crate) fn hongpai(suit: Suit) -> Pai {
+        let kind = PaiKind::Shupai(suit, Rank(5));
+        Pai {
             kind,
             hongpai: true,
         }
     }
 
     /// 牌の種類を返す。
-    pub fn kind(self) -> TileKind {
+    pub fn kind(self) -> PaiKind {
         self.kind
     }
 
@@ -287,32 +287,32 @@ impl Tile {
 
     /// `m1`・`z7` のような2文字の表記から牌を読む。赤5は `m0`・`p0`・`s0`。
     /// 表記が不正なら `ParseError::InvalidTile`。
-    pub fn parse(s: &str) -> Result<Tile, ParseError> {
+    pub fn parse(s: &str) -> Result<Pai, ParseError> {
         let mut chars = s.chars();
         match (chars.next(), chars.next(), chars.next()) {
-            (Some(suit), Some(digit), None) => Tile::from_chars(suit, digit),
-            _ => Err(ParseError::InvalidTile),
+            (Some(suit), Some(digit), None) => Pai::from_chars(suit, digit),
+            _ => Err(ParseError::InvalidPai),
         }
     }
 
-    pub(crate) fn from_chars(suit: char, digit: char) -> Result<Tile, ParseError> {
+    pub(crate) fn from_chars(suit: char, digit: char) -> Result<Pai, ParseError> {
         if suit == ZIPAI_LETTER {
-            let honor = Zipai::from_digit(digit).ok_or(ParseError::InvalidTile)?;
-            return Ok(Tile::plain(TileKind::Zipai(honor)));
+            let honor = Zipai::from_digit(digit).ok_or(ParseError::InvalidPai)?;
+            return Ok(Pai::plain(PaiKind::Zipai(honor)));
         }
-        let suit = Suit::from_letter(suit).ok_or(ParseError::InvalidTile)?;
+        let suit = Suit::from_letter(suit).ok_or(ParseError::InvalidPai)?;
         if digit == HONGPAI_DIGIT {
-            return Ok(Tile::hongpai(suit));
+            return Ok(Pai::hongpai(suit));
         }
-        let rank = Rank::from_digit(digit).ok_or(ParseError::InvalidTile)?;
-        Ok(Tile::plain(TileKind::Shupai(suit, rank)))
+        let rank = Rank::from_digit(digit).ok_or(ParseError::InvalidPai)?;
+        Ok(Pai::plain(PaiKind::Shupai(suit, rank)))
     }
 
     pub(crate) fn digit(self) -> char {
         match self.kind {
-            TileKind::Shupai(_, _) if self.hongpai => HONGPAI_DIGIT,
-            TileKind::Shupai(_, rank) => rank.digit(),
-            TileKind::Zipai(honor) => honor.digit(),
+            PaiKind::Shupai(_, _) if self.hongpai => HONGPAI_DIGIT,
+            PaiKind::Shupai(_, rank) => rank.digit(),
+            PaiKind::Zipai(honor) => honor.digit(),
         }
     }
 }
@@ -337,31 +337,31 @@ impl Shupai {
     }
 }
 
-impl From<Shupai> for Tile {
-    fn from(t: Shupai) -> Tile {
-        Tile {
-            kind: TileKind::Shupai(t.suit, t.rank),
+impl From<Shupai> for Pai {
+    fn from(t: Shupai) -> Pai {
+        Pai {
+            kind: PaiKind::Shupai(t.suit, t.rank),
             hongpai: t.hongpai,
         }
     }
 }
 
-impl TryFrom<Tile> for Shupai {
+impl TryFrom<Pai> for Shupai {
     type Error = ParseError;
 
-    fn try_from(t: Tile) -> Result<Shupai, ParseError> {
+    fn try_from(t: Pai) -> Result<Shupai, ParseError> {
         match t.kind {
-            TileKind::Shupai(suit, rank) => Ok(Shupai {
+            PaiKind::Shupai(suit, rank) => Ok(Shupai {
                 suit,
                 rank,
                 hongpai: t.hongpai,
             }),
-            TileKind::Zipai(_) => Err(ParseError::InvalidTile),
+            PaiKind::Zipai(_) => Err(ParseError::InvalidPai),
         }
     }
 }
 
-impl fmt::Display for Tile {
+impl fmt::Display for Pai {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}{}", self.kind.suit_letter(), self.digit())
     }
@@ -374,37 +374,37 @@ mod tests {
     #[test]
     fn tile_construction_rules() {
         assert_eq!(
-            Tile::new(TileKind::Zipai(Zipai::East), true),
-            Err(ParseError::InvalidTile)
+            Pai::new(PaiKind::Zipai(Zipai::East), true),
+            Err(ParseError::InvalidPai)
         );
-        assert_eq!(Tile::parse("z0"), Err(ParseError::InvalidTile));
-        let three = Tile::parse("m3").unwrap();
-        assert_eq!(Tile::new(three.kind(), true), Err(ParseError::InvalidTile));
-        let red = Tile::parse("p0").unwrap();
+        assert_eq!(Pai::parse("z0"), Err(ParseError::InvalidPai));
+        let three = Pai::parse("m3").unwrap();
+        assert_eq!(Pai::new(three.kind(), true), Err(ParseError::InvalidPai));
+        let red = Pai::parse("p0").unwrap();
         assert!(red.is_hongpai());
         assert_eq!(red.to_string(), "p0");
-        assert_eq!(Tile::parse("z7").unwrap().to_string(), "z7");
-        assert_eq!(Tile::parse("s5").unwrap().to_string(), "s5");
-        assert_eq!(Tile::parse("m55"), Err(ParseError::InvalidTile));
+        assert_eq!(Pai::parse("z7").unwrap().to_string(), "z7");
+        assert_eq!(Pai::parse("s5").unwrap().to_string(), "s5");
+        assert_eq!(Pai::parse("m55"), Err(ParseError::InvalidPai));
     }
 
     #[test]
     fn numeric_tiles_convert_to_and_from_tiles() {
-        let red = Tile::parse("s0").unwrap();
+        let red = Pai::parse("s0").unwrap();
         let n = Shupai::try_from(red).unwrap();
         assert_eq!((n.suit(), n.rank().get()), (Suit::Sou, 5));
-        assert_eq!(Tile::from(n), red);
+        assert_eq!(Pai::from(n), red);
         assert_eq!(
-            Shupai::try_from(Tile::parse("z1").unwrap()),
-            Err(ParseError::InvalidTile)
+            Shupai::try_from(Pai::parse("z1").unwrap()),
+            Err(ParseError::InvalidPai)
         );
     }
 
     #[test]
     fn digits_roundtrip_through_notation() {
-        for kind in TileKind::all() {
-            let tile = Tile::plain(kind);
-            assert_eq!(Tile::parse(&tile.to_string()), Ok(tile));
+        for kind in PaiKind::all() {
+            let tile = Pai::plain(kind);
+            assert_eq!(Pai::parse(&tile.to_string()), Ok(tile));
         }
         assert_eq!(Rank::ALL.map(Rank::get), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
         assert!(Rank::new(0).is_none());
@@ -418,7 +418,7 @@ mod tests {
     fn rank_wraps_to_the_next() {
         assert_eq!(Rank::new(9).unwrap().next_wrapping(), Rank::new(1).unwrap());
         assert_eq!(Rank::new(4).unwrap().next_wrapping(), Rank::new(5).unwrap());
-        assert_eq!(TileKind::all().count(), N_KIND);
+        assert_eq!(PaiKind::all().count(), N_KIND);
     }
 
     /// 一萬 → 二萬 / 九萬 → 一萬 / 赤五萬 → 六萬 / 東 → 南 / 北 → 東 / 白 → 發 / 中 → 白（筒子・索子も同じ）
@@ -439,9 +439,9 @@ mod tests {
             ("z5", "z6"),
             ("z7", "z5"),
         ] {
-            let indicator = Tile::parse(indicator).unwrap().kind();
-            let dora = Tile::parse(dora).unwrap().kind();
-            assert_eq!(TileKind::zhenbaopai(indicator), dora);
+            let indicator = Pai::parse(indicator).unwrap().kind();
+            let dora = Pai::parse(dora).unwrap().kind();
+            assert_eq!(PaiKind::zhenbaopai(indicator), dora);
         }
     }
 

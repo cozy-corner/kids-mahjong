@@ -1,15 +1,15 @@
 //! 電脳麻将の表記との変換。
 
+use mahjong_core::pai::NPai;
 use mahjong_core::rule::{
     Extension, GameLength, Hongpai as CoreRedTiles, Kuikae, Lianzhuang, LizhiAnkan, RankPoint,
     RankPoints, Rule as CoreRule, SimultaneousWins, StartingDefen,
 };
-use mahjong_core::tile::NPai;
 use mahjong_core::{
     Call, DamanguanCount, Discard, DiscardFrom, DiscardKind, Discarded, FanpaiKind, Fulou,
     GuoshiWait, Haidi, HudiItem as CoreHudiItem, HuleDetail, HuleValue, JiulianWait, Kan, Message,
-    OpenHand, ParseError, PingjuKind, PlayerId, Relative, Sanyuanpai, ShoupaiView, SiankeWait,
-    Sixihu, Tianhu, Tile, Value, Wind, Yaku,
+    OpenHand, Pai, ParseError, PingjuKind, PlayerId, Relative, Sanyuanpai, ShoupaiView, SiankeWait,
+    Sixihu, Tianhu, Value, Wind, Yaku,
 };
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -108,13 +108,13 @@ pub enum HudiItem {
     Qiduizi,
 }
 
-/// 符の内訳の1行。`hulepai` は、和了牌が `tiles` の何番目か。`fulou` は副露の表記。`yaojiu` は刻子・槓子の牌が幺九牌か。
+/// 符の内訳の1行。`hulepai` は、和了牌が `pai` の何番目か。`fulou` は副露の表記。`yaojiu` は刻子・槓子の牌が幺九牌か。
 #[allow(missing_docs)]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 pub struct HudiRow {
     item: HudiItem,
     fu: u8,
-    tiles: Vec<String>,
+    pai: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     hulepai: Option<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -273,7 +273,7 @@ pub enum Reply {
 
 /// 打牌の表記。ツモ切りは `_`、リーチは `*`。
 pub(crate) fn discard(discard: Discard, kind: DiscardKind) -> String {
-    let mut p = discard.tile.to_string();
+    let mut p = discard.pai.to_string();
     if discard.from == DiscardFrom::Drawn {
         p.push('_');
     }
@@ -287,8 +287,8 @@ pub(crate) fn mianzi(fulou: impl Into<Fulou>) -> String {
     fulou.into().to_string()
 }
 
-pub(crate) fn tiles(tiles: &[Tile]) -> Vec<String> {
-    tiles.iter().map(Tile::to_string).collect()
+pub(crate) fn pai(tiles: &[Pai]) -> Vec<String> {
+    tiles.iter().map(Pai::to_string).collect()
 }
 
 /// 見えている手牌。
@@ -299,7 +299,7 @@ pub(crate) fn shoupai(shoupai: &impl ShoupaiView) -> Shoupai {
         bingpai.remove(pos);
     }
     Shoupai {
-        bingpai: tiles(&bingpai),
+        bingpai: pai(&bingpai),
         zimo: zimo.map(|t| t.to_string()),
         fulou: shoupai.melds().iter().map(ToString::to_string).collect(),
         lizhi: shoupai.is_lizhi(),
@@ -343,11 +343,11 @@ pub fn msg(message: &Message, own: Wind) -> Msg {
         },
         Message::Zimo(zimo) => Msg::Zimo {
             l: l(zimo.menfeng),
-            p: zimo.tile.map_or_else(String::new, |t| t.to_string()),
+            p: zimo.pai.map_or_else(String::new, |t| t.to_string()),
         },
         Message::Gangzimo(zimo) => Msg::Gangzimo {
             l: l(zimo.menfeng),
-            p: zimo.tile.map_or_else(String::new, |t| t.to_string()),
+            p: zimo.pai.map_or_else(String::new, |t| t.to_string()),
         },
         Message::Dapai(dapai) => Msg::Dapai {
             l: l(dapai.menfeng),
@@ -380,7 +380,7 @@ pub fn msg(message: &Message, own: Wind) -> Msg {
                 l: l(hule.menfeng),
                 shoupai: shoupai(&hule.shoupai),
                 baojia: hule.baojia.map(l),
-                fubaopai: hule.fubaopai.as_deref().map(tiles),
+                fubaopai: hule.fubaopai.as_deref().map(pai),
                 fu,
                 fanshu,
                 damanguan,
@@ -450,7 +450,7 @@ fn hudi_row(row: &mahjong_core::HudiRow) -> HudiRow {
             CoreHudiItem::Qiduizi => HudiItem::Qiduizi,
         },
         fu: row.fu(),
-        tiles: tiles(row.tiles()),
+        pai: pai(row.pai()),
         hulepai: row
             .hulepai()
             .map(|at| u8::try_from(at).expect("a group has at most 4 tiles")),
@@ -580,8 +580,8 @@ pub fn reply(reply: &Reply) -> Result<mahjong_core::Reply, ParseError> {
                 Some(rest) => (rest, DiscardFrom::Drawn),
                 None => (p, DiscardFrom::Hand),
             };
-            let tile = Tile::parse(p)?;
-            Core::Dapai(Discard { tile, from }, kind)
+            let tile = Pai::parse(p)?;
+            Core::Dapai(Discard { pai: tile, from }, kind)
         }
         Reply::None(Empty {}) => Core::None,
     })
@@ -865,11 +865,11 @@ pub fn rule(rule: &Rule) -> Result<CoreRule, RuleError> {
 mod tests {
     use super::*;
     use crate::testing::{ankan, chi, peng};
+    use mahjong_core::pai::NPai;
     use mahjong_core::rule::{
         Extension, GameLength, Hongpai, Kuikae, Lianzhuang, LizhiAnkan, RankPoints, Rule,
         SimultaneousWins, StartingDefen,
     };
-    use mahjong_core::tile::NPai;
     use mahjong_core::{
         Gang, Hule, HuleParam, HuleResult, Jicun, Jieju, Jushu, Kaigang, Kaiju, Pingju, Placing,
         PlayerId, Players, QipaiAll, Relative, Rong, Round, Seats, Shoupai as CoreShoupai,
@@ -877,8 +877,8 @@ mod tests {
     };
     use serde_json::{Value as Json, json};
 
-    fn tile(s: &str) -> Tile {
-        Tile::parse(s).unwrap()
+    fn tile(s: &str) -> Pai {
+        Pai::parse(s).unwrap()
     }
 
     fn waiting(s: &str) -> WaitingZimo {
@@ -915,7 +915,7 @@ mod tests {
             core_reply(json!({"dapai": "m0_*"})),
             Some(Ok(mahjong_core::Reply::Dapai(
                 Discard {
-                    tile: tile("m0"),
+                    pai: tile("m0"),
                     from: DiscardFrom::Drawn
                 },
                 DiscardKind::Lizhi
@@ -925,7 +925,7 @@ mod tests {
             core_reply(json!({"dapai": "p3"})),
             Some(Ok(mahjong_core::Reply::Dapai(
                 Discard {
-                    tile: tile("p3"),
+                    pai: tile("p3"),
                     from: DiscardFrom::Hand
                 },
                 DiscardKind::Normal
@@ -974,7 +974,7 @@ mod tests {
     fn other_seats_tiles_are_hidden() {
         let zimo = ZimoAll {
             menfeng: Wind::East,
-            tile: tile("p5"),
+            pai: tile("p5"),
         };
         assert_eq!(
             json_of(Message::Zimo(zimo.view_for(Wind::South))),
@@ -1028,7 +1028,7 @@ mod tests {
         let dapai = Message::Dapai(mahjong_core::Dapai {
             menfeng: Wind::West,
             dapai: Discard {
-                tile: tile("s1"),
+                pai: tile("s1"),
                 from: DiscardFrom::Drawn,
             },
             kind: DiscardKind::Lizhi,
@@ -1061,7 +1061,7 @@ mod tests {
         )
         .unwrap();
         let win = Win::Rong(Rong {
-            tile: tile(win),
+            pai: tile(win),
             from: Relative::Across,
         });
         hule(&CoreShoupai::from_notation(shoupai).unwrap(), win, &param)
@@ -1091,11 +1091,11 @@ mod tests {
                 "hupai": [{"name": "FanpaiRed", "fanshu": 1}, {"name": "Hongpai", "fanshu": 1}],
                 "fenpei": [-3200, 0, 3200, 0],
                 "hudi": [
-                    {"item": "Fudi", "fu": 20, "tiles": []},
-                    {"item": "MenqianRong", "fu": 10, "tiles": []},
-                    {"item": "Ankezi", "fu": 8, "tiles": ["z7", "z7", "z7"], "yaojiu": true},
-                    {"item": "Jiangpai", "fu": 2, "tiles": ["z6", "z6"]},
-                    {"item": "Kanzhang", "fu": 2, "tiles": ["m4", "m0", "m6"], "hulepai": 1}
+                    {"item": "Fudi", "fu": 20, "pai": []},
+                    {"item": "MenqianRong", "fu": 10, "pai": []},
+                    {"item": "Ankezi", "fu": 8, "pai": ["z7", "z7", "z7"], "yaojiu": true},
+                    {"item": "Jiangpai", "fu": 2, "pai": ["z6", "z6"]},
+                    {"item": "Kanzhang", "fu": 2, "pai": ["m4", "m0", "m6"], "hulepai": 1}
                 ],
                 "hudi_total": 42
             }})

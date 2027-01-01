@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use crate::tile::{ParseError, Rank, Shupai, Suit, Tile, TileKind};
+use crate::pai::{Pai, PaiKind, ParseError, Rank, Shupai, Suit};
 
 /// 副露した牌を打った相手の、副露した人から見た位置。表記の `+`・`=`・`-` に対応する。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -35,7 +35,7 @@ impl Relative {
     }
 }
 
-fn same_kind(tiles: &[Tile]) -> Result<TileKind, ParseError> {
+fn same_kind(tiles: &[Pai]) -> Result<PaiKind, ParseError> {
     let first = tiles.first().ok_or(ParseError::InvalidFulou)?.kind();
     if tiles.iter().all(|t| t.kind() == first) {
         Ok(first)
@@ -44,7 +44,7 @@ fn same_kind(tiles: &[Tile]) -> Result<TileKind, ParseError> {
     }
 }
 
-fn write_tiles(f: &mut fmt::Formatter<'_>, tiles: &[Tile]) -> fmt::Result {
+fn write_pai(f: &mut fmt::Formatter<'_>, tiles: &[Pai]) -> fmt::Result {
     for t in tiles {
         write!(f, "{}", t.digit())?;
     }
@@ -106,7 +106,7 @@ impl fmt::Display for Chi {
         let sorted = self.sorted();
         write!(f, "{}", sorted[0].0.suit().letter())?;
         for (tile, is_called) in sorted {
-            write!(f, "{}", Tile::from(tile).digit())?;
+            write!(f, "{}", Pai::from(tile).digit())?;
             if is_called {
                 f.write_str("-")?;
             }
@@ -118,31 +118,31 @@ impl fmt::Display for Chi {
 /// ポン。他家の打牌と、手の内の2枚で作る同じ牌3枚の刻子。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Peng {
-    own: [Tile; 2],
-    called: Tile,
+    own: [Pai; 2],
+    called: Pai,
     from: Relative,
 }
 
 impl Peng {
     /// ポンを作る。`own` は手の内から出した2枚、`called` は取った牌、`from` はその相手。3枚が同じ牌種でなければ `ParseError::InvalidFulou`。
-    pub fn new(mut own: [Tile; 2], called: Tile, from: Relative) -> Result<Peng, ParseError> {
+    pub fn new(mut own: [Pai; 2], called: Pai, from: Relative) -> Result<Peng, ParseError> {
         same_kind(&[own[0], own[1], called])?;
         own.sort_unstable();
         Ok(Peng { own, called, from })
     }
 
     /// 手の内から出した2枚。
-    pub fn own(&self) -> [Tile; 2] {
+    pub fn own(&self) -> [Pai; 2] {
         self.own
     }
 
     /// 他家から取った牌。
-    pub fn called(&self) -> Tile {
+    pub fn called(&self) -> Pai {
         self.called
     }
 
     /// 副露した3枚を返す。
-    pub fn tiles(&self) -> [Tile; 3] {
+    pub fn pai(&self) -> [Pai; 3] {
         [self.own[0], self.own[1], self.called]
     }
 
@@ -155,7 +155,7 @@ impl Peng {
 impl fmt::Display for Peng {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.called.kind().suit_letter())?;
-        write_tiles(f, &self.own)?;
+        write_pai(f, &self.own)?;
         write!(f, "{}{}", self.called.digit(), self.from.symbol())
     }
 }
@@ -163,14 +163,14 @@ impl fmt::Display for Peng {
 /// 大明槓。他家の打牌と、手の内の3枚で作る同じ牌4枚のカン。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Daiminkan {
-    own: [Tile; 3],
-    called: Tile,
+    own: [Pai; 3],
+    called: Pai,
     from: Relative,
 }
 
 impl Daiminkan {
     /// 大明槓を作る。`own` は手の内から出した3枚、`called` は取った牌、`from` はその相手。4枚が同じ牌種でなければ `ParseError::InvalidFulou`。
-    pub fn new(mut own: [Tile; 3], called: Tile, from: Relative) -> Result<Daiminkan, ParseError> {
+    pub fn new(mut own: [Pai; 3], called: Pai, from: Relative) -> Result<Daiminkan, ParseError> {
         let all = [own[0], own[1], own[2], called];
         same_kind(&all)?;
         own.sort_unstable();
@@ -178,12 +178,12 @@ impl Daiminkan {
     }
 
     /// 手の内から出した3枚。
-    pub fn own(&self) -> [Tile; 3] {
+    pub fn own(&self) -> [Pai; 3] {
         self.own
     }
 
     /// 他家から取った牌。
-    pub fn called(&self) -> Tile {
+    pub fn called(&self) -> Pai {
         self.called
     }
 
@@ -196,7 +196,7 @@ impl Daiminkan {
 impl fmt::Display for Daiminkan {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.called.kind().suit_letter())?;
-        write_tiles(f, &self.own)?;
+        write_pai(f, &self.own)?;
         write!(f, "{}{}", self.called.digit(), self.from.symbol())
     }
 }
@@ -205,12 +205,12 @@ impl fmt::Display for Daiminkan {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Kakan {
     peng: Peng,
-    added: Tile,
+    added: Pai,
 }
 
 impl Kakan {
     /// 加槓を作る。`added` がポンの牌と同じ牌種でなければ `ParseError::InvalidFulou`。
-    pub fn new(peng: Peng, added: Tile) -> Result<Kakan, ParseError> {
+    pub fn new(peng: Peng, added: Pai) -> Result<Kakan, ParseError> {
         if added.kind() != peng.called.kind() {
             return Err(ParseError::InvalidFulou);
         }
@@ -223,7 +223,7 @@ impl Kakan {
     }
 
     /// ポンに加えた牌。
-    pub fn added(&self) -> Tile {
+    pub fn added(&self) -> Pai {
         self.added
     }
 }
@@ -237,27 +237,27 @@ impl fmt::Display for Kakan {
 /// 暗槓。手の内の同じ牌4枚で作る、他家の牌を使わないカン。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Ankan {
-    tiles: [Tile; 4],
+    pai: [Pai; 4],
 }
 
 impl Ankan {
     /// 暗槓を作る。4枚が同じ牌種でなければ `ParseError::InvalidFulou`。
-    pub fn new(mut tiles: [Tile; 4]) -> Result<Ankan, ParseError> {
+    pub fn new(mut tiles: [Pai; 4]) -> Result<Ankan, ParseError> {
         same_kind(&tiles)?;
         tiles.sort_unstable();
-        Ok(Ankan { tiles })
+        Ok(Ankan { pai: tiles })
     }
 
     /// カンした4枚を返す。
-    pub fn tiles(&self) -> [Tile; 4] {
-        self.tiles
+    pub fn pai(&self) -> [Pai; 4] {
+        self.pai
     }
 }
 
 impl fmt::Display for Ankan {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.tiles[0].kind().suit_letter())?;
-        write_tiles(f, &self.tiles)
+        write!(f, "{}", self.pai[0].kind().suit_letter())?;
+        write_pai(f, &self.pai)
     }
 }
 
@@ -295,7 +295,7 @@ impl Fulou {
                 after.push(c);
             }
         }
-        let tile = |c: &char| Tile::from_chars(suit, *c).map_err(|_| ParseError::InvalidFulou);
+        let tile = |c: &char| Pai::from_chars(suit, *c).map_err(|_| ParseError::InvalidFulou);
         let before = before.iter().map(tile).collect::<Result<Vec<_>, _>>()?;
         let after = after.iter().map(tile).collect::<Result<Vec<_>, _>>()?;
 
@@ -320,7 +320,7 @@ impl Fulou {
                 match own.as_slice() {
                     &[x, y] => {
                         let number =
-                            |t: Tile| Shupai::try_from(t).map_err(|_| ParseError::InvalidFulou);
+                            |t: Pai| Shupai::try_from(t).map_err(|_| ParseError::InvalidFulou);
                         Ok(Fulou::Chi(Chi::new(
                             number(called)?,
                             [number(x)?, number(y)?],
@@ -334,16 +334,16 @@ impl Fulou {
     }
 
     /// 副露を構成する牌を返す。チー・ポンは3枚、カンは4枚。
-    pub fn tiles(&self) -> FulouTiles {
+    pub fn pai(&self) -> FulouPai {
         match self {
-            Fulou::Chi(m) => FulouTiles::Three([m.called, m.own[0], m.own[1]].map(Tile::from)),
-            Fulou::Peng(m) => FulouTiles::Three(m.tiles()),
-            Fulou::Daiminkan(m) => FulouTiles::Four([m.own[0], m.own[1], m.own[2], m.called]),
+            Fulou::Chi(m) => FulouPai::Three([m.called, m.own[0], m.own[1]].map(Pai::from)),
+            Fulou::Peng(m) => FulouPai::Three(m.pai()),
+            Fulou::Daiminkan(m) => FulouPai::Four([m.own[0], m.own[1], m.own[2], m.called]),
             Fulou::Kakan(m) => {
-                let [a, b, c] = m.peng.tiles();
-                FulouTiles::Four([a, b, c, m.added])
+                let [a, b, c] = m.peng.pai();
+                FulouPai::Four([a, b, c, m.added])
             }
-            Fulou::Ankan(m) => FulouTiles::Four(m.tiles),
+            Fulou::Ankan(m) => FulouPai::Four(m.pai),
         }
     }
 }
@@ -443,26 +443,26 @@ impl NFulou {
 
 /// 副露を構成する牌。枚数（3枚か4枚）を型で区別する。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FulouTiles {
+pub enum FulouPai {
     /// チー・ポンの3枚。
-    Three([Tile; 3]),
+    Three([Pai; 3]),
     /// カンの4枚。
-    Four([Tile; 4]),
+    Four([Pai; 4]),
 }
 
-impl FulouTiles {
+impl FulouPai {
     /// 牌を、枚数によらない列として返す。
-    pub fn as_slice(&self) -> &[Tile] {
+    pub fn as_slice(&self) -> &[Pai] {
         match self {
-            FulouTiles::Three(tiles) => tiles,
-            FulouTiles::Four(tiles) => tiles,
+            FulouPai::Three(tiles) => tiles,
+            FulouPai::Four(tiles) => tiles,
         }
     }
 }
 
-impl IntoIterator for FulouTiles {
-    type Item = Tile;
-    type IntoIter = std::vec::IntoIter<Tile>;
+impl IntoIterator for FulouPai {
+    type Item = Pai;
+    type IntoIter = std::vec::IntoIter<Pai>;
 
     fn into_iter(self) -> Self::IntoIter {
         self.as_slice().to_vec().into_iter()
@@ -541,21 +541,21 @@ mod tests {
 
     #[test]
     fn tiles_keep_the_fulou_size() {
-        let size = |s: &str| match Fulou::parse(s).unwrap().tiles() {
-            FulouTiles::Three(t) => t.len(),
-            FulouTiles::Four(t) => t.len(),
+        let size = |s: &str| match Fulou::parse(s).unwrap().pai() {
+            FulouPai::Three(t) => t.len(),
+            FulouPai::Four(t) => t.len(),
         };
         assert_eq!(size("m1-23"), 3);
         assert_eq!(size("m555="), 3);
         assert_eq!(size("m5550+"), 4);
         assert_eq!(size("m555=5"), 4);
         assert_eq!(size("m5555"), 4);
-        let tiles = Fulou::parse("m5505+").unwrap().tiles();
+        let tiles = Fulou::parse("m5505+").unwrap().pai();
         assert_eq!(
             tiles
                 .as_slice()
                 .iter()
-                .map(Tile::to_string)
+                .map(Pai::to_string)
                 .collect::<Vec<_>>(),
             ["m5", "m5", "m0", "m5"]
         );
@@ -563,7 +563,7 @@ mod tests {
 
     #[test]
     fn constructors_validate() {
-        let t = |s| Tile::parse(s).unwrap();
+        let t = |s| Pai::parse(s).unwrap();
         let n = |s| Shupai::try_from(t(s)).unwrap();
         assert!(Chi::new(n("m1"), [n("m2"), n("p3")]).is_err());
         assert!(Chi::new(n("m1"), [n("m2"), n("m4")]).is_err());

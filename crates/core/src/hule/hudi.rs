@@ -1,10 +1,10 @@
 use super::mianzi::{Exposure, Group, Shape, Wait};
 use super::param::Completion;
 use crate::fulou::Fulou;
+use crate::pai::{Pai, PaiKind, Rank};
 use crate::rule::Rule;
 use crate::seat::Wind;
 use crate::shoupai::ShoupaiView;
-use crate::tile::{Rank, Tile, TileKind};
 
 const MAX_FU: u8 = 170;
 const FU_BOUND: &str = "fu is at most 20 + 6 pair + 4 * 32 quads + 10 closed ron = 164";
@@ -36,8 +36,8 @@ pub(super) struct Hudi {
 }
 
 /// 雀頭の符の項目。1項目は2符。
-fn jiangpai_fu(kind: TileKind, zhuangfeng: Wind, menfeng: Wind, rule: &Rule) -> Vec<HudiItem> {
-    let TileKind::Zipai(honor) = kind else {
+fn jiangpai_fu(kind: PaiKind, zhuangfeng: Wind, menfeng: Wind, rule: &Rule) -> Vec<HudiItem> {
+    let PaiKind::Zipai(honor) = kind else {
         return Vec::new();
     };
     let mut items = Vec::new();
@@ -93,7 +93,7 @@ pub enum HudiItem {
 pub struct HudiRow {
     item: HudiItem,
     fu: u8,
-    tiles: Vec<Tile>,
+    pai: Vec<Pai>,
     hulepai: Option<usize>,
     fulou: Option<Fulou>,
     yaojiu: bool,
@@ -111,8 +111,8 @@ impl HudiRow {
     }
 
     /// 数字順で、赤5は同じ数字の先。和了牌が同じ牌の中にあれば最後。牌を持たない項目は空。
-    pub fn tiles(&self) -> &[Tile] {
-        &self.tiles
+    pub fn pai(&self) -> &[Pai] {
+        &self.pai
     }
 
     /// 待ちの行と `RongKezi` の行で、和了牌が `tiles` の何番目か。
@@ -161,7 +161,7 @@ impl HudiList {
             rows: vec![HudiRow {
                 item: HudiItem::Qiduizi,
                 fu,
-                tiles: Vec::new(),
+                pai: Vec::new(),
                 hulepai: None,
                 fulou: None,
                 yaojiu: false,
@@ -262,18 +262,18 @@ pub(super) fn get_hudi(
     (hudi, parts)
 }
 
-fn kinds(shape: Shape) -> Vec<TileKind> {
+fn kinds(shape: Shape) -> Vec<PaiKind> {
     match shape {
         Shape::Jiangpai(k) => vec![k; 2],
         Shape::Kezi(k) => vec![k; 3],
         Shape::Gangzi(k) => vec![k; 4],
         Shape::Shunzi(suit, low) => (low.get()..low.get() + 3)
-            .map(|n| TileKind::Shupai(suit, Rank::new(n).expect("a run ends at 9 or lower")))
+            .map(|n| PaiKind::Shupai(suit, Rank::new(n).expect("a run ends at 9 or lower")))
             .collect(),
     }
 }
 
-fn concealed_group(shape: Shape, pool: &mut Vec<Tile>, mut win: Option<Tile>) -> Vec<Tile> {
+fn concealed_group(shape: Shape, pool: &mut Vec<Pai>, mut win: Option<Pai>) -> Vec<Pai> {
     let mut kinds = kinds(shape);
     let win_at = win.map(|w| {
         let at = kinds
@@ -283,7 +283,7 @@ fn concealed_group(shape: Shape, pool: &mut Vec<Tile>, mut win: Option<Tile>) ->
         kinds.remove(at);
         at
     });
-    let mut tiles: Vec<Tile> = kinds
+    let mut tiles: Vec<Pai> = kinds
         .into_iter()
         .map(|kind| {
             let at = pool.iter().position(|t| t.kind() == kind);
@@ -302,7 +302,7 @@ pub(super) fn hudi_list(
     parts: &[Part],
     groups: &[Group],
     shoupai: &impl ShoupaiView,
-    win_tile: Tile,
+    win_tile: Pai,
     completion: Completion,
 ) -> HudiList {
     let mut pool = shoupai.concealed_tiles();
@@ -311,7 +311,7 @@ pub(super) fn hudi_list(
         pool.remove(at.expect("the hand holds the drawn tile"));
     }
     let first_fulou = groups.len() - shoupai.melds().len();
-    let mut taken: Vec<Option<Vec<Tile>>> = vec![None; groups.len()];
+    let mut taken: Vec<Option<Vec<Pai>>> = vec![None; groups.len()];
     let rows = parts
         .iter()
         .map(|p| {
@@ -319,7 +319,7 @@ pub(super) fn hudi_list(
                 return HudiRow {
                     item: p.item,
                     fu: p.fu,
-                    tiles: Vec::new(),
+                    pai: Vec::new(),
                     hulepai: None,
                     fulou: None,
                     yaojiu: false,
@@ -330,7 +330,7 @@ pub(super) fn hudi_list(
             let tiles = taken[i]
                 .get_or_insert_with(|| match i.checked_sub(first_fulou) {
                     Some(m) => {
-                        let mut tiles: Vec<Tile> = shoupai.melds()[m].tiles().into_iter().collect();
+                        let mut tiles: Vec<Pai> = shoupai.melds()[m].pai().into_iter().collect();
                         tiles.sort_by_key(|t| (t.kind(), !t.is_hongpai()));
                         tiles
                     }
@@ -350,7 +350,7 @@ pub(super) fn hudi_list(
             HudiRow {
                 item: p.item,
                 fu: p.fu,
-                tiles,
+                pai: tiles,
                 hulepai,
                 fulou: i.checked_sub(first_fulou).map(|m| shoupai.melds()[m]),
                 yaojiu: matches!(group.shape, Shape::Kezi(_) | Shape::Gangzi(_))
@@ -369,13 +369,13 @@ pub(super) fn hudi_list(
 mod tests {
     use super::super::mianzi::hule_mianzi_yiban;
     use super::*;
+    use crate::pai::Pai;
     use crate::shoupai::Shoupai;
     use crate::shoupai::ShoupaiCounts;
-    use crate::tile::Tile;
 
     fn fu_list(shoupai: &str, win: &str, completion: Completion, rule: &Rule) -> Vec<u8> {
         let shoupai = Shoupai::from_notation(shoupai).unwrap();
-        let win = Tile::parse(win).unwrap().kind();
+        let win = Pai::parse(win).unwrap().kind();
         hule_mianzi_yiban(shoupai.kind_counts(), &shoupai.melds(), win)
             .iter()
             .map(|g| {
@@ -405,7 +405,7 @@ mod tests {
             [20]
         );
         let shoupai = Shoupai::from_notation("m2366p234456s789m4").unwrap();
-        let win = Tile::parse("m4").unwrap().kind();
+        let win = Pai::parse("m4").unwrap().kind();
         let g = &hule_mianzi_yiban(shoupai.kind_counts(), &shoupai.melds(), win)[0];
         let (ron, _) = get_hudi(g, Completion::Rong, Wind::East, Wind::South, &rule);
         assert_eq!((ron.fu.get(), ron.pinghu), (30, true));

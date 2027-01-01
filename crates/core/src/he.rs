@@ -1,8 +1,8 @@
 //! 河。
 
 use crate::fulou::{Call, Relative};
+use crate::pai::{Pai, PaiKind};
 use crate::shoupai::{Discard, DiscardKind};
-use crate::tile::{Tile, TileKind};
 
 /// 河に捨てられた牌1枚。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -40,19 +40,19 @@ impl He {
     /// 河が空、または `call` で取られた牌の種類が直前の捨て牌と違えば panic する。
     pub fn fulou(&mut self, call: Call) {
         let (kind, from) = match call {
-            Call::Chi(chi) => (Tile::from(chi.called()).kind(), Relative::Prev),
-            Call::Peng(peng) => (peng.tiles()[0].kind(), peng.from()),
+            Call::Chi(chi) => (Pai::from(chi.called()).kind(), Relative::Prev),
+            Call::Peng(peng) => (peng.pai()[0].kind(), peng.from()),
             Call::Daiminkan(kan) => (kan.called().kind(), kan.from()),
         };
         let last = self.pai.last_mut().expect("河が空");
-        assert_eq!(last.dapai.tile.kind(), kind, "直前の捨て牌と違う牌");
+        assert_eq!(last.dapai.pai.kind(), kind, "直前の捨て牌と違う牌");
         last.called_from = Some(from);
     }
 
     /// 牌を捨てたことがあるか。赤5と普通の5は同じ牌として探す。鳴かれた牌も含む。
-    pub fn find(&self, tile: Tile) -> bool {
-        let kind: TileKind = tile.kind();
-        self.pai.iter().any(|t| t.dapai.tile.kind() == kind)
+    pub fn find(&self, tile: Pai) -> bool {
+        let kind: PaiKind = tile.kind();
+        self.pai.iter().any(|t| t.dapai.pai.kind() == kind)
     }
 
     /// 捨て牌を、捨てた順に返す。
@@ -76,15 +76,12 @@ mod tests {
     use crate::fulou::Fulou;
     use crate::shoupai::DiscardFrom;
 
-    fn tile(s: &str) -> Tile {
-        Tile::parse(s).unwrap()
+    fn tile(s: &str) -> Pai {
+        Pai::parse(s).unwrap()
     }
 
     fn discard(s: &str, from: DiscardFrom) -> Discard {
-        Discard {
-            tile: tile(s),
-            from,
-        }
+        Discard { pai: tile(s), from }
     }
 
     fn call(s: &str) -> Call {

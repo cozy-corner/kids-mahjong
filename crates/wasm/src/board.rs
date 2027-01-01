@@ -76,8 +76,8 @@ pub fn board(board: &mahjong_core::Board) -> Board {
         lunban: board.lunban().map_or(-1, |wind| notation::l(wind) as i8),
         shan: Some(Shan {
             paishu: board.paishu().get(),
-            baopai: notation::tiles(board.baopai()),
-            fubaopai: board.fubaopai().map(notation::tiles),
+            baopai: notation::pai(board.baopai()),
+            fubaopai: board.fubaopai().map(notation::pai),
         }),
         shoupai: Wind::ALL
             .map(|wind| match board.revealed(wind) {
@@ -99,12 +99,12 @@ mod tests {
     use mahjong_core::rule::Rule;
     use mahjong_core::{
         DamanguanCount, DamanguanMultiple, Dapai, Discard, DiscardFrom, DiscardKind, FulouMessage,
-        Hule, HuleDetail, HuleResult, Jicun, Jushu, Kaigang, Kaiju, Message, Pingju, PingjuKind,
-        PlayerId, Qipai, Round, Seats, Shoupai as CoreShoupai, Tile, Zimo,
+        Hule, HuleDetail, HuleResult, Jicun, Jushu, Kaigang, Kaiju, Message, Pai, Pingju,
+        PingjuKind, PlayerId, Qipai, Round, Seats, Shoupai as CoreShoupai, Zimo,
     };
 
-    fn tile(s: &str) -> Tile {
-        Tile::parse(s).unwrap()
+    fn tile(s: &str) -> Pai {
+        Pai::parse(s).unwrap()
     }
 
     /// 席0が自席で起家。
@@ -135,7 +135,7 @@ mod tests {
     fn zimo(menfeng: Wind, drawn: Option<&str>) -> Message {
         Message::Zimo(Zimo {
             menfeng,
-            tile: drawn.map(tile),
+            pai: drawn.map(tile),
         })
     }
 
@@ -143,7 +143,7 @@ mod tests {
         Message::Dapai(Dapai {
             menfeng,
             dapai: Discard {
-                tile: tile(s),
+                pai: tile(s),
                 from: DiscardFrom::Drawn,
             },
             kind: DiscardKind::Normal,
@@ -203,7 +203,7 @@ mod tests {
         core.apply(&Message::Dapai(Dapai {
             menfeng: Wind::East,
             dapai: Discard {
-                tile: tile("z5"),
+                pai: tile("z5"),
                 from: DiscardFrom::Hand,
             },
             kind: DiscardKind::Normal,
@@ -246,7 +246,7 @@ mod tests {
         }));
         core.apply(&Message::Gangzimo(Zimo {
             menfeng: Wind::South,
-            tile: None,
+            pai: None,
         }));
         core.apply(&Message::Kaigang(Kaigang { baopai: tile("p1") }));
         let seen = board(&core);

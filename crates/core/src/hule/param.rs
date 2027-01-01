@@ -1,9 +1,9 @@
 use std::fmt;
 
 use crate::fulou::Relative;
+use crate::pai::Pai;
 use crate::rule::Rule;
 use crate::seat::Wind;
-use crate::tile::Tile;
 use crate::yaku::Tianhu;
 
 const MAX_BAOPAI: usize = 5;
@@ -12,7 +12,7 @@ const MAX_BAOPAI: usize = 5;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Rong {
     /// 和了牌。
-    pub tile: Tile,
+    pub pai: Pai,
     /// 和了牌を打った相手の、和了者から見た位置。
     pub from: Relative,
 }
@@ -75,7 +75,7 @@ pub struct Lizhi {
     /// 一発（リーチ後、一巡以内で副露・カンがない）か。
     pub yifa: bool,
     /// 裏ドラ表示牌。
-    pub fubaopai: Vec<Tile>,
+    pub fubaopai: Vec<Pai>,
 }
 
 /// 場に積まれた点棒。
@@ -116,7 +116,7 @@ pub struct HuleParam {
     pub(super) rule: Rule,
     pub(super) zhuangfeng: Wind,
     pub(super) menfeng: Wind,
-    pub(super) baopai: Vec<Tile>,
+    pub(super) baopai: Vec<Pai>,
     pub(super) lizhi: Option<Lizhi>,
     pub(super) jicun: Jicun,
 }
@@ -128,7 +128,7 @@ impl HuleParam {
         rule: Rule,
         zhuangfeng: Wind,
         menfeng: Wind,
-        dora: Vec<Tile>,
+        dora: Vec<Pai>,
         lizhi: Option<Lizhi>,
         jicun: Jicun,
     ) -> Result<HuleParam, HuleParamError> {
@@ -164,8 +164,8 @@ impl HuleParam {
 mod tests {
     use super::*;
 
-    fn tiles(s: &[&str]) -> Vec<Tile> {
-        s.iter().map(|t| Tile::parse(t).unwrap()).collect()
+    fn tiles(s: &[&str]) -> Vec<Pai> {
+        s.iter().map(|t| Pai::parse(t).unwrap()).collect()
     }
 
     fn lizhi(ura: &[&str], yifa: bool) -> Option<Lizhi> {

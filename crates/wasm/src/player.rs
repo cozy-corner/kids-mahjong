@@ -65,7 +65,7 @@ fn action_dapai(player: &Player, message: &Message, dapai: &Dapai) -> Vec<Reply>
     let shoupai = player.shoupai();
     let mut replies = Vec::new();
     if let Some(from) = player.menfeng().relative_to(dapai.menfeng) {
-        let tile = dapai.dapai.tile;
+        let tile = dapai.dapai.pai;
         replies.extend(rong(player, message));
         replies.extend(fulou(
             player.get_daiminkan_mianzi(shoupai, tile, from),
@@ -128,11 +128,11 @@ mod tests {
     use crate::testing::{chi, kakan, peng};
     use mahjong_core::rule::Rule;
     use mahjong_core::{
-        DiscardFrom, Jicun, Jushu, Kaiju, PlayerId, Qipai, Round, Seats, Shoupai, Tile, Wind, Zimo,
+        DiscardFrom, Jicun, Jushu, Kaiju, Pai, PlayerId, Qipai, Round, Seats, Shoupai, Wind, Zimo,
     };
 
-    fn tile(s: &str) -> Tile {
-        Tile::parse(s).unwrap()
+    fn tile(s: &str) -> Pai {
+        Pai::parse(s).unwrap()
     }
 
     /// 席0が自席で起家。
@@ -165,17 +165,14 @@ mod tests {
     fn zimo(menfeng: Wind, drawn: Option<&str>) -> Message {
         Message::Zimo(Zimo {
             menfeng,
-            tile: drawn.map(tile),
+            pai: drawn.map(tile),
         })
     }
 
     fn discard(menfeng: Wind, s: &str, from: DiscardFrom, kind: DiscardKind) -> Message {
         Message::Dapai(Dapai {
             menfeng,
-            dapai: Discard {
-                tile: tile(s),
-                from,
-            },
+            dapai: Discard { pai: tile(s), from },
             kind,
         })
     }
@@ -326,7 +323,7 @@ mod tests {
         for _ in 0..4 {
             player.on_message(&Message::Gangzimo(Zimo {
                 menfeng: Wind::South,
-                tile: None,
+                pai: None,
             }));
         }
         let seen = act(&mut player, zimo(Wind::East, Some("z1")));

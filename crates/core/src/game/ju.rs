@@ -7,17 +7,17 @@ use crate::fulou::Relative;
 use crate::he::He;
 use crate::hule::{LizhiKind, Rong, Win};
 use crate::message::{Kaigang, Message, Reply};
+use crate::pai::{Pai, PaiKind};
 use crate::seat::{PlayerId, Seats, Wind};
 use crate::seating::Seating;
 use crate::shan::Shan;
 use crate::shoupai::{Discard, DiscardKind, Shoupai};
-use crate::tile::{Tile, TileKind};
 use crate::xiangting::xiangting;
 use crate::yaku::Tianhu;
 
 pub(super) const OTHERS: [Relative; 3] = [Relative::Next, Relative::Across, Relative::Prev];
 
-pub(super) fn zimo_shoupai(shoupai: Shoupai, tile: Tile) -> Shoupai {
+pub(super) fn zimo_shoupai(shoupai: Shoupai, tile: Pai) -> Shoupai {
     let Shoupai::WaitingZimo(shoupai) = shoupai else {
         panic!("ツモ牌か副露直後の牌がある");
     };
@@ -32,14 +32,14 @@ pub(super) enum Fengpai {
     /// まだ誰も打牌していない。
     Possible,
     /// ここまでの打牌が、すべてこの風牌。
-    Same(TileKind),
+    Same(PaiKind),
 }
 
 impl Fengpai {
     /// `tile` が打牌されたあとの状態。
-    pub(super) fn dapai(self, diyizimo: Diyizimo, tile: Tile) -> Fengpai {
+    pub(super) fn dapai(self, diyizimo: Diyizimo, tile: Pai) -> Fengpai {
         let kind = tile.kind();
-        let is_wind = matches!(kind, TileKind::Zipai(honor) if honor.is_wind());
+        let is_wind = matches!(kind, PaiKind::Zipai(honor) if honor.is_wind());
         if diyizimo == Diyizimo::No || !is_wind {
             return Fengpai::No;
         }
@@ -103,7 +103,7 @@ impl Ju {
     pub(super) fn win_for(&self, menfeng: Wind, lunban: Wind, cause: Cause) -> Win {
         let last = self.shan.paishu().is_empty();
         let ron_on = |tile| Rong {
-            tile,
+            pai: tile,
             from: menfeng
                 .relative_to(lunban)
                 .expect("ロンは他家の牌に対する和了"),
@@ -159,7 +159,7 @@ impl Ju {
         shared.notify_players(self.to_all(&message));
     }
 
-    fn miss_rong(&mut self, menfeng: Wind, tile: Tile) {
+    fn miss_rong(&mut self, menfeng: Wind, tile: Pai) {
         let Shoupai::WaitingZimo(shoupai) = &self.shoupai[menfeng] else {
             panic!("ツモ牌か副露直後の牌がない");
         };
@@ -173,7 +173,7 @@ impl Ju {
         &mut self,
         shared: &Shared,
         lunban: Wind,
-        tile: Tile,
+        tile: Pai,
     ) -> VecDeque<Wind> {
         let mut winners = VecDeque::new();
         for relative in OTHERS {

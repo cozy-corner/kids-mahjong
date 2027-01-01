@@ -10,10 +10,10 @@ struct Tsumogiri;
 impl Player for Tsumogiri {
     fn action(&mut self, msg: &Message) -> Response {
         match msg {
-            Message::Zimo(zimo) | Message::Gangzimo(zimo) => Response::Reply(match zimo.tile {
+            Message::Zimo(zimo) | Message::Gangzimo(zimo) => Response::Reply(match zimo.pai {
                 Some(tile) => Reply::Dapai(
                     Discard {
-                        tile,
+                        pai: tile,
                         from: DiscardFrom::Drawn,
                     },
                     DiscardKind::Normal,

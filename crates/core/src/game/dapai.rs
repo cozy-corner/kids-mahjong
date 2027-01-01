@@ -26,7 +26,7 @@ pub(super) struct Dapai {
 pub(super) fn enter(mut ju: Ju, lunban: Wind, result: DapaiResult, shared: &mut Shared) -> Status {
     let (discard, kind, waiting) = result.into_parts();
     ju.yifa[lunban] = false;
-    ju.fengpai = ju.fengpai.dapai(ju.diyizimo, discard.tile);
+    ju.fengpai = ju.fengpai.dapai(ju.diyizimo, discard.pai);
     if !ju.shoupai[lunban].is_lizhi() {
         ju.neng_rong[lunban] = NengRong::Yes;
     }
@@ -89,7 +89,7 @@ impl Dapai {
                 || (reply == Reply::Daopai
                     && allow_no_daopai(&shared.rule, &self.ju.shoupai[menfeng], paishu));
         };
-        let tile = self.dapai.tile;
+        let tile = self.dapai.pai;
         let shoupai = &self.ju.shoupai[menfeng];
         match reply {
             Reply::None => true,
@@ -119,7 +119,7 @@ impl Dapai {
             dapai: discard,
             kind,
         } = self;
-        let winners = ju.collect_rong(shared, lunban, discard.tile);
+        let winners = ju.collect_rong(shared, lunban, discard.pai);
         for &wind in &winners {
             shared.say(wind, Utterance::Rong);
         }
@@ -131,7 +131,7 @@ impl Dapai {
             return pingju::abortive(ju, PingjuKind::TripleRong, shoupai, shared);
         }
         if !winners.is_empty() {
-            return hule::start(ju, lunban, Cause::Dapai(discard.tile), winners, shared);
+            return hule::start(ju, lunban, Cause::Dapai(discard.pai), winners, shared);
         }
         if kind == DiscardKind::Lizhi {
             shared.defen[ju.seating.player_id(lunban)] -= 1000;

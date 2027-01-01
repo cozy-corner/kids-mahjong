@@ -4,7 +4,7 @@ use super::hudi::Hudi;
 use super::mianzi::{Group, Shape};
 use super::param::{Completion, HuleParam, LizhiKind, Win};
 use super::sum_fanshu;
-use crate::tile::{Rank, Suit, Tile, TileKind, Zipai};
+use crate::pai::{Pai, PaiKind, Rank, Suit, Zipai};
 use crate::yaku::{FanpaiKind, Fanshu, Haidi, Sanyuanpai, Yaku};
 
 const ONE: Fanshu = Fanshu::new(1).unwrap();
@@ -36,20 +36,20 @@ pub(super) fn pre_hupai(param: &HuleParam, win: Win) -> FanshuList {
     yaku
 }
 
-fn count<'a>(tiles: impl Iterator<Item = &'a Tile>) -> Option<Fanshu> {
+fn count<'a>(tiles: impl Iterator<Item = &'a Pai>) -> Option<Fanshu> {
     sum_fanshu(tiles.map(|_| ONE))
 }
 
-fn count_baopai(tiles: &[Tile], indicators: &[Tile]) -> Option<Fanshu> {
+fn count_baopai(tiles: &[Pai], indicators: &[Pai]) -> Option<Fanshu> {
     count(
         indicators
             .iter()
-            .map(|i| TileKind::zhenbaopai(i.kind()))
+            .map(|i| PaiKind::zhenbaopai(i.kind()))
             .flat_map(|dora| tiles.iter().filter(move |t| t.kind() == dora)),
     )
 }
 
-pub(super) fn post_hupai(tiles: &[Tile], param: &HuleParam) -> FanshuList {
+pub(super) fn post_hupai(tiles: &[Pai], param: &HuleParam) -> FanshuList {
     let counts = [
         (Yaku::Baopai, count_baopai(tiles, &param.baopai)),
         (
@@ -70,15 +70,15 @@ pub(super) fn post_hupai(tiles: &[Tile], param: &HuleParam) -> FanshuList {
         .collect()
 }
 
-fn is_green(kind: TileKind) -> bool {
+fn is_green(kind: PaiKind) -> bool {
     match kind {
-        TileKind::Shupai(Suit::Sou, rank) => matches!(rank.get(), 2 | 3 | 4 | 6 | 8),
-        TileKind::Shupai(..) => false,
-        TileKind::Zipai(honor) => honor == Zipai::Green,
+        PaiKind::Shupai(Suit::Sou, rank) => matches!(rank.get(), 2 | 3 | 4 | 6 | 8),
+        PaiKind::Shupai(..) => false,
+        PaiKind::Zipai(honor) => honor == Zipai::Green,
     }
 }
 
-pub(super) struct TileSet {
+pub(super) struct PaiSet {
     suits: BTreeSet<Suit>,
     zipai: bool,
     all_yaojiu: bool,
@@ -86,9 +86,9 @@ pub(super) struct TileSet {
     all_green: bool,
 }
 
-impl TileSet {
-    pub(super) fn new(tiles: &[Tile]) -> TileSet {
-        let mut set = TileSet {
+impl PaiSet {
+    pub(super) fn new(tiles: &[Pai]) -> PaiSet {
+        let mut set = PaiSet {
             suits: BTreeSet::new(),
             zipai: false,
             all_yaojiu: true,
@@ -97,10 +97,10 @@ impl TileSet {
         };
         for kind in tiles.iter().map(|t| t.kind()) {
             match kind {
-                TileKind::Shupai(suit, _) => {
+                PaiKind::Shupai(suit, _) => {
                     set.suits.insert(suit);
                 }
-                TileKind::Zipai(_) => set.zipai = true,
+                PaiKind::Zipai(_) => set.zipai = true,
             }
             let yaojiu = kind.is_yaojiu();
             set.all_yaojiu &= yaojiu;
@@ -146,12 +146,12 @@ fn shunzi(groups: &[Group]) -> impl Iterator<Item = (Suit, Rank)> + '_ {
     })
 }
 
-pub(super) fn kezi(groups: &[Group]) -> impl Iterator<Item = TileKind> + '_ {
+pub(super) fn kezi(groups: &[Group]) -> impl Iterator<Item = PaiKind> + '_ {
     groups.iter().filter_map(|g| g.shape.kezi())
 }
 
 fn has_kezi(groups: &[Group], honor: Zipai) -> bool {
-    kezi(groups).any(|k| k == TileKind::Zipai(honor))
+    kezi(groups).any(|k| k == PaiKind::Zipai(honor))
 }
 
 fn has_shunzi(groups: &[Group], suit: Suit, low: Rank) -> bool {
@@ -159,7 +159,7 @@ fn has_shunzi(groups: &[Group], suit: Suit, low: Rank) -> bool {
 }
 
 fn has_shupai_kezi(groups: &[Group], suit: Suit, rank: Rank) -> bool {
-    kezi(groups).any(|k| k == TileKind::Shupai(suit, rank))
+    kezi(groups).any(|k| k == PaiKind::Shupai(suit, rank))
 }
 
 pub(super) fn n_gangzi(groups: &[Group]) -> usize {
@@ -206,7 +206,7 @@ fn fanpai(groups: &[Group], param: &HuleParam) -> FanshuList {
 pub(super) fn yiban_hupai(
     groups: &[Group],
     hudi: Hudi,
-    tiles: &TileSet,
+    tiles: &PaiSet,
     completion: Completion,
     param: &HuleParam,
 ) -> FanshuList {
@@ -217,11 +217,11 @@ pub(super) fn yiban_hupai(
     let all_yaojiu = groups.iter().all(|g| g.shape.has_yaojiu());
     let beikou = if menqian { beikou(groups) } else { 0 };
     let dragon_kezi = kezi(groups)
-        .filter(|k| matches!(k, TileKind::Zipai(h) if h.is_sanyuanpai()))
+        .filter(|k| matches!(k, PaiKind::Zipai(h) if h.is_sanyuanpai()))
         .count();
     let dragon_pair = groups
         .iter()
-        .any(|g| matches!(g.shape, Shape::Jiangpai(TileKind::Zipai(h)) if h.is_sanyuanpai()));
+        .any(|g| matches!(g.shape, Shape::Jiangpai(PaiKind::Zipai(h)) if h.is_sanyuanpai()));
 
     let tsumo = completion == Completion::Zimo;
     let mut yaku: FanshuList = when(menqian && tsumo, Yaku::Menqianqing, ONE)
@@ -290,7 +290,7 @@ pub(super) fn yiban_hupai(
     yaku
 }
 
-pub(super) fn qidui_hupai(tiles: &TileSet, completion: Completion) -> FanshuList {
+pub(super) fn qidui_hupai(tiles: &PaiSet, completion: Completion) -> FanshuList {
     [
         when(completion == Completion::Zimo, Yaku::Menqianqing, ONE),
         when(tiles.all_simple, Yaku::Duanyaojiu, ONE),
@@ -320,7 +320,7 @@ mod tests {
         match ron {
             None => Win::Zimo,
             Some(s) => Win::Rong(Rong {
-                tile: Tile::parse(&s[..2]).unwrap(),
+                pai: Pai::parse(&s[..2]).unwrap(),
                 from: match &s[2..] {
                     "+" => Relative::Next,
                     "=" => Relative::Across,
@@ -335,7 +335,7 @@ mod tests {
             Rule::default(),
             Wind::East,
             Wind::South,
-            vec![Tile::parse("z1").unwrap()],
+            vec![Pai::parse("z1").unwrap()],
             None,
             Jicun::default(),
         )
@@ -467,8 +467,8 @@ mod tests {
     #[test]
     fn half_flush_needs_one_suit_and_honors() {
         let set = |s: &str| {
-            let tiles: Vec<Tile> = Shoupai::from_notation(s).unwrap().concealed_tiles();
-            TileSet::new(&tiles)
+            let tiles: Vec<Pai> = Shoupai::from_notation(s).unwrap().concealed_tiles();
+            PaiSet::new(&tiles)
         };
         assert!(set("s11224488z22557z7").hunyise());
         assert!(!set("z11223344556677").hunyise());

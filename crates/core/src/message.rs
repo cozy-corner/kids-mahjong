@@ -2,11 +2,11 @@
 
 use crate::fulou::{Call, Kan};
 use crate::hule::HuleResult;
+use crate::pai::Pai;
 use crate::rule::{RankPoint, Rule};
 use crate::seat::{PlayerId, Players, Seats, Wind};
 use crate::seating::Round;
 use crate::shoupai::{AfterZimo, Discard, DiscardKind, Shoupai, WaitingZimo};
-use crate::tile::Tile;
 
 /// 対局の開始。
 #[derive(Debug, Clone, PartialEq)]
@@ -27,7 +27,7 @@ pub struct Qipai {
     /// 持ち点。門風で引く。
     pub defen: Seats<i32>,
     /// ドラ表示牌。
-    pub baopai: Tile,
+    pub baopai: Pai,
     /// 自席の配牌。
     pub shoupai: WaitingZimo,
 }
@@ -40,7 +40,7 @@ pub struct QipaiAll {
     /// 持ち点。門風で引く。
     pub defen: Seats<i32>,
     /// ドラ表示牌。
-    pub baopai: Tile,
+    pub baopai: Pai,
     /// 配牌。門風で引く。
     pub shoupai: Seats<WaitingZimo>,
 }
@@ -51,7 +51,7 @@ pub struct Zimo {
     /// ツモった席。
     pub menfeng: Wind,
     /// ツモった牌。他席のツモは `None`。
-    pub tile: Option<Tile>,
+    pub pai: Option<Pai>,
 }
 
 /// 全席に見えるツモ。席ごとに `view_for` で `Zimo` にして配る。
@@ -60,7 +60,7 @@ pub struct ZimoAll {
     /// ツモった席。
     pub menfeng: Wind,
     /// ツモった牌。
-    pub tile: Tile,
+    pub pai: Pai,
 }
 
 /// 打牌。
@@ -96,7 +96,7 @@ pub struct Gang {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Kaigang {
     /// 新しいドラ表示牌。
-    pub baopai: Tile,
+    pub baopai: Pai,
 }
 
 /// 和了。
@@ -109,7 +109,7 @@ pub struct Hule {
     /// ロンのとき、打った席。
     pub baojia: Option<Wind>,
     /// 裏ドラ表示牌。リーチしていないときは `None`。
-    pub fubaopai: Option<Vec<Tile>>,
+    pub fubaopai: Option<Vec<Pai>>,
     /// 和了の結果。
     pub result: HuleResult,
 }
@@ -218,7 +218,7 @@ impl ZimoAll {
     pub fn view_for(self, menfeng: Wind) -> Zimo {
         Zimo {
             menfeng: self.menfeng,
-            tile: (self.menfeng == menfeng).then_some(self.tile),
+            pai: (self.menfeng == menfeng).then_some(self.pai),
         }
     }
 }
@@ -247,8 +247,8 @@ mod tests {
     use crate::seating::Jushu;
     use crate::shoupai::testing::waiting_zimo;
 
-    fn tile(s: &str) -> Tile {
-        Tile::parse(s).unwrap()
+    fn tile(s: &str) -> Pai {
+        Pai::parse(s).unwrap()
     }
 
     fn qipai_all() -> QipaiAll {
@@ -286,11 +286,11 @@ mod tests {
     fn zimo_view_for_hides_other_seats_tile() {
         let zimo = ZimoAll {
             menfeng: Wind::South,
-            tile: tile("p5"),
+            pai: tile("p5"),
         };
         for own in Wind::ALL {
             let expected = (own == Wind::South).then_some(tile("p5"));
-            assert_eq!(zimo.view_for(own).tile, expected);
+            assert_eq!(zimo.view_for(own).pai, expected);
             assert_eq!(zimo.view_for(own).menfeng, Wind::South);
         }
     }
@@ -307,8 +307,8 @@ pub(crate) mod testing {
     use crate::shoupai::testing::waiting_zimo;
     use crate::shoupai::{Discard, DiscardFrom, DiscardKind};
 
-    pub(crate) fn tile(s: &str) -> Tile {
-        Tile::parse(s).unwrap()
+    pub(crate) fn pai(s: &str) -> Pai {
+        Pai::parse(s).unwrap()
     }
 
     /// 席0が自席、起家も席0の開局。
@@ -345,7 +345,7 @@ pub(crate) mod testing {
                 jicun: Jicun::default(),
             },
             defen: Seats::from([25000; 4]),
-            baopai: tile(baopai),
+            baopai: pai(baopai),
             shoupai: waiting_zimo(own_shoupai),
         })
     }
@@ -353,17 +353,14 @@ pub(crate) mod testing {
     pub(crate) fn zimo(menfeng: Wind, drawn: Option<&str>) -> Message {
         Message::Zimo(Zimo {
             menfeng,
-            tile: drawn.map(tile),
+            pai: drawn.map(pai),
         })
     }
 
     pub(crate) fn dapai(menfeng: Wind, s: &str, from: DiscardFrom, kind: DiscardKind) -> Message {
         Message::Dapai(Dapai {
             menfeng,
-            dapai: Discard {
-                tile: tile(s),
-                from,
-            },
+            dapai: Discard { pai: pai(s), from },
             kind,
         })
     }
@@ -384,7 +381,7 @@ pub(crate) mod testing {
 
     pub(crate) fn kaigang(baopai: &str) -> Message {
         Message::Kaigang(Kaigang {
-            baopai: tile(baopai),
+            baopai: pai(baopai),
         })
     }
 }

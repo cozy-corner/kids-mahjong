@@ -1,6 +1,6 @@
 //! ルール設定。
 
-use crate::tile::NPai;
+use crate::pai::NPai;
 
 /// 色ごとの赤5の枚数。各色0〜4枚。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -10,6 +10,7 @@ pub mod game;
 pub mod he;
 pub mod hule;
 pub mod message;
+pub mod pai;
 pub mod player;
 pub mod rng;
 pub mod rule;
@@ -18,16 +19,13 @@ pub mod seating;
 pub mod shan;
 pub mod shoupai;
 pub mod suanpai;
-pub mod tile;
 pub mod xiangting;
 pub mod yaku;
 
 pub use board::{Board, OpenHand};
 pub use choice::{Diyizimo, NGang, NengRong};
 pub use cpu::{Player0102, Player0201, Strategy};
-pub use fulou::{
-    Ankan, Call, Chi, Daiminkan, Fulou, FulouTiles, Kakan, Kan, NFulou, Peng, Relative,
-};
+pub use fulou::{Ankan, Call, Chi, Daiminkan, Fulou, FulouPai, Kakan, Kan, NFulou, Peng, Relative};
 pub use game::{Game, Player, Response, State, Step, StepError, Utterance};
 pub use he::{Discarded, He};
 pub use hule::{
@@ -38,6 +36,7 @@ pub use message::{
     Dapai, Fulou as FulouMessage, Gang, Hule, Jieju, Kaigang, Kaiju, Message, Pingju, PingjuKind,
     Placing, Qipai, QipaiAll, Reply, Zimo, ZimoAll,
 };
+pub use pai::{Pai, PaiKind, ParseError, Rank, Shupai, Suit, Zipai};
 pub use rng::{Rng, Seed};
 pub use seat::{PlayerId, Players, Seats, Wind};
 pub use seating::{Jushu, Round, Seating};
@@ -47,7 +46,6 @@ pub use shoupai::{
     MenqianShoupai, Shoupai, ShoupaiView, WaitingZimo, ZimoShoupai,
 };
 pub use suanpai::SuanPai;
-pub use tile::{ParseError, Rank, Shupai, Suit, Tile, TileKind, Zipai};
 pub use xiangting::{
     Xiangting, tingpai, xiangting, xiangting_guoshi, xiangting_qidui, xiangting_yiban,
 };

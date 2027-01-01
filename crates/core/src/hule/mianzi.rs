@@ -1,14 +1,14 @@
 use super::param::Completion;
 use crate::fulou::Fulou;
-use crate::shoupai::TileCounts;
-use crate::tile::{NPai, Rank, Suit, TileKind, Zipai};
+use crate::pai::{NPai, PaiKind, Rank, Suit, Zipai};
+use crate::shoupai::PaiCounts;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Shape {
-    Jiangpai(TileKind),
+    Jiangpai(PaiKind),
     Shunzi(Suit, Rank),
-    Kezi(TileKind),
-    Gangzi(TileKind),
+    Kezi(PaiKind),
+    Gangzi(PaiKind),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,11 +21,11 @@ pub(super) enum Wait {
 }
 
 impl Shape {
-    fn wait(self, win: TileKind) -> Option<Wait> {
+    fn wait(self, win: PaiKind) -> Option<Wait> {
         match (self, win) {
             (Shape::Jiangpai(k), _) if k == win => Some(Wait::Danqi),
             (Shape::Kezi(k), _) if k == win => Some(Wait::Shanpon),
-            (Shape::Shunzi(suit, low), TileKind::Shupai(s, r)) if s == suit => {
+            (Shape::Shunzi(suit, low), PaiKind::Shupai(s, r)) if s == suit => {
                 match (low.get(), r.get().checked_sub(low.get())) {
                     (7, Some(0)) | (1, Some(2)) => Some(Wait::Bianzhang),
                     (_, Some(0 | 2)) => Some(Wait::Ryanmen),
@@ -46,14 +46,14 @@ impl Shape {
 
     pub(super) fn zipai(self) -> Option<Zipai> {
         match self {
-            Shape::Jiangpai(TileKind::Zipai(h))
-            | Shape::Kezi(TileKind::Zipai(h))
-            | Shape::Gangzi(TileKind::Zipai(h)) => Some(h),
+            Shape::Jiangpai(PaiKind::Zipai(h))
+            | Shape::Kezi(PaiKind::Zipai(h))
+            | Shape::Gangzi(PaiKind::Zipai(h)) => Some(h),
             _ => None,
         }
     }
 
-    pub(super) fn kezi(self) -> Option<TileKind> {
+    pub(super) fn kezi(self) -> Option<PaiKind> {
         match self {
             Shape::Kezi(k) | Shape::Gangzi(k) => Some(k),
             _ => None,
@@ -117,7 +117,7 @@ fn suit_sets(suit: Suit, counts: &mut [u8; 9], n: u8) -> Vec<Vec<Shape>> {
     if counts[i] == 3 {
         counts[i] = 0;
         for mut rest in suit_sets(suit, counts, n + 1) {
-            rest.insert(0, Shape::Kezi(TileKind::Shupai(suit, rank)));
+            rest.insert(0, Shape::Kezi(PaiKind::Shupai(suit, rank)));
             out.push(rest);
         }
         counts[i] = 3;
@@ -125,7 +125,7 @@ fn suit_sets(suit: Suit, counts: &mut [u8; 9], n: u8) -> Vec<Vec<Shape>> {
     out
 }
 
-fn concealed_sets(counts: &TileCounts) -> Vec<Vec<Shape>> {
+fn concealed_sets(counts: &PaiCounts) -> Vec<Vec<Shape>> {
     let mut all = vec![vec![]];
     for suit in Suit::ALL {
         let options = suit_sets(suit, &mut counts.suit_counts(suit), 1);
@@ -139,7 +139,7 @@ fn concealed_sets(counts: &TileCounts) -> Vec<Vec<Shape>> {
             .collect();
     }
     for honor in Zipai::ALL {
-        let kind = TileKind::Zipai(honor);
+        let kind = PaiKind::Zipai(honor);
         match counts[kind].get() {
             0 => {}
             3 => all.iter_mut().for_each(|sets| sets.push(Shape::Kezi(kind))),
@@ -155,14 +155,14 @@ fn fulou_group(fulou: &Fulou) -> Group {
             let (suit, low) = m.lowest();
             Group::open(Shape::Shunzi(suit, low))
         }
-        Fulou::Peng(m) => Group::open(Shape::Kezi(m.tiles()[0].kind())),
+        Fulou::Peng(m) => Group::open(Shape::Kezi(m.pai()[0].kind())),
         Fulou::Daiminkan(m) => Group::open(Shape::Gangzi(m.called().kind())),
         Fulou::Kakan(m) => Group::open(Shape::Gangzi(m.added().kind())),
-        Fulou::Ankan(m) => Group::concealed(Shape::Gangzi(m.tiles()[0].kind())),
+        Fulou::Ankan(m) => Group::concealed(Shape::Gangzi(m.pai()[0].kind())),
     }
 }
 
-fn add_hulepai(groups: &[Group], win: TileKind) -> Vec<Vec<Group>> {
+fn add_hulepai(groups: &[Group], win: PaiKind) -> Vec<Vec<Group>> {
     let mut out = Vec::new();
     for (i, g) in groups.iter().enumerate() {
         if g.exposure == Exposure::Open || (i > 0 && groups[i - 1] == *g) {
@@ -178,14 +178,14 @@ fn add_hulepai(groups: &[Group], win: TileKind) -> Vec<Vec<Group>> {
 }
 
 pub(super) fn hule_mianzi_yiban(
-    counts: &TileCounts,
+    counts: &PaiCounts,
     melds: &[Fulou],
-    win: TileKind,
+    win: PaiKind,
 ) -> Vec<Vec<Group>> {
     let melds: Vec<Group> = melds.iter().map(fulou_group).collect();
     let counts = *counts;
     let mut out = Vec::new();
-    for kind in TileKind::all() {
+    for kind in PaiKind::all() {
         let Some(rest) = counts[kind].checked_sub(NPai::TWO) else {
             continue;
         };
@@ -207,7 +207,7 @@ pub(super) enum Reading {
     Qidui,
 }
 
-fn is_qidui(counts: &TileCounts, melds: &[Fulou]) -> bool {
+fn is_qidui(counts: &PaiCounts, melds: &[Fulou]) -> bool {
     melds.is_empty()
         && counts
             .iter()
@@ -215,7 +215,7 @@ fn is_qidui(counts: &TileCounts, melds: &[Fulou]) -> bool {
         && counts.iter().filter(|&(_, n)| n == NPai::TWO).count() == 7
 }
 
-pub(super) fn hule_mianzi(counts: &TileCounts, melds: &[Fulou], win: TileKind) -> Vec<Reading> {
+pub(super) fn hule_mianzi(counts: &PaiCounts, melds: &[Fulou], win: PaiKind) -> Vec<Reading> {
     let mut out: Vec<Reading> = hule_mianzi_yiban(counts, melds, win)
         .into_iter()
         .map(Reading::Yiban)
@@ -229,13 +229,13 @@ pub(super) fn hule_mianzi(counts: &TileCounts, melds: &[Fulou], win: TileKind) -
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::pai::Pai;
     use crate::shoupai::Shoupai;
     use crate::shoupai::{ShoupaiCounts, ShoupaiView};
-    use crate::tile::Tile;
 
     fn decompose(shoupai: &str, win: &str) -> Vec<Vec<Group>> {
         let shoupai = Shoupai::from_notation(shoupai).unwrap();
-        let win = Tile::parse(win).unwrap().kind();
+        let win = Pai::parse(win).unwrap().kind();
         hule_mianzi_yiban(shoupai.kind_counts(), &shoupai.melds(), win)
     }
 
@@ -284,8 +284,8 @@ mod tests {
         }
     }
 
-    fn kind(s: &str) -> TileKind {
-        Tile::parse(s).unwrap().kind()
+    fn kind(s: &str) -> PaiKind {
+        Pai::parse(s).unwrap().kind()
     }
 
     fn shunzi(suit: Suit, low: u8) -> Shape {

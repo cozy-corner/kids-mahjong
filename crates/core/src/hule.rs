@@ -11,10 +11,10 @@ use std::cmp::Ordering;
 use std::fmt;
 
 use crate::fulou::Fulou;
+use crate::pai::{NPai, Pai, PaiKind};
 use crate::seat::{Seats, Wind};
-use crate::shoupai::TileCounts;
+use crate::shoupai::PaiCounts;
 use crate::shoupai::{ShoupaiCounts, ShoupaiView};
-use crate::tile::{NPai, Tile, TileKind};
 use crate::yaku::{DamanguanCount, DamanguanMultiple, Fanshu, Tianhu, Value, Yaku};
 use damanguan::Damanguan;
 pub use hudi::{Fu, HudiItem, HudiList, HudiRow};
@@ -26,9 +26,9 @@ pub use param::{HuleParam, HuleParamError, Jicun, Lizhi, LizhiKind, Rong, Win};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HuleError {
     /// 手牌の枚数が、和了の種類に合わない。
-    TileCount,
+    PaiCount,
     /// 和了牌を足すと、同じ牌が5枚になる。
-    FifthTile,
+    FifthPai,
     /// 手牌のリーチと、場の条件のリーチが一致しない。
     LizhiMismatch,
     /// 嶺上開花なのに、手牌にカンがない。
@@ -44,8 +44,8 @@ pub enum HuleError {
 impl fmt::Display for HuleError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            HuleError::TileCount => "tile count does not fit the win",
-            HuleError::FifthTile => "fifth copy of a tile",
+            HuleError::PaiCount => "tile count does not fit the win",
+            HuleError::FifthPai => "fifth copy of a tile",
             HuleError::LizhiMismatch => "riichi differs between hand and parameters",
             HuleError::LingshangWithoutGang => "rinshan win without a kan",
             HuleError::YifaOnLingshang => "ippatsu on a rinshan win",
@@ -174,28 +174,28 @@ fn check_situation(
     Ok(())
 }
 
-fn winning_counts(shoupai: &impl ShoupaiView, win: Win) -> Result<(TileCounts, Tile), HuleError> {
+fn winning_counts(shoupai: &impl ShoupaiView, win: Win) -> Result<(PaiCounts, Pai), HuleError> {
     let mut counts = *shoupai.kind_counts();
-    let Some(Rong { tile, .. }) = win.rong() else {
-        let drawn = shoupai.drawn_tile().ok_or(HuleError::TileCount)?;
+    let Some(Rong { pai: tile, .. }) = win.rong() else {
+        let drawn = shoupai.drawn_tile().ok_or(HuleError::PaiCount)?;
         return Ok((counts, drawn));
     };
-    if !shoupai.awaits_tile() {
-        return Err(HuleError::TileCount);
+    if !shoupai.awaits_pai() {
+        return Err(HuleError::PaiCount);
     }
     let kind = tile.kind();
     let in_melds = shoupai
         .melds()
         .iter()
-        .flat_map(|m| m.tiles())
+        .flat_map(|m| m.pai())
         .filter(|t| t.kind() == kind)
         .count();
     if usize::from(counts[kind].get()) + in_melds >= 4 {
-        return Err(HuleError::FifthTile);
+        return Err(HuleError::FifthPai);
     }
     counts[kind] = counts[kind]
         .checked_add(NPai::ONE)
-        .ok_or(HuleError::FifthTile)?;
+        .ok_or(HuleError::FifthPai)?;
     Ok((counts, tile))
 }
 
@@ -210,11 +210,11 @@ pub fn hule(
     let (counts, win_tile) = winning_counts(shoupai, win)?;
     let ron = win.rong();
     let mut tiles = shoupai.concealed_tiles();
-    tiles.extend(shoupai.melds().iter().flat_map(|m| m.tiles()));
-    tiles.extend(ron.map(|r| r.tile));
+    tiles.extend(shoupai.melds().iter().flat_map(|m| m.pai()));
+    tiles.extend(ron.map(|r| r.pai));
     let situational = hupai::pre_hupai(param, win);
     let dora = hupai::post_hupai(&tiles, param);
-    let tile_set = hupai::TileSet::new(&tiles);
+    let tile_set = hupai::PaiSet::new(&tiles);
 
     let melds = shoupai.melds();
     let readings = mianzi::hule_mianzi(&counts, &melds, win_tile.kind());
@@ -255,8 +255,8 @@ fn regular_result(
     reading: &Reading,
     situational: &FanshuList,
     dora: &FanshuList,
-    tile_set: &hupai::TileSet,
-    (shoupai, win_tile): (&impl ShoupaiView, Tile),
+    tile_set: &hupai::PaiSet,
+    (shoupai, win_tile): (&impl ShoupaiView, Pai),
     win: Win,
     param: &HuleParam,
 ) -> Option<HuleResult> {
@@ -369,7 +369,7 @@ fn damanguan_result(
 }
 
 /// 手牌に `win` を足した和了形の、面子の分け方の数。一般形・七対子・国士無双・九蓮宝燈を数える。`win` を足すと同じ牌が5枚になるなら0。
-pub(crate) fn n_hule_mianzi(shoupai: &impl ShoupaiView, win: TileKind) -> usize {
+pub(crate) fn n_hule_mianzi(shoupai: &impl ShoupaiView, win: PaiKind) -> usize {
     let mut counts = *shoupai.kind_counts();
     let Some(more) = counts[win].checked_add(NPai::ONE) else {
         return 0;
@@ -403,8 +403,8 @@ mod tests {
         }
     }
 
-    fn tiles(s: &[&str]) -> Vec<Tile> {
-        s.iter().map(|t| Tile::parse(t).unwrap()).collect()
+    fn tiles(s: &[&str]) -> Vec<Pai> {
+        s.iter().map(|t| Pai::parse(t).unwrap()).collect()
     }
 
     fn param_with(dora: &[&str], lizhi: Option<Lizhi>) -> HuleParam {
@@ -433,7 +433,7 @@ mod tests {
 
     fn ron(s: &str, from: Relative) -> Rong {
         Rong {
-            tile: Tile::parse(s).unwrap(),
+            pai: Pai::parse(s).unwrap(),
             from,
         }
     }
@@ -454,7 +454,7 @@ mod tests {
         hudi.rows()
             .iter()
             .map(|r| {
-                let tiles: Vec<_> = r.tiles().iter().map(|t| t.to_string()).collect();
+                let tiles: Vec<_> = r.pai().iter().map(|t| t.to_string()).collect();
                 (r.item(), r.fu(), tiles.join(" "), r.hulepai())
             })
             .collect()
@@ -700,11 +700,11 @@ mod tests {
             ("m234p456m66p555,s7-89,", Win::Zimo),
         ];
         for (h, win) in cases {
-            assert_eq!(hule(&shoupai(h), win, &p), Err(HuleError::TileCount), "{h}");
+            assert_eq!(hule(&shoupai(h), win, &p), Err(HuleError::PaiCount), "{h}");
         }
         assert_eq!(
             hule(&shoupai("m234s789z11p55556"), ron_p5, &p),
-            Err(HuleError::FifthTile)
+            Err(HuleError::FifthPai)
         );
     }
 
@@ -714,7 +714,7 @@ mod tests {
         let p = param();
         assert_eq!(
             hule(&h, Win::Rong(ron("p5", Relative::Next)), &p),
-            Err(HuleError::FifthTile)
+            Err(HuleError::FifthPai)
         );
         assert!(hule(&h, Win::Rong(ron("p3", Relative::Next)), &p).is_ok());
     }
@@ -982,7 +982,7 @@ mod tests {
 
     fn n_mianzi(shoupai: &str, win: &str) -> usize {
         let shoupai = Shoupai::from_notation(shoupai).unwrap();
-        n_hule_mianzi(&shoupai, Tile::parse(win).unwrap().kind())
+        n_hule_mianzi(&shoupai, Pai::parse(win).unwrap().kind())
     }
 
     #[test]
@@ -1008,7 +1008,7 @@ mod tests {
     #[test]
     fn n_hule_mianzi_counts_chuuren_on_top_of_yiban_readings() {
         let shoupai = Shoupai::from_notation("m1112345678999").unwrap();
-        let win = Tile::parse("m5").unwrap().kind();
+        let win = Pai::parse("m5").unwrap().kind();
         let mut counts = *shoupai.kind_counts();
         counts[win] = counts[win].checked_add(NPai::ONE).unwrap();
         assert_eq!(
