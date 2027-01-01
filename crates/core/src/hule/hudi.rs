@@ -367,7 +367,7 @@ pub(super) fn hudi_list(
 
 #[cfg(test)]
 mod tests {
-    use super::super::mianzi::hule_mianzi;
+    use super::super::mianzi::hule_mianzi_yiban;
     use super::*;
     use crate::shoupai::Shoupai;
     use crate::shoupai::ShoupaiCounts;
@@ -376,7 +376,7 @@ mod tests {
     fn fu_list(shoupai: &str, win: &str, completion: Completion, rule: &Rule) -> Vec<u8> {
         let shoupai = Shoupai::from_notation(shoupai).unwrap();
         let win = Tile::parse(win).unwrap().kind();
-        hule_mianzi(shoupai.kind_counts(), &shoupai.melds(), win)
+        hule_mianzi_yiban(shoupai.kind_counts(), &shoupai.melds(), win)
             .iter()
             .map(|g| {
                 get_hudi(g, completion, Wind::East, Wind::East, rule)
@@ -406,7 +406,7 @@ mod tests {
         );
         let shoupai = Shoupai::from_notation("m2366p234456s789m4").unwrap();
         let win = Tile::parse("m4").unwrap().kind();
-        let g = &hule_mianzi(shoupai.kind_counts(), &shoupai.melds(), win)[0];
+        let g = &hule_mianzi_yiban(shoupai.kind_counts(), &shoupai.melds(), win)[0];
         let (ron, _) = get_hudi(g, Completion::Ron, Wind::East, Wind::South, &rule);
         assert_eq!((ron.fu.get(), ron.pinghu), (30, true));
     }
