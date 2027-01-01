@@ -3,11 +3,11 @@ use super::param::Jicun;
 use crate::fulou::Relative;
 use crate::rule::Rule;
 use crate::seat::{Seats, Wind};
-use crate::yaku::{Han, YakumanCount, YakumanMultiple};
+use crate::yaku::{Fanshu, YakumanCount, YakumanMultiple};
 
 const MANGAN: i32 = 2000;
 
-fn base_points(han: Han, fu: Fu, rule: &Rule) -> i32 {
+fn base_points(han: Fanshu, fu: Fu, rule: &Rule) -> i32 {
     match han.get() {
         13.. if rule.counted_yakuman => MANGAN * 4,
         11.. => MANGAN * 3,
@@ -41,8 +41,8 @@ pub(super) struct Pao {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Base {
-    Han {
-        han: Han,
+    Fanshu {
+        fanshu: Fanshu,
         fu: Fu,
     },
     Yakuman {
@@ -69,7 +69,7 @@ pub(super) fn get_defen(
     let mut fenpei = Seats::default();
     let mut score = 0;
     let (rest, pao_pays_all) = match base {
-        Base::Han { han, fu } => (base_points(han, fu, rule), None),
+        Base::Fanshu { fanshu: han, fu } => (base_points(han, fu, rule), None),
         Base::Yakuman { total, pao: None } => (yakuman_base(total), None),
         Base::Yakuman {
             total,
@@ -123,8 +123,8 @@ mod tests {
         }
     }
 
-    fn han(n: u8) -> Han {
-        Han::new(n.into()).unwrap()
+    fn han(n: u8) -> Fanshu {
+        Fanshu::new(n.into()).unwrap()
     }
 
     fn fu(n: u8) -> Fu {
@@ -153,8 +153,8 @@ mod tests {
     #[test]
     fn ron_payment() {
         let d = get_defen(
-            Base::Han {
-                han: han(1),
+            Base::Fanshu {
+                fanshu: han(1),
                 fu: fu(30),
             },
             &Rule::default(),
@@ -233,8 +233,8 @@ mod tests {
     #[test]
     fn tsumo_payments() {
         let d = get_defen(
-            Base::Han {
-                han: han(1),
+            Base::Fanshu {
+                fanshu: han(1),
                 fu: fu(40),
             },
             &Rule::default(),
@@ -245,8 +245,8 @@ mod tests {
         assert_eq!(d.score, 1500);
         assert_eq!(d.fenpei, Seats::from([-800, -500, 1800, -500]));
         let d = get_defen(
-            Base::Han {
-                han: han(1),
+            Base::Fanshu {
+                fanshu: han(1),
                 fu: fu(40),
             },
             &Rule::default(),

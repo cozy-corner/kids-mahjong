@@ -174,13 +174,13 @@ pub enum Yaku {
 
 /// 翻。1以上の整数で、`u32` の範囲に収まる。満貫などの段階で打ち止めにはしない。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Han(NonZeroU32);
+pub struct Fanshu(NonZeroU32);
 
-impl Han {
+impl Fanshu {
     /// `n` から翻を作る。0なら `None`。
-    pub const fn new(n: u32) -> Option<Han> {
+    pub const fn new(n: u32) -> Option<Fanshu> {
         match NonZeroU32::new(n) {
-            Some(n) => Some(Han(n)),
+            Some(n) => Some(Fanshu(n)),
             None => None,
         }
     }
@@ -190,8 +190,8 @@ impl Han {
         self.0.get()
     }
 
-    pub(crate) fn checked_add(self, other: Han) -> Option<Han> {
-        self.0.checked_add(other.get()).map(Han)
+    pub(crate) fn checked_add(self, other: Fanshu) -> Option<Fanshu> {
+        self.0.checked_add(other.get()).map(Fanshu)
     }
 }
 
@@ -244,7 +244,7 @@ impl From<YakumanMultiple> for YakumanCount {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Value {
     /// 翻で数える役。
-    Han(Han),
+    Fanshu(Fanshu),
     /// 役満。
     Yakuman(YakumanMultiple),
 }
@@ -255,11 +255,11 @@ mod tests {
 
     #[test]
     fn han_is_range_checked() {
-        assert_eq!(Han::new(0), None);
-        assert_eq!(Han::new(200).map(Han::get), Some(200));
-        let fifty = Han::new(50).unwrap();
-        assert_eq!(fifty.checked_add(fifty), Han::new(100));
-        let max = Han::new(u32::MAX).unwrap();
+        assert_eq!(Fanshu::new(0), None);
+        assert_eq!(Fanshu::new(200).map(Fanshu::get), Some(200));
+        let fifty = Fanshu::new(50).unwrap();
+        assert_eq!(fifty.checked_add(fifty), Fanshu::new(100));
+        let max = Fanshu::new(u32::MAX).unwrap();
         assert_eq!(max.checked_add(fifty), None);
     }
 
