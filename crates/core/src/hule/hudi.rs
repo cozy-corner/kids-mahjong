@@ -331,7 +331,7 @@ pub(super) fn hudi_list(
                 .get_or_insert_with(|| match i.checked_sub(first_fulou) {
                     Some(m) => {
                         let mut tiles: Vec<Tile> = shoupai.melds()[m].tiles().into_iter().collect();
-                        tiles.sort_by_key(|t| (t.kind(), !t.is_red()));
+                        tiles.sort_by_key(|t| (t.kind(), !t.is_hongpai()));
                         tiles
                     }
                     None => concealed_group(group.shape, &mut pool, win),

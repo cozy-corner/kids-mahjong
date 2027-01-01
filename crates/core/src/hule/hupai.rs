@@ -52,7 +52,10 @@ fn count_dora(tiles: &[Tile], indicators: &[Tile]) -> Option<Fanshu> {
 pub(super) fn dora_yaku(tiles: &[Tile], param: &HuleParam) -> FanshuList {
     let counts = [
         (Yaku::Baopai, count_dora(tiles, &param.dora)),
-        (Yaku::Hongpai, count(tiles.iter().filter(|t| t.is_red()))),
+        (
+            Yaku::Hongpai,
+            count(tiles.iter().filter(|t| t.is_hongpai())),
+        ),
         (
             Yaku::Fubaopai,
             param

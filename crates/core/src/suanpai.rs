@@ -3,7 +3,7 @@
 use crate::he::Discarded;
 use crate::player::Player;
 use crate::seat::{Seats, Wind};
-use crate::shoupai::{RedCounts, ShoupaiView, TileCounts};
+use crate::shoupai::{HongpaiCounts, ShoupaiView, TileCounts};
 use crate::tile::{N_KIND, NPai, Rank, Suit, Tile, TileKind};
 
 fn shupai(suit: Suit, n: i32) -> Option<TileKind> {
@@ -15,7 +15,7 @@ fn shupai(suit: Suit, n: i32) -> Option<TileKind> {
 #[derive(Debug, Clone)]
 pub struct SuanPai {
     paishu: TileCounts,
-    reds: RedCounts,
+    hongpai: HongpaiCounts,
     zhuangfeng: Wind,
     menfeng: Wind,
     baopai: Vec<TileKind>,
@@ -26,8 +26,8 @@ impl SuanPai {
     /// `player` の卓の情報から作る。配牌の前は panic する。
     pub fn new(player: &Player) -> SuanPai {
         let model = player.model();
-        let red_tiles = player.rule().red_tiles;
-        let mut suanpai = SuanPai::from_hongpai(RedCounts::new(
+        let red_tiles = player.rule().hongpai;
+        let mut suanpai = SuanPai::from_hongpai(HongpaiCounts::new(
             red_tiles.man(),
             red_tiles.pin(),
             red_tiles.sou(),
@@ -81,14 +81,14 @@ impl SuanPai {
         }
     }
 
-    fn from_hongpai(hongpai: RedCounts) -> SuanPai {
+    fn from_hongpai(hongpai: HongpaiCounts) -> SuanPai {
         let mut paishu = TileCounts::new();
         for kind in TileKind::all() {
             paishu[kind] = NPai::new(4).expect("4枚");
         }
         SuanPai {
             paishu,
-            reds: hongpai,
+            hongpai,
             zhuangfeng: Wind::East,
             menfeng: Wind::East,
             baopai: Vec::new(),
@@ -101,8 +101,8 @@ impl SuanPai {
         self.paishu[kind] = self.paishu[kind]
             .checked_sub(NPai::ONE)
             .expect("見えた牌は4枚まで");
-        if let (true, TileKind::Shupai(suit, _)) = (tile.is_red(), kind) {
-            assert!(self.reds.take(suit), "見えた赤牌は牌山の枚数まで");
+        if let (true, TileKind::Shupai(suit, _)) = (tile.is_hongpai(), kind) {
+            assert!(self.hongpai.take(suit), "見えた赤牌は牌山の枚数まで");
         }
     }
 
@@ -157,11 +157,11 @@ impl SuanPai {
         let n_pai = [left, left.max(center), count(n), center.max(right), right];
         let weight = |i: i32| self.weight(shupai(suit, i));
         let mut value: u32 = (0..5).map(|i| n_pai[i] * weight(n - 2 + i as i32)).sum();
-        let red = u32::from(self.reds[suit].get());
+        let red = u32::from(self.hongpai[suit].get());
         if (3..=7).contains(&n) {
             value += red.min(n_pai[(7 - n) as usize]) * weight(5);
         }
-        if tile.is_red() {
+        if tile.is_hongpai() {
             value *= 2;
         }
         value
@@ -204,14 +204,14 @@ mod tests {
     use crate::message::testing;
     use crate::message::testing::{fulou, gang, kaigang, tile, zimo};
     use crate::player::Player;
-    use crate::rule::RedTiles;
+    use crate::rule::Hongpai;
     use crate::rule::Rule;
     use crate::shoupai::{DiscardFrom, DiscardKind};
 
     fn reds(m: u8, p: u8, s: u8) -> Rule {
         let count = |n| NPai::new(n).unwrap();
         Rule {
-            red_tiles: RedTiles::new(count(m), count(p), count(s)),
+            hongpai: Hongpai::new(count(m), count(p), count(s)),
             ..Rule::default()
         }
     }
@@ -225,7 +225,7 @@ mod tests {
         };
         let mut counts = [0; 10];
         if suit != 'z' {
-            counts[0] = suanpai.reds[suit_of(suit)].get();
+            counts[0] = suanpai.hongpai[suit_of(suit)].get();
         }
         for n in 1..=9u8 {
             counts[usize::from(n)] = suanpai.paishu(tile(&format!("{suit}{n}")).kind());
@@ -282,7 +282,7 @@ mod tests {
     #[test]
     fn from_hongpai_counts_four_of_each_kind_and_the_red_fives() {
         let count = |n| NPai::new(n).unwrap();
-        let suanpai = SuanPai::from_hongpai(RedCounts::new(count(1), count(2), count(3)));
+        let suanpai = SuanPai::from_hongpai(HongpaiCounts::new(count(1), count(2), count(3)));
         assert_eq!(counts(&suanpai, 'm'), [1, 4, 4, 4, 4, 4, 4, 4, 4, 4]);
         assert_eq!(counts(&suanpai, 'p'), [2, 4, 4, 4, 4, 4, 4, 4, 4, 4]);
         assert_eq!(counts(&suanpai, 's'), [3, 4, 4, 4, 4, 4, 4, 4, 4, 4]);
@@ -457,7 +457,7 @@ mod tests {
     fn paijia_at_the_start() {
         let suanpai = {
             let count = |n| NPai::new(n).unwrap();
-            SuanPai::from_hongpai(RedCounts::new(count(0), count(1), count(2)))
+            SuanPai::from_hongpai(HongpaiCounts::new(count(0), count(1), count(2)))
         };
         assert_eq!(
             paijia_all(&suanpai, 'm'),
