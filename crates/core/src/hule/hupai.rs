@@ -15,7 +15,7 @@ const SIX: Fanshu = Fanshu::new(6).unwrap();
 
 pub(super) type FanshuList = Vec<(Yaku, Fanshu)>;
 
-pub(super) fn situational_yaku(param: &HuleParam, win: Win) -> FanshuList {
+pub(super) fn pre_hupai(param: &HuleParam, win: Win) -> FanshuList {
     let mut yaku = Vec::new();
     if let Some(lizhi) = &param.lizhi {
         yaku.push(match lizhi.kind {
