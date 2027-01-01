@@ -536,7 +536,7 @@ mod tests {
     fn a_missed_ron_makes_the_seat_furiten() {
         let wall = wall(["", "", "", WAITS_P1_P4], &[(52, "p4"), (53, "p1")]);
         let north: Behavior = Box::new(|msg| match msg {
-            Message::Dapai(dapai) if dapai.discard.tile == tile("p1") => Response::Pending,
+            Message::Dapai(dapai) if dapai.dapai.tile == tile("p1") => Response::Pending,
             _ => tsumogiri(msg),
         });
         let north_id = PlayerId::new(3).unwrap();
@@ -661,7 +661,7 @@ mod tests {
             crate::fulou::Peng::new([tile("m2"); 2], tile("m2"), Relative::Prev).unwrap(),
         );
         let south: Behavior = Box::new(move |msg| match msg {
-            Message::Dapai(dapai) if dapai.discard.tile == tile("m2") => {
+            Message::Dapai(dapai) if dapai.dapai.tile == tile("m2") => {
                 Response::Reply(Reply::Fulou(peng))
             }
             Message::Fulou(_) => Response::Reply(Reply::Dapai(
@@ -735,7 +735,7 @@ mod tests {
             .unwrap(),
         );
         let south: Behavior = Box::new(move |msg| match msg {
-            Message::Dapai(dapai) if dapai.discard.tile == tile("m2") => {
+            Message::Dapai(dapai) if dapai.dapai.tile == tile("m2") => {
                 Response::Reply(Reply::Fulou(peng))
             }
             Message::Fulou(_) => Response::Reply(Reply::Dapai(
@@ -1050,7 +1050,7 @@ mod tests {
                         },
                     ))
                 }
-                Message::Dapai(dapai) if dapai.discard.tile == tile("p1") => Response::Pending,
+                Message::Dapai(dapai) if dapai.dapai.tile == tile("p1") => Response::Pending,
                 _ => Response::Reply(Reply::None),
             })
         };
@@ -1073,7 +1073,7 @@ mod tests {
             crate::fulou::Daiminkan::new([tile("m2"); 3], tile("m2"), Relative::Prev).unwrap(),
         );
         let south: Behavior = Box::new(move |msg| match msg {
-            Message::Dapai(dapai) if dapai.discard.tile == tile("m2") => {
+            Message::Dapai(dapai) if dapai.dapai.tile == tile("m2") => {
                 Response::Reply(Reply::Fulou(kan))
             }
             _ => tsumogiri(msg),
@@ -1133,7 +1133,7 @@ mod tests {
             crate::fulou::Chi::new(numbered("m2"), [numbered("m1"), numbered("m3")]).unwrap(),
         );
         let south: Behavior = Box::new(move |msg| match msg {
-            Message::Dapai(dapai) if dapai.discard.tile == tile("m2") => {
+            Message::Dapai(dapai) if dapai.dapai.tile == tile("m2") => {
                 Response::Reply(Reply::Fulou(chi))
             }
             Message::Fulou(_) => Response::Reply(Reply::Dapai(
@@ -1536,7 +1536,7 @@ mod tests {
             crate::fulou::Peng::new([tile("z5"); 2], tile("z5"), Relative::Prev).unwrap(),
         );
         let south: Behavior = Box::new(move |msg| match msg {
-            Message::Dapai(dapai) if dapai.discard.tile == tile("z5") => {
+            Message::Dapai(dapai) if dapai.dapai.tile == tile("z5") => {
                 Response::Reply(Reply::Fulou(peng))
             }
             Message::Fulou(_) => Response::Reply(Reply::Dapai(
@@ -1553,7 +1553,7 @@ mod tests {
         let east_discards: Vec<Tile> = messages_for(&delivered, EAST)
             .into_iter()
             .filter_map(|message| match message {
-                Message::Dapai(dapai) if dapai.menfeng == Wind::East => Some(dapai.discard.tile),
+                Message::Dapai(dapai) if dapai.menfeng == Wind::East => Some(dapai.dapai.tile),
                 _ => None,
             })
             .collect();

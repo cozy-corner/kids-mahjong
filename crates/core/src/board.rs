@@ -303,9 +303,9 @@ impl Board {
         deal.lunban = Some(dapai.menfeng);
         deal.open[dapai.menfeng].dapai(dapai.kind);
         if dapai.menfeng == own {
-            deal.shoupai = dapai_shoupai(deal.shoupai.clone(), dapai.discard, dapai.kind).into();
+            deal.shoupai = dapai_shoupai(deal.shoupai.clone(), dapai.dapai, dapai.kind).into();
         }
-        deal.he[dapai.menfeng].dapai(dapai.discard, dapai.kind);
+        deal.he[dapai.menfeng].dapai(dapai.dapai, dapai.kind);
         if dapai.kind == DiscardKind::Lizhi {
             let mut lengths = Seats::from_fn(|| 0);
             for wind in Wind::ALL {
@@ -550,7 +550,7 @@ mod tests {
     fn dapai(board: &mut Board, menfeng: Wind, t: &str, from: DiscardFrom, kind: DiscardKind) {
         board.apply(&Message::Dapai(Dapai {
             menfeng,
-            discard: discard(t, from),
+            dapai: discard(t, from),
             kind,
         }));
     }
@@ -710,7 +710,7 @@ mod tests {
         assert_eq!(board.shoupai(), &shoupai(OWN_SHOUPAI));
         let he: Vec<_> = board.he(OWN).iter().collect();
         assert_eq!(he.len(), 1);
-        assert_eq!(he[0].discard, discard("m1", DiscardFrom::Drawn));
+        assert_eq!(he[0].dapai, discard("m1", DiscardFrom::Drawn));
         assert_eq!(board.open_hand(OWN).bingpai(), 13);
     }
 

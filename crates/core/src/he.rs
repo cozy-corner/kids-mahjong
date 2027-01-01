@@ -8,7 +8,7 @@ use crate::tile::{Tile, TileKind};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Discarded {
     /// 捨てた牌と、手出しかツモ切りか。
-    pub discard: Discard,
+    pub dapai: Discard,
     /// リーチの宣言牌か。
     pub kind: DiscardKind,
     /// 鳴かれた牌なら、鳴いた人から見た、この牌を捨てた人の位置。
@@ -30,7 +30,7 @@ impl He {
     /// 牌を捨てる。
     pub fn dapai(&mut self, discard: Discard, kind: DiscardKind) {
         self.pai.push(Discarded {
-            discard,
+            dapai: discard,
             kind,
             called_from: None,
         });
@@ -45,14 +45,14 @@ impl He {
             Call::Daiminkan(kan) => (kan.called().kind(), kan.from()),
         };
         let last = self.pai.last_mut().expect("河が空");
-        assert_eq!(last.discard.tile.kind(), kind, "直前の捨て牌と違う牌");
+        assert_eq!(last.dapai.tile.kind(), kind, "直前の捨て牌と違う牌");
         last.called_from = Some(from);
     }
 
     /// 牌を捨てたことがあるか。赤5と普通の5は同じ牌として探す。鳴かれた牌も含む。
     pub fn find(&self, tile: Tile) -> bool {
         let kind: TileKind = tile.kind();
-        self.pai.iter().any(|t| t.discard.tile.kind() == kind)
+        self.pai.iter().any(|t| t.dapai.tile.kind() == kind)
     }
 
     /// 捨て牌を、捨てた順に返す。
@@ -128,7 +128,7 @@ mod tests {
         ] {
             let he = he_of(&[("m1", from, kind)]);
             let last = he.iter().last().unwrap();
-            assert_eq!((last.discard.from, last.kind), (from, kind));
+            assert_eq!((last.dapai.from, last.kind), (from, kind));
         }
     }
 

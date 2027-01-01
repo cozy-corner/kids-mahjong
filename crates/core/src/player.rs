@@ -100,7 +100,7 @@ impl Player {
             if self.hulepai().into_iter().any(|tile| he.find(tile)) {
                 self.neng_rong = NengRong::Furiten;
             }
-        } else if self.is_waiting_on(dapai.discard.tile) {
+        } else if self.is_waiting_on(dapai.dapai.tile) {
             self.neng_rong = NengRong::Furiten;
         }
     }
@@ -199,7 +199,7 @@ impl Player {
         };
         match message {
             Message::Dapai(dapai) if dapai.menfeng != own => {
-                let ron = ron(dapai.discard.tile, dapai.menfeng);
+                let ron = ron(dapai.dapai.tile, dapai.menfeng);
                 Some(if self.model.paishu().is_empty() {
                     Win::Houtei(ron)
                 } else {

@@ -69,7 +69,7 @@ pub struct Dapai {
     /// 打った席。
     pub menfeng: Wind,
     /// 打った牌。
-    pub discard: Discard,
+    pub dapai: Discard,
     /// リーチの宣言を伴うか。
     pub kind: DiscardKind,
 }
@@ -360,7 +360,7 @@ pub(crate) mod testing {
     pub(crate) fn dapai(menfeng: Wind, s: &str, from: DiscardFrom, kind: DiscardKind) -> Message {
         Message::Dapai(Dapai {
             menfeng,
-            discard: Discard {
+            dapai: Discard {
                 tile: tile(s),
                 from,
             },

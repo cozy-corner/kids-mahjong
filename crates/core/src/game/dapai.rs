@@ -19,7 +19,7 @@ use crate::xiangting::{tingpai, xiangting};
 pub(super) struct Dapai {
     ju: Ju,
     lunban: Wind,
-    discard: Discard,
+    dapai: Discard,
     kind: DiscardKind,
 }
 
@@ -54,14 +54,14 @@ pub(super) fn enter(mut ju: Ju, lunban: Wind, result: DapaiResult, shared: &mut 
     }
     let message = Message::Dapai(message::Dapai {
         menfeng: lunban,
-        discard,
+        dapai: discard,
         kind,
     });
     let messages = ju.to_all(&message);
     let phase = Phase::Dapai(Dapai {
         ju,
         lunban,
-        discard,
+        dapai: discard,
         kind,
     });
     shared.call_players(&phase, messages);
@@ -89,7 +89,7 @@ impl Dapai {
                 || (reply == Reply::Daopai
                     && allow_no_daopai(&shared.rule, &self.ju.shoupai[menfeng], paishu));
         };
-        let tile = self.discard.tile;
+        let tile = self.dapai.tile;
         let shoupai = &self.ju.shoupai[menfeng];
         match reply {
             Reply::None => true,
@@ -116,7 +116,7 @@ impl Dapai {
         let Dapai {
             mut ju,
             lunban,
-            discard,
+            dapai: discard,
             kind,
         } = self;
         let winners = ju.collect_rong(shared, lunban, discard.tile);

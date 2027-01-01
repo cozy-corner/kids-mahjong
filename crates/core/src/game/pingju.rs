@@ -38,9 +38,9 @@ pub(super) fn no_shoupai() -> Seats<Option<Shoupai>> {
 }
 
 fn is_nagashi_mangan(ju: &Ju, wind: Wind) -> bool {
-    ju.he[wind].iter().all(|discarded| {
-        discarded.called_from.is_none() && discarded.discard.tile.kind().is_yaojiu()
-    })
+    ju.he[wind]
+        .iter()
+        .all(|discarded| discarded.called_from.is_none() && discarded.dapai.tile.kind().is_yaojiu())
 }
 
 /// 流し満貫の席があれば、その点数の増減。複数の席が成立すれば合算する。

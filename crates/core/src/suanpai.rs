@@ -56,7 +56,7 @@ impl SuanPai {
             // 鳴かれた牌は、副露のほうで数える。
             for discarded in model.he(menfeng) {
                 if discarded.called_from.is_none() {
-                    suanpai.decrease(discarded.discard.tile);
+                    suanpai.decrease(discarded.dapai.tile);
                 }
             }
         }
@@ -76,7 +76,7 @@ impl SuanPai {
 
     fn add_dapai<'a>(&mut self, menfeng: Wind, he: impl IntoIterator<Item = &'a Discarded>) {
         for discarded in he {
-            let slot = TileCounts::slot(discarded.discard.tile.kind());
+            let slot = TileCounts::slot(discarded.dapai.tile.kind());
             self.dapai[menfeng][slot] = true;
         }
     }
