@@ -186,7 +186,7 @@ pub(crate) fn is_tingpai(shoupai: &WaitingZimo) -> bool {
     xiangting(shoupai).get() == 0 && !tingpai(shoupai).is_empty()
 }
 
-fn after_discarding(shoupai: &Shoupai, discard: Discard) -> Option<WaitingZimo> {
+fn after_dapai(shoupai: &Shoupai, discard: Discard) -> Option<WaitingZimo> {
     match shoupai {
         Shoupai::AfterZimo(_) | Shoupai::AfterFulou(_) => {
             Some(dapai_shoupai(shoupai.clone(), discard, DiscardKind::Normal))
@@ -196,7 +196,7 @@ fn after_discarding(shoupai: &Shoupai, discard: Discard) -> Option<WaitingZimo> 
 }
 
 fn is_tingpai_after(shoupai: &Shoupai, discard: Discard) -> bool {
-    after_discarding(shoupai, discard).is_some_and(|after| is_tingpai(&after))
+    after_dapai(shoupai, discard).is_some_and(|after| is_tingpai(&after))
 }
 
 fn can_declare_lizhi(rule: &Rule, shoupai: &Shoupai, paishu: Paishu, defen: i32) -> bool {

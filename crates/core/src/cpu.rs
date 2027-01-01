@@ -109,7 +109,7 @@ fn action_dapai(
     let from = relative(own, dapai.menfeng);
     if wins_by_rong(strategy, player, msg) {
         Reply::Hule
-    } else if let Some(call) = strategy.select_fulou(player, dapai.discard.tile, from) {
+    } else if let Some(call) = strategy.select_fulou(player, dapai.dapai.tile, from) {
         Reply::Fulou(call)
     } else if declares_daopai(strategy, player) {
         Reply::Daopai

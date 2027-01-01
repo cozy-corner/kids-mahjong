@@ -320,7 +320,7 @@ pub(crate) fn hidden(shoupai: &OpenHand) -> Shoupai {
 
 /// 河の牌の表記。
 pub(crate) fn discarded(discarded: &Discarded) -> String {
-    let mut p = discard(discarded.discard, discarded.kind);
+    let mut p = discard(discarded.dapai, discarded.kind);
     p.extend(discarded.called_from.map(Relative::symbol));
     p
 }
@@ -351,7 +351,7 @@ pub fn msg(message: &Message, own: Wind) -> Msg {
         },
         Message::Dapai(dapai) => Msg::Dapai {
             l: l(dapai.menfeng),
-            p: discard(dapai.discard, dapai.kind),
+            p: discard(dapai.dapai, dapai.kind),
         },
         Message::Fulou(fulou) => Msg::Fulou {
             l: l(fulou.menfeng),
@@ -1025,7 +1025,7 @@ mod tests {
         assert_eq!(json_of(kaiju), json!({"kaiju": {"id": 1, "qijia": 2}}));
         let dapai = Message::Dapai(mahjong_core::Dapai {
             menfeng: Wind::West,
-            discard: Discard {
+            dapai: Discard {
                 tile: tile("s1"),
                 from: DiscardFrom::Drawn,
             },

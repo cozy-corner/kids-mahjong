@@ -65,7 +65,7 @@ fn action_dapai(player: &Player, message: &Message, dapai: &Dapai) -> Vec<Reply>
     let shoupai = player.shoupai();
     let mut replies = Vec::new();
     if let Some(from) = player.menfeng().relative_to(dapai.menfeng) {
-        let tile = dapai.discard.tile;
+        let tile = dapai.dapai.tile;
         replies.extend(rong(player, message));
         replies.extend(fulou(
             player.get_daiminkan_mianzi(shoupai, tile, from),
@@ -172,7 +172,7 @@ mod tests {
     fn discard(menfeng: Wind, s: &str, from: DiscardFrom, kind: DiscardKind) -> Message {
         Message::Dapai(Dapai {
             menfeng,
-            discard: Discard {
+            dapai: Discard {
                 tile: tile(s),
                 from,
             },

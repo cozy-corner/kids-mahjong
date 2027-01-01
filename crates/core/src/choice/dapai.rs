@@ -7,14 +7,14 @@ use crate::shoupai::{Discard, DiscardKind, Shoupai, WaitingZimo, dapai_shoupai};
 
 /// 打てた打牌と、打った後の手牌。
 pub(crate) struct DapaiResult {
-    discard: Discard,
+    dapai: Discard,
     kind: DiscardKind,
     shoupai: WaitingZimo,
 }
 
 impl DapaiResult {
     pub(crate) fn into_parts(self) -> (Discard, DiscardKind, WaitingZimo) {
-        (self.discard, self.kind, self.shoupai)
+        (self.dapai, self.kind, self.shoupai)
     }
 }
 
@@ -34,7 +34,7 @@ pub(crate) fn try_dapai(
         return None;
     }
     Some(DapaiResult {
-        discard,
+        dapai: discard,
         kind,
         shoupai: dapai_shoupai(shoupai.clone(), discard, kind),
     })

@@ -142,7 +142,7 @@ mod tests {
     fn dapai(menfeng: Wind, s: &str) -> Message {
         Message::Dapai(Dapai {
             menfeng,
-            discard: Discard {
+            dapai: Discard {
                 tile: tile(s),
                 from: DiscardFrom::Drawn,
             },
@@ -202,7 +202,7 @@ mod tests {
         }));
         core.apply(&Message::Dapai(Dapai {
             menfeng: Wind::East,
-            discard: Discard {
+            dapai: Discard {
                 tile: tile("z5"),
                 from: DiscardFrom::Hand,
             },
