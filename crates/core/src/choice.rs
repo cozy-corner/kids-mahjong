@@ -154,7 +154,7 @@ fn allows_lizhi_ankan(rule: &Rule, shoupai: &AfterZimo, gang: Gang) -> bool {
     match rule.lizhi_ankan {
         LizhiAnkan::Forbidden => false,
         LizhiAnkan::KeepShape => {
-            hule_mianzi_total(&after_dapai_zimo(shoupai))
+            hule_mianzi_total(&after_moqie(shoupai))
                 <= hule_mianzi_total(&after_gang(shoupai, gang))
         }
         LizhiAnkan::KeepWaits => {
@@ -162,12 +162,12 @@ fn allows_lizhi_ankan(rule: &Rule, shoupai: &AfterZimo, gang: Gang) -> bool {
             if xiangting(&after_gang).get() > 0 {
                 return false;
             }
-            tingpai(&after_dapai_zimo(shoupai)).len() <= tingpai(&after_gang).len()
+            tingpai(&after_moqie(shoupai)).len() <= tingpai(&after_gang).len()
         }
     }
 }
 
-fn after_dapai_zimo(shoupai: &AfterZimo) -> WaitingZimo {
+fn after_moqie(shoupai: &AfterZimo) -> WaitingZimo {
     shoupai.clone().moqie()
 }
 

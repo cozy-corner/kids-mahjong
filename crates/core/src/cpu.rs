@@ -200,7 +200,7 @@ mod tests {
         }
     }
 
-    fn zimo_dapai(menfeng: Wind, s: &str) -> Message {
+    fn moqie_message(menfeng: Wind, s: &str) -> Message {
         testing::dapai(menfeng, s, DapaiFrom::Drawn, DapaiKind::Normal)
     }
 
@@ -304,28 +304,28 @@ mod tests {
     fn the_own_discard_gets_no_reply() {
         let mut cpu = cpu("m123p456s789z1123");
         act(&mut cpu, zimo(OWN, Some("z1")));
-        assert_eq!(act(&mut cpu, zimo_dapai(OWN, "z1")), Reply::None);
+        assert_eq!(act(&mut cpu, moqie_message(OWN, "z1")), Reply::None);
     }
 
     #[test]
     fn another_seats_discard_is_counted() {
         let mut cpu = cpu("m123p456s789z1123");
         act(&mut cpu, zimo(SOUTH, None));
-        act(&mut cpu, zimo_dapai(SOUTH, "z1"));
+        act(&mut cpu, moqie_message(SOUTH, "z1"));
         assert_eq!(remaining(&cpu, "z1"), 1);
     }
 
     #[test]
     fn it_wins_by_ron() {
         let mut cpu = cpu("m123p456s789z1122");
-        assert_eq!(act(&mut cpu, zimo_dapai(SOUTH, "z1")), Reply::Hule);
+        assert_eq!(act(&mut cpu, moqie_message(SOUTH, "z1")), Reply::Hule);
     }
 
     #[test]
     fn it_calls_a_discard() {
         let mut cpu = cpu("m123p456s578z1122");
         assert_eq!(
-            act(&mut cpu, zimo_dapai(SOUTH, "z1")),
+            act(&mut cpu, moqie_message(SOUTH, "z1")),
             Reply::Fulou(call("z111+"))
         );
     }
@@ -349,27 +349,27 @@ mod tests {
         let mut cpu = declaring("m123p456s789z1122");
         at_the_end_of_the_wall(&mut cpu, 69);
         act(&mut cpu, zimo(OWN, Some("z3")));
-        assert_eq!(act(&mut cpu, zimo_dapai(OWN, "z3")), Reply::Daopai);
+        assert_eq!(act(&mut cpu, moqie_message(OWN, "z3")), Reply::Daopai);
     }
 
     #[test]
     fn it_declares_tenpai_at_the_end_on_another_seats_discard() {
         let mut cpu = declaring("m123p456s789z1122");
         at_the_end_of_the_wall(&mut cpu, 70);
-        assert_eq!(act(&mut cpu, zimo_dapai(SOUTH, "z3")), Reply::Daopai);
+        assert_eq!(act(&mut cpu, moqie_message(SOUTH, "z3")), Reply::Daopai);
     }
 
     #[test]
     fn it_does_not_declare_tenpai_when_the_rule_does_not_allow_it() {
         let mut cpu = cpu("m123p456s789z1122");
         at_the_end_of_the_wall(&mut cpu, 70);
-        assert_eq!(act(&mut cpu, zimo_dapai(SOUTH, "z3")), Reply::None);
+        assert_eq!(act(&mut cpu, moqie_message(SOUTH, "z3")), Reply::None);
     }
 
     #[test]
     fn it_discards_after_its_own_call() {
         let mut cpu = cpu("m123p456s789z1123");
-        act(&mut cpu, zimo_dapai(SOUTH, "z1"));
+        act(&mut cpu, moqie_message(SOUTH, "z1"));
         assert_eq!(act(&mut cpu, fulou(OWN, "z111+")), hand_dapai("z3"));
         assert_eq!(remaining(&cpu, "z1"), 1);
     }
@@ -377,14 +377,14 @@ mod tests {
     #[test]
     fn it_does_not_discard_after_its_own_daiminkan() {
         let mut cpu = cpu("m123p456s789z1112");
-        act(&mut cpu, zimo_dapai(SOUTH, "z1"));
+        act(&mut cpu, moqie_message(SOUTH, "z1"));
         assert_eq!(act(&mut cpu, fulou(OWN, "z1111+")), Reply::None);
     }
 
     #[test]
     fn another_seats_call_is_counted() {
         let mut cpu = cpu("m123p456s789z1123");
-        act(&mut cpu, zimo_dapai(WEST, "z3"));
+        act(&mut cpu, moqie_message(WEST, "z3"));
         assert_eq!(act(&mut cpu, fulou(SOUTH, "z333+")), Reply::None);
         assert_eq!(remaining(&cpu, "z3"), 0);
     }
@@ -407,7 +407,7 @@ mod tests {
     #[test]
     fn it_wins_by_qianggang() {
         let mut cpu = cpu("m13p456s789z12,z222=");
-        act(&mut cpu, zimo_dapai(WEST, "m2"));
+        act(&mut cpu, moqie_message(WEST, "m2"));
         act(&mut cpu, fulou(SOUTH, "m222+"));
         act(&mut cpu, zimo(OWN, Some("z1")));
         let tingpai = testing::dapai(OWN, "z2", DapaiFrom::Hand, DapaiKind::Normal);
