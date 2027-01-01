@@ -213,7 +213,7 @@ pub fn hule(
     tiles.extend(shoupai.melds().iter().flat_map(|m| m.tiles()));
     tiles.extend(ron.map(|r| r.tile));
     let situational = hupai::pre_hupai(param, win);
-    let dora = hupai::dora_yaku(&tiles, param);
+    let dora = hupai::post_hupai(&tiles, param);
     let tile_set = hupai::TileSet::new(&tiles);
 
     let melds = shoupai.melds();
