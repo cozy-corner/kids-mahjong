@@ -54,7 +54,7 @@ fn pair_is(groups: &[Group], pick: fn(Honor) -> bool) -> bool {
         .any(|g| matches!(g.shape, Shape::Pair(TileKind::Honor(h)) if pick(h)))
 }
 
-fn regular_yakuman(groups: &[Group], completion: Completion) -> YakumanList {
+fn yiban_yakuman(groups: &[Group], completion: Completion) -> YakumanList {
     let mut yaku = Vec::new();
     if groups
         .iter()
@@ -94,7 +94,7 @@ fn heavenly(win: Win) -> Option<Entry> {
 pub(super) fn yakuman(reading: &Reading, tiles: &TileSet, win: Win) -> Option<Yakuman> {
     let mut yaku: YakumanList = heavenly(win).into_iter().collect();
     if let Reading::Yiban(groups) = reading {
-        yaku.extend(regular_yakuman(groups, win.completion()));
+        yaku.extend(yiban_yakuman(groups, win.completion()));
     }
     yaku.extend(
         [

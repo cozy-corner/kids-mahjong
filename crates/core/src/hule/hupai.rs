@@ -200,7 +200,7 @@ fn fanpai(groups: &[Group], param: &HuleParam) -> HanList {
     .collect()
 }
 
-pub(super) fn regular_yaku(
+pub(super) fn yiban_yaku(
     groups: &[Group],
     hudi: Hudi,
     tiles: &TileSet,
@@ -359,7 +359,7 @@ mod tests {
     }
 
     #[test]
-    fn regular_hand_yaku() {
+    fn yiban_hand_yaku() {
         const WHITE: Yaku = Yaku::Fanpai(FanpaiKind::Dragon(Dragon::White));
         const GREEN: Yaku = Yaku::Fanpai(FanpaiKind::Dragon(Dragon::Green));
         let cases: &[(&str, Option<&str>, HanTable)] = &[
