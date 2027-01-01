@@ -177,7 +177,11 @@ fn add_hulepai(groups: &[Group], win: TileKind) -> Vec<Vec<Group>> {
     out
 }
 
-pub(super) fn hule_mianzi(counts: &TileCounts, melds: &[Fulou], win: TileKind) -> Vec<Vec<Group>> {
+pub(super) fn hule_mianzi_yiban(
+    counts: &TileCounts,
+    melds: &[Fulou],
+    win: TileKind,
+) -> Vec<Vec<Group>> {
     let melds: Vec<Group> = melds.iter().map(fulou_group).collect();
     let counts = *counts;
     let mut out = Vec::new();
@@ -212,7 +216,7 @@ fn is_qidui(counts: &TileCounts, melds: &[Fulou]) -> bool {
 }
 
 pub(super) fn readings(counts: &TileCounts, melds: &[Fulou], win: TileKind) -> Vec<Reading> {
-    let mut out: Vec<Reading> = hule_mianzi(counts, melds, win)
+    let mut out: Vec<Reading> = hule_mianzi_yiban(counts, melds, win)
         .into_iter()
         .map(Reading::Yiban)
         .collect();
@@ -232,7 +236,7 @@ mod tests {
     fn decompose(shoupai: &str, win: &str) -> Vec<Vec<Group>> {
         let shoupai = Shoupai::from_notation(shoupai).unwrap();
         let win = Tile::parse(win).unwrap().kind();
-        hule_mianzi(shoupai.kind_counts(), &shoupai.melds(), win)
+        hule_mianzi_yiban(shoupai.kind_counts(), &shoupai.melds(), win)
     }
 
     #[test]

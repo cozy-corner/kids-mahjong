@@ -992,7 +992,10 @@ mod tests {
         let win = Tile::parse("m5").unwrap().kind();
         let mut counts = *shoupai.kind_counts();
         counts[win] = counts[win].checked_add(NPai::ONE).unwrap();
-        assert_eq!(mianzi::hule_mianzi(&counts, &shoupai.melds(), win).len(), 1);
+        assert_eq!(
+            mianzi::hule_mianzi_yiban(&counts, &shoupai.melds(), win).len(),
+            1
+        );
         assert_eq!(n_hule_mianzi(&shoupai, win), 2);
     }
 
