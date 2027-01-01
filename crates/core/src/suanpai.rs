@@ -123,10 +123,6 @@ impl SuanPai {
         1 << doubled
     }
 
-    fn remaining(&self, suit: Suit, n: i32) -> u32 {
-        shupai(suit, n).map_or(0, |kind| u32::from(self.paishu(kind)))
-    }
-
     /// 牌 `pai` の価値。待ちになりやすい牌ほど大きく、ドラや役牌に関わる牌ほど大きい。
     pub fn paijia(&self, pai: Pai) -> u32 {
         let kind = pai.kind();
@@ -150,11 +146,11 @@ impl SuanPai {
     }
 
     fn shupai_paijia(&self, pai: Pai, suit: Suit, n: i32) -> u32 {
-        let count = |i: i32| self.remaining(suit, i);
-        let left = count(n - 2).min(count(n - 1));
-        let center = count(n - 1).min(count(n + 1));
-        let right = count(n + 1).min(count(n + 2));
-        let n_pai = [left, left.max(center), count(n), center.max(right), right];
+        let num = |i: i32| shupai(suit, i).map_or(0, |kind| u32::from(self.paishu(kind)));
+        let left = num(n - 2).min(num(n - 1));
+        let center = num(n - 1).min(num(n + 1));
+        let right = num(n + 1).min(num(n + 2));
+        let n_pai = [left, left.max(center), num(n), center.max(right), right];
         let weight = |i: i32| self.weight(shupai(suit, i));
         let mut value: u32 = (0..5).map(|i| n_pai[i] * weight(n - 2 + i as i32)).sum();
         let n_hongpai = u32::from(self.hongpai[suit].get());
