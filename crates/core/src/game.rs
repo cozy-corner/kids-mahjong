@@ -289,7 +289,7 @@ mod tests {
     use crate::shoupai::Shoupai;
     use crate::tile::Tile;
     use crate::yaku::Yaku;
-    use crate::yaku::{LastTile, Tianhu};
+    use crate::yaku::{Haidi, Tianhu};
 
     struct FnPlayer(Box<dyn FnMut(&Message) -> Response>);
 
@@ -1829,7 +1829,7 @@ mod tests {
         drain(&mut game, 2);
         let yaku = hupai_on_lingshang(game);
         assert!(yaku.contains(&Yaku::Lingshang), "{yaku:?}");
-        assert!(!yaku.contains(&Yaku::Haidi(LastTile::Haitei)), "{yaku:?}");
+        assert!(!yaku.contains(&Yaku::Haidi(Haidi::Haitei)), "{yaku:?}");
     }
 
     /// 海底摸月
@@ -1843,7 +1843,7 @@ mod tests {
         drain(&mut game, 1);
         next(&mut game);
         let yaku = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
-        assert!(yaku.contains(&Yaku::Haidi(LastTile::Haitei)), "{yaku:?}");
+        assert!(yaku.contains(&Yaku::Haidi(Haidi::Haitei)), "{yaku:?}");
     }
 
     /// 河底撈魚
@@ -1858,7 +1858,7 @@ mod tests {
         next(&mut game);
         reply_from(&mut game, Wind::East, tsumokiri("z2"));
         let yaku = hupai_of(&reply_from(&mut game, Wind::West, Reply::Hule));
-        assert!(yaku.contains(&Yaku::Haidi(LastTile::Houtei)), "{yaku:?}");
+        assert!(yaku.contains(&Yaku::Haidi(Haidi::Houtei)), "{yaku:?}");
     }
 
     /// 天和

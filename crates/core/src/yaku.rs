@@ -7,7 +7,7 @@ use crate::tile::Zipai;
 
 /// 最後の牌での和了の種類。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum LastTile {
+pub enum Haidi {
     /// 海底摸月。最後の牌のツモでの和了。
     Haitei,
     /// 河底撈魚。最後の打牌でのロン。
@@ -101,7 +101,7 @@ pub enum Yaku {
     /// 一発。
     Yifa,
     /// 海底摸月・河底撈魚。
-    Haidi(LastTile),
+    Haidi(Haidi),
     /// 嶺上開花。
     Lingshang,
     /// 搶槓。

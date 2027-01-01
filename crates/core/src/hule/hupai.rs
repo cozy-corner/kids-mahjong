@@ -5,7 +5,7 @@ use super::mianzi::{Group, Shape};
 use super::param::{Completion, HuleParam, LizhiKind, Win};
 use super::sum_fanshu;
 use crate::tile::{Rank, Suit, Tile, TileKind, Zipai};
-use crate::yaku::{FanpaiKind, Fanshu, LastTile, Sanyuanpai, Yaku};
+use crate::yaku::{FanpaiKind, Fanshu, Haidi, Sanyuanpai, Yaku};
 
 const ONE: Fanshu = Fanshu::new(1).unwrap();
 const TWO: Fanshu = Fanshu::new(2).unwrap();
@@ -27,8 +27,8 @@ pub(super) fn pre_hupai(param: &HuleParam, win: Win) -> FanshuList {
         }
     }
     match win {
-        Win::Haitei => yaku.push((Yaku::Haidi(LastTile::Haitei), ONE)),
-        Win::Houtei(_) => yaku.push((Yaku::Haidi(LastTile::Houtei), ONE)),
+        Win::Haitei => yaku.push((Yaku::Haidi(Haidi::Haitei), ONE)),
+        Win::Houtei(_) => yaku.push((Yaku::Haidi(Haidi::Houtei), ONE)),
         Win::Lingshang => yaku.push((Yaku::Lingshang, ONE)),
         Win::Qianggang(_) => yaku.push((Yaku::Qianggang, ONE)),
         Win::Zimo | Win::Tianhu(_) | Win::Rong(_) => {}

@@ -381,7 +381,7 @@ mod tests {
     use crate::seat::Wind;
     use crate::shoupai::Shoupai;
     use crate::shoupai::ShoupaiCounts;
-    use crate::yaku::{FanpaiKind, LastTile, Sanyuanpai};
+    use crate::yaku::{FanpaiKind, Haidi, Sanyuanpai};
 
     pub(super) type HanTable = &'static [(Yaku, u8)];
 
@@ -845,7 +845,7 @@ mod tests {
         );
         assert_eq!(
             yaku_of("m23p456s789m11z333", Win::Houtei(m4), &p),
-            [(Yaku::Haidi(LastTile::Houtei), han(1))]
+            [(Yaku::Haidi(Haidi::Houtei), han(1))]
         );
         assert_eq!(
             hule(&shoupai("m23p456s789m11z333"), Win::Rong(m4), &p),
@@ -961,7 +961,7 @@ mod tests {
             [
                 (Yaku::DoubleLizhi, han(2)),
                 (Yaku::Yifa, han(1)),
-                (Yaku::Haidi(LastTile::Haitei), han(1)),
+                (Yaku::Haidi(Haidi::Haitei), han(1)),
                 (Yaku::Menqianqing, han(1)),
                 (Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::East)), han(1)),
                 (Yaku::Baopai, han(6)),
