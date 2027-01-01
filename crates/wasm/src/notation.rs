@@ -32,7 +32,7 @@ pub struct Shoupai {
 /// 役の名前。値を持つ役は、値ごとに1つの名前にする。
 #[allow(missing_docs)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Tsify)]
-pub enum YakuName {
+pub enum HupaiName {
     Lizhi,
     DoubleLizhi,
     Yifa,
@@ -141,7 +141,7 @@ pub enum PingjuName {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Tsify)]
 pub struct Hupai {
     /// 役の名前。
-    pub name: YakuName,
+    pub name: HupaiName,
     /// 翻。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fanshu: Option<u32>,
@@ -426,7 +426,7 @@ fn hupai(&(yaku, value): &(Yaku, Value)) -> Hupai {
         Value::Yakuman(multiple) => (None, Some(YakumanCount::from(multiple).get())),
     };
     Hupai {
-        name: yaku_name(yaku),
+        name: hupai_name(yaku),
         fanshu,
         damanguan,
     }
@@ -459,8 +459,8 @@ fn hudi_row(row: &mahjong_core::HudiRow) -> HudiRow {
     }
 }
 
-fn yaku_name(yaku: Yaku) -> YakuName {
-    use YakuName as Name;
+fn hupai_name(yaku: Yaku) -> HupaiName {
+    use HupaiName as Name;
     match yaku {
         Yaku::Lizhi => Name::Lizhi,
         Yaku::DoubleLizhi => Name::DoubleLizhi,

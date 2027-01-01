@@ -203,7 +203,7 @@ fn fanpai(groups: &[Group], param: &HuleParam) -> FanshuList {
     .collect()
 }
 
-pub(super) fn yiban_yaku(
+pub(super) fn yiban_hupai(
     groups: &[Group],
     hudi: Hudi,
     tiles: &TileSet,
@@ -290,7 +290,7 @@ pub(super) fn yiban_yaku(
     yaku
 }
 
-pub(super) fn qidui_yaku(tiles: &TileSet, completion: Completion) -> FanshuList {
+pub(super) fn qidui_hupai(tiles: &TileSet, completion: Completion) -> FanshuList {
     [
         when(completion == Completion::Zimo, Yaku::Menqianqing, ONE),
         when(tiles.all_simple, Yaku::Duanyaojiu, ONE),
