@@ -451,7 +451,7 @@ mod tests {
     use crate::shoupai::ShoupaiView;
     use crate::shoupai::testing::{after_zimo, waiting_zimo};
     use crate::shoupai::{Discard, DiscardFrom};
-    use crate::yaku::{YakumanCount, YakumanMultiple};
+    use crate::yaku::{DamanguanCount, DamanguanMultiple};
 
     fn id(n: u8) -> PlayerId {
         PlayerId::new(n).unwrap()
@@ -569,7 +569,7 @@ mod tests {
     fn result(fenpei: [i32; 4]) -> HuleResult {
         HuleResult {
             yaku: Vec::new(),
-            detail: HuleDetail::Yakuman(YakumanCount::from(YakumanMultiple::Single)),
+            detail: HuleDetail::Damanguan(DamanguanCount::from(DamanguanMultiple::Single)),
             defen: 2000,
             fenpei: Seats::from(fenpei),
         }

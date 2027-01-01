@@ -1,8 +1,8 @@
 use mahjong_core::rule::Rule;
 use mahjong_core::{
-    FanpaiKind, Fanshu, Fu, GuoshiWait, Haidi, HuleParam, HuleValue, Jicun, JiulianWait, Lizhi,
-    LizhiKind, Relative, Rong, Sanyuanpai, Seats, Shoupai, SiankeWait, Sixihu, Tianhu, Tile, Value,
-    Win, Wind, Xiangting, Yaku, YakumanCount, YakumanMultiple,
+    DamanguanCount, DamanguanMultiple, FanpaiKind, Fanshu, Fu, GuoshiWait, Haidi, HuleParam,
+    HuleValue, Jicun, JiulianWait, Lizhi, LizhiKind, Relative, Rong, Sanyuanpai, Seats, Shoupai,
+    SiankeWait, Sixihu, Tianhu, Tile, Value, Win, Wind, Xiangting, Yaku,
 };
 use serde::Deserialize;
 
@@ -213,9 +213,9 @@ fn han(n: u64) -> Fanshu {
 fn value(fanshu: &serde_json::Value) -> Value {
     match fanshu {
         serde_json::Value::Number(n) => Value::Fanshu(han(n.as_u64().unwrap())),
-        serde_json::Value::String(s) => Value::Yakuman(match s.as_str() {
-            "*" => YakumanMultiple::Single,
-            "**" => YakumanMultiple::Double,
+        serde_json::Value::String(s) => Value::Damanguan(match s.as_str() {
+            "*" => DamanguanMultiple::Single,
+            "**" => DamanguanMultiple::Double,
             _ => panic!("{s}"),
         }),
         other => panic!("{other}"),
@@ -283,7 +283,7 @@ fn expected(raw: RawHuleOutput) -> HuleExpected {
             })
             .collect(),
         value: match (raw.fanshu, raw.fu, raw.damanguan) {
-            (None, None, Some(n)) => HuleValue::Yakuman(YakumanCount::new(n).unwrap()),
+            (None, None, Some(n)) => HuleValue::Damanguan(DamanguanCount::new(n).unwrap()),
             (Some(n), Some(fu), None) => HuleValue::Fanshu {
                 fanshu: han(n.into()),
                 fu: Fu::new(fu).unwrap(),

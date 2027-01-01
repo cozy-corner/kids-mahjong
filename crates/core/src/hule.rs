@@ -1,11 +1,11 @@
 //! 和了の判定と、役・符・点数の計算。
 
+mod damanguan;
 mod defen;
 mod hudi;
 mod hupai;
 mod mianzi;
 mod param;
-mod yakuman;
 
 use std::cmp::Ordering;
 use std::fmt;
@@ -15,12 +15,12 @@ use crate::seat::{Seats, Wind};
 use crate::shoupai::TileCounts;
 use crate::shoupai::{ShoupaiCounts, ShoupaiView};
 use crate::tile::{NPai, Tile, TileKind};
-use crate::yaku::{Fanshu, Tianhu, Value, Yaku, YakumanCount, YakumanMultiple};
+use crate::yaku::{DamanguanCount, DamanguanMultiple, Fanshu, Tianhu, Value, Yaku};
+use damanguan::Damanguan;
 pub use hudi::{Fu, HudiItem, HudiList, HudiRow};
 use hupai::FanshuList;
 use mianzi::Reading;
 pub use param::{HuleParam, HuleParamError, Jicun, Lizhi, LizhiKind, Rong, Win};
-use yakuman::Yakuman;
 
 /// 和了の判定に渡した手牌・和了の種類・場の条件が、矛盾しているときの誤り。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70,7 +70,7 @@ pub enum HuleValue {
         fu: Fu,
     },
     /// 役満。値は、複合役満を認めるルールでは役満の倍数の合計、認めないルールでは単一の役満。
-    Yakuman(YakumanCount),
+    Damanguan(DamanguanCount),
 }
 
 /// 和了の価値の根拠。符の内訳は、翻と符で決まる和了だけが持つ。
@@ -84,7 +84,7 @@ pub enum HuleDetail {
         hudi: HudiList,
     },
     /// 役満。
-    Yakuman(YakumanCount),
+    Damanguan(DamanguanCount),
 }
 
 /// 和了の結果。
@@ -108,7 +108,7 @@ impl HuleResult {
                 fanshu: *han,
                 fu: hudi.fu(),
             },
-            HuleDetail::Yakuman(count) => HuleValue::Yakuman(*count),
+            HuleDetail::Damanguan(count) => HuleValue::Damanguan(*count),
         }
     }
 }
@@ -118,9 +118,9 @@ fn outranks((score, value): (i32, HuleValue), (other_score, other): (i32, HuleVa
         Ordering::Greater => true,
         Ordering::Less => false,
         Ordering::Equal => match (value, other) {
-            (HuleValue::Yakuman(_), HuleValue::Fanshu { .. }) => true,
-            (HuleValue::Fanshu { .. }, HuleValue::Yakuman(_)) => false,
-            (HuleValue::Yakuman(_), HuleValue::Yakuman(_)) => true,
+            (HuleValue::Damanguan(_), HuleValue::Fanshu { .. }) => true,
+            (HuleValue::Fanshu { .. }, HuleValue::Damanguan(_)) => false,
+            (HuleValue::Damanguan(_), HuleValue::Damanguan(_)) => true,
             (HuleValue::Fanshu { fanshu: a, fu: f }, HuleValue::Fanshu { fanshu: b, fu: g }) => {
                 (a, f) > (b, g)
             }
@@ -128,7 +128,7 @@ fn outranks((score, value): (i32, HuleValue), (other_score, other): (i32, HuleVa
     }
 }
 
-const YAKUMAN_BOUND: &str = "yakuman count is at most 20: 10 yakuman kinds, each at most double";
+const DAMANGUAN_BOUND: &str = "yakuman count is at most 20: 10 yakuman kinds, each at most double";
 const FANSHU_BOUND: &str = "han total fits in u32";
 
 fn add_fanshu(total: Fanshu, more: impl IntoIterator<Item = Fanshu>) -> Fanshu {
@@ -218,24 +218,26 @@ pub fn hule(
 
     let melds = shoupai.melds();
     let readings = mianzi::hule_mianzi(&counts, &melds, win_tile.kind());
-    let shape = yakuman::shape_yakuman(&counts, &melds, win_tile.kind());
+    let shape = damanguan::shape_damanguan(&counts, &melds, win_tile.kind());
     let results = readings
         .iter()
-        .filter_map(|reading| match yakuman::yakuman(reading, &tile_set, win) {
-            Some(yakuman) => Some(yakuman_result(yakuman, &melds, win, param)),
-            None => regular_result(
-                reading,
-                &situational,
-                &dora,
-                &tile_set,
-                (shoupai, win_tile),
-                win,
-                param,
-            ),
-        })
+        .filter_map(
+            |reading| match damanguan::damanguan(reading, &tile_set, win) {
+                Some(yakuman) => Some(damanguan_result(yakuman, &melds, win, param)),
+                None => regular_result(
+                    reading,
+                    &situational,
+                    &dora,
+                    &tile_set,
+                    (shoupai, win_tile),
+                    win,
+                    param,
+                ),
+            },
+        )
         .chain(shape.map(|shape| {
-            let yakuman = Yakuman::with_shape(win, shape);
-            yakuman_result(yakuman, &melds, win, param)
+            let yakuman = Damanguan::with_shape(win, shape);
+            damanguan_result(yakuman, &melds, win, param)
         }));
     let mut best: Option<HuleResult> = None;
     for result in results {
@@ -309,13 +311,18 @@ fn regular_result(
     })
 }
 
-fn yakuman_result(yakuman: Yakuman, melds: &[Fulou], win: Win, param: &HuleParam) -> HuleResult {
+fn damanguan_result(
+    yakuman: Damanguan,
+    melds: &[Fulou],
+    win: Win,
+    param: &HuleParam,
+) -> HuleResult {
     let rule = &param.rule;
     let count = |n| {
-        if rule.double_yakuman {
+        if rule.double_damanguan {
             n
         } else {
-            YakumanMultiple::Single
+            DamanguanMultiple::Single
         }
     };
     let first = (yakuman.first.0, count(yakuman.first.1));
@@ -324,27 +331,27 @@ fn yakuman_result(yakuman: Yakuman, melds: &[Fulou], win: Win, param: &HuleParam
         .into_iter()
         .map(|(y, n)| (y, count(n)))
         .collect();
-    let total = if rule.yakuman_compound {
+    let total = if rule.damanguan_compound {
         rest.iter()
-            .fold(YakumanCount::from(first.1), |total, &(_, n)| {
-                total.checked_add(n).expect(YAKUMAN_BOUND)
+            .fold(DamanguanCount::from(first.1), |total, &(_, n)| {
+                total.checked_add(n).expect(DAMANGUAN_BOUND)
             })
     } else {
-        YakumanCount::from(YakumanMultiple::Single)
+        DamanguanCount::from(DamanguanMultiple::Single)
     };
     let yaku: Vec<_> = std::iter::once(first).chain(rest).collect();
     let pao = yaku
         .iter()
         .filter(|_| rule.damanguan_baojia)
         .find_map(|&(y, n)| {
-            let from = yakuman::baojia(melds, y)?;
+            let from = damanguan::baojia(melds, y)?;
             Some(defen::Pao {
                 seat: param.menfeng.shift(from),
                 count: n,
             })
         });
     let defen = defen::get_defen(
-        defen::Base::Yakuman { total, baojia: pao },
+        defen::Base::Damanguan { total, baojia: pao },
         rule,
         win.rong().map(|r| r.from),
         param.menfeng,
@@ -353,9 +360,9 @@ fn yakuman_result(yakuman: Yakuman, melds: &[Fulou], win: Win, param: &HuleParam
     HuleResult {
         yaku: yaku
             .into_iter()
-            .map(|(y, n)| (y, Value::Yakuman(n)))
+            .map(|(y, n)| (y, Value::Damanguan(n)))
             .collect(),
-        detail: HuleDetail::Yakuman(total),
+        detail: HuleDetail::Damanguan(total),
         defen: defen.defen,
         fenpei: defen.fenpei,
     }
@@ -369,7 +376,7 @@ pub(crate) fn n_hule_mianzi(shoupai: &impl ShoupaiView, win: TileKind) -> usize 
     };
     counts[win] = more;
     let melds = shoupai.melds();
-    let shape = yakuman::shape_yakuman(&counts, &melds, win);
+    let shape = damanguan::shape_damanguan(&counts, &melds, win);
     mianzi::hule_mianzi(&counts, &melds, win).len() + usize::from(shape.is_some())
 }
 
@@ -787,7 +794,7 @@ mod tests {
 
     #[test]
     fn outranks_compares_score_then_value_then_fu() {
-        let yakuman = HuleValue::Yakuman(YakumanCount::from(YakumanMultiple::Single));
+        let yakuman = HuleValue::Damanguan(DamanguanCount::from(DamanguanMultiple::Single));
         let r = |score, han, fu| (score, total(han, fu));
         assert!(outranks(r(8000, 2, 30), r(7700, 4, 30)));
         assert!(!outranks(r(7700, 4, 30), r(8000, 2, 30)));

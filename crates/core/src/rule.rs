@@ -243,11 +243,11 @@ pub struct Rule {
     /// リーチ後の暗槓の許可の範囲。
     pub lizhi_ankan: LizhiAnkan,
     /// 複数の役満の複合を認めるか。
-    pub yakuman_compound: bool,
+    pub damanguan_compound: bool,
     /// ダブル役満（役満の倍数を2倍にする役）を認めるか。
-    pub double_yakuman: bool,
+    pub double_damanguan: bool,
     /// 13翻以上を役満として数える（数え役満）か。
-    pub counted_yakuman: bool,
+    pub counted_damanguan: bool,
     /// 役満の責任払い（パオ）を認めるか。
     pub damanguan_baojia: bool,
     /// 切り上げ満貫（30符4翻・60符3翻を満貫にする）を認めるか。
@@ -285,9 +285,9 @@ impl Default for Rule {
             kan_dora_delayed: true,
             lizhi_without_draw: false,
             lizhi_ankan: LizhiAnkan::KeepWaits,
-            yakuman_compound: true,
-            double_yakuman: true,
-            counted_yakuman: true,
+            damanguan_compound: true,
+            double_damanguan: true,
+            counted_damanguan: true,
             damanguan_baojia: true,
             round_up_mangan: false,
         }
@@ -333,9 +333,9 @@ mod tests {
         assert!(r.kan_dora_delayed);
         assert!(!r.lizhi_without_draw);
         assert_eq!(r.lizhi_ankan, LizhiAnkan::KeepWaits);
-        assert!(r.yakuman_compound);
-        assert!(r.double_yakuman);
-        assert!(r.counted_yakuman);
+        assert!(r.damanguan_compound);
+        assert!(r.double_damanguan);
+        assert!(r.counted_damanguan);
         assert!(r.damanguan_baojia);
         assert!(!r.round_up_mangan);
     }
