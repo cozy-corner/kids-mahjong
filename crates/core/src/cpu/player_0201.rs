@@ -65,7 +65,7 @@ fn fulou_kinds(fulou: &Fulou) -> impl Iterator<Item = TileKind> {
     fulou.tiles().into_iter().map(|tile| tile.kind())
 }
 
-fn n_wait(count: NPai) -> NPai {
+fn n_tingpai(count: NPai) -> NPai {
     count
         .checked_add(NPai::ONE)
         .expect("引く牌は手の内に4枚ない")
@@ -218,7 +218,7 @@ impl Player0201 {
             .filter(|&kind| {
                 let drawn = Shape {
                     drawn_from_fulou: false,
-                    ..shape.with(|counts| counts[kind] = n_wait(counts[kind]))
+                    ..shape.with(|counts| counts[kind] = n_tingpai(counts[kind]))
                 };
                 self.xiangting(player, suanpai, &drawn) < n
             })

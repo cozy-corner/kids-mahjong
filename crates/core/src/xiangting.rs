@@ -11,7 +11,7 @@ pub struct Shanten(i8);
 impl Shanten {
     const THIRTEEN: Shanten = Shanten(13);
     const COMPLETE: Shanten = Shanten(-1);
-    const TENPAI: Shanten = Shanten(0);
+    const TINGPAI: Shanten = Shanten(0);
 
     /// `n` から向聴数を作る。-1〜13 の範囲外なら `None`。
     pub fn new(n: i8) -> Option<Shanten> {
@@ -195,7 +195,7 @@ fn yiban(counts: &TileCounts, n_fulou: NFulou, drawn_from_fulou: bool) -> Shante
         }
     }
     if min == Shanten::COMPLETE && drawn_from_fulou {
-        return Shanten::TENPAI;
+        return Shanten::TINGPAI;
     }
     min
 }
@@ -331,7 +331,7 @@ mod tests {
     #[test]
     fn lowering_stops_at_a_complete_shoupai() {
         assert_eq!(Shanten::THIRTEEN.lowered_by(0), Shanten::THIRTEEN);
-        assert_eq!(Shanten::THIRTEEN.lowered_by(13), Shanten::TENPAI);
+        assert_eq!(Shanten::THIRTEEN.lowered_by(13), Shanten::TINGPAI);
         assert_eq!(Shanten::THIRTEEN.lowered_by(14), Shanten::COMPLETE);
         assert_eq!(Shanten::COMPLETE.lowered(), Shanten::COMPLETE);
     }

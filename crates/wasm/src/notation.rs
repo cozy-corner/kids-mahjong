@@ -803,7 +803,7 @@ pub fn rule(rule: &Rule) -> Result<CoreRule, RuleError> {
             |n| match n {
                 0 => Some(DealerContinuation::None),
                 1 => Some(DealerContinuation::Win),
-                2 => Some(DealerContinuation::Tenpai),
+                2 => Some(DealerContinuation::Tingpai),
                 3 => Some(DealerContinuation::Noten),
                 _ => None,
             },
