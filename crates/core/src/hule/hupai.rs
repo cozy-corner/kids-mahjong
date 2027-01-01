@@ -31,7 +31,7 @@ pub(super) fn pre_hupai(param: &HuleParam, win: Win) -> FanshuList {
         Win::Houtei(_) => yaku.push((Yaku::Haidi(LastTile::Houtei), ONE)),
         Win::Lingshang => yaku.push((Yaku::Lingshang, ONE)),
         Win::Qianggang(_) => yaku.push((Yaku::Qianggang, ONE)),
-        Win::Zimo | Win::Heavenly(_) | Win::Rong(_) => {}
+        Win::Zimo | Win::Tianhu(_) | Win::Rong(_) => {}
     }
     yaku
 }

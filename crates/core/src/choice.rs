@@ -316,7 +316,7 @@ mod tests {
     use crate::shoupai::DiscardFrom;
     use crate::shoupai::fulou_shoupai;
     use crate::shoupai::testing::waiting_zimo;
-    use crate::yaku::Heavenly;
+    use crate::yaku::Tianhu;
 
     fn shoupai(s: &str) -> Shoupai {
         Shoupai::from_notation(s).unwrap()
@@ -810,12 +810,12 @@ mod tests {
             ),
             (
                 "m123p456s789z33377",
-                Win::Heavenly(Heavenly::Tenhou),
+                Win::Tianhu(Tianhu::Tenhou),
                 Wind::East,
             ),
             (
                 "m123p456s789z33377",
-                Win::Heavenly(Heavenly::Chiihou),
+                Win::Tianhu(Tianhu::Chiihou),
                 Wind::South,
             ),
         ];

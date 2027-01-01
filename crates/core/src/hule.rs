@@ -15,7 +15,7 @@ use crate::seat::{Seats, Wind};
 use crate::shoupai::TileCounts;
 use crate::shoupai::{ShoupaiCounts, ShoupaiView};
 use crate::tile::{NPai, Tile, TileKind};
-use crate::yaku::{Fanshu, Heavenly, Value, Yaku, YakumanCount, YakumanMultiple};
+use crate::yaku::{Fanshu, Tianhu, Value, Yaku, YakumanCount, YakumanMultiple};
 pub use hudi::{Fu, HudiItem, HudiList, HudiRow};
 use hupai::FanshuList;
 use mianzi::Reading;
@@ -36,9 +36,9 @@ pub enum HuleError {
     /// 嶺上開花なのに、一発がある。
     YifaOnLingshang,
     /// 天和・地和の和了が、席に合わない（天和は親だけ、地和は子だけ）。
-    HeavenlySeat,
+    TianhuSeat,
     /// 天和・地和なのに、リーチ・副露・2枚以上のドラ表示牌のいずれかがあり、最初のツモが中断されている。
-    HeavenlyInterrupted,
+    TianhuInterrupted,
 }
 
 impl fmt::Display for HuleError {
@@ -49,8 +49,8 @@ impl fmt::Display for HuleError {
             HuleError::LizhiMismatch => "riichi differs between hand and parameters",
             HuleError::LingshangWithoutGang => "rinshan win without a kan",
             HuleError::YifaOnLingshang => "ippatsu on a rinshan win",
-            HuleError::HeavenlySeat => "heavenly win does not fit the seat",
-            HuleError::HeavenlyInterrupted => {
+            HuleError::TianhuSeat => "heavenly win does not fit the seat",
+            HuleError::TianhuInterrupted => {
                 "heavenly win with riichi, a meld or more than one dora indicator"
             }
         })
@@ -163,12 +163,12 @@ fn check_situation(
     if win == Win::Lingshang && !shoupai.melds().iter().any(is_gang) {
         return Err(HuleError::LingshangWithoutGang);
     }
-    if let Win::Heavenly(heavenly) = win {
-        if (heavenly == Heavenly::Tenhou) != (param.menfeng == Wind::East) {
-            return Err(HuleError::HeavenlySeat);
+    if let Win::Tianhu(heavenly) = win {
+        if (heavenly == Tianhu::Tenhou) != (param.menfeng == Wind::East) {
+            return Err(HuleError::TianhuSeat);
         }
         if param.lizhi.is_some() || !shoupai.melds().is_empty() || param.baopai.len() > 1 {
-            return Err(HuleError::HeavenlyInterrupted);
+            return Err(HuleError::TianhuInterrupted);
         }
     }
     Ok(())

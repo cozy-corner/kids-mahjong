@@ -48,7 +48,7 @@ impl Sanyuanpai {
 
 /// 親の最初のツモと、子の最初のツモでの和了の区別。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Heavenly {
+pub enum Tianhu {
     /// 天和。親の最初のツモでの和了。
     Tenhou,
     /// 地和。子の最初のツモでの和了。
@@ -145,7 +145,7 @@ pub enum Yaku {
     /// 清一色。
     Qingyise,
     /// 天和・地和。役満。
-    Tianhu(Heavenly),
+    Tianhu(Tianhu),
     /// 国士無双・国士無双十三面。役満。
     Guoshiwushuang(GuoshiWait),
     /// 四暗刻・四暗刻単騎。役満。

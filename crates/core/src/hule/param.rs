@@ -4,7 +4,7 @@ use crate::fulou::Relative;
 use crate::rule::Rule;
 use crate::seat::Wind;
 use crate::tile::Tile;
-use crate::yaku::Heavenly;
+use crate::yaku::Tianhu;
 
 const MAX_BAOPAI: usize = 5;
 
@@ -23,7 +23,7 @@ pub enum Win {
     /// ツモ和了。嶺上・海底・天和・地和に当たらないもの。
     Zimo,
     /// 天和・地和。最初のツモでの和了。
-    Heavenly(Heavenly),
+    Tianhu(Tianhu),
     /// 嶺上開花。カンの後の補充牌でのツモ和了。
     Lingshang,
     /// 海底摸月。最後の牌でのツモ和了。
@@ -52,7 +52,7 @@ impl Win {
 
     pub(crate) fn rong(self) -> Option<Rong> {
         match self {
-            Win::Zimo | Win::Heavenly(_) | Win::Lingshang | Win::Haitei => None,
+            Win::Zimo | Win::Tianhu(_) | Win::Lingshang | Win::Haitei => None,
             Win::Rong(ron) | Win::Qianggang(ron) | Win::Houtei(ron) => Some(ron),
         }
     }
