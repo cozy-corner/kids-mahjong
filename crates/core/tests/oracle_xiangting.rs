@@ -1,17 +1,17 @@
 mod common;
 
 use mahjong_core::ShoupaiView;
-use mahjong_core::{xiangting, xiangting_chiitoi, xiangting_kokushi, xiangting_regular};
+use mahjong_core::{xiangting, xiangting_guoshi, xiangting_qidui, xiangting_yiban};
 
 fn check(json: &str) -> usize {
     let cases = common::load_cases(json);
     assert_eq!(cases.len(), 10000);
     for (i, c) in cases.iter().enumerate() {
         let n = c.shoupai.to_notation();
-        assert_eq!(xiangting_regular(&c.shoupai), c.regular, "regular #{i} {n}");
-        assert_eq!(xiangting_kokushi(&c.shoupai), c.kokushi, "kokushi #{i} {n}");
-        assert_eq!(xiangting_chiitoi(&c.shoupai), c.chiitoi, "chiitoi #{i} {n}");
-        let min = [Some(c.regular), c.kokushi, c.chiitoi]
+        assert_eq!(xiangting_yiban(&c.shoupai), c.yiban, "yiban #{i} {n}");
+        assert_eq!(xiangting_guoshi(&c.shoupai), c.guoshi, "guoshi #{i} {n}");
+        assert_eq!(xiangting_qidui(&c.shoupai), c.qidui, "qidui #{i} {n}");
+        let min = [Some(c.yiban), c.guoshi, c.qidui]
             .into_iter()
             .flatten()
             .min()
@@ -37,6 +37,6 @@ fn single_suit_shoupai() {
 }
 
 #[test]
-fn kokushi_like_shoupai() {
+fn guoshi_like_shoupai() {
     check(include_str!("fixtures/xiangting_4.json"));
 }

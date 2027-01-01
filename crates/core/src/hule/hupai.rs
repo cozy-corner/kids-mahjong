@@ -291,7 +291,7 @@ pub(super) fn regular_yaku(
     yaku
 }
 
-pub(super) fn seven_pairs_yaku(tiles: &TileSet, completion: Completion) -> HanList {
+pub(super) fn qidui_yaku(tiles: &TileSet, completion: Completion) -> HanList {
     [
         when(completion == Completion::Tsumo, Yaku::Menqianqing, ONE),
         when(tiles.all_simple, Yaku::Duanyaojiu, ONE),
@@ -431,7 +431,7 @@ mod tests {
     }
 
     #[test]
-    fn seven_pairs_yaku() {
+    fn qidui_yaku() {
         let cases: &[(&str, Option<&str>, HanTable)] = &[
             ("m115599p2233s8z22", Some("s8="), &[(Yaku::Qiduizi, 2)]),
             (

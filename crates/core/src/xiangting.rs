@@ -185,7 +185,7 @@ fn all_groups(counts: &TileCounts, n_fulou: NFulou, has_pair: bool) -> Shanten {
     min
 }
 
-fn regular(counts: &TileCounts, n_fulou: NFulou, drawn_from_fulou: bool) -> Shanten {
+fn yiban(counts: &TileCounts, n_fulou: NFulou, drawn_from_fulou: bool) -> Shanten {
     let mut min = all_groups(counts, n_fulou, false);
     for kind in TileKind::all() {
         let mut work = *counts;
@@ -200,7 +200,7 @@ fn regular(counts: &TileCounts, n_fulou: NFulou, drawn_from_fulou: bool) -> Shan
     min
 }
 
-fn kokushi(counts: &TileCounts) -> Shanten {
+fn guoshi(counts: &TileCounts) -> Shanten {
     let mut kinds = 0;
     let mut has_pair = false;
     for (kind, c) in counts.iter() {
@@ -216,7 +216,7 @@ fn kokushi(counts: &TileCounts) -> Shanten {
     Shanten::THIRTEEN.lowered_by(kinds + u8::from(has_pair))
 }
 
-fn chiitoi(counts: &TileCounts) -> Shanten {
+fn qidui(counts: &TileCounts) -> Shanten {
     let mut pairs = 0;
     let mut singles = 0;
     for (_, c) in counts.iter() {
@@ -234,8 +234,8 @@ fn chiitoi(counts: &TileCounts) -> Shanten {
 }
 
 /// 面子と雀頭で作る一般形の向聴数を返す。
-pub fn xiangting_regular(shoupai: &impl ShoupaiView) -> Shanten {
-    regular(
+pub fn xiangting_yiban(shoupai: &impl ShoupaiView) -> Shanten {
+    yiban(
         shoupai.kind_counts(),
         shoupai.n_fulou(),
         shoupai.drawn_from_fulou(),
@@ -243,19 +243,19 @@ pub fn xiangting_regular(shoupai: &impl ShoupaiView) -> Shanten {
 }
 
 /// 国士無双の向聴数を返す。副露があれば `None`。
-pub fn xiangting_kokushi(shoupai: &impl ShoupaiView) -> Option<Shanten> {
+pub fn xiangting_guoshi(shoupai: &impl ShoupaiView) -> Option<Shanten> {
     shoupai
         .melds()
         .is_empty()
-        .then(|| kokushi(shoupai.kind_counts()))
+        .then(|| guoshi(shoupai.kind_counts()))
 }
 
 /// 七対子の向聴数を返す。副露があれば `None`。
-pub fn xiangting_chiitoi(shoupai: &impl ShoupaiView) -> Option<Shanten> {
+pub fn xiangting_qidui(shoupai: &impl ShoupaiView) -> Option<Shanten> {
     shoupai
         .melds()
         .is_empty()
-        .then(|| chiitoi(shoupai.kind_counts()))
+        .then(|| qidui(shoupai.kind_counts()))
 }
 
 /// 一般形・国士無双・七対子のうち、最も小さい向聴数を返す。
@@ -273,9 +273,9 @@ pub(crate) fn xiangting_counts(
     n_fulou: NFulou,
     drawn_from_fulou: bool,
 ) -> Shanten {
-    let mut min = regular(counts, n_fulou, drawn_from_fulou);
+    let mut min = yiban(counts, n_fulou, drawn_from_fulou);
     if n_fulou.get() == 0 {
-        min = min.min(kokushi(counts)).min(chiitoi(counts));
+        min = min.min(guoshi(counts)).min(qidui(counts));
     }
     min
 }
@@ -337,7 +337,7 @@ mod tests {
     }
 
     #[test]
-    fn regular_cases() {
+    fn yiban_cases() {
         let cases = [
             ("", 13),
             ("m123p406s789z1122", 0),
@@ -354,12 +354,12 @@ mod tests {
             ("m11122,p123-,s12-3,z111=,", 0),
         ];
         for (s, n) in cases {
-            assert_eq!(xiangting_regular(&shoupai(s)), sh(n), "{s}");
+            assert_eq!(xiangting_yiban(&shoupai(s)), sh(n), "{s}");
         }
     }
 
     #[test]
-    fn kokushi_cases() {
+    fn guoshi_cases() {
         let cases = [
             ("", 13),
             ("m23455p345s45678", 13),
@@ -371,13 +371,13 @@ mod tests {
             ("m119p19s19z12345", 1),
         ];
         for (s, n) in cases {
-            assert_eq!(xiangting_kokushi(&shoupai(s)), Some(sh(n)), "{s}");
+            assert_eq!(xiangting_guoshi(&shoupai(s)), Some(sh(n)), "{s}");
         }
-        assert_eq!(xiangting_kokushi(&shoupai("m19p19s19z1234,z777=")), None);
+        assert_eq!(xiangting_guoshi(&shoupai("m19p19s19z1234,z777=")), None);
     }
 
     #[test]
-    fn chiitoi_cases() {
+    fn qidui_cases() {
         let cases = [
             ("", 13),
             ("m19p19s19z1234567", 6),
@@ -389,9 +389,9 @@ mod tests {
             ("m1188s05z1122", 3),
         ];
         for (s, n) in cases {
-            assert_eq!(xiangting_chiitoi(&shoupai(s)), Some(sh(n)), "{s}");
+            assert_eq!(xiangting_qidui(&shoupai(s)), Some(sh(n)), "{s}");
         }
-        assert_eq!(xiangting_chiitoi(&shoupai("m1188p288s05z2,z111=")), None);
+        assert_eq!(xiangting_qidui(&shoupai("m1188p288s05z2,z111=")), None);
     }
 
     #[test]

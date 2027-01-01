@@ -14,12 +14,12 @@ const FU_BOUND: &str = "fu is at most 20 + 6 pair + 4 * 32 quads + 10 closed ron
 pub struct Fu(u8);
 
 impl Fu {
-    pub(super) const SEVEN_PAIRS: Fu = Fu(25);
+    pub(super) const QIDUI: Fu = Fu(25);
 
     /// `n` から符を作る。20〜170 の10の倍数でも25でもなければ `None`。
     pub fn new(n: u8) -> Option<Fu> {
         let rounded = n.is_multiple_of(10) && (20..=MAX_FU).contains(&n);
-        (rounded || n == Fu::SEVEN_PAIRS.0).then_some(Fu(n))
+        (rounded || n == Fu::QIDUI.0).then_some(Fu(n))
     }
 
     /// 符を数値で返す。
@@ -156,7 +156,7 @@ impl HudiList {
     }
 
     pub(super) fn qiduizi() -> HudiList {
-        let fu = Fu::SEVEN_PAIRS.get();
+        let fu = Fu::QIDUI.get();
         HudiList {
             rows: vec![HudiRow {
                 item: HudiItem::Qiduizi,
@@ -167,7 +167,7 @@ impl HudiList {
                 yaojiu: false,
             }],
             total: fu,
-            fu: Fu::SEVEN_PAIRS,
+            fu: Fu::QIDUI,
         }
     }
 }

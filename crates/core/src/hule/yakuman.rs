@@ -93,7 +93,7 @@ fn heavenly(win: Win) -> Option<Entry> {
 
 pub(super) fn yakuman(reading: &Reading, tiles: &TileSet, win: Win) -> Option<Yakuman> {
     let mut yaku: YakumanList = heavenly(win).into_iter().collect();
-    if let Reading::Regular(groups) = reading {
+    if let Reading::Yiban(groups) = reading {
         yaku.extend(regular_yakuman(groups, win.completion()));
     }
     yaku.extend(
@@ -106,7 +106,7 @@ pub(super) fn yakuman(reading: &Reading, tiles: &TileSet, win: Win) -> Option<Ya
         .filter(|(_, holds)| *holds)
         .map(|(y, _)| (y, SINGLE)),
     );
-    if let Reading::Regular(groups) = reading
+    if let Reading::Yiban(groups) = reading
         && n_gangzi(groups) == 4
     {
         yaku.push((Yaku::Sigangzi, SINGLE));
