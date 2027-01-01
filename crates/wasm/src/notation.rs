@@ -6,10 +6,10 @@ use mahjong_core::rule::{
 };
 use mahjong_core::tile::NPai;
 use mahjong_core::{
-    Call, Discard, DiscardFrom, DiscardKind, Discarded, FanpaiKind, FourWinds, Fulou, GuoshiWait,
-    Heavenly, HudiItem as CoreHudiItem, HuleDetail, HuleValue, JiulianWait, Kan, LastTile, Message,
-    OpenHand, ParseError, PingjuKind, PlayerId, Relative, Sanyuanpai, ShoupaiView, SiankeWait,
-    Tile, Value, Wind, Yaku, YakumanCount,
+    Call, Discard, DiscardFrom, DiscardKind, Discarded, FanpaiKind, Fulou, GuoshiWait, Heavenly,
+    HudiItem as CoreHudiItem, HuleDetail, HuleValue, JiulianWait, Kan, LastTile, Message, OpenHand,
+    ParseError, PingjuKind, PlayerId, Relative, Sanyuanpai, ShoupaiView, SiankeWait, Sixihu, Tile,
+    Value, Wind, Yaku, YakumanCount,
 };
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -511,8 +511,8 @@ fn yaku_name(yaku: Yaku) -> YakuName {
         Yaku::Sianke(SiankeWait::Shanpon) => Name::Sianke,
         Yaku::Sianke(SiankeWait::Danqi) => Name::SiankeDanqi,
         Yaku::Dasanyuan => Name::Dasanyuan,
-        Yaku::Sixihu(FourWinds::Little) => Name::Xiaosixi,
-        Yaku::Sixihu(FourWinds::Big) => Name::Dasixi,
+        Yaku::Sixihu(Sixihu::Little) => Name::Xiaosixi,
+        Yaku::Sixihu(Sixihu::Big) => Name::Dasixi,
         Yaku::Ziyise => Name::Ziyise,
         Yaku::Lvyise => Name::Lvyise,
         Yaku::Qinglaotou => Name::Qinglaotou,

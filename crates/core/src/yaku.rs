@@ -84,7 +84,7 @@ pub enum JiulianWait {
 
 /// 四喜和の種類。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum FourWinds {
+pub enum Sixihu {
     /// 小四喜。風牌の3つが刻子で、残る1つが雀頭。
     Little,
     /// 大四喜。風牌の4つがすべて刻子。
@@ -153,7 +153,7 @@ pub enum Yaku {
     /// 大三元。役満。
     Dasanyuan,
     /// 小四喜・大四喜。役満。
-    Sixihu(FourWinds),
+    Sixihu(Sixihu),
     /// 字一色。役満。
     Ziyise,
     /// 緑一色。役満。
