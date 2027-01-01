@@ -213,7 +213,7 @@ pub(super) fn get_hudi(
                 if g.shape.has_yaojiu() {
                     fu *= 2;
                 }
-                let item = if g.is_concealed_kezi(completion) {
+                let item = if g.is_ankezi(completion) {
                     fu *= 2;
                     HudiItem::Ankezi
                 } else if g.exposure == Exposure::Open {

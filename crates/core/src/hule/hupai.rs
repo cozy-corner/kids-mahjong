@@ -258,11 +258,7 @@ pub(super) fn yiban_yaku(
             ),
             when(kezi(groups).count() == 4, Yaku::Duiduihu, TWO),
             when(
-                groups
-                    .iter()
-                    .filter(|g| g.is_concealed_kezi(completion))
-                    .count()
-                    == 3,
+                groups.iter().filter(|g| g.is_ankezi(completion)).count() == 3,
                 Yaku::Sananke,
                 TWO,
             ),

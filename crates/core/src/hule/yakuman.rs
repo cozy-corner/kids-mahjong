@@ -56,12 +56,7 @@ fn pair_is(groups: &[Group], pick: fn(Honor) -> bool) -> bool {
 
 fn yiban_yakuman(groups: &[Group], completion: Completion) -> YakumanList {
     let mut yaku = Vec::new();
-    if groups
-        .iter()
-        .filter(|g| g.is_concealed_kezi(completion))
-        .count()
-        == 4
-    {
+    if groups.iter().filter(|g| g.is_ankezi(completion)).count() == 4 {
         let danqi = groups
             .iter()
             .any(|g| matches!(g.shape, Shape::Pair(_)) && g.wait.is_some());
