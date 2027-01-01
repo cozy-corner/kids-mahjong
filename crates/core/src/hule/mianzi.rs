@@ -68,23 +68,23 @@ pub(super) enum Exposure {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct Group {
+pub(super) struct Mianzi {
     pub(super) shape: Shape,
     pub(super) exposure: Exposure,
     pub(super) wait: Option<Wait>,
 }
 
-impl Group {
-    fn concealed(shape: Shape) -> Group {
-        Group {
+impl Mianzi {
+    fn concealed(shape: Shape) -> Mianzi {
+        Mianzi {
             shape,
             exposure: Exposure::Concealed,
             wait: None,
         }
     }
 
-    fn open(shape: Shape) -> Group {
-        Group {
+    fn open(shape: Shape) -> Mianzi {
+        Mianzi {
             shape,
             exposure: Exposure::Open,
             wait: None,
@@ -97,18 +97,18 @@ impl Group {
     }
 }
 
-fn suit_sets(suit: Suit, counts: &mut [u8; 9], n: u8) -> Vec<Vec<Shape>> {
+fn mianzi(suit: Suit, counts: &mut [u8; 9], n: u8) -> Vec<Vec<Shape>> {
     let Some(rank) = Rank::new(n) else {
         return vec![vec![]];
     };
     let i = usize::from(n - 1);
     if counts[i] == 0 {
-        return suit_sets(suit, counts, n + 1);
+        return mianzi(suit, counts, n + 1);
     }
     let mut out = Vec::new();
     if i + 2 < counts.len() && counts[i + 1] > 0 && counts[i + 2] > 0 {
         counts[i..i + 3].iter_mut().for_each(|c| *c -= 1);
-        for mut rest in suit_sets(suit, counts, n) {
+        for mut rest in mianzi(suit, counts, n) {
             rest.insert(0, Shape::Shunzi(suit, rank));
             out.push(rest);
         }
@@ -116,7 +116,7 @@ fn suit_sets(suit: Suit, counts: &mut [u8; 9], n: u8) -> Vec<Vec<Shape>> {
     }
     if counts[i] == 3 {
         counts[i] = 0;
-        for mut rest in suit_sets(suit, counts, n + 1) {
+        for mut rest in mianzi(suit, counts, n + 1) {
             rest.insert(0, Shape::Kezi(PaiKind::Shupai(suit, rank)));
             out.push(rest);
         }
@@ -125,10 +125,10 @@ fn suit_sets(suit: Suit, counts: &mut [u8; 9], n: u8) -> Vec<Vec<Shape>> {
     out
 }
 
-fn concealed_sets(counts: &PaiCounts) -> Vec<Vec<Shape>> {
+fn mianzi_all(counts: &PaiCounts) -> Vec<Vec<Shape>> {
     let mut all = vec![vec![]];
     for suit in Suit::ALL {
-        let options = suit_sets(suit, &mut counts.suit_counts(suit), 1);
+        let options = mianzi(suit, &mut counts.suit_counts(suit), 1);
         all = all
             .iter()
             .flat_map(|prefix| {
@@ -142,34 +142,36 @@ fn concealed_sets(counts: &PaiCounts) -> Vec<Vec<Shape>> {
         let kind = PaiKind::Zipai(zipai);
         match counts[kind].get() {
             0 => {}
-            3 => all.iter_mut().for_each(|sets| sets.push(Shape::Kezi(kind))),
+            3 => all
+                .iter_mut()
+                .for_each(|mianzi| mianzi.push(Shape::Kezi(kind))),
             _ => return Vec::new(),
         }
     }
     all
 }
 
-fn fulou_group(fulou: &Fulou) -> Group {
+fn fulou_mianzi(fulou: &Fulou) -> Mianzi {
     match fulou {
         Fulou::Chi(m) => {
             let (suit, low) = m.lowest();
-            Group::open(Shape::Shunzi(suit, low))
+            Mianzi::open(Shape::Shunzi(suit, low))
         }
-        Fulou::Peng(m) => Group::open(Shape::Kezi(m.pai()[0].kind())),
-        Fulou::Daiminkan(m) => Group::open(Shape::Gangzi(m.called().kind())),
-        Fulou::Kakan(m) => Group::open(Shape::Gangzi(m.added().kind())),
-        Fulou::Ankan(m) => Group::concealed(Shape::Gangzi(m.pai()[0].kind())),
+        Fulou::Peng(m) => Mianzi::open(Shape::Kezi(m.pai()[0].kind())),
+        Fulou::Daiminkan(m) => Mianzi::open(Shape::Gangzi(m.called().kind())),
+        Fulou::Kakan(m) => Mianzi::open(Shape::Gangzi(m.added().kind())),
+        Fulou::Ankan(m) => Mianzi::concealed(Shape::Gangzi(m.pai()[0].kind())),
     }
 }
 
-fn add_hulepai(groups: &[Group], win: PaiKind) -> Vec<Vec<Group>> {
+fn add_hulepai(mianzi: &[Mianzi], win: PaiKind) -> Vec<Vec<Mianzi>> {
     let mut out = Vec::new();
-    for (i, g) in groups.iter().enumerate() {
-        if g.exposure == Exposure::Open || (i > 0 && groups[i - 1] == *g) {
+    for (i, g) in mianzi.iter().enumerate() {
+        if g.exposure == Exposure::Open || (i > 0 && mianzi[i - 1] == *g) {
             continue;
         }
         if let Some(wait) = g.shape.wait(win) {
-            let mut won = groups.to_vec();
+            let mut won = mianzi.to_vec();
             won[i].wait = Some(wait);
             out.push(won);
         }
@@ -181,8 +183,8 @@ pub(super) fn hule_mianzi_yiban(
     counts: &PaiCounts,
     melds: &[Fulou],
     win: PaiKind,
-) -> Vec<Vec<Group>> {
-    let melds: Vec<Group> = melds.iter().map(fulou_group).collect();
+) -> Vec<Vec<Mianzi>> {
+    let melds: Vec<Mianzi> = melds.iter().map(fulou_mianzi).collect();
     let counts = *counts;
     let mut out = Vec::new();
     for kind in PaiKind::all() {
@@ -191,19 +193,19 @@ pub(super) fn hule_mianzi_yiban(
         };
         let mut without_jiangpai = counts;
         without_jiangpai[kind] = rest;
-        for sets in concealed_sets(&without_jiangpai) {
-            let groups: Vec<Group> = std::iter::once(Group::concealed(Shape::Jiangpai(kind)))
-                .chain(sets.into_iter().map(Group::concealed))
+        for mm in mianzi_all(&without_jiangpai) {
+            let mianzi: Vec<Mianzi> = std::iter::once(Mianzi::concealed(Shape::Jiangpai(kind)))
+                .chain(mm.into_iter().map(Mianzi::concealed))
                 .chain(melds.iter().copied())
                 .collect();
-            out.extend(add_hulepai(&groups, win));
+            out.extend(add_hulepai(&mianzi, win));
         }
     }
     out
 }
 
 pub(super) enum Reading {
-    Yiban(Vec<Group>),
+    Yiban(Vec<Mianzi>),
     Qidui,
 }
 
@@ -233,7 +235,7 @@ mod tests {
     use crate::shoupai::Shoupai;
     use crate::shoupai::{ShoupaiCounts, ShoupaiView};
 
-    fn decompose(shoupai: &str, win: &str) -> Vec<Vec<Group>> {
+    fn decompose(shoupai: &str, win: &str) -> Vec<Vec<Mianzi>> {
         let shoupai = Shoupai::from_notation(shoupai).unwrap();
         let win = Pai::parse(win).unwrap().kind();
         hule_mianzi_yiban(shoupai.kind_counts(), &shoupai.melds(), win)
@@ -276,8 +278,8 @@ mod tests {
         assert!(decompose("m123p456s789z1112", "z2").is_empty());
     }
 
-    fn mianzi(shape: Shape, wait: Option<Wait>) -> Group {
-        Group {
+    fn mianzi(shape: Shape, wait: Option<Wait>) -> Mianzi {
+        Mianzi {
             shape,
             exposure: Exposure::Concealed,
             wait,

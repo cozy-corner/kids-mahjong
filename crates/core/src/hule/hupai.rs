@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
 use super::hudi::Hudi;
-use super::mianzi::{Group, Shape};
+use super::mianzi::{Mianzi, Shape};
 use super::param::{Completion, HuleParam, LizhiKind, Win};
 use super::sum_fanshu;
 use crate::pai::{Pai, PaiKind, Rank, Suit, Zipai};
@@ -136,31 +136,31 @@ impl PaiSet {
     }
 }
 
-fn shunzi(groups: &[Group]) -> impl Iterator<Item = (Suit, Rank)> + '_ {
-    groups.iter().filter_map(|g| match g.shape {
+fn shunzi(mianzi: &[Mianzi]) -> impl Iterator<Item = (Suit, Rank)> + '_ {
+    mianzi.iter().filter_map(|g| match g.shape {
         Shape::Shunzi(suit, low) => Some((suit, low)),
         _ => None,
     })
 }
 
-pub(super) fn kezi(groups: &[Group]) -> impl Iterator<Item = PaiKind> + '_ {
-    groups.iter().filter_map(|g| g.shape.kezi())
+pub(super) fn kezi(mianzi: &[Mianzi]) -> impl Iterator<Item = PaiKind> + '_ {
+    mianzi.iter().filter_map(|g| g.shape.kezi())
 }
 
-fn has_kezi(groups: &[Group], zipai: Zipai) -> bool {
-    kezi(groups).any(|k| k == PaiKind::Zipai(zipai))
+fn has_kezi(mianzi: &[Mianzi], zipai: Zipai) -> bool {
+    kezi(mianzi).any(|k| k == PaiKind::Zipai(zipai))
 }
 
-fn has_shunzi(groups: &[Group], suit: Suit, low: Rank) -> bool {
-    shunzi(groups).any(|(s, r)| s == suit && r == low)
+fn has_shunzi(mianzi: &[Mianzi], suit: Suit, low: Rank) -> bool {
+    shunzi(mianzi).any(|(s, r)| s == suit && r == low)
 }
 
-fn has_shupai_kezi(groups: &[Group], suit: Suit, rank: Rank) -> bool {
-    kezi(groups).any(|k| k == PaiKind::Shupai(suit, rank))
+fn has_shupai_kezi(mianzi: &[Mianzi], suit: Suit, rank: Rank) -> bool {
+    kezi(mianzi).any(|k| k == PaiKind::Shupai(suit, rank))
 }
 
-pub(super) fn n_gangzi(groups: &[Group]) -> usize {
-    groups
+pub(super) fn n_gangzi(mianzi: &[Mianzi]) -> usize {
+    mianzi
         .iter()
         .filter(|g| matches!(g.shape, Shape::Gangzi(_)))
         .count()
@@ -170,15 +170,15 @@ fn when(holds: bool, yaku: Yaku, fanshu: Fanshu) -> Option<(Yaku, Fanshu)> {
     holds.then_some((yaku, fanshu))
 }
 
-fn beikou(groups: &[Group]) -> usize {
-    let mut runs: Vec<(Suit, Rank)> = shunzi(groups).collect();
+fn beikou(mianzi: &[Mianzi]) -> usize {
+    let mut runs: Vec<(Suit, Rank)> = shunzi(mianzi).collect();
     runs.sort();
     runs.chunk_by(|a, b| a == b)
         .map(|same| same.len() / 2)
         .sum()
 }
 
-fn fanpai(groups: &[Group], param: &HuleParam) -> FanshuList {
+fn fanpai(mianzi: &[Mianzi], param: &HuleParam) -> FanshuList {
     [
         FanpaiKind::Zhuangfeng(param.zhuangfeng),
         FanpaiKind::Menfeng(param.menfeng),
@@ -189,7 +189,7 @@ fn fanpai(groups: &[Group], param: &HuleParam) -> FanshuList {
     .into_iter()
     .filter(|kind| {
         has_kezi(
-            groups,
+            mianzi,
             match kind {
                 FanpaiKind::Zhuangfeng(w) | FanpaiKind::Menfeng(w) => w.zipai(),
                 FanpaiKind::Sanyuanpai(d) => d.zipai(),
@@ -201,7 +201,7 @@ fn fanpai(groups: &[Group], param: &HuleParam) -> FanshuList {
 }
 
 pub(super) fn yiban_hupai(
-    groups: &[Group],
+    mianzi: &[Mianzi],
     hudi: Hudi,
     pai: &PaiSet,
     completion: Completion,
@@ -209,14 +209,14 @@ pub(super) fn yiban_hupai(
 ) -> FanshuList {
     let menqian = hudi.menqian;
     let by_menqian = |closed, open| if menqian { closed } else { open };
-    let n_shunzi = shunzi(groups).count();
-    let n_zipai = groups.iter().filter(|g| g.shape.zipai().is_some()).count();
-    let all_yaojiu = groups.iter().all(|g| g.shape.has_yaojiu());
-    let beikou = if menqian { beikou(groups) } else { 0 };
-    let sanyuanpai_kezi = kezi(groups)
+    let n_shunzi = shunzi(mianzi).count();
+    let n_zipai = mianzi.iter().filter(|g| g.shape.zipai().is_some()).count();
+    let all_yaojiu = mianzi.iter().all(|g| g.shape.has_yaojiu());
+    let beikou = if menqian { beikou(mianzi) } else { 0 };
+    let sanyuanpai_kezi = kezi(mianzi)
         .filter(|k| matches!(k, PaiKind::Zipai(h) if h.is_sanyuanpai()))
         .count();
-    let sanyuanpai_jiangpai = groups
+    let sanyuanpai_jiangpai = mianzi
         .iter()
         .any(|g| matches!(g.shape, Shape::Jiangpai(PaiKind::Zipai(h)) if h.is_sanyuanpai()));
 
@@ -224,7 +224,7 @@ pub(super) fn yiban_hupai(
     let mut yaku: FanshuList = when(menqian && zimo, Yaku::Menqianqing, ONE)
         .into_iter()
         .collect();
-    yaku.extend(fanpai(groups, param));
+    yaku.extend(fanpai(mianzi, param));
     yaku.extend(
         [
             when(hudi.pinghu, Yaku::Pinghu, ONE),
@@ -237,7 +237,7 @@ pub(super) fn yiban_hupai(
             when(
                 Rank::ALL
                     .iter()
-                    .any(|&n| Suit::ALL.iter().all(|&s| has_shunzi(groups, s, n))),
+                    .any(|&n| Suit::ALL.iter().all(|&s| has_shunzi(mianzi, s, n))),
                 Yaku::Sansetongshun,
                 by_menqian(TWO, ONE),
             ),
@@ -246,7 +246,7 @@ pub(super) fn yiban_hupai(
                     Rank::ALL
                         .iter()
                         .step_by(3)
-                        .all(|&n| has_shunzi(groups, s, n))
+                        .all(|&n| has_shunzi(mianzi, s, n))
                 }),
                 Yaku::Yiqitongguan,
                 by_menqian(TWO, ONE),
@@ -256,17 +256,17 @@ pub(super) fn yiban_hupai(
                 Yaku::Hunquandaiyaojiu,
                 by_menqian(TWO, ONE),
             ),
-            when(kezi(groups).count() == 4, Yaku::Duiduihu, TWO),
+            when(kezi(mianzi).count() == 4, Yaku::Duiduihu, TWO),
             when(
-                groups.iter().filter(|g| g.is_ankezi(completion)).count() == 3,
+                mianzi.iter().filter(|g| g.is_ankezi(completion)).count() == 3,
                 Yaku::Sananke,
                 TWO,
             ),
-            when(n_gangzi(groups) == 3, Yaku::Sangangzi, TWO),
+            when(n_gangzi(mianzi) == 3, Yaku::Sangangzi, TWO),
             when(
                 Rank::ALL
                     .iter()
-                    .any(|&n| Suit::ALL.iter().all(|&s| has_shupai_kezi(groups, s, n))),
+                    .any(|&n| Suit::ALL.iter().all(|&s| has_shupai_kezi(mianzi, s, n))),
                 Yaku::Sansetongke,
                 TWO,
             ),
