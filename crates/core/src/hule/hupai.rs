@@ -232,7 +232,7 @@ pub(super) fn yiban_yaku(
         [
             when(hudi.pinghu, Yaku::Pinghu, ONE),
             when(
-                tiles.all_simple && (param.rule.open_tanyao || menqian),
+                tiles.all_simple && (param.rule.open_duanyao || menqian),
                 Yaku::Duanyaojiu,
                 ONE,
             ),

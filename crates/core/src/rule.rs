@@ -205,7 +205,7 @@ pub struct Rule {
     /// 牌山に入れる赤5の枚数（色ごと）。
     pub hongpai: Hongpai,
     /// 副露した手でも断幺九を認めるか（喰いタン）。
-    pub open_tanyao: bool,
+    pub open_duanyao: bool,
     /// 喰い替えの許可の範囲。
     pub kuikae: Kuikae,
     /// 対局の長さ。
@@ -266,7 +266,7 @@ impl Default for Rule {
             },
             double_wind_jiangpai_two_fu: false,
             hongpai: Hongpai::new(NPai::ONE, NPai::ONE, NPai::ONE),
-            open_tanyao: true,
+            open_duanyao: true,
             kuikae: Kuikae::Forbidden,
             game_length: GameLength::EastSouth,
             abortive_draws: true,
@@ -314,7 +314,7 @@ mod tests {
         );
         assert!(!r.double_wind_jiangpai_two_fu);
         assert_eq!(r.hongpai, Hongpai::new(NPai::ONE, NPai::ONE, NPai::ONE));
-        assert!(r.open_tanyao);
+        assert!(r.open_duanyao);
         assert_eq!(r.kuikae, Kuikae::Forbidden);
         assert_eq!(r.game_length, GameLength::EastSouth);
         assert!(r.abortive_draws);

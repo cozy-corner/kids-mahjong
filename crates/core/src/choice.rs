@@ -722,7 +722,7 @@ mod tests {
     #[test]
     fn allow_hule_follows_open_tanyao() {
         let win = ron("s6", Relative::Across);
-        let rule = rule_with(|r| r.open_tanyao = false);
+        let rule = rule_with(|r| r.open_duanyao = false);
         assert!(!hule_allowed(
             &rule,
             "m22555p234s78,p777-",

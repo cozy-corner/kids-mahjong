@@ -631,7 +631,7 @@ pub struct Rule {
     #[serde(rename = "赤牌", skip_serializing_if = "Option::is_none")]
     pub hongpai: Option<Hongpai>,
     #[serde(rename = "クイタンあり", skip_serializing_if = "Option::is_none")]
-    pub open_tanyao: Option<bool>,
+    pub open_duanyao: Option<bool>,
     #[serde(rename = "喰い替え許可レベル", skip_serializing_if = "Option::is_none")]
     pub kuikae: Option<u8>,
     #[serde(rename = "場数", skip_serializing_if = "Option::is_none")]
@@ -834,7 +834,7 @@ pub fn rule(rule: &Rule) -> Result<CoreRule, RuleError> {
         double_wind_jiangpai_two_fu: rule
             .double_wind_jiangpai_two_fu
             .unwrap_or(default.double_wind_jiangpai_two_fu),
-        open_tanyao: rule.open_tanyao.unwrap_or(default.open_tanyao),
+        open_duanyao: rule.open_duanyao.unwrap_or(default.open_duanyao),
         abortive_draws: rule.abortive_draws.unwrap_or(default.abortive_draws),
         nagashi_mangan: rule.nagashi_mangan.unwrap_or(default.nagashi_mangan),
         noten_declaration: rule.noten_declaration.unwrap_or(default.noten_declaration),
@@ -1179,7 +1179,7 @@ mod tests {
             .unwrap(),
             double_wind_jiangpai_two_fu: true,
             hongpai: Hongpai::new(count(0), count(2), count(3)),
-            open_tanyao: false,
+            open_duanyao: false,
             kuikae: Kuikae::SujiAndGenbutsu,
             game_length: GameLength::Full,
             abortive_draws: false,
