@@ -1,6 +1,6 @@
 use super::ju::Ju;
 use super::{Phase, Shared, dapai, zimo};
-use crate::choice::{Diyizimo, get_dapai};
+use crate::choice::Diyizimo;
 use crate::fulou::Call;
 use crate::message::{self, Message, Reply};
 use crate::seat::{PlayerId, Seats, Wind};
@@ -50,10 +50,10 @@ impl Fulou {
             return reply == Reply::None;
         }
         match reply {
-            Reply::Dapai(discard, DiscardKind::Normal) => {
-                get_dapai(&shared.rule, &self.ju.shoupai[menfeng])
-                    .is_some_and(|d| d.contains(&discard))
-            }
+            Reply::Dapai(discard, DiscardKind::Normal) => self
+                .ju
+                .try_dapai(shared, menfeng, discard, DiscardKind::Normal)
+                .is_some(),
             _ => false,
         }
     }
@@ -64,7 +64,12 @@ impl Fulou {
             return zimo::gangzimo(ju, lunban, call.into(), shared);
         }
         match ju.reply(shared, lunban) {
-            Reply::Dapai(discard, kind) => dapai::enter(ju, lunban, discard, kind, shared),
+            Reply::Dapai(discard, kind) => {
+                let result = ju
+                    .try_dapai(shared, lunban, discard, kind)
+                    .expect("検査済みの返答");
+                dapai::enter(ju, lunban, result, shared)
+            }
             reply => unreachable!("検査済みの返答でない: {reply:?}"),
         }
     }

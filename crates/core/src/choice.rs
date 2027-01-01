@@ -1,12 +1,16 @@
 //! ルールに従う選択肢。手牌とルールから、いま選べる操作を求める。
 
+mod dapai;
+
+pub(crate) use dapai::{DapaiResult, try_dapai};
+
 use crate::fulou::{Chi, Daiminkan, Kan, Peng, Relative};
 use crate::hule::{Deposits, HuleParam, Lizhi, LizhiKind, Ron, Win, hule, n_hule_mianzi};
 use crate::rule::{LizhiAnkan, Rule};
 use crate::seat::Wind;
 use crate::shan::TilesLeft;
 use crate::shoupai::{
-    AfterZimo, Discard, DiscardFrom, DiscardKind, Shoupai, ShoupaiCounts, ShoupaiView, WaitingZimo,
+    AfterZimo, Discard, DiscardKind, Shoupai, ShoupaiCounts, ShoupaiView, WaitingZimo,
     dapai_shoupai, gang_shoupai,
 };
 use crate::tile::{Honor, Tile, TileKind};
@@ -164,11 +168,7 @@ fn allows_lizhi_ankan(rule: &Rule, shoupai: &AfterZimo, kan: Kan) -> bool {
 }
 
 fn after_discarding_drawn(shoupai: &AfterZimo) -> WaitingZimo {
-    let drawn = Discard {
-        tile: shoupai.zimo(),
-        from: DiscardFrom::Drawn,
-    };
-    dapai_shoupai(shoupai.clone().into(), drawn, DiscardKind::Normal)
+    shoupai.clone().moqie()
 }
 
 fn after_gang(shoupai: &AfterZimo, kan: Kan) -> WaitingZimo {
@@ -221,7 +221,7 @@ pub fn allow_lizhi(rule: &Rule, shoupai: &Shoupai, paishu: TilesLeft, defen: i32
         .collect()
 }
 
-/// 打牌 `discard` でリーチを宣言できるか。`discard` が手の内にない牌なら panic する。
+/// 打牌 `discard` でリーチを宣言できるか。`discard` が手牌に合わなければ panic する。
 pub fn allow_lizhi_with(
     rule: &Rule,
     shoupai: &Shoupai,
@@ -313,6 +313,7 @@ mod tests {
     use super::*;
     use crate::fulou::{Call, Fulou};
     use crate::rule::Kuikae;
+    use crate::shoupai::DiscardFrom;
     use crate::shoupai::fulou_shoupai;
     use crate::shoupai::testing::waiting_zimo;
     use crate::yaku::Heavenly;
@@ -604,7 +605,10 @@ mod tests {
         assert!(!allow_lizhi_with(
             &rule,
             &h,
-            discard("z2"),
+            Discard {
+                tile: tile("z2"),
+                from: DiscardFrom::Drawn
+            },
             paishu(70),
             25000
         ));

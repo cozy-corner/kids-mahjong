@@ -10,8 +10,7 @@ use crate::seat::{PlayerId, Players, Seats, Wind};
 use crate::seating::{Jushu, Round, Seating};
 use crate::shan::TilesLeft;
 use crate::shoupai::{
-    AfterZimo, Discard, DiscardFrom, DiscardKind, Shoupai, WaitingZimo, dapai_shoupai,
-    fulou_shoupai, gang_shoupai,
+    AfterZimo, DiscardKind, Shoupai, WaitingZimo, dapai_shoupai, fulou_shoupai, gang_shoupai,
 };
 use crate::tile::Tile;
 
@@ -350,15 +349,7 @@ impl Board {
 
     /// 和了した牌を河から取り出した手牌にする。
     fn without_winning_tile(shoupai: AfterZimo) -> WaitingZimo {
-        let tile = shoupai.zimo();
-        dapai_shoupai(
-            shoupai.into(),
-            Discard {
-                tile,
-                from: DiscardFrom::Drawn,
-            },
-            DiscardKind::Normal,
-        )
+        shoupai.moqie()
     }
 
     fn zimo_shoupai(shoupai: Shoupai, tile: Tile) -> Shoupai {
@@ -459,6 +450,7 @@ mod tests {
     use crate::rule::{RankPoint, Rule};
     use crate::shoupai::ShoupaiView;
     use crate::shoupai::testing::{after_zimo, waiting_zimo};
+    use crate::shoupai::{Discard, DiscardFrom};
     use crate::yaku::{YakumanCount, YakumanMultiple};
 
     fn id(n: u8) -> PlayerId {

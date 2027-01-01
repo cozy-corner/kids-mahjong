@@ -27,6 +27,42 @@ pub struct Discard {
     pub from: DiscardFrom,
 }
 
+/// ツモ後の打牌。ツモ切りはツモ牌を出すので、牌を持たない。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum ZimoDapai {
+    /// 手出し。
+    Shouqie(Tile),
+    /// ツモ切り。
+    Moqie,
+}
+
+impl ZimoDapai {
+    /// 打牌を通知の値から読む。ツモ牌でない牌のツモ切りは panic する。
+    fn from_dapai(discard: Discard, zimo: Tile) -> ZimoDapai {
+        match discard.from {
+            DiscardFrom::Hand => ZimoDapai::Shouqie(discard.tile),
+            DiscardFrom::Drawn => {
+                assert_eq!(discard.tile, zimo, "ツモ牌でない牌はツモ切りできない");
+                ZimoDapai::Moqie
+            }
+        }
+    }
+
+    /// 打つ牌。1枚しかないツモ牌の手出しは panic する。
+    fn tile(self, bingpai: &Bingpai, zimo: Tile) -> Tile {
+        match self {
+            ZimoDapai::Shouqie(tile) => {
+                assert!(
+                    tile != zimo || bingpai.tiles().iter().filter(|&&t| t == tile).count() > 1,
+                    "ツモ牌は手出しできない"
+                );
+                tile
+            }
+            ZimoDapai::Moqie => zimo,
+        }
+    }
+}
+
 /// 打牌がリーチの宣言を伴うか。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum DiscardKind {
@@ -757,6 +793,15 @@ impl AfterZimo {
         }
     }
 
+    /// ツモ牌をそのまま打つ。
+    pub(crate) fn moqie(self) -> WaitingZimo {
+        match self {
+            AfterZimo::Menqian(shoupai) => shoupai.dapai(ZimoDapai::Moqie, DiscardKind::Normal),
+            AfterZimo::Fulou(shoupai) => shoupai.dapai(ZimoDapai::Moqie).into(),
+            AfterZimo::Lizhi(shoupai) => shoupai.dapai().into(),
+        }
+    }
+
     /// 打牌の候補を、手の内の牌の順に返し、ツモ切りを最後に置く。リーチ中の候補はツモ切りだけ。
     pub fn get_dapai(&self) -> Vec<Discard> {
         match self {
@@ -846,13 +891,15 @@ impl LizhiShoupai {
 }
 
 impl ZimoShoupai<MenqianShoupai> {
-    /// 牌を打つ。`kind` が `DiscardKind::Lizhi` ならリーチを宣言する。手の内にない牌なら panic する。
-    pub fn dapai(self, discard: Discard, kind: DiscardKind) -> WaitingZimo {
+    /// 牌を打つ。`kind` が `DiscardKind::Lizhi` ならリーチを宣言する。手の内にない牌、1枚しかないツモ牌の手出しは panic する。
+    pub(crate) fn dapai(self, dapai: ZimoDapai, kind: DiscardKind) -> WaitingZimo {
+        let zimo = self.tile;
         let MenqianShoupai {
             mut bingpai,
             ankans,
         } = self.shoupai;
-        assert!(bingpai.decrease(discard.tile), "手の内にない牌");
+        let tile = dapai.tile(&bingpai, zimo);
+        assert!(bingpai.decrease(tile), "手の内にない牌");
         match kind {
             DiscardKind::Normal => WaitingZimo::Menqian(MenqianShoupai { bingpai, ankans }),
             DiscardKind::Lizhi => WaitingZimo::Lizhi(LizhiShoupai { bingpai, ankans }),
@@ -872,10 +919,12 @@ impl ZimoShoupai<MenqianShoupai> {
 }
 
 impl ZimoShoupai<FulouShoupai> {
-    /// 牌を打つ。手の内にない牌なら panic する。
-    pub fn dapai(self, discard: Discard) -> FulouShoupai {
+    /// 牌を打つ。手の内にない牌、1枚しかないツモ牌の手出しは panic する。
+    pub(crate) fn dapai(self, dapai: ZimoDapai) -> FulouShoupai {
+        let zimo = self.tile;
         let mut shoupai = self.shoupai;
-        assert!(shoupai.bingpai.decrease(discard.tile), "手の内にない牌");
+        let tile = dapai.tile(&shoupai.bingpai, zimo);
+        assert!(shoupai.bingpai.decrease(tile), "手の内にない牌");
         shoupai
     }
 
@@ -938,9 +987,9 @@ impl ZimoShoupai<LizhiShoupai> {
 
 impl AfterFulou {
     /// 牌を打つ。手の内にない牌なら panic する。
-    pub fn dapai(self, discard: Discard) -> FulouShoupai {
+    pub(crate) fn dapai(self, tile: Tile) -> FulouShoupai {
         let mut bingpai = self.bingpai;
-        assert!(bingpai.decrease(discard.tile), "手の内にない牌");
+        assert!(bingpai.decrease(tile), "手の内にない牌");
         let mut melds = self.melds;
         melds.push(self.called.fulou());
         FulouShoupai {
@@ -955,14 +1004,18 @@ impl AfterFulou {
     }
 }
 
-/// 打牌の値で手牌を進める。その手牌の型にない打牌（打牌待ちでない手、鳴いた手のリーチ、リーチ中の手出し）は panic する。
+/// 打牌の値で手牌を進める。その手牌の型にない打牌（打牌待ちでない手、鳴いた手のリーチ、リーチ中の手出し、ツモ牌と合わない手出し・ツモ切り）は panic する。
 pub(crate) fn dapai_shoupai(shoupai: Shoupai, discard: Discard, kind: DiscardKind) -> WaitingZimo {
     let normal = || assert_eq!(kind, DiscardKind::Normal, "この手牌はリーチを宣言できない");
     match shoupai {
-        Shoupai::AfterZimo(AfterZimo::Menqian(shoupai)) => shoupai.dapai(discard, kind),
+        Shoupai::AfterZimo(AfterZimo::Menqian(shoupai)) => {
+            let dapai = ZimoDapai::from_dapai(discard, shoupai.tile);
+            shoupai.dapai(dapai, kind)
+        }
         Shoupai::AfterZimo(AfterZimo::Fulou(shoupai)) => {
             normal();
-            shoupai.dapai(discard).into()
+            let dapai = ZimoDapai::from_dapai(discard, shoupai.tile);
+            shoupai.dapai(dapai).into()
         }
         Shoupai::AfterZimo(AfterZimo::Lizhi(shoupai)) => {
             normal();
@@ -971,7 +1024,12 @@ pub(crate) fn dapai_shoupai(shoupai: Shoupai, discard: Discard, kind: DiscardKin
         }
         Shoupai::AfterFulou(shoupai) => {
             normal();
-            shoupai.dapai(discard).into()
+            assert_eq!(
+                discard.from,
+                DiscardFrom::Hand,
+                "副露直後はツモ切りできない"
+            );
+            shoupai.dapai(discard.tile).into()
         }
         Shoupai::WaitingZimo(_) => panic!("ツモ牌か副露直後の牌がない"),
     }
@@ -1802,7 +1860,7 @@ mod tests {
     #[test]
     fn dapai_declares_lizhi() {
         let h = after("m123p456s789z34567", |h| {
-            h.dapai(discard("z7"), DiscardKind::Lizhi)
+            h.dapai(tsumogiri("z7"), DiscardKind::Lizhi)
         });
         assert!(h.is_lizhi());
         assert_eq!(h, shoupai("m123p456s789z3456*"));
@@ -1830,6 +1888,40 @@ mod tests {
                 "{start} {out}"
             );
         }
+    }
+
+    #[test]
+    fn dapai_rejects_discards_that_do_not_fit_the_draw() {
+        let not_drawn = "ツモ牌でない牌はツモ切りできない";
+        let only_drawn = "ツモ牌は手出しできない";
+        let after_fulou = "副露直後はツモ切りできない";
+        for (start, out, message) in [
+            ("m123p456s789z11223", tsumogiri("m1"), not_drawn),
+            ("m123p456s789z11223", discard("z3"), only_drawn),
+            ("m123p456z12,z222=,s123-", tsumogiri("z1"), not_drawn),
+            ("m123p456s789z23,z111=", discard("z3"), only_drawn),
+            ("m123p456s789z23,z111=,", tsumogiri("z2"), after_fulou),
+        ] {
+            let mut h = shoupai(start);
+            let error = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                h.dapai(out, DiscardKind::Normal)
+            }))
+            .unwrap_err();
+            let actual = error
+                .downcast_ref::<&str>()
+                .map(|s| s.to_string())
+                .or_else(|| error.downcast_ref::<String>().cloned())
+                .unwrap();
+            assert!(actual.contains(message), "{start} {out:?}: {actual}");
+        }
+    }
+
+    #[test]
+    fn dapai_discards_the_drawn_tile_from_the_hand_when_it_has_another() {
+        let h = after("m123p456s789z11233", |h| {
+            h.dapai(discard("z3"), DiscardKind::Normal)
+        });
+        assert_eq!(h, shoupai("m123p456s789z1123"));
     }
 
     /// 暗槓だけの手牌でリーチできること
@@ -2426,7 +2518,7 @@ mod tests {
             panic!()
         };
         assert_eq!(after_fulou.to_notation(), "m123p456s789z22,z111=,");
-        let waiting_zimo = after_fulou.dapai(discard("z2"));
+        let waiting_zimo = after_fulou.dapai(tile("z2"));
         assert_eq!(waiting_zimo.to_notation(), "m123p456s789z2,z111=");
 
         let Shoupai::WaitingZimo(waiting_zimo) =
@@ -2436,7 +2528,7 @@ mod tests {
         };
         assert_eq!(waiting_zimo.to_notation(), "m123p456s789,z1111=");
 
-        let waiting_zimo = testing::after_fulou("m123p456z11222,s7-89,").dapai(discard("z2"));
+        let waiting_zimo = testing::after_fulou("m123p456z11222,s7-89,").dapai(tile("z2"));
         assert_eq!(waiting_zimo.to_notation(), "m123p456z1122,s7-89");
 
         let after_zimo = testing::after_zimo("m123p456s789z1111z2");
@@ -2522,7 +2614,7 @@ mod tests {
             panic!("門前ではない");
         };
         assert!(matches!(
-            h.dapai(discard("z3"), DiscardKind::Lizhi),
+            h.dapai(ZimoDapai::Moqie, DiscardKind::Lizhi),
             WaitingZimo::Lizhi(_)
         ));
     }

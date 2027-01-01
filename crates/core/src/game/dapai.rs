@@ -3,7 +3,8 @@ use super::ju::{Fengpai, Ju, OTHERS};
 use super::pingju::no_shoupai;
 use super::{Phase, Shared, Utterance, fulou, pingju, zimo};
 use crate::choice::{
-    Diyizimo, NengRong, allow_no_daopai, get_chi_mianzi, get_daiminkan_mianzi, get_peng_mianzi,
+    DapaiResult, Diyizimo, NengRong, allow_no_daopai, get_chi_mianzi, get_daiminkan_mianzi,
+    get_peng_mianzi,
 };
 use crate::fulou::Fulou;
 use crate::fulou::{Call, Relative};
@@ -11,7 +12,7 @@ use crate::hule::LizhiKind;
 use crate::message::{self, Message, PingjuKind, Reply};
 use crate::rule::SimultaneousWins;
 use crate::seat::{PlayerId, Seats, Wind};
-use crate::shoupai::{Discard, DiscardKind, Shoupai, ShoupaiView, dapai_shoupai};
+use crate::shoupai::{Discard, DiscardKind, Shoupai, ShoupaiView};
 use crate::xiangting::{tingpai, xiangting};
 
 /// 打牌を通知して、返答を待つ状態。
@@ -22,19 +23,14 @@ pub(super) struct Dapai {
     kind: DiscardKind,
 }
 
-pub(super) fn enter(
-    mut ju: Ju,
-    lunban: Wind,
-    discard: Discard,
-    kind: DiscardKind,
-    shared: &mut Shared,
-) -> Phase {
+pub(super) fn enter(mut ju: Ju, lunban: Wind, result: DapaiResult, shared: &mut Shared) -> Phase {
+    let (discard, kind, waiting) = result.into_parts();
     ju.yifa[lunban] = false;
     ju.fengpai = ju.fengpai.dapai(ju.diyizimo, discard.tile);
     if !ju.shoupai[lunban].is_lizhi() {
         ju.neng_rong[lunban] = NengRong::Yes;
     }
-    let shoupai = Shoupai::from(dapai_shoupai(ju.shoupai[lunban].clone(), discard, kind));
+    let shoupai = Shoupai::from(waiting);
     ju.he[lunban].dapai(discard, kind);
     if kind == DiscardKind::Lizhi {
         ju.lizhi[lunban] = Some(if ju.diyizimo == Diyizimo::Yes {
