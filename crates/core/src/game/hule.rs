@@ -6,7 +6,7 @@ use super::{Phase, Shared};
 use crate::fulou::Kakan;
 use crate::hule::{HuleParam, Lizhi, Win, hule};
 use crate::message::{self, Message, Reply};
-use crate::rule::{DealerContinuation, GameLength};
+use crate::rule::{GameLength, Lianzhuang};
 use crate::seat::Wind;
 use crate::shoupai::Shoupai;
 use crate::tile::Tile;
@@ -79,7 +79,7 @@ fn announce(
         (Shoupai::AfterZimo(shoupai), _) => (shoupai, None),
         _ => panic!("和了の種類が手牌に合う"),
     };
-    let dealer_stays = shared.rule.dealer_continuation != DealerContinuation::None
+    let dealer_stays = shared.rule.lianzhuang != Lianzhuang::None
         && menfeng == Wind::East
         && shared.rule.game_length != GameLength::OneRound;
     let fenpei = result.fenpei;

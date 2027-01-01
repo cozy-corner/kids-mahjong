@@ -3,7 +3,7 @@ use super::last;
 use super::{Phase, Shared};
 use crate::choice::is_tingpai;
 use crate::message::{self, Message, PingjuKind, Reply};
-use crate::rule::{DealerContinuation, GameLength};
+use crate::rule::{GameLength, Lianzhuang};
 use crate::seat::{Seats, Wind};
 use crate::shoupai::{Shoupai, ShoupaiView};
 
@@ -71,7 +71,7 @@ fn tingpai_shoupai(ju: &Ju, shared: &Shared) -> (Seats<Option<Shoupai>>, bool) {
             continue;
         }
         if !rule.noten_penalty
-            && (rule.dealer_continuation != DealerContinuation::Tingpai || wind != Wind::East)
+            && (rule.lianzhuang != Lianzhuang::Tingpai || wind != Wind::East)
             && !seat_shoupai.is_lizhi()
         {
             continue;
@@ -80,8 +80,7 @@ fn tingpai_shoupai(ju: &Ju, shared: &Shared) -> (Seats<Option<Shoupai>>, bool) {
             && is_tingpai(waiting)
         {
             shoupai[wind] = Some(seat_shoupai.clone());
-            lianzhuang |=
-                rule.dealer_continuation == DealerContinuation::Tingpai && wind == Wind::East;
+            lianzhuang |= rule.lianzhuang == Lianzhuang::Tingpai && wind == Wind::East;
         }
     }
     (shoupai, lianzhuang)
@@ -116,9 +115,7 @@ pub(super) fn enter(ju: Ju, shared: &mut Shared) -> Phase {
         None if rule.noten_penalty => (PingjuKind::Exhaustive, noten_penalty_fenpei(&shoupai)),
         None => (PingjuKind::Exhaustive, Seats::from([0; 4])),
     };
-    if rule.dealer_continuation == DealerContinuation::Noten
-        || rule.game_length == GameLength::OneRound
-    {
+    if rule.lianzhuang == Lianzhuang::Noten || rule.game_length == GameLength::OneRound {
         lianzhuang = true;
     }
     announce(ju, kind, shoupai, fenpei, lianzhuang, false, shared)

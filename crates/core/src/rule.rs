@@ -102,7 +102,7 @@ pub enum SimultaneousWins {
 
 /// 親が連荘する条件。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DealerContinuation {
+pub enum Lianzhuang {
     /// 連荘しない。
     None,
     /// 親が和了したとき連荘する。
@@ -221,7 +221,7 @@ pub struct Rule {
     /// 同時に和了できる人数。
     pub simultaneous_wins: SimultaneousWins,
     /// 親の連荘の条件。
-    pub dealer_continuation: DealerContinuation,
+    pub lianzhuang: Lianzhuang,
     /// 持ち点が0未満になった人が出たら対局を終えるか（飛び終了）。
     pub end_on_bust: bool,
     /// 最終局で、親が連荘してトップなら対局を終えるか（オーラス止め）。
@@ -274,7 +274,7 @@ impl Default for Rule {
             noten_declaration: false,
             noten_penalty: true,
             simultaneous_wins: SimultaneousWins::Double,
-            dealer_continuation: DealerContinuation::Tingpai,
+            lianzhuang: Lianzhuang::Tingpai,
             end_on_bust: true,
             stop_at_last_round: true,
             extension: Extension::SuddenDeath,
@@ -322,7 +322,7 @@ mod tests {
         assert!(!r.noten_declaration);
         assert!(r.noten_penalty);
         assert_eq!(r.simultaneous_wins, SimultaneousWins::Double);
-        assert_eq!(r.dealer_continuation, DealerContinuation::Tingpai);
+        assert_eq!(r.lianzhuang, Lianzhuang::Tingpai);
         assert!(r.end_on_bust);
         assert!(r.stop_at_last_round);
         assert_eq!(r.extension, Extension::SuddenDeath);

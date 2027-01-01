@@ -1,8 +1,8 @@
 //! 電脳麻将の表記との変換。
 
 use mahjong_core::rule::{
-    DealerContinuation, Extension, GameLength, Hongpai as CoreRedTiles, Kuikae, LizhiAnkan,
-    RankPoint, RankPoints, Rule as CoreRule, SimultaneousWins, StartingDefen,
+    Extension, GameLength, Hongpai as CoreRedTiles, Kuikae, Lianzhuang, LizhiAnkan, RankPoint,
+    RankPoints, Rule as CoreRule, SimultaneousWins, StartingDefen,
 };
 use mahjong_core::tile::NPai;
 use mahjong_core::{
@@ -647,7 +647,7 @@ pub struct Rule {
     #[serde(rename = "最大同時和了数", skip_serializing_if = "Option::is_none")]
     pub simultaneous_wins: Option<u8>,
     #[serde(rename = "連荘方式", skip_serializing_if = "Option::is_none")]
-    pub dealer_continuation: Option<u8>,
+    pub lianzhuang: Option<u8>,
     #[serde(rename = "トビ終了あり", skip_serializing_if = "Option::is_none")]
     pub end_on_bust: Option<bool>,
     #[serde(rename = "オーラス止めあり", skip_serializing_if = "Option::is_none")]
@@ -796,15 +796,15 @@ pub fn rule(rule: &Rule) -> Result<CoreRule, RuleError> {
                 _ => None,
             },
         )?,
-        dealer_continuation: item(
+        lianzhuang: item(
             "連荘方式",
-            rule.dealer_continuation,
-            default.dealer_continuation,
+            rule.lianzhuang,
+            default.lianzhuang,
             |n| match n {
-                0 => Some(DealerContinuation::None),
-                1 => Some(DealerContinuation::Win),
-                2 => Some(DealerContinuation::Tingpai),
-                3 => Some(DealerContinuation::Noten),
+                0 => Some(Lianzhuang::None),
+                1 => Some(Lianzhuang::Win),
+                2 => Some(Lianzhuang::Tingpai),
+                3 => Some(Lianzhuang::Noten),
                 _ => None,
             },
         )?,
@@ -864,7 +864,7 @@ mod tests {
     use super::*;
     use crate::testing::{ankan, chi, peng};
     use mahjong_core::rule::{
-        DealerContinuation, Extension, GameLength, Hongpai, Kuikae, LizhiAnkan, RankPoints, Rule,
+        Extension, GameLength, Hongpai, Kuikae, Lianzhuang, LizhiAnkan, RankPoints, Rule,
         SimultaneousWins, StartingDefen,
     };
     use mahjong_core::tile::NPai;
@@ -1187,7 +1187,7 @@ mod tests {
             noten_declaration: true,
             noten_penalty: false,
             simultaneous_wins: SimultaneousWins::HeadBump,
-            dealer_continuation: DealerContinuation::Noten,
+            lianzhuang: Lianzhuang::Noten,
             end_on_bust: false,
             stop_at_last_round: false,
             extension: Extension::FixedFourRounds,

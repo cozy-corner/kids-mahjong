@@ -280,7 +280,7 @@ mod tests {
     use crate::message::testing::{call, kan};
     use crate::message::{Hule, PingjuKind, Zimo as ZimoMessage};
     use crate::rng::Seed;
-    use crate::rule::DealerContinuation;
+    use crate::rule::Lianzhuang;
     use crate::rule::{GameLength, Rule, SimultaneousWins};
     use crate::seat::Players;
     use crate::shoupai::Discard;
@@ -2214,7 +2214,7 @@ mod tests {
     #[test]
     fn the_dealers_win_rotates_without_continuation() {
         let rule = Rule {
-            dealer_continuation: DealerContinuation::None,
+            lianzhuang: Lianzhuang::None,
             ..Rule::default()
         };
         assert_eq!(jushu_changbang(&after_dealer_zimo(rule)).0, 1);
@@ -2414,10 +2414,10 @@ mod tests {
         assert!(pingju.shoupai[Wind::East].is_some());
     }
 
-    fn without_noten_penalty(dealer_continuation: DealerContinuation) -> Rule {
+    fn without_noten_penalty(dealer_continuation: Lianzhuang) -> Rule {
         Rule {
             noten_penalty: false,
-            dealer_continuation,
+            lianzhuang: dealer_continuation,
             ..without_nagashi_mangan()
         }
     }
@@ -2425,7 +2425,7 @@ mod tests {
     /// ノーテン罰なし
     #[test]
     fn no_points_move_without_the_noten_penalty() {
-        let rule = without_noten_penalty(DealerContinuation::Tingpai);
+        let rule = without_noten_penalty(Lianzhuang::Tingpai);
         let (pingju, _) = exhausted_pingju(rule, DEALER_AND_NORTH_TINGPAI, SILENT);
         assert_eq!(shown_seats(&pingju), [Wind::East]);
         assert_eq!(fenpei_of(&pingju), [0; 4]);
@@ -2441,7 +2441,7 @@ mod tests {
     /// ノーテン罰なしのルールの場合、リーチ者と親以外は手牌を開かないこと
     #[test]
     fn without_the_penalty_only_lizhi_and_the_dealer_show() {
-        let rule = without_noten_penalty(DealerContinuation::Tingpai);
+        let rule = without_noten_penalty(Lianzhuang::Tingpai);
         let (pingju, _) = exhausted_pingju(rule, LIZHI_AND_FULOU, SILENT);
         assert_eq!(shown_seats(&pingju), [Wind::East, Wind::South]);
     }
@@ -2449,14 +2449,14 @@ mod tests {
     /// ノーテン罰なしで和了連荘のルールの場合、リーチ者以外は手牌を開かないこと
     #[test]
     fn without_the_penalty_and_with_win_continuation_only_lizhi_shows() {
-        let rule = without_noten_penalty(DealerContinuation::Win);
+        let rule = without_noten_penalty(Lianzhuang::Win);
         let (pingju, _) = exhausted_pingju(rule, LIZHI_AND_FULOU, SILENT);
         assert_eq!(shown_seats(&pingju), [Wind::South]);
     }
 
-    fn continuation(dealer_continuation: DealerContinuation) -> Rule {
+    fn continuation(dealer_continuation: Lianzhuang) -> Rule {
         Rule {
-            dealer_continuation,
+            lianzhuang: dealer_continuation,
             ..without_nagashi_mangan()
         }
     }
@@ -2479,7 +2479,7 @@ mod tests {
     /// 和了連荘の場合、親のテンパイでも輪荘すること
     #[test]
     fn a_tenpai_dealer_rotates_with_win_continuation() {
-        let rule = continuation(DealerContinuation::Win);
+        let rule = continuation(Lianzhuang::Win);
         let (_, jushu) = exhausted_pingju(rule, DEALER_AND_NORTH_TINGPAI, SILENT);
         assert_eq!(jushu, 1);
     }
@@ -2487,7 +2487,7 @@ mod tests {
     /// ノーテン連荘の場合、親がノーテンでも連荘すること
     #[test]
     fn a_noten_dealer_continues_with_noten_continuation() {
-        let rule = continuation(DealerContinuation::Noten);
+        let rule = continuation(Lianzhuang::Noten);
         let (_, jushu) = exhausted_pingju(rule, ALL_NOTEN, SILENT);
         assert_eq!(jushu, 0);
     }
