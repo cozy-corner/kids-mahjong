@@ -2,7 +2,7 @@
 
 use crate::notation::{self, Dash, Empty, Reply};
 use mahjong_core::player::Player;
-use mahjong_core::{Call, Dapai, Discard, DiscardKind, FulouMessage, Message, ShoupaiView};
+use mahjong_core::{Call, Dapai, DapaiKind, DapaiMessage, FulouMessage, Message, ShoupaiView};
 
 const HULE: Reply = Reply::Hule { hule: Dash::Dash };
 const DAOPAI: Reply = Reply::Daopai { daopai: Dash::Dash };
@@ -43,25 +43,25 @@ fn action_zimo(player: &Player, gangzimo: bool) -> Vec<Reply> {
         replies.extend(
             drawn
                 .last()
-                .map(|&dapai| dapai_reply(dapai, DiscardKind::Normal)),
+                .map(|&dapai| dapai_reply(dapai, DapaiKind::Normal)),
         );
     } else {
         replies.extend(
             drawn
                 .into_iter()
-                .map(|dapai| dapai_reply(dapai, DiscardKind::Normal)),
+                .map(|dapai| dapai_reply(dapai, DapaiKind::Normal)),
         );
         replies.extend(
             player
                 .allow_lizhi(shoupai)
                 .into_iter()
-                .map(|dapai| dapai_reply(dapai, DiscardKind::Lizhi)),
+                .map(|dapai| dapai_reply(dapai, DapaiKind::Lizhi)),
         );
     }
     replies
 }
 
-fn action_dapai(player: &Player, message: &Message, dapai: &Dapai) -> Vec<Reply> {
+fn action_dapai(player: &Player, message: &Message, dapai: &DapaiMessage) -> Vec<Reply> {
     let shoupai = player.shoupai();
     let mut replies = Vec::new();
     if let Some(from) = player.menfeng().relative_to(dapai.menfeng) {
@@ -92,7 +92,7 @@ fn action_fulou(player: &Player, message: &FulouMessage) -> Vec<Reply> {
         .get_dapai(player.shoupai())
         .unwrap_or_default()
         .into_iter()
-        .map(|dapai| dapai_reply(dapai, DiscardKind::Normal))
+        .map(|dapai| dapai_reply(dapai, DapaiKind::Normal))
         .collect()
 }
 
@@ -116,7 +116,7 @@ fn fulou<M>(mianzi: Option<Vec<M>>, fulou: fn(M) -> Call) -> impl Iterator<Item 
         })
 }
 
-fn dapai_reply(dapai: Discard, kind: DiscardKind) -> Reply {
+fn dapai_reply(dapai: Dapai, kind: DapaiKind) -> Reply {
     Reply::Dapai {
         dapai: notation::discard(dapai, kind),
     }
@@ -128,7 +128,7 @@ mod tests {
     use crate::testing::{chi, kakan, peng};
     use mahjong_core::rule::Rule;
     use mahjong_core::{
-        DiscardFrom, Jicun, Jushu, Kaiju, Pai, PlayerId, Qipai, Round, Seats, Shoupai, Wind, Zimo,
+        DapaiFrom, Jicun, Jushu, Kaiju, Pai, PlayerId, Qipai, Round, Seats, Shoupai, Wind, Zimo,
     };
 
     fn pai(s: &str) -> Pai {
@@ -169,16 +169,16 @@ mod tests {
         })
     }
 
-    fn discard(menfeng: Wind, s: &str, from: DiscardFrom, kind: DiscardKind) -> Message {
-        Message::Dapai(Dapai {
+    fn discard(menfeng: Wind, s: &str, from: DapaiFrom, kind: DapaiKind) -> Message {
+        Message::Dapai(DapaiMessage {
             menfeng,
-            dapai: Discard { pai: pai(s), from },
+            dapai: Dapai { pai: pai(s), from },
             kind,
         })
     }
 
     fn dapai(menfeng: Wind, s: &str) -> Message {
-        discard(menfeng, s, DiscardFrom::Drawn, DiscardKind::Normal)
+        discard(menfeng, s, DapaiFrom::Drawn, DapaiKind::Normal)
     }
 
     fn fulou(s: &str) -> Reply {
@@ -232,7 +232,7 @@ mod tests {
         act(&mut player, zimo(Wind::East, Some("s1")));
         act(
             &mut player,
-            discard(Wind::East, "s1", DiscardFrom::Drawn, DiscardKind::Lizhi),
+            discard(Wind::East, "s1", DapaiFrom::Drawn, DapaiKind::Lizhi),
         );
         let seen = act(&mut player, zimo(Wind::East, Some("p9")));
         assert_eq!(seen, dapai_replies(&["p9_"]));

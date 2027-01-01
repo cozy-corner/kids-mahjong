@@ -12,15 +12,15 @@ use crate::hule::LizhiKind;
 use crate::message::{self, Message, PingjuKind, Reply};
 use crate::rule::SimultaneousWins;
 use crate::seat::{PlayerId, Seats, Wind};
-use crate::shoupai::{Discard, DiscardKind, Shoupai, ShoupaiView};
+use crate::shoupai::{DapaiKind, Shoupai, ShoupaiView};
 use crate::xiangting::{tingpai, xiangting};
 
 /// 打牌を通知して、返答を待つ状態。
 pub(super) struct Dapai {
     ju: Ju,
     lunban: Wind,
-    dapai: Discard,
-    kind: DiscardKind,
+    dapai: crate::shoupai::Dapai,
+    kind: DapaiKind,
 }
 
 pub(super) fn enter(mut ju: Ju, lunban: Wind, result: DapaiResult, shared: &mut Shared) -> Status {
@@ -32,7 +32,7 @@ pub(super) fn enter(mut ju: Ju, lunban: Wind, result: DapaiResult, shared: &mut 
     }
     let shoupai = Shoupai::from(waiting);
     ju.he[lunban].dapai(dapai, kind);
-    if kind == DiscardKind::Lizhi {
+    if kind == DapaiKind::Lizhi {
         ju.lizhi[lunban] = Some(if ju.diyizimo == Diyizimo::Yes {
             LizhiKind::Double
         } else {
@@ -133,7 +133,7 @@ impl Dapai {
         if !hule.is_empty() {
             return hule::start(ju, lunban, Cause::Dapai(dapai.pai), hule, shared);
         }
-        if kind == DiscardKind::Lizhi {
+        if kind == DapaiKind::Lizhi {
             shared.defen[ju.seating.player_id(lunban)] -= 1000;
             shared.round.jicun.lizhibang += 1;
             if shared.rule.abortive_draws && Wind::ALL.iter().all(|&wind| ju.lizhi[wind].is_some())

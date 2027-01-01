@@ -6,7 +6,7 @@ use crate::pai::Pai;
 use crate::rule::{RankPoint, Rule};
 use crate::seat::{PlayerId, Players, Seats, Wind};
 use crate::seating::Round;
-use crate::shoupai::{AfterZimo, Discard, DiscardKind, Shoupai, WaitingZimo};
+use crate::shoupai::{AfterZimo, DapaiKind, Shoupai, WaitingZimo};
 
 /// 対局の開始。
 #[derive(Debug, Clone, PartialEq)]
@@ -69,9 +69,9 @@ pub struct Dapai {
     /// 打った席。
     pub menfeng: Wind,
     /// 打った牌。
-    pub dapai: Discard,
+    pub dapai: crate::shoupai::Dapai,
     /// リーチの宣言を伴うか。
-    pub kind: DiscardKind,
+    pub kind: DapaiKind,
 }
 
 /// チー・ポン・大明槓。
@@ -235,7 +235,7 @@ pub enum Reply {
     /// 加槓・暗槓する。
     Gang(crate::fulou::Gang),
     /// 打牌する。
-    Dapai(Discard, DiscardKind),
+    Dapai(crate::shoupai::Dapai, DapaiKind),
     /// チー・ポン・大明槓する。
     Fulou(Call),
 }
@@ -305,7 +305,7 @@ pub(crate) mod testing {
     use crate::hule::Jicun;
     use crate::seating::{Jushu, Round};
     use crate::shoupai::testing::waiting_zimo;
-    use crate::shoupai::{Discard, DiscardFrom, DiscardKind};
+    use crate::shoupai::{DapaiFrom, DapaiKind};
 
     pub(crate) fn pai(s: &str) -> Pai {
         Pai::parse(s).unwrap()
@@ -357,10 +357,10 @@ pub(crate) mod testing {
         })
     }
 
-    pub(crate) fn dapai(menfeng: Wind, s: &str, from: DiscardFrom, kind: DiscardKind) -> Message {
+    pub(crate) fn dapai(menfeng: Wind, s: &str, from: DapaiFrom, kind: DapaiKind) -> Message {
         Message::Dapai(Dapai {
             menfeng,
-            dapai: Discard { pai: pai(s), from },
+            dapai: crate::shoupai::Dapai { pai: pai(s), from },
             kind,
         })
     }

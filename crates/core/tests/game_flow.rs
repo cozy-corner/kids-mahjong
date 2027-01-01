@@ -1,7 +1,7 @@
 use mahjong_core::cpu;
 use mahjong_core::rule::Rule;
 use mahjong_core::{
-    Discard, DiscardFrom, DiscardKind, Game, Message, Player, Player0201, PlayerId, Players, Reply,
+    Dapai, DapaiFrom, DapaiKind, Game, Message, Player, Player0201, PlayerId, Players, Reply,
     Response, Seed, State, StepError, Strategy,
 };
 
@@ -12,11 +12,11 @@ impl Player for Tsumogiri {
         match msg {
             Message::Zimo(zimo) | Message::Gangzimo(zimo) => Response::Reply(match zimo.pai {
                 Some(pai) => Reply::Dapai(
-                    Discard {
+                    Dapai {
                         pai,
-                        from: DiscardFrom::Drawn,
+                        from: DapaiFrom::Drawn,
                     },
-                    DiscardKind::Normal,
+                    DapaiKind::Normal,
                 ),
                 None => Reply::None,
             }),

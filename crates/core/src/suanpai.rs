@@ -1,6 +1,6 @@
 //! 牌数の把握。見えている牌から、残りの枚数・牌の価値・捨て牌の危険度を数える。
 
-use crate::he::Discarded;
+use crate::he::HeDapai;
 use crate::pai::{N_KIND, NPai, Pai, PaiKind, Rank, Suit};
 use crate::player::Player;
 use crate::seat::{Seats, Wind};
@@ -74,7 +74,7 @@ impl SuanPai {
         suanpai
     }
 
-    fn add_dapai<'a>(&mut self, menfeng: Wind, he: impl IntoIterator<Item = &'a Discarded>) {
+    fn add_dapai<'a>(&mut self, menfeng: Wind, he: impl IntoIterator<Item = &'a HeDapai>) {
         for discarded in he {
             let slot = PaiCounts::slot(discarded.dapai.pai.kind());
             self.dapai[menfeng][slot] = true;
@@ -206,7 +206,7 @@ mod tests {
     use crate::player::Player;
     use crate::rule::Hongpai;
     use crate::rule::Rule;
-    use crate::shoupai::{DiscardFrom, DiscardKind};
+    use crate::shoupai::{DapaiFrom, DapaiKind};
 
     fn hongpai(m: u8, p: u8, s: u8) -> Rule {
         let count = |n| NPai::new(n).unwrap();
@@ -241,8 +241,8 @@ mod tests {
         counts
     }
 
-    fn dapai(menfeng: Wind, s: &str, kind: DiscardKind) -> Message {
-        testing::dapai(menfeng, s, DiscardFrom::Hand, kind)
+    fn dapai(menfeng: Wind, s: &str, kind: DapaiKind) -> Message {
+        testing::dapai(menfeng, s, DapaiFrom::Hand, kind)
     }
 
     const OWN: Wind = Wind::East;
@@ -324,7 +324,7 @@ mod tests {
     #[test]
     fn a_new_deal_starts_the_count_over() {
         let mut table = table();
-        table.feed(&dapai(OTHER, "m1", DiscardKind::Lizhi));
+        table.feed(&dapai(OTHER, "m1", DapaiKind::Lizhi));
         table.feed(&testing::qipai(Wind::East, 0, "z2", "m123p456s789z1234"));
         let suanpai = table.suanpai();
         assert_eq!(counts(&suanpai, 'm'), [1, 3, 3, 3, 4, 4, 4, 4, 4, 4]);
@@ -365,13 +365,13 @@ mod tests {
         own.feed(&testing::dapai(
             OWN,
             "m0",
-            DiscardFrom::Drawn,
-            DiscardKind::Normal,
+            DapaiFrom::Drawn,
+            DapaiKind::Normal,
         ));
         assert_eq!(counts(&own.suanpai(), 'm'), [0, 4, 4, 4, 4, 3, 4, 4, 4, 4]);
 
         let mut other = table();
-        other.feed(&dapai(OTHER, "m0", DiscardKind::Normal));
+        other.feed(&dapai(OTHER, "m0", DapaiKind::Normal));
         assert_eq!(
             counts(&other.suanpai(), 'm'),
             [0, 4, 4, 4, 4, 3, 4, 4, 4, 4]
@@ -381,7 +381,7 @@ mod tests {
     #[test]
     fn the_tiles_of_a_chi_are_counted_once() {
         let mut other = table();
-        other.feed(&dapai(OTHER, "p4", DiscardKind::Normal));
+        other.feed(&dapai(OTHER, "p4", DapaiKind::Normal));
         other.feed(&fulou(Wind::West, "p34-0"));
         assert_eq!(
             counts(&other.suanpai(), 'p'),
@@ -389,7 +389,7 @@ mod tests {
         );
 
         let mut own = table_with("p30z55556666777");
-        own.feed(&dapai(Wind::North, "p4", DiscardKind::Normal));
+        own.feed(&dapai(Wind::North, "p4", DapaiKind::Normal));
         own.feed(&fulou(OWN, "p34-0"));
         assert_eq!(counts(&own.suanpai(), 'p'), [0, 4, 4, 3, 3, 3, 4, 4, 4, 4]);
     }
@@ -397,7 +397,7 @@ mod tests {
     #[test]
     fn the_tiles_of_a_peng_are_counted_once() {
         let mut table = table();
-        table.feed(&dapai(Wind::West, "p0", DiscardKind::Normal));
+        table.feed(&dapai(Wind::West, "p0", DapaiKind::Normal));
         table.feed(&fulou(OTHER, "p550="));
         assert_eq!(
             counts(&table.suanpai(), 'p'),
@@ -408,7 +408,7 @@ mod tests {
     #[test]
     fn the_tiles_of_a_daiminkan_are_counted_once() {
         let mut table = table();
-        table.feed(&dapai(Wind::West, "s5", DiscardKind::Normal));
+        table.feed(&dapai(Wind::West, "s5", DapaiKind::Normal));
         table.feed(&fulou(OTHER, "s5505="));
         assert_eq!(
             counts(&table.suanpai(), 's'),
@@ -431,7 +431,7 @@ mod tests {
         );
 
         let mut kakan = table();
-        kakan.feed(&dapai(Wind::West, "s5", DiscardKind::Normal));
+        kakan.feed(&dapai(Wind::West, "s5", DapaiKind::Normal));
         kakan.feed(&fulou(OTHER, "s555+"));
         kakan.feed(&gang(OTHER, "s555+0"));
         assert_eq!(
@@ -507,18 +507,18 @@ mod tests {
     #[test]
     fn a_tile_the_seat_has_discarded_is_safe() {
         let mut table = table();
-        table.feed(&dapai(OTHER, "z1", DiscardKind::Normal));
+        table.feed(&dapai(OTHER, "z1", DapaiKind::Normal));
         assert_eq!(danger(&table, "z1"), 0);
     }
 
     #[test]
     fn an_honor_gets_safer_as_it_is_seen() {
         let mut table = table();
-        table.feed(&dapai(OTHER, "z1", DiscardKind::Normal));
+        table.feed(&dapai(OTHER, "z1", DapaiKind::Normal));
         let mut seen = Vec::new();
         for _ in 0..4 {
             seen.push(danger(&table, "z2"));
-            table.feed(&dapai(Wind::West, "z2", DiscardKind::Normal));
+            table.feed(&dapai(Wind::West, "z2", DapaiKind::Normal));
         }
         assert_eq!(seen, [3, 3, 2, 1]);
         assert_eq!(danger(&table, "z2"), 0);
@@ -551,7 +551,7 @@ mod tests {
             ("m5", vec![("m2", 4), ("m8", 4)]),
             ("m6", vec![("m3", 5), ("m7", 5)]),
         ] {
-            table.feed(&dapai(OTHER, p, DiscardKind::Normal));
+            table.feed(&dapai(OTHER, p, DapaiKind::Normal));
             for (s, expected) in checks {
                 assert_eq!(danger(&table, s), expected, "{s} after {p}");
             }
@@ -569,7 +569,7 @@ mod tests {
             ("p8", "p0", 4),
             ("p9", "p6", 4),
         ] {
-            table.feed(&dapai(OTHER, p, DiscardKind::Normal));
+            table.feed(&dapai(OTHER, p, DapaiKind::Normal));
             assert_eq!(danger(&table, s), expected, "{s} after {p}");
         }
     }
@@ -577,8 +577,8 @@ mod tests {
     #[test]
     fn a_lizhi_seat_is_safe_on_every_tile_discarded_after_the_declaration() {
         let mut table = table();
-        table.feed(&dapai(OTHER, "m1", DiscardKind::Lizhi));
-        table.feed(&dapai(Wind::West, "p5", DiscardKind::Normal));
+        table.feed(&dapai(OTHER, "m1", DapaiKind::Lizhi));
+        table.feed(&dapai(Wind::West, "p5", DapaiKind::Normal));
         assert_eq!(danger(&table, "p0"), 0);
         assert_eq!(table.suanpai().suan_weixian(pai("p5"), Wind::North), 12);
     }
@@ -586,8 +586,8 @@ mod tests {
     #[test]
     fn a_discard_before_the_lizhi_is_not_safe_against_it() {
         let mut table = table();
-        table.feed(&dapai(Wind::West, "p5", DiscardKind::Normal));
-        table.feed(&dapai(OTHER, "m1", DiscardKind::Lizhi));
+        table.feed(&dapai(Wind::West, "p5", DapaiKind::Normal));
+        table.feed(&dapai(OTHER, "m1", DapaiKind::Lizhi));
         assert_eq!(danger(&table, "p5"), 12);
     }
 
@@ -598,10 +598,10 @@ mod tests {
         table.feed(&testing::dapai(
             OWN,
             "m1",
-            DiscardFrom::Drawn,
-            DiscardKind::Lizhi,
+            DapaiFrom::Drawn,
+            DapaiKind::Lizhi,
         ));
-        table.feed(&dapai(Wind::West, "p5", DiscardKind::Normal));
+        table.feed(&dapai(Wind::West, "p5", DapaiKind::Normal));
         assert_eq!(table.suanpai().suan_weixian(pai("p5"), OWN), 12);
     }
 }

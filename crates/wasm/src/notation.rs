@@ -6,10 +6,10 @@ use mahjong_core::rule::{
     RankPoints, Rule as CoreRule, SimultaneousWins, StartingDefen,
 };
 use mahjong_core::{
-    Call, Damanguan, Discard, DiscardFrom, DiscardKind, Discarded, FanpaiKind, Fulou, Gang,
-    GuoshiWait, Haidi, HudiItem as CoreHudiItem, HuleDetail, HuleValue, JiulianWait, Message,
-    OpenHand, Pai, ParseError, PingjuKind, PlayerId, Relative, Sanyuanpai, ShoupaiView, SiankeWait,
-    Sixihu, Tianhu, Value, Wind, Yaku,
+    Call, Damanguan, Dapai, DapaiFrom, DapaiKind, FanpaiKind, Fulou, Gang, GuoshiWait, Haidi,
+    HeDapai, HudiItem as CoreHudiItem, HuleDetail, HuleValue, JiulianWait, Message, OpenHand, Pai,
+    ParseError, PingjuKind, PlayerId, Relative, Sanyuanpai, ShoupaiView, SiankeWait, Sixihu,
+    Tianhu, Value, Wind, Yaku,
 };
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -272,12 +272,12 @@ pub enum Reply {
 }
 
 /// 打牌の表記。ツモ切りは `_`、リーチは `*`。
-pub(crate) fn discard(dapai: Discard, kind: DiscardKind) -> String {
+pub(crate) fn discard(dapai: Dapai, kind: DapaiKind) -> String {
     let mut p = dapai.pai.to_string();
-    if dapai.from == DiscardFrom::Drawn {
+    if dapai.from == DapaiFrom::Drawn {
         p.push('_');
     }
-    if kind == DiscardKind::Lizhi {
+    if kind == DapaiKind::Lizhi {
         p.push('*');
     }
     p
@@ -319,7 +319,7 @@ pub(crate) fn hidden(shoupai: &OpenHand) -> Shoupai {
 }
 
 /// 河の牌の表記。
-pub(crate) fn discarded(discarded: &Discarded) -> String {
+pub(crate) fn discarded(discarded: &HeDapai) -> String {
     let mut p = discard(discarded.dapai, discarded.kind);
     p.extend(discarded.called_from.map(Relative::symbol));
     p
@@ -573,15 +573,15 @@ pub fn reply(reply: &Reply) -> Result<mahjong_core::Reply, ParseError> {
         }),
         Reply::Dapai { dapai } => {
             let (p, kind) = match dapai.strip_suffix('*') {
-                Some(rest) => (rest, DiscardKind::Lizhi),
-                None => (dapai.as_str(), DiscardKind::Normal),
+                Some(rest) => (rest, DapaiKind::Lizhi),
+                None => (dapai.as_str(), DapaiKind::Normal),
             };
             let (p, from) = match p.strip_suffix('_') {
-                Some(rest) => (rest, DiscardFrom::Drawn),
-                None => (p, DiscardFrom::Hand),
+                Some(rest) => (rest, DapaiFrom::Drawn),
+                None => (p, DapaiFrom::Hand),
             };
             let pai = Pai::parse(p)?;
-            Core::Dapai(Discard { pai, from }, kind)
+            Core::Dapai(Dapai { pai, from }, kind)
         }
         Reply::None(Empty {}) => Core::None,
     })
@@ -914,21 +914,21 @@ mod tests {
         assert_eq!(
             core_reply(json!({"dapai": "m0_*"})),
             Some(Ok(mahjong_core::Reply::Dapai(
-                Discard {
+                Dapai {
                     pai: pai("m0"),
-                    from: DiscardFrom::Drawn
+                    from: DapaiFrom::Drawn
                 },
-                DiscardKind::Lizhi
+                DapaiKind::Lizhi
             )))
         );
         assert_eq!(
             core_reply(json!({"dapai": "p3"})),
             Some(Ok(mahjong_core::Reply::Dapai(
-                Discard {
+                Dapai {
                     pai: pai("p3"),
-                    from: DiscardFrom::Hand
+                    from: DapaiFrom::Hand
                 },
-                DiscardKind::Normal
+                DapaiKind::Normal
             )))
         );
         assert_eq!(
@@ -1025,13 +1025,13 @@ mod tests {
             qijia: PlayerId::ALL[2],
         });
         assert_eq!(json_of(kaiju), json!({"kaiju": {"id": 1, "qijia": 2}}));
-        let dapai = Message::Dapai(mahjong_core::Dapai {
+        let dapai = Message::Dapai(mahjong_core::DapaiMessage {
             menfeng: Wind::West,
-            dapai: Discard {
+            dapai: Dapai {
                 pai: pai("s1"),
-                from: DiscardFrom::Drawn,
+                from: DapaiFrom::Drawn,
             },
-            kind: DiscardKind::Lizhi,
+            kind: DapaiKind::Lizhi,
         });
         assert_eq!(json_of(dapai), json!({"dapai": {"l": 2, "p": "s1_*"}}));
         let chi = chi("m1-23");

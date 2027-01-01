@@ -5,7 +5,7 @@ use crate::fulou::Call;
 use crate::message::{self, Message, Reply};
 use crate::seat::{PlayerId, Seats, Wind};
 use crate::shoupai::fulou_shoupai;
-use crate::shoupai::{DiscardKind, Shoupai};
+use crate::shoupai::{DapaiKind, Shoupai};
 
 /// 副露を通知して、返答を待つ状態。
 pub(super) struct Fulou {
@@ -50,9 +50,9 @@ impl Fulou {
             return reply == Reply::None;
         }
         match reply {
-            Reply::Dapai(dapai, DiscardKind::Normal) => self
+            Reply::Dapai(dapai, DapaiKind::Normal) => self
                 .ju
-                .try_dapai(shared, menfeng, dapai, DiscardKind::Normal)
+                .try_dapai(shared, menfeng, dapai, DapaiKind::Normal)
                 .is_some(),
             _ => false,
         }

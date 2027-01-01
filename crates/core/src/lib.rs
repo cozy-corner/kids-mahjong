@@ -29,14 +29,14 @@ pub use fulou::{
     Ankan, Call, Chi, Daiminkan, Fulou, FulouPai, Gang, Kakan, NFulou, Peng, Relative,
 };
 pub use game::{Game, Player, Response, State, Step, StepError, Utterance};
-pub use he::{Discarded, He};
+pub use he::{He, HeDapai};
 pub use hule::{
     Fu, HudiItem, HudiList, HudiRow, HuleDetail, HuleError, HuleParam, HuleParamError, HuleResult,
     HuleValue, Jicun, Lizhi, LizhiKind, Rong, Win, hule,
 };
 pub use message::{
-    Dapai, Fulou as FulouMessage, Gang as GangMessage, Hule, Jieju, Kaigang, Kaiju, Message,
-    Pingju, PingjuKind, Placing, Qipai, QipaiAll, Reply, Zimo, ZimoAll,
+    Dapai as DapaiMessage, Fulou as FulouMessage, Gang as GangMessage, Hule, Jieju, Kaigang, Kaiju,
+    Message, Pingju, PingjuKind, Placing, Qipai, QipaiAll, Reply, Zimo, ZimoAll,
 };
 pub use pai::{Pai, PaiKind, ParseError, Rank, Shupai, Suit, Zipai};
 pub use rng::{Rng, Seed};
@@ -44,8 +44,8 @@ pub use seat::{PlayerId, Players, Seats, Wind};
 pub use seating::{Jushu, Round, Seating};
 pub use shan::{Paishu, Shan};
 pub use shoupai::{
-    AfterFulou, AfterZimo, Discard, DiscardFrom, DiscardKind, FulouShoupai, LizhiShoupai,
-    MenqianShoupai, Shoupai, ShoupaiView, WaitingZimo, ZimoShoupai,
+    AfterFulou, AfterZimo, Dapai, DapaiFrom, DapaiKind, FulouShoupai, LizhiShoupai, MenqianShoupai,
+    Shoupai, ShoupaiView, WaitingZimo, ZimoShoupai,
 };
 pub use suanpai::SuanPai;
 pub use xiangting::{

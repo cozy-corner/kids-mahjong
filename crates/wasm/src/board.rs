@@ -98,9 +98,9 @@ mod tests {
     use crate::testing::{daiminkan, peng};
     use mahjong_core::rule::Rule;
     use mahjong_core::{
-        Damanguan, DamanguanMultiple, Dapai, Discard, DiscardFrom, DiscardKind, FulouMessage, Hule,
-        HuleDetail, HuleResult, Jicun, Jushu, Kaigang, Kaiju, Message, Pai, Pingju, PingjuKind,
-        PlayerId, Qipai, Round, Seats, Shoupai as CoreShoupai, Zimo,
+        Damanguan, DamanguanMultiple, Dapai, DapaiFrom, DapaiKind, DapaiMessage, FulouMessage,
+        Hule, HuleDetail, HuleResult, Jicun, Jushu, Kaigang, Kaiju, Message, Pai, Pingju,
+        PingjuKind, PlayerId, Qipai, Round, Seats, Shoupai as CoreShoupai, Zimo,
     };
 
     fn pai(s: &str) -> Pai {
@@ -140,13 +140,13 @@ mod tests {
     }
 
     fn dapai(menfeng: Wind, s: &str) -> Message {
-        Message::Dapai(Dapai {
+        Message::Dapai(DapaiMessage {
             menfeng,
-            dapai: Discard {
+            dapai: Dapai {
                 pai: pai(s),
-                from: DiscardFrom::Drawn,
+                from: DapaiFrom::Drawn,
             },
-            kind: DiscardKind::Normal,
+            kind: DapaiKind::Normal,
         })
     }
 
@@ -200,13 +200,13 @@ mod tests {
             menfeng: Wind::East,
             m: peng.into(),
         }));
-        core.apply(&Message::Dapai(Dapai {
+        core.apply(&Message::Dapai(DapaiMessage {
             menfeng: Wind::East,
-            dapai: Discard {
+            dapai: Dapai {
                 pai: pai("z5"),
-                from: DiscardFrom::Hand,
+                from: DapaiFrom::Hand,
             },
-            kind: DiscardKind::Normal,
+            kind: DapaiKind::Normal,
         }));
         core.apply(&zimo(Wind::South, None));
         core.apply(&dapai(Wind::South, "p9"));
