@@ -38,7 +38,7 @@ pub(super) fn qipai(shared: &mut Shared) -> Status {
         changbang: shared.round.jicun.changbang,
     };
     let messages = ju.to_each(|wind| Message::Qipai(all.view_for(wind)));
-    let phase = Status::Qipai(ju);
-    shared.call_players(&phase, messages);
-    phase
+    let status = Status::Qipai(ju);
+    shared.call_players(&status, messages);
+    status
 }

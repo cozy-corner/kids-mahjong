@@ -34,13 +34,13 @@ pub(super) fn enter(
     }
     let message = Message::Fulou(message::Fulou { menfeng, m: call });
     let messages = ju.to_all(&message);
-    let phase = Status::Fulou(Fulou {
+    let status = Status::Fulou(Fulou {
         ju,
         lunban: menfeng,
         fulou: call,
     });
-    shared.call_players(&phase, messages);
-    phase
+    shared.call_players(&status, messages);
+    status
 }
 
 impl Fulou {

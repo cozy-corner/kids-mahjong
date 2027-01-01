@@ -24,13 +24,13 @@ pub(super) fn zimo(mut ju: Ju, lunban: Wind, shared: &mut Shared) -> Status {
         pai: tile,
     };
     let messages = ju.to_each(|wind| Message::Zimo(all.view_for(wind)));
-    let phase = Status::Zimo(Zimo {
+    let status = Status::Zimo(Zimo {
         ju,
         lunban,
         cause: Cause::Zimo,
     });
-    shared.call_players(&phase, messages);
-    phase
+    shared.call_players(&status, messages);
+    status
 }
 
 pub(super) fn gangzimo(mut ju: Ju, lunban: Wind, fulou: Fulou, shared: &mut Shared) -> Status {
@@ -46,13 +46,13 @@ pub(super) fn gangzimo(mut ju: Ju, lunban: Wind, fulou: Fulou, shared: &mut Shar
         pai: tile,
     };
     let messages = ju.to_each(|wind| Message::Gangzimo(all.view_for(wind)));
-    let phase = Status::Zimo(Zimo {
+    let status = Status::Zimo(Zimo {
         ju,
         lunban,
         cause: Cause::Lingshang,
     });
-    shared.call_players(&phase, messages);
-    phase
+    shared.call_players(&status, messages);
+    status
 }
 
 impl Zimo {

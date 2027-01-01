@@ -146,14 +146,14 @@ fn announce(
         fenpei,
     });
     let messages = ju.to_all(&message);
-    let phase = Status::Pingju(Pingju {
+    let status = Status::Pingju(Pingju {
         ju,
         fenpei,
         lianzhuang,
         no_game,
     });
-    shared.call_players(&phase, messages);
-    phase
+    shared.call_players(&status, messages);
+    status
 }
 
 impl Pingju {

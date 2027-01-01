@@ -13,7 +13,7 @@ pub(super) fn kaiju(shared: &mut Shared) -> Status {
             (id, Message::Kaiju(kaiju))
         })
         .to_vec();
-    let phase = Status::Kaiju;
-    shared.call_players(&phase, messages);
-    phase
+    let status = Status::Kaiju;
+    shared.call_players(&status, messages);
+    status
 }

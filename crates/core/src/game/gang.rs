@@ -29,13 +29,13 @@ pub(super) fn enter(mut ju: Ju, lunban: Wind, kan: Kan, shared: &mut Shared) -> 
         m: kan,
     });
     let messages = ju.to_all(&message);
-    let phase = Status::Gang(Gang {
+    let status = Status::Gang(Gang {
         ju,
         lunban,
         gang: kan,
     });
-    shared.call_players(&phase, messages);
-    phase
+    shared.call_players(&status, messages);
+    status
 }
 
 impl Gang {
