@@ -34,8 +34,8 @@ pub(super) struct Defen {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct Pao {
-    pub(super) seat: Wind,
+pub(super) struct Baojia {
+    pub(super) baojia: Wind,
     pub(super) count: DamanguanMultiple,
 }
 
@@ -47,7 +47,7 @@ pub(super) enum Base {
     },
     Damanguan {
         total: Damanguan,
-        baojia: Option<Pao>,
+        baojia: Option<Baojia>,
     },
 }
 
@@ -82,9 +82,9 @@ pub(super) fn get_defen(
             let share = damanguan_base(liable) / if rong.is_some() { 2 } else { 1 };
             defen += share * rate;
             fenpei[menfeng] += share * rate;
-            fenpei[baojia.seat] -= share * rate;
+            fenpei[baojia.baojia] -= share * rate;
             let all = rong.is_none() && liable == total;
-            (damanguan_base(total) - share, all.then_some(baojia.seat))
+            (damanguan_base(total) - share, all.then_some(baojia.baojia))
         }
     };
     let payer = rong.map(|from| menfeng.shift(from)).or(baojia_pays_all);
@@ -172,7 +172,7 @@ mod tests {
     fn damanguan(total: u8, baojia: Option<(Wind, DamanguanMultiple)>) -> Base {
         Base::Damanguan {
             total: Damanguan::new(total).unwrap(),
-            baojia: baojia.map(|(seat, count)| Pao { seat, count }),
+            baojia: baojia.map(|(baojia, count)| Baojia { baojia, count }),
         }
     }
 
