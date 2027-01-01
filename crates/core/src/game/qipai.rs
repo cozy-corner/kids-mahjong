@@ -1,5 +1,5 @@
 use super::ju::{Fengpai, Ju};
-use super::{Phase, Shared};
+use super::{Shared, Status};
 use crate::choice::{Diyizimo, NGang, NengRong};
 use crate::he::He;
 use crate::message::{Message, QipaiAll};
@@ -7,7 +7,7 @@ use crate::seat::{Seats, Wind};
 use crate::seating::Seating;
 use crate::shoupai::{Shoupai, WaitingZimo};
 
-pub(super) fn qipai(shared: &mut Shared) -> Phase {
+pub(super) fn qipai(shared: &mut Shared) -> Status {
     let mut shan = shared.new_shan();
     let seating = Seating::new(shared.qijia, shared.round.jushu);
     let waiting: Seats<WaitingZimo> =
@@ -38,7 +38,7 @@ pub(super) fn qipai(shared: &mut Shared) -> Phase {
         changbang: shared.round.jicun.changbang,
     };
     let messages = ju.to_each(|wind| Message::Qipai(all.view_for(wind)));
-    let phase = Phase::Qipai(ju);
+    let phase = Status::Qipai(ju);
     shared.call_players(&phase, messages);
     phase
 }

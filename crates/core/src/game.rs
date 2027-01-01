@@ -93,7 +93,7 @@ impl fmt::Display for StepError {
 impl std::error::Error for StepError {}
 
 /// 局の進行の状態。返答を待つ状態は、その状態の通知を届けた直後の値で、返答を受けて次の状態になる。
-enum Phase {
+enum Status {
     Start,
     Kaiju,
     Qipai(ju::Ju),
@@ -107,35 +107,35 @@ enum Phase {
     Finished,
 }
 
-impl Phase {
+impl Status {
     /// 今の状態で、席 `id` の返答 `reply` が許されるか。
     fn is_valid(&self, shared: &Shared, id: PlayerId, reply: Reply) -> bool {
         match self {
-            Phase::Start | Phase::Finished => false,
-            Phase::Kaiju | Phase::Qipai(_) | Phase::Jieju => reply == Reply::None,
-            Phase::Zimo(state) => state.is_valid(shared, id, reply),
-            Phase::Dapai(state) => state.is_valid(shared, id, reply),
-            Phase::Fulou(state) => state.is_valid(shared, id, reply),
-            Phase::Gang(state) => state.is_valid(shared, id, reply),
-            Phase::Hule(state) => state.is_valid(reply),
-            Phase::Pingju(state) => state.is_valid(reply),
+            Status::Start | Status::Finished => false,
+            Status::Kaiju | Status::Qipai(_) | Status::Jieju => reply == Reply::None,
+            Status::Zimo(state) => state.is_valid(shared, id, reply),
+            Status::Dapai(state) => state.is_valid(shared, id, reply),
+            Status::Fulou(state) => state.is_valid(shared, id, reply),
+            Status::Gang(state) => state.is_valid(shared, id, reply),
+            Status::Hule(state) => state.is_valid(reply),
+            Status::Pingju(state) => state.is_valid(reply),
         }
     }
 
     /// 返答が揃った状態から、次の状態へ進む。
-    fn next(self, shared: &mut Shared) -> Phase {
+    fn next(self, shared: &mut Shared) -> Status {
         match self {
-            Phase::Start => kaiju::kaiju(shared),
-            Phase::Kaiju => qipai::qipai(shared),
-            Phase::Qipai(ju) => zimo::zimo(ju, Wind::East, shared),
-            Phase::Zimo(state) => state.next(shared),
-            Phase::Dapai(state) => state.next(shared),
-            Phase::Fulou(state) => state.next(shared),
-            Phase::Gang(state) => state.next(shared),
-            Phase::Hule(state) => state.next(shared),
-            Phase::Pingju(state) => state.next(shared),
-            Phase::Jieju => Phase::Finished,
-            Phase::Finished => Phase::Finished,
+            Status::Start => kaiju::kaiju(shared),
+            Status::Kaiju => qipai::qipai(shared),
+            Status::Qipai(ju) => zimo::zimo(ju, Wind::East, shared),
+            Status::Zimo(state) => state.next(shared),
+            Status::Dapai(state) => state.next(shared),
+            Status::Fulou(state) => state.next(shared),
+            Status::Gang(state) => state.next(shared),
+            Status::Hule(state) => state.next(shared),
+            Status::Pingju(state) => state.next(shared),
+            Status::Jieju => Status::Finished,
+            Status::Finished => Status::Finished,
         }
     }
 }
@@ -170,7 +170,7 @@ impl Shared {
     }
 
     /// `phase` の返答を待つ通知を届ける。
-    fn call_players(&mut self, phase: &Phase, messages: Vec<(PlayerId, Message)>) {
+    fn call_players(&mut self, phase: &Status, messages: Vec<(PlayerId, Message)>) {
         self.reply = Players::from([Reply::None; 4]);
         self.waiting.clear();
         for (id, message) in messages {
@@ -209,7 +209,7 @@ impl Shared {
 /// 4席の卓で進む対局。1手ずつ `step` で進め、人間の返答が要るときは待ち状態で止まる。
 pub struct Game {
     shared: Shared,
-    phase: Phase,
+    phase: Status,
 }
 
 impl Game {
@@ -239,7 +239,7 @@ impl Game {
                 #[cfg(test)]
                 next_shan: None,
             },
-            phase: Phase::Start,
+            phase: Status::Start,
         }
     }
 
@@ -253,11 +253,11 @@ impl Game {
             self.shared.reply[id] = reply;
             self.shared.waiting.retain(|&waiting| waiting != id);
         }
-        while self.shared.waiting.is_empty() && !matches!(self.phase, Phase::Finished) {
-            let phase = mem::replace(&mut self.phase, Phase::Finished);
+        while self.shared.waiting.is_empty() && !matches!(self.phase, Status::Finished) {
+            let phase = mem::replace(&mut self.phase, Status::Finished);
             self.phase = phase.next(&mut self.shared);
         }
-        let state = if matches!(self.phase, Phase::Finished) {
+        let state = if matches!(self.phase, Status::Finished) {
             State::Finished
         } else {
             State::Waiting(self.shared.waiting.clone())
@@ -1636,7 +1636,7 @@ mod tests {
 
     /// 配牌の返答を待っている局。
     fn ju(game: &mut Game) -> &mut ju::Ju {
-        let Phase::Qipai(ju) = &mut game.phase else {
+        let Status::Qipai(ju) = &mut game.phase else {
             panic!("配牌の返答を待っていない");
         };
         ju
@@ -2171,7 +2171,7 @@ mod tests {
 
     /// 次の局の局数と本場。
     fn jushu_changbang(game: &Game) -> (u8, u16) {
-        assert!(matches!(game.phase, Phase::Qipai(_)));
+        assert!(matches!(game.phase, Status::Qipai(_)));
         let round = game.shared.round;
         (round.jushu.get(), round.jicun.changbang)
     }

@@ -1,7 +1,7 @@
 use super::hule::{self, Cause};
 use super::ju::{Ju, zimo_shoupai};
 use super::pingju::no_shoupai;
-use super::{Phase, Shared, Utterance, dapai, gang, pingju};
+use super::{Shared, Status, Utterance, dapai, gang, pingju};
 use crate::choice::{Diyizimo, allow_pingju, get_gang_mianzi};
 use crate::fulou::Fulou;
 use crate::message::{Message, PingjuKind, Reply, ZimoAll};
@@ -16,7 +16,7 @@ pub(super) struct Zimo {
     cause: Cause,
 }
 
-pub(super) fn zimo(mut ju: Ju, lunban: Wind, shared: &mut Shared) -> Phase {
+pub(super) fn zimo(mut ju: Ju, lunban: Wind, shared: &mut Shared) -> Status {
     let tile = ju.shan.zimo();
     ju.shoupai[lunban] = zimo_shoupai(ju.shoupai[lunban].clone(), tile);
     let all = ZimoAll {
@@ -24,7 +24,7 @@ pub(super) fn zimo(mut ju: Ju, lunban: Wind, shared: &mut Shared) -> Phase {
         tile,
     };
     let messages = ju.to_each(|wind| Message::Zimo(all.view_for(wind)));
-    let phase = Phase::Zimo(Zimo {
+    let phase = Status::Zimo(Zimo {
         ju,
         lunban,
         cause: Cause::Zimo,
@@ -33,7 +33,7 @@ pub(super) fn zimo(mut ju: Ju, lunban: Wind, shared: &mut Shared) -> Phase {
     phase
 }
 
-pub(super) fn gangzimo(mut ju: Ju, lunban: Wind, fulou: Fulou, shared: &mut Shared) -> Phase {
+pub(super) fn gangzimo(mut ju: Ju, lunban: Wind, fulou: Fulou, shared: &mut Shared) -> Status {
     ju.diyizimo = Diyizimo::No;
     ju.yifa = Seats::from([false; 4]);
     let tile = ju.shan.gangzimo();
@@ -46,7 +46,7 @@ pub(super) fn gangzimo(mut ju: Ju, lunban: Wind, fulou: Fulou, shared: &mut Shar
         tile,
     };
     let messages = ju.to_each(|wind| Message::Gangzimo(all.view_for(wind)));
-    let phase = Phase::Zimo(Zimo {
+    let phase = Status::Zimo(Zimo {
         ju,
         lunban,
         cause: Cause::Lingshang,
@@ -76,7 +76,7 @@ impl Zimo {
         }
     }
 
-    pub(super) fn next(self, shared: &mut Shared) -> Phase {
+    pub(super) fn next(self, shared: &mut Shared) -> Status {
         let Zimo { ju, lunban, cause } = self;
         match ju.reply(shared, lunban) {
             Reply::Hule => {

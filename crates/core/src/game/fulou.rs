@@ -1,5 +1,5 @@
 use super::ju::Ju;
-use super::{Phase, Shared, dapai, zimo};
+use super::{Shared, Status, dapai, zimo};
 use crate::choice::Diyizimo;
 use crate::fulou::Call;
 use crate::message::{self, Message, Reply};
@@ -20,7 +20,7 @@ pub(super) fn enter(
     from: Wind,
     call: Call,
     shared: &mut Shared,
-) -> Phase {
+) -> Status {
     ju.diyizimo = Diyizimo::No;
     ju.yifa = Seats::from([false; 4]);
     ju.he[from].fulou(call);
@@ -34,7 +34,7 @@ pub(super) fn enter(
     }
     let message = Message::Fulou(message::Fulou { menfeng, m: call });
     let messages = ju.to_all(&message);
-    let phase = Phase::Fulou(Fulou {
+    let phase = Status::Fulou(Fulou {
         ju,
         lunban: menfeng,
         fulou: call,
@@ -58,7 +58,7 @@ impl Fulou {
         }
     }
 
-    pub(super) fn next(self, shared: &mut Shared) -> Phase {
+    pub(super) fn next(self, shared: &mut Shared) -> Status {
         let Fulou {
             ju,
             lunban,

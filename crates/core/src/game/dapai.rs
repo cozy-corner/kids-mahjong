@@ -1,7 +1,7 @@
 use super::hule::{self, Cause};
 use super::ju::{Fengpai, Ju, OTHERS};
 use super::pingju::no_shoupai;
-use super::{Phase, Shared, Utterance, fulou, pingju, zimo};
+use super::{Shared, Status, Utterance, fulou, pingju, zimo};
 use crate::choice::{
     DapaiResult, Diyizimo, NengRong, allow_no_daopai, get_chi_mianzi, get_daiminkan_mianzi,
     get_peng_mianzi,
@@ -23,7 +23,7 @@ pub(super) struct Dapai {
     kind: DiscardKind,
 }
 
-pub(super) fn enter(mut ju: Ju, lunban: Wind, result: DapaiResult, shared: &mut Shared) -> Phase {
+pub(super) fn enter(mut ju: Ju, lunban: Wind, result: DapaiResult, shared: &mut Shared) -> Status {
     let (discard, kind, waiting) = result.into_parts();
     ju.yifa[lunban] = false;
     ju.fengpai = ju.fengpai.dapai(ju.diyizimo, discard.tile);
@@ -58,7 +58,7 @@ pub(super) fn enter(mut ju: Ju, lunban: Wind, result: DapaiResult, shared: &mut 
         kind,
     });
     let messages = ju.to_all(&message);
-    let phase = Phase::Dapai(Dapai {
+    let phase = Status::Dapai(Dapai {
         ju,
         lunban,
         dapai: discard,
@@ -112,7 +112,7 @@ impl Dapai {
         }
     }
 
-    pub(super) fn next(self, shared: &mut Shared) -> Phase {
+    pub(super) fn next(self, shared: &mut Shared) -> Status {
         let Dapai {
             mut ju,
             lunban,

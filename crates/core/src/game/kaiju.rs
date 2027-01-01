@@ -1,8 +1,8 @@
-use super::{Phase, Shared};
+use super::{Shared, Status};
 use crate::message::{Kaiju, Message};
 use crate::seat::PlayerId;
 
-pub(super) fn kaiju(shared: &mut Shared) -> Phase {
+pub(super) fn kaiju(shared: &mut Shared) -> Status {
     let messages = PlayerId::ALL
         .map(|id| {
             let kaiju = Kaiju {
@@ -13,7 +13,7 @@ pub(super) fn kaiju(shared: &mut Shared) -> Phase {
             (id, Message::Kaiju(kaiju))
         })
         .to_vec();
-    let phase = Phase::Kaiju;
+    let phase = Status::Kaiju;
     shared.call_players(&phase, messages);
     phase
 }

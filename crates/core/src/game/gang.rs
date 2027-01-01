@@ -1,6 +1,6 @@
 use super::hule::{self, Cause};
 use super::ju::Ju;
-use super::{Phase, Shared, Utterance, zimo};
+use super::{Shared, Status, Utterance, zimo};
 use crate::fulou::Kan;
 use crate::message::{self, Message, Reply};
 use crate::seat::{PlayerId, Wind};
@@ -14,7 +14,7 @@ pub(super) struct Gang {
     gang: Kan,
 }
 
-pub(super) fn enter(mut ju: Ju, lunban: Wind, kan: Kan, shared: &mut Shared) -> Phase {
+pub(super) fn enter(mut ju: Ju, lunban: Wind, kan: Kan, shared: &mut Shared) -> Status {
     let Shoupai::AfterZimo(shoupai) = ju.shoupai[lunban].clone() else {
         panic!("ツモ牌がある");
     };
@@ -29,7 +29,7 @@ pub(super) fn enter(mut ju: Ju, lunban: Wind, kan: Kan, shared: &mut Shared) -> 
         m: kan,
     });
     let messages = ju.to_all(&message);
-    let phase = Phase::Gang(Gang {
+    let phase = Status::Gang(Gang {
         ju,
         lunban,
         gang: kan,
@@ -54,7 +54,7 @@ impl Gang {
         }
     }
 
-    pub(super) fn next(self, shared: &mut Shared) -> Phase {
+    pub(super) fn next(self, shared: &mut Shared) -> Status {
         let Gang {
             mut ju,
             lunban,
