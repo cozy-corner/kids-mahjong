@@ -18,9 +18,9 @@ pub enum LastTile {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum FanpaiKind {
     /// 場風牌。
-    RoundWind(Wind),
+    Zhuangfeng(Wind),
     /// 自風牌。
-    SeatWind(Wind),
+    Menfeng(Wind),
     /// 三元牌。
     Dragon(Dragon),
 }

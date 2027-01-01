@@ -114,8 +114,8 @@ impl std::error::Error for HuleParamError {}
 #[derive(Debug, Clone, PartialEq)]
 pub struct HuleParam {
     pub(super) rule: Rule,
-    pub(super) round_wind: Wind,
-    pub(super) seat_wind: Wind,
+    pub(super) zhuangfeng: Wind,
+    pub(super) menfeng: Wind,
     pub(super) dora: Vec<Tile>,
     pub(super) lizhi: Option<Lizhi>,
     pub(super) deposits: Deposits,
@@ -126,8 +126,8 @@ impl HuleParam {
     /// ドラ表示牌・裏ドラ表示牌の枚数がルールに合わなければ `DoraCount`・`UraDoraCount`、ルールで一発がなしなのに一発があれば `YifaDisabled` を返す。
     pub fn new(
         rule: Rule,
-        round_wind: Wind,
-        seat_wind: Wind,
+        zhuangfeng: Wind,
+        menfeng: Wind,
         dora: Vec<Tile>,
         lizhi: Option<Lizhi>,
         deposits: Deposits,
@@ -151,8 +151,8 @@ impl HuleParam {
         }
         Ok(HuleParam {
             rule,
-            round_wind,
-            seat_wind,
+            zhuangfeng,
+            menfeng,
             dora,
             lizhi,
             deposits,

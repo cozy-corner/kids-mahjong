@@ -2802,19 +2802,19 @@ mod tests {
 
     /// 場風のみ・ツモ
     #[test]
-    fn the_round_wind_alone_allows_tsumo() {
+    fn the_zhuangfeng_alone_allows_tsumo() {
         south_zimo_of_z4("m123p456s789z4,z111=");
     }
 
     /// 自風のみ・ツモ
     #[test]
-    fn the_seat_wind_alone_allows_tsumo() {
+    fn the_menfeng_alone_allows_tsumo() {
         south_zimo_of_z4("m123p456s789z4,z222=");
     }
 
     /// 場風のみ・ロン
     #[test]
-    fn the_round_wind_alone_allows_ron() {
+    fn the_zhuangfeng_alone_allows_ron() {
         let game = with_shoupai(Wind::South, "m123p456s789z4,z111=", &["z4"]);
         let mut game = after_the_dealers_dapai(game, "z4");
         let step = reply_from(&mut game, Wind::South, Reply::Hule);

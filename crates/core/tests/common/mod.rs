@@ -147,8 +147,8 @@ fn yaku(name: &str) -> Option<Yaku> {
         let dragon = |h| Some(Yaku::Fanpai(FanpaiKind::Dragon(h)));
         let wind = winds.iter().find(|(n, _)| *n == w).map(|(_, w)| *w);
         return match kind {
-            "場風" => Some(Yaku::Fanpai(FanpaiKind::RoundWind(wind?))),
-            "自風" => Some(Yaku::Fanpai(FanpaiKind::SeatWind(wind?))),
+            "場風" => Some(Yaku::Fanpai(FanpaiKind::Zhuangfeng(wind?))),
+            "自風" => Some(Yaku::Fanpai(FanpaiKind::Menfeng(wind?))),
             "翻牌" => match w {
                 "白" => dragon(Dragon::White),
                 "發" => dragon(Dragon::Green),

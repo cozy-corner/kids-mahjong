@@ -36,21 +36,21 @@ pub(super) struct Hudi {
 }
 
 /// 雀頭の符の項目。1項目は2符。
-fn pair_fu(kind: TileKind, round_wind: Wind, seat_wind: Wind, rule: &Rule) -> Vec<HudiItem> {
+fn pair_fu(kind: TileKind, zhuangfeng: Wind, menfeng: Wind, rule: &Rule) -> Vec<HudiItem> {
     let TileKind::Honor(honor) = kind else {
         return Vec::new();
     };
     let mut items = Vec::new();
-    if honor == round_wind.honor() {
+    if honor == zhuangfeng.honor() {
         items.push(HudiItem::Zhuangfeng);
     }
-    if honor == seat_wind.honor() {
+    if honor == menfeng.honor() {
         items.push(HudiItem::Menfeng);
     }
     if honor.is_dragon() {
         items.push(HudiItem::Jiangpai);
     }
-    let double_wind = honor == round_wind.honor() && honor == seat_wind.honor();
+    let double_wind = honor == zhuangfeng.honor() && honor == menfeng.honor();
     if rule.double_wind_pair_two_fu && double_wind {
         return vec![HudiItem::Jiangpai];
     }
@@ -191,8 +191,8 @@ fn sum(parts: &[Part]) -> u8 {
 pub(super) fn get_hudi(
     groups: &[Group],
     completion: Completion,
-    round_wind: Wind,
-    seat_wind: Wind,
+    zhuangfeng: Wind,
+    menfeng: Wind,
     rule: &Rule,
 ) -> (Hudi, Vec<Part>) {
     let menqian = groups.iter().all(|g| g.exposure == Exposure::Concealed);
@@ -202,7 +202,7 @@ pub(super) fn get_hudi(
     for (i, g) in groups.iter().enumerate() {
         match g.shape {
             Shape::Pair(kind) => {
-                let items = pair_fu(kind, round_wind, seat_wind, rule);
+                let items = pair_fu(kind, zhuangfeng, menfeng, rule);
                 jiangpai.extend(items.into_iter().map(|item| part(item, 2, Some(i))));
                 if g.wait.is_some() {
                     waits.push(part(HudiItem::Danqi, 2, Some(i)));
