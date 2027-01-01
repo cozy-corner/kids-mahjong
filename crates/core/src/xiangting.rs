@@ -41,8 +41,8 @@ const SUIT_LEN: usize = 9;
 #[derive(Clone, Copy, Default)]
 struct Groups {
     sets: u8,
-    pairs: u8,
-    singles: u8,
+    dazi: u8,
+    guli: u8,
 }
 
 impl Groups {
@@ -60,8 +60,8 @@ impl std::ops::Add for Groups {
     fn add(self, other: Groups) -> Groups {
         Groups {
             sets: self.sets + other.sets,
-            pairs: self.pairs + other.pairs,
-            singles: self.singles + other.singles,
+            dazi: self.dazi + other.dazi,
+            guli: self.guli + other.guli,
         }
     }
 }
@@ -91,7 +91,7 @@ fn formula(mut m: u8, mut d: u8, mut g: u8, has_pair: bool) -> Shanten {
     Shanten::THIRTEEN.lowered_by(m * 3 + d * 2 + g)
 }
 
-fn partial_groups(suit: &[u8; SUIT_LEN]) -> Split {
+fn dazi(suit: &[u8; SUIT_LEN]) -> Split {
     let mut tiles = 0;
     let mut pairs = 0;
     let mut singles = 0;
@@ -107,24 +107,24 @@ fn partial_groups(suit: &[u8; SUIT_LEN]) -> Split {
     singles += tiles % 2;
     let x = Groups {
         sets: 0,
-        pairs,
-        singles,
+        dazi: pairs,
+        guli: singles,
     };
     Split { a: x, b: x }
 }
 
 fn merge(max: &mut Split, r: Split) {
-    if r.a.singles < max.a.singles || r.a.singles == max.a.singles && r.a.pairs < max.a.pairs {
+    if r.a.guli < max.a.guli || r.a.guli == max.a.guli && r.a.dazi < max.a.dazi {
         max.a = r.a;
     }
-    if r.b.sets > max.b.sets || r.b.sets == max.b.sets && r.b.pairs > max.b.pairs {
+    if r.b.sets > max.b.sets || r.b.sets == max.b.sets && r.b.dazi > max.b.dazi {
         max.b = r.b;
     }
 }
 
 fn split_suit(suit: &mut [u8; SUIT_LEN], n: usize) -> Split {
     if n >= SUIT_LEN {
-        return partial_groups(suit);
+        return dazi(suit);
     }
     let mut max = split_suit(suit, n + 1);
 
@@ -163,8 +163,8 @@ fn all_groups(counts: &TileCounts, n_fulou: NFulou, has_pair: bool) -> Shanten {
     for honor in Zipai::ALL {
         match counts[TileKind::Zipai(honor)].get() {
             3.. => z.sets += 1,
-            2 => z.pairs += 1,
-            1 => z.singles += 1,
+            2 => z.dazi += 1,
+            1 => z.guli += 1,
             0 => {}
         }
     }
@@ -178,7 +178,7 @@ fn all_groups(counts: &TileCounts, n_fulou: NFulou, has_pair: bool) -> Shanten {
                     ..Groups::default()
                 };
                 let x = after_fulou + m + p + s + z;
-                min = min.min(formula(x.sets, x.pairs, x.singles, has_pair));
+                min = min.min(formula(x.sets, x.dazi, x.guli, has_pair));
             }
         }
     }
