@@ -193,7 +193,7 @@ mod tests {
     use crate::seat::{Seats, Wind};
     use crate::shoupai::Shoupai;
     use crate::shoupai::ShoupaiView;
-    use crate::yaku::{DamanguanCount, Tianhu, Value};
+    use crate::yaku::{Damanguan, Tianhu, Value};
 
     fn hule_with(shoupai: &str, ron: Option<&str>, rule: Rule, dora: &str) -> HuleResult {
         let param = HuleParam::new(
@@ -232,7 +232,7 @@ mod tests {
     }
 
     fn count(n: u8) -> HuleValue {
-        HuleValue::Damanguan(DamanguanCount::new(n).unwrap())
+        HuleValue::Damanguan(Damanguan::new(n).unwrap())
     }
 
     #[test]

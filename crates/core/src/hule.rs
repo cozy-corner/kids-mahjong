@@ -15,8 +15,7 @@ use crate::pai::{NPai, Pai, PaiKind};
 use crate::seat::{Seats, Wind};
 use crate::shoupai::PaiCounts;
 use crate::shoupai::{ShoupaiCounts, ShoupaiView};
-use crate::yaku::{DamanguanCount, DamanguanMultiple, Fanshu, Tianhu, Value, Yaku};
-use damanguan::Damanguan;
+use crate::yaku::{Damanguan, DamanguanMultiple, Fanshu, Tianhu, Value, Yaku};
 pub use hudi::{Fu, HudiItem, HudiList, HudiRow};
 use hupai::FanshuList;
 use mianzi::Reading;
@@ -70,7 +69,7 @@ pub enum HuleValue {
         fu: Fu,
     },
     /// 役満。値は、複合役満を認めるルールでは役満の倍数の合計、認めないルールでは単一の役満。
-    Damanguan(DamanguanCount),
+    Damanguan(Damanguan),
 }
 
 /// 和了の価値の根拠。符の内訳は、翻と符で決まる和了だけが持つ。
@@ -84,7 +83,7 @@ pub enum HuleDetail {
         hudi: HudiList,
     },
     /// 役満。
-    Damanguan(DamanguanCount),
+    Damanguan(Damanguan),
 }
 
 /// 和了の結果。
@@ -236,7 +235,7 @@ pub fn hule(
             },
         )
         .chain(shape.map(|shape| {
-            let yakuman = Damanguan::with_shape(win, shape);
+            let yakuman = damanguan::Damanguan::with_shape(win, shape);
             damanguan_result(yakuman, &melds, win, param)
         }));
     let mut best: Option<HuleResult> = None;
@@ -312,7 +311,7 @@ fn regular_result(
 }
 
 fn damanguan_result(
-    yakuman: Damanguan,
+    yakuman: damanguan::Damanguan,
     melds: &[Fulou],
     win: Win,
     param: &HuleParam,
@@ -333,11 +332,11 @@ fn damanguan_result(
         .collect();
     let total = if rule.damanguan_compound {
         rest.iter()
-            .fold(DamanguanCount::from(first.1), |total, &(_, n)| {
+            .fold(Damanguan::from(first.1), |total, &(_, n)| {
                 total.checked_add(n).expect(DAMANGUAN_BOUND)
             })
     } else {
-        DamanguanCount::from(DamanguanMultiple::Single)
+        Damanguan::from(DamanguanMultiple::Single)
     };
     let yaku: Vec<_> = std::iter::once(first).chain(rest).collect();
     let pao = yaku
@@ -794,7 +793,7 @@ mod tests {
 
     #[test]
     fn outranks_compares_score_then_value_then_fu() {
-        let yakuman = HuleValue::Damanguan(DamanguanCount::from(DamanguanMultiple::Single));
+        let yakuman = HuleValue::Damanguan(Damanguan::from(DamanguanMultiple::Single));
         let r = |score, han, fu| (score, total(han, fu));
         assert!(outranks(r(8000, 2, 30), r(7700, 4, 30)));
         assert!(!outranks(r(7700, 4, 30), r(8000, 2, 30)));
