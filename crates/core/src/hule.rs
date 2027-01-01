@@ -486,7 +486,7 @@ mod tests {
     #[test]
     fn a_pinfu_tsumo_has_only_the_base() {
         assert_eq!(
-            rows("m23p456s789m567z44m1", Win::Tsumo),
+            rows("m23p456s789m567z44m1", Win::Zimo),
             [row(HudiItem::Fudi, 20, "", None)]
         );
     }
@@ -495,7 +495,7 @@ mod tests {
     fn a_single_wait_on_a_value_pair_makes_two_rows() {
         use HudiItem::*;
         assert_eq!(
-            rows("m123567p456s789z11", Win::Tsumo),
+            rows("m123567p456s789z11", Win::Zimo),
             [
                 row(Fudi, 20, "", None),
                 row(Zimo, 2, "", None),
@@ -509,7 +509,7 @@ mod tests {
     fn a_menfeng_pair_is_named_by_its_wind() {
         use HudiItem::*;
         assert_eq!(
-            rows("m123567p456s789z22", Win::Tsumo),
+            rows("m123567p456s789z22", Win::Zimo),
             [
                 row(Fudi, 20, "", None),
                 row(Zimo, 2, "", None),
@@ -575,7 +575,7 @@ mod tests {
     #[test]
     fn qidui_are_one_row() {
         assert_eq!(
-            rows("m2255p88s1166z115z5", Win::Tsumo),
+            rows("m2255p88s1166z115z5", Win::Zimo),
             [row(HudiItem::Qiduizi, 25, "", None)]
         );
     }
@@ -597,7 +597,7 @@ mod tests {
                 Jicun::default(),
             )
             .unwrap();
-            let result = hule(&shoupai("m123p456s789m45z11m6"), Win::Tsumo, &param)
+            let result = hule(&shoupai("m123p456s789m45z11m6"), Win::Zimo, &param)
                 .unwrap()
                 .unwrap();
             let HuleDetail::Han { hudi, .. } = result.detail else {
@@ -644,7 +644,7 @@ mod tests {
     fn a_drawn_five_does_not_take_the_red_five_away() {
         use HudiItem::*;
         assert_eq!(
-            rows("m40556p234s789z66m5", Win::Tsumo),
+            rows("m40556p234s789z66m5", Win::Zimo),
             [
                 row(Fudi, 20, "", None),
                 row(Zimo, 2, "", None),
@@ -679,10 +679,10 @@ mod tests {
         let p = param();
         let ron_p5 = Win::Rong(ron("p5", Relative::Next));
         let cases = [
-            ("m234p456s789m66z1", Win::Tsumo),
+            ("m234p456s789m66z1", Win::Zimo),
             ("m234p456s789m66p55p5", ron_p5),
             ("m234p456s789z1", ron_p5),
-            ("m234p456m66p555,s7-89,", Win::Tsumo),
+            ("m234p456m66p555,s7-89,", Win::Zimo),
         ];
         for (h, win) in cases {
             assert_eq!(hule(&shoupai(h), win, &p), Err(HuleError::TileCount), "{h}");
@@ -936,7 +936,7 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!((r.value(), r.score), (total(2, 25), 1600));
-        let r = hule(&shoupai("m2255p88s1166z3355"), Win::Tsumo, &p)
+        let r = hule(&shoupai("m2255p88s1166z3355"), Win::Zimo, &p)
             .unwrap()
             .unwrap();
         assert_eq!((r.value(), r.score), (total(3, 25), 3200));
@@ -1059,7 +1059,7 @@ mod tests {
     fn fu80_han3_dealer_tsumo() {
         assert_scored(
             "m11p999s123,z222+2,z1111",
-            Win::Tsumo,
+            Win::Zimo,
             &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
             &[
                 (Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1),
@@ -1108,7 +1108,7 @@ mod tests {
     fn fu90_han3_dealer_tsumo() {
         assert_scored(
             "m22s345,z5555,z2222,z666-",
-            Win::Tsumo,
+            Win::Zimo,
             &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
             &[
                 (Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1),
@@ -1157,7 +1157,7 @@ mod tests {
     fn fu100_han3_dealer_tsumo() {
         assert_scored(
             "z11m999p243,s1111,s9999",
-            Win::Tsumo,
+            Win::Zimo,
             &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
             &[(Yaku::Menqianqing, 1), (Yaku::Sananke, 2)],
             (3, 100),
@@ -1202,7 +1202,7 @@ mod tests {
     fn fu110_han3_dealer_tsumo() {
         assert_scored(
             "m243z11,p1111,s9999,z555+5",
-            Win::Tsumo,
+            Win::Zimo,
             &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
             &[
                 (Yaku::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::White)), 1),
@@ -1241,7 +1241,7 @@ mod tests {
     fn fu30_han3_is_not_rounded_up_to_mangan() {
         assert_scored(
             "m22z111p445566s789",
-            Win::Tsumo,
+            Win::Zimo,
             &seats_param(
                 Rule {
                     round_up_mangan: true,

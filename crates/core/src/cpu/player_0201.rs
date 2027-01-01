@@ -472,7 +472,7 @@ mod tests {
     #[test]
     fn select_hule_by_tsumo() {
         let table = Table::drawn("m123p456s789z1122", "z2");
-        assert!(table.cpu.select_hule(&table.player, Win::Tsumo));
+        assert!(table.cpu.select_hule(&table.player, Win::Zimo));
     }
 
     #[test]

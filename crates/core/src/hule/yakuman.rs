@@ -204,7 +204,7 @@ mod tests {
         )
         .unwrap();
         let win = match ron {
-            None => Win::Tsumo,
+            None => Win::Zimo,
             Some(t) => Win::Rong(Rong {
                 tile: Tile::parse(t).unwrap(),
                 from: Relative::Across,
@@ -424,7 +424,7 @@ mod tests {
         )
         .unwrap();
         let shoupai = Shoupai::from_notation("m11123457899996*").unwrap();
-        let r = hule(&shoupai, Win::Tsumo, &param).unwrap().unwrap();
+        let r = hule(&shoupai, Win::Zimo, &param).unwrap().unwrap();
         assert_eq!(
             r.yaku,
             yakuman(&[(Yaku::Jiulianbaodeng(JiulianWait::Single), 1)])
@@ -447,7 +447,7 @@ mod tests {
         )
         .unwrap();
         let win = match ron {
-            None => Win::Tsumo,
+            None => Win::Zimo,
             Some((t, from)) => Win::Rong(Rong {
                 tile: Tile::parse(t).unwrap(),
                 from,
