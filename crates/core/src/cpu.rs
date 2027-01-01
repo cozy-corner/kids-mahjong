@@ -251,13 +251,13 @@ mod tests {
     }
 
     #[test]
-    fn a_rinshan_draw_counts_a_kan_and_is_replied() {
+    fn a_lingshang_draw_counts_a_kan_and_is_replied() {
         let mut cpu = cpu("m123p456s789z2,z1111");
-        let rinshan = Message::Gangzimo(Zimo {
+        let lingshang = Message::Gangzimo(Zimo {
             menfeng: OWN,
             tile: Some(tile("z3")),
         });
-        assert!(matches!(act(&mut cpu, rinshan), Reply::Dapai(..)));
+        assert!(matches!(act(&mut cpu, lingshang), Reply::Dapai(..)));
         assert_eq!(own_n_gang(&cpu), NGang::ZERO.increment());
     }
 
@@ -268,13 +268,13 @@ mod tests {
     }
 
     #[test]
-    fn it_wins_by_rinshan() {
+    fn it_wins_by_lingshang() {
         let mut cpu = cpu("m123p456s789z1,z222=2");
-        let rinshan = Message::Gangzimo(Zimo {
+        let lingshang = Message::Gangzimo(Zimo {
             menfeng: OWN,
             tile: Some(tile("z1")),
         });
-        assert_eq!(act(&mut cpu, rinshan), Reply::Hule);
+        assert_eq!(act(&mut cpu, lingshang), Reply::Hule);
     }
 
     #[test]

@@ -476,9 +476,9 @@ mod tests {
     }
 
     #[test]
-    fn select_hule_by_rinshan() {
+    fn select_hule_by_lingshang() {
         let table = Table::drawn("m123p456s789z1,z222=2", "z1");
-        assert!(table.cpu.select_hule(&table.player, Win::Rinshan));
+        assert!(table.cpu.select_hule(&table.player, Win::Lingshang));
     }
 
     #[test]

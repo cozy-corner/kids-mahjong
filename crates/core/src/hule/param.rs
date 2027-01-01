@@ -25,7 +25,7 @@ pub enum Win {
     /// 天和・地和。最初のツモでの和了。
     Heavenly(Heavenly),
     /// 嶺上開花。カンの後の補充牌でのツモ和了。
-    Rinshan,
+    Lingshang,
     /// 海底摸月。最後の牌でのツモ和了。
     Haitei,
     /// ロン。搶槓・河底に当たらないもの。
@@ -52,7 +52,7 @@ impl Win {
 
     pub(crate) fn ron(self) -> Option<Ron> {
         match self {
-            Win::Tsumo | Win::Heavenly(_) | Win::Rinshan | Win::Haitei => None,
+            Win::Tsumo | Win::Heavenly(_) | Win::Lingshang | Win::Haitei => None,
             Win::Ron(ron) | Win::Qianggang(ron) | Win::Houtei(ron) => Some(ron),
         }
     }
