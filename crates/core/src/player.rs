@@ -179,9 +179,9 @@ impl Player {
             Win::Lingshang
         } else if self.diyizimo == Diyizimo::Yes {
             Win::Tianhu(if self.menfeng() == Wind::East {
-                Tianhu::Tenhou
+                Tianhu::Tianhu
             } else {
-                Tianhu::Chiihou
+                Tianhu::Dihu
             })
         } else if self.model.paishu().is_empty() {
             Win::Haidimoyue

@@ -111,9 +111,9 @@ impl Ju {
         match cause {
             Cause::Zimo if self.diyizimo == Diyizimo::Yes => {
                 Win::Tianhu(if menfeng == Wind::East {
-                    Tianhu::Tenhou
+                    Tianhu::Tianhu
                 } else {
-                    Tianhu::Chiihou
+                    Tianhu::Dihu
                 })
             }
             Cause::Zimo if last => Win::Haidimoyue,

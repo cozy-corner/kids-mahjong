@@ -570,45 +570,45 @@ mod tests {
 
     #[test]
     fn heavenly_wins_are_yakuman() {
-        let tenhou = Win::Tianhu(Tianhu::Tenhou);
-        let chiihou = Win::Tianhu(Tianhu::Chiihou);
+        let tianhu = Win::Tianhu(Tianhu::Tianhu);
+        let dihu = Win::Tianhu(Tianhu::Dihu);
         let shoupai = |s| Shoupai::from_notation(s).unwrap();
         let plain = shoupai("m344556s24678z66s3");
         let dealer = tianhu_param(Wind::East, &["z1"], false);
         let south = tianhu_param(Wind::South, &["z1"], false);
 
-        let r = hule(&plain, tenhou, &dealer).unwrap().unwrap();
-        assert_eq!(r.yaku, damanguan(&[(Yaku::Tianhu(Tianhu::Tenhou), 1)]));
+        let r = hule(&plain, tianhu, &dealer).unwrap().unwrap();
+        assert_eq!(r.yaku, damanguan(&[(Yaku::Tianhu(Tianhu::Tianhu), 1)]));
         assert_eq!((r.value(), r.defen), (count(1), 48000));
         assert_eq!(r.fenpei, Seats::from([48000, -16000, -16000, -16000]));
 
-        let r = hule(&plain, chiihou, &south).unwrap().unwrap();
-        assert_eq!(r.yaku, damanguan(&[(Yaku::Tianhu(Tianhu::Chiihou), 1)]));
+        let r = hule(&plain, dihu, &south).unwrap().unwrap();
+        assert_eq!(r.yaku, damanguan(&[(Yaku::Tianhu(Tianhu::Dihu), 1)]));
         assert_eq!((r.value(), r.defen), (count(1), 32000));
 
-        let r = hule(&shoupai("m19p19s19z1234567m1"), tenhou, &dealer)
+        let r = hule(&shoupai("m19p19s19z1234567m1"), tianhu, &dealer)
             .unwrap()
             .unwrap();
         let thirteen = Yaku::Guoshiwushuang(GuoshiWait::Thirteen);
         assert_eq!(
             r.yaku,
-            damanguan(&[(Yaku::Tianhu(Tianhu::Tenhou), 1), (thirteen, 2)])
+            damanguan(&[(Yaku::Tianhu(Tianhu::Tianhu), 1), (thirteen, 2)])
         );
         assert_eq!((r.value(), r.defen), (count(3), 144000));
 
-        let r = hule(&shoupai("m33m111p333s777z111"), chiihou, &south)
+        let r = hule(&shoupai("m33m111p333s777z111"), dihu, &south)
             .unwrap()
             .unwrap();
         assert_eq!(
             r.yaku,
             damanguan(&[
-                (Yaku::Tianhu(Tianhu::Chiihou), 1),
+                (Yaku::Tianhu(Tianhu::Dihu), 1),
                 (Yaku::Sianke(SiankeWait::Shanpon), 1)
             ])
         );
 
         assert_eq!(
-            hule(&shoupai("m344556s24678z16s3"), tenhou, &dealer),
+            hule(&shoupai("m344556s24678z16s3"), tianhu, &dealer),
             Ok(None)
         );
     }
@@ -618,23 +618,23 @@ mod tests {
         let mut param = tianhu_param(Wind::South, &["z1"], false);
         param.rule.damanguan_compound = false;
         let shoupai = Shoupai::from_notation("m11222333444z555").unwrap();
-        let r = hule(&shoupai, Win::Tianhu(Tianhu::Chiihou), &param)
+        let r = hule(&shoupai, Win::Tianhu(Tianhu::Dihu), &param)
             .unwrap()
             .unwrap();
-        assert_eq!(r.yaku, damanguan(&[(Yaku::Tianhu(Tianhu::Chiihou), 1)]));
+        assert_eq!(r.yaku, damanguan(&[(Yaku::Tianhu(Tianhu::Dihu), 1)]));
         assert_eq!((r.value(), r.defen), (count(1), 32000));
     }
 
     #[test]
     fn heavenly_wins_need_the_first_uninterrupted_draw() {
-        let tenhou = Win::Tianhu(Tianhu::Tenhou);
-        let chiihou = Win::Tianhu(Tianhu::Chiihou);
+        let tianhu = Win::Tianhu(Tianhu::Tianhu);
+        let dihu = Win::Tianhu(Tianhu::Dihu);
         let shoupai = |s| Shoupai::from_notation(s).unwrap();
         let plain = shoupai("m344556s24678z66s3");
         let dealer = tianhu_param(Wind::East, &["z1"], false);
         let south = tianhu_param(Wind::South, &["z1"], false);
-        assert_eq!(hule(&plain, tenhou, &south), Err(HuleError::TianhuSeat));
-        assert_eq!(hule(&plain, chiihou, &dealer), Err(HuleError::TianhuSeat));
+        assert_eq!(hule(&plain, tianhu, &south), Err(HuleError::TianhuSeat));
+        assert_eq!(hule(&plain, dihu, &dealer), Err(HuleError::TianhuSeat));
         let interrupted = [
             (
                 shoupai("m344556s24678z66s3*"),
@@ -648,7 +648,7 @@ mod tests {
             (plain, tianhu_param(Wind::South, &["z1", "z2"], false)),
         ];
         for (h, p) in interrupted {
-            assert_eq!(hule(&h, chiihou, &p), Err(HuleError::TianhuInterrupted));
+            assert_eq!(hule(&h, dihu, &p), Err(HuleError::TianhuInterrupted));
         }
     }
 }

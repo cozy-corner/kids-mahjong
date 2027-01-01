@@ -432,18 +432,18 @@ mod tests {
     const SOUTH: PlayerId = PlayerId::ALL[1];
 
     /// 親の最初のツモで和了できる配牌と山。
-    fn tenhou_wall() -> Vec<Pai> {
+    fn tianhu_wall() -> Vec<Pai> {
         wall(["m123456p123s789z1", "", "", ""], &[(52, "z1")])
     }
 
     /// 天和: 親が最初のツモで和了する。
     #[test]
-    fn tenhou_ends_the_round_with_a_win_by_the_dealer() {
+    fn tianhu_ends_the_round_with_a_win_by_the_dealer() {
         let hule_on_zimo: Behavior = Box::new(|msg| match msg {
             Message::Zimo(zimo) if zimo.pai.is_some() => Response::Reply(Reply::Hule),
             _ => Response::Reply(Reply::None),
         });
-        let mut game = game(tenhou_wall(), [hule_on_zimo, cpu(), cpu(), cpu()]);
+        let mut game = game(tianhu_wall(), [hule_on_zimo, cpu(), cpu(), cpu()]);
         let Step {
             delivered,
             utterances,
@@ -470,7 +470,7 @@ mod tests {
             game_length: GameLength::OneRound,
             ..Rule::default()
         };
-        let mut game = game_with(rule, tenhou_wall(), [hule_on_zimo, cpu(), cpu(), cpu()]);
+        let mut game = game_with(rule, tianhu_wall(), [hule_on_zimo, cpu(), cpu(), cpu()]);
         let step = game.step(None).unwrap();
         assert_eq!(step.state, State::Finished);
         let jieju: Vec<_> = step
@@ -496,7 +496,7 @@ mod tests {
             game_length: GameLength::OneRound,
             ..Rule::default()
         };
-        let mut game = game_with(rule, tenhou_wall(), [hule_on_zimo, south, cpu(), cpu()]);
+        let mut game = game_with(rule, tianhu_wall(), [hule_on_zimo, south, cpu(), cpu()]);
         let step = game.step(None).unwrap();
         assert_eq!(step.state, State::Waiting(vec![SOUTH]));
         assert_eq!(
@@ -1563,7 +1563,7 @@ mod tests {
     /// 通知が伝わること
     #[test]
     fn kaiju_notifies_every_player() {
-        let mut game = game(tenhou_wall(), [cpu(), cpu(), cpu(), cpu()]);
+        let mut game = game(tianhu_wall(), [cpu(), cpu(), cpu(), cpu()]);
         let delivered = game.step(None).unwrap().delivered;
         for id in PlayerId::ALL {
             let kaiju = crate::message::Kaiju {
@@ -1864,7 +1864,7 @@ mod tests {
         });
         next(&mut game);
         let yaku = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
-        assert!(yaku.contains(&Yaku::Tianhu(Tianhu::Tenhou)), "{yaku:?}");
+        assert!(yaku.contains(&Yaku::Tianhu(Tianhu::Tianhu)), "{yaku:?}");
     }
 
     /// 地和
@@ -1878,7 +1878,7 @@ mod tests {
         next(&mut game);
         tsumokiri_passed(&mut game, Wind::East, "m1");
         let yaku = hupai_of(&reply_from(&mut game, Wind::South, Reply::Hule));
-        assert!(yaku.contains(&Yaku::Tianhu(Tianhu::Chiihou)), "{yaku:?}");
+        assert!(yaku.contains(&Yaku::Tianhu(Tianhu::Dihu)), "{yaku:?}");
     }
 
     fn assert_invalid(game: &mut Game, wind: Wind, reply: Reply) {

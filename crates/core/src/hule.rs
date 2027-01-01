@@ -163,7 +163,7 @@ fn check_situation(
         return Err(HuleError::LingshangWithoutGang);
     }
     if let Win::Tianhu(tianhu) = win {
-        if (tianhu == Tianhu::Tenhou) != (param.menfeng == Wind::East) {
+        if (tianhu == Tianhu::Tianhu) != (param.menfeng == Wind::East) {
             return Err(HuleError::TianhuSeat);
         }
         if param.lizhi.is_some() || !shoupai.melds().is_empty() || param.baopai.len() > 1 {
