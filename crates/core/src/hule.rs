@@ -373,7 +373,7 @@ mod tests {
     use crate::seat::Wind;
     use crate::shoupai::Shoupai;
     use crate::shoupai::ShoupaiCounts;
-    use crate::yaku::{Dragon, FanpaiKind, LastTile};
+    use crate::yaku::{FanpaiKind, LastTile, Sanyuanpai};
 
     pub(super) type HanTable = &'static [(Yaku, u8)];
 
@@ -865,7 +865,7 @@ mod tests {
 
     #[test]
     fn higher_reading_wins_among_yaku() {
-        const RED: Yaku = Yaku::Fanpai(FanpaiKind::Dragon(crate::yaku::Dragon::Red));
+        const RED: Yaku = Yaku::Fanpai(FanpaiKind::Sanyuanpai(crate::yaku::Sanyuanpai::Red));
         let cases: [(&str, &str, HanTable, u8, i32); 6] = [
             (
                 "m223344p556677s8",
@@ -1108,8 +1108,8 @@ mod tests {
             &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
             &[
                 (Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1),
-                (Yaku::Fanpai(FanpaiKind::Dragon(Dragon::White)), 1),
-                (Yaku::Fanpai(FanpaiKind::Dragon(Dragon::Green)), 1),
+                (Yaku::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::White)), 1),
+                (Yaku::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::Green)), 1),
             ],
             (3, 90),
             12000,
@@ -1169,7 +1169,7 @@ mod tests {
             "m234z1177,p1111,s9999",
             Win::Ron(ron("z7", Relative::Across)),
             &seats_param(Rule::default(), Wind::East, Wind::East, "m6"),
-            &[(Yaku::Fanpai(FanpaiKind::Dragon(Dragon::Red)), 1)],
+            &[(Yaku::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::Red)), 1)],
             (1, 110),
             5300,
             [5300, 0, -5300, 0],
@@ -1184,8 +1184,8 @@ mod tests {
             Win::Ron(ron("z7", Relative::Prev)),
             &seats_param(Rule::default(), Wind::South, Wind::South, "m6"),
             &[
-                (Yaku::Fanpai(FanpaiKind::Dragon(Dragon::White)), 1),
-                (Yaku::Fanpai(FanpaiKind::Dragon(Dragon::Red)), 1),
+                (Yaku::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::White)), 1),
+                (Yaku::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::Red)), 1),
             ],
             (2, 110),
             7100,
@@ -1201,7 +1201,7 @@ mod tests {
             Win::Tsumo,
             &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
             &[
-                (Yaku::Fanpai(FanpaiKind::Dragon(Dragon::White)), 1),
+                (Yaku::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::White)), 1),
                 (Yaku::Sangangzi, 2),
             ],
             (3, 110),

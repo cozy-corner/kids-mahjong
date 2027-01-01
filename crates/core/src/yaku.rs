@@ -22,12 +22,12 @@ pub enum FanpaiKind {
     /// 自風牌。
     Menfeng(Wind),
     /// 三元牌。
-    Dragon(Dragon),
+    Sanyuanpai(Sanyuanpai),
 }
 
 /// 三元牌。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Dragon {
+pub enum Sanyuanpai {
     /// 白。
     White,
     /// 發。
@@ -36,12 +36,12 @@ pub enum Dragon {
     Red,
 }
 
-impl Dragon {
+impl Sanyuanpai {
     pub(crate) fn honor(self) -> Honor {
         match self {
-            Dragon::White => Honor::White,
-            Dragon::Green => Honor::Green,
-            Dragon::Red => Honor::Red,
+            Sanyuanpai::White => Honor::White,
+            Sanyuanpai::Green => Honor::Green,
+            Sanyuanpai::Red => Honor::Red,
         }
     }
 }

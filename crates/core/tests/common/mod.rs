@@ -1,7 +1,7 @@
 use mahjong_core::rule::Rule;
 use mahjong_core::{
-    Dragon, FanpaiKind, FourWinds, Fu, GuoshiWait, Han, Heavenly, HuleParam, HuleValue, Jicun,
-    JiulianWait, LastTile, Lizhi, LizhiKind, Relative, Ron, Seats, Shanten, Shoupai, SiankeWait,
+    FanpaiKind, FourWinds, Fu, GuoshiWait, Han, Heavenly, HuleParam, HuleValue, Jicun, JiulianWait,
+    LastTile, Lizhi, LizhiKind, Relative, Ron, Sanyuanpai, Seats, Shanten, Shoupai, SiankeWait,
     Tile, Value, Win, Wind, Yaku, YakumanCount, YakumanMultiple,
 };
 use serde::Deserialize;
@@ -144,15 +144,15 @@ fn yaku(name: &str) -> Option<Yaku> {
         ("北", Wind::North),
     ];
     if let Some((kind, w)) = name.split_once(' ') {
-        let dragon = |h| Some(Yaku::Fanpai(FanpaiKind::Dragon(h)));
+        let dragon = |h| Some(Yaku::Fanpai(FanpaiKind::Sanyuanpai(h)));
         let wind = winds.iter().find(|(n, _)| *n == w).map(|(_, w)| *w);
         return match kind {
             "場風" => Some(Yaku::Fanpai(FanpaiKind::Zhuangfeng(wind?))),
             "自風" => Some(Yaku::Fanpai(FanpaiKind::Menfeng(wind?))),
             "翻牌" => match w {
-                "白" => dragon(Dragon::White),
-                "發" => dragon(Dragon::Green),
-                "中" => dragon(Dragon::Red),
+                "白" => dragon(Sanyuanpai::White),
+                "發" => dragon(Sanyuanpai::Green),
+                "中" => dragon(Sanyuanpai::Red),
                 _ => None,
             },
             _ => None,

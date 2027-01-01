@@ -6,10 +6,10 @@ use mahjong_core::rule::{
 };
 use mahjong_core::tile::NPai;
 use mahjong_core::{
-    Call, Discard, DiscardFrom, DiscardKind, Discarded, Dragon, FanpaiKind, FourWinds, Fulou,
-    GuoshiWait, Heavenly, HudiItem as CoreHudiItem, HuleDetail, HuleValue, JiulianWait, Kan,
-    LastTile, Message, OpenHand, ParseError, PingjuKind, PlayerId, Relative, ShoupaiView,
-    SiankeWait, Tile, Value, Wind, Yaku, YakumanCount,
+    Call, Discard, DiscardFrom, DiscardKind, Discarded, FanpaiKind, FourWinds, Fulou, GuoshiWait,
+    Heavenly, HudiItem as CoreHudiItem, HuleDetail, HuleValue, JiulianWait, Kan, LastTile, Message,
+    OpenHand, ParseError, PingjuKind, PlayerId, Relative, Sanyuanpai, ShoupaiView, SiankeWait,
+    Tile, Value, Wind, Yaku, YakumanCount,
 };
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -482,10 +482,10 @@ fn yaku_name(yaku: Yaku) -> YakuName {
             Wind::West => Name::MenfengWest,
             Wind::North => Name::MenfengNorth,
         },
-        Yaku::Fanpai(FanpaiKind::Dragon(dragon)) => match dragon {
-            Dragon::White => Name::FanpaiWhite,
-            Dragon::Green => Name::FanpaiGreen,
-            Dragon::Red => Name::FanpaiRed,
+        Yaku::Fanpai(FanpaiKind::Sanyuanpai(dragon)) => match dragon {
+            Sanyuanpai::White => Name::FanpaiWhite,
+            Sanyuanpai::Green => Name::FanpaiGreen,
+            Sanyuanpai::Red => Name::FanpaiRed,
         },
         Yaku::Pinghu => Name::Pinghu,
         Yaku::Duanyaojiu => Name::Duanyaojiu,
