@@ -123,7 +123,7 @@ fn guoshiwushuang(counts: &TileCounts, win: TileKind) -> Option<(Yaku, YakumanMu
 
 fn jiulianbaodeng(counts: &TileCounts, win: TileKind) -> Option<(Yaku, YakumanMultiple)> {
     const PURE: [u8; 9] = [3, 1, 1, 1, 1, 1, 1, 1, 3];
-    let TileKind::Number(suit, rank) = win else {
+    let TileKind::Shupai(suit, rank) = win else {
         return None;
     };
     let mut suit_counts = counts.suit_counts(suit);
@@ -148,7 +148,7 @@ fn called_zipai(fulou: &Fulou) -> Option<(Zipai, Option<Relative>)> {
     };
     match tile.kind() {
         TileKind::Zipai(honor) => Some((honor, from)),
-        TileKind::Number(..) => None,
+        TileKind::Shupai(..) => None,
     }
 }
 

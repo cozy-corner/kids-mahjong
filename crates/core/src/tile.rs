@@ -157,7 +157,7 @@ impl Rank {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum TileKind {
     /// 数牌。色と数字で決まる。
-    Number(Suit, Rank),
+    Shupai(Suit, Rank),
     /// 字牌。
     Zipai(Zipai),
 }
@@ -173,7 +173,7 @@ impl TileKind {
         let numbers = Suit::ALL.into_iter().flat_map(|suit| {
             Rank::ALL
                 .into_iter()
-                .map(move |rank| TileKind::Number(suit, rank))
+                .map(move |rank| TileKind::Shupai(suit, rank))
         });
         numbers.chain(Zipai::ALL.into_iter().map(TileKind::Zipai))
     }
@@ -181,7 +181,7 @@ impl TileKind {
     /// ドラ表示牌 `indicator` が指す、ドラの牌種。数牌は次の数字（9の次は1）、風牌は東南西北の順、三元牌は白發中の順。
     pub fn zhenbaopai(indicator: TileKind) -> TileKind {
         match indicator {
-            TileKind::Number(suit, rank) => TileKind::Number(suit, rank.next_wrapping()),
+            TileKind::Shupai(suit, rank) => TileKind::Shupai(suit, rank.next_wrapping()),
             TileKind::Zipai(honor) => TileKind::Zipai(match honor {
                 Zipai::East => Zipai::South,
                 Zipai::South => Zipai::West,
@@ -196,14 +196,14 @@ impl TileKind {
 
     pub(crate) fn is_yaojiu(self) -> bool {
         match self {
-            TileKind::Number(_, rank) => matches!(rank.get(), 1 | 9),
+            TileKind::Shupai(_, rank) => matches!(rank.get(), 1 | 9),
             TileKind::Zipai(_) => true,
         }
     }
 
     pub(crate) fn suit_letter(self) -> char {
         match self {
-            TileKind::Number(suit, _) => suit.letter(),
+            TileKind::Shupai(suit, _) => suit.letter(),
             TileKind::Zipai(_) => ZIPAI_LETTER,
         }
     }
@@ -254,7 +254,7 @@ impl Tile {
     /// 牌を作る。5の数牌以外を赤にしようとすると `ParseError::InvalidTile`。
     pub fn new(kind: TileKind, red: bool) -> Result<Tile, ParseError> {
         match kind {
-            TileKind::Number(_, rank) if rank.get() == 5 => Ok(Tile { kind, red }),
+            TileKind::Shupai(_, rank) if rank.get() == 5 => Ok(Tile { kind, red }),
             _ if !red => Ok(Tile { kind, red }),
             _ => Err(ParseError::InvalidTile),
         }
@@ -265,7 +265,7 @@ impl Tile {
     }
 
     pub(crate) fn red_five(suit: Suit) -> Tile {
-        let kind = TileKind::Number(suit, Rank(5));
+        let kind = TileKind::Shupai(suit, Rank(5));
         Tile { kind, red: true }
     }
 
@@ -299,13 +299,13 @@ impl Tile {
             return Ok(Tile::red_five(suit));
         }
         let rank = Rank::from_digit(digit).ok_or(ParseError::InvalidTile)?;
-        Ok(Tile::plain(TileKind::Number(suit, rank)))
+        Ok(Tile::plain(TileKind::Shupai(suit, rank)))
     }
 
     pub(crate) fn digit(self) -> char {
         match self.kind {
-            TileKind::Number(_, _) if self.red => RED_DIGIT,
-            TileKind::Number(_, rank) => rank.digit(),
+            TileKind::Shupai(_, _) if self.red => RED_DIGIT,
+            TileKind::Shupai(_, rank) => rank.digit(),
             TileKind::Zipai(honor) => honor.digit(),
         }
     }
@@ -313,13 +313,13 @@ impl Tile {
 
 /// 数牌1枚。色・数字と、赤かどうかを持つ。字牌は表せない。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct NumberTile {
+pub struct Shupai {
     suit: Suit,
     rank: Rank,
     red: bool,
 }
 
-impl NumberTile {
+impl Shupai {
     /// 色を返す。
     pub fn suit(self) -> Suit {
         self.suit
@@ -331,21 +331,21 @@ impl NumberTile {
     }
 }
 
-impl From<NumberTile> for Tile {
-    fn from(t: NumberTile) -> Tile {
+impl From<Shupai> for Tile {
+    fn from(t: Shupai) -> Tile {
         Tile {
-            kind: TileKind::Number(t.suit, t.rank),
+            kind: TileKind::Shupai(t.suit, t.rank),
             red: t.red,
         }
     }
 }
 
-impl TryFrom<Tile> for NumberTile {
+impl TryFrom<Tile> for Shupai {
     type Error = ParseError;
 
-    fn try_from(t: Tile) -> Result<NumberTile, ParseError> {
+    fn try_from(t: Tile) -> Result<Shupai, ParseError> {
         match t.kind {
-            TileKind::Number(suit, rank) => Ok(NumberTile {
+            TileKind::Shupai(suit, rank) => Ok(Shupai {
                 suit,
                 rank,
                 red: t.red,
@@ -385,11 +385,11 @@ mod tests {
     #[test]
     fn numeric_tiles_convert_to_and_from_tiles() {
         let red = Tile::parse("s0").unwrap();
-        let n = NumberTile::try_from(red).unwrap();
+        let n = Shupai::try_from(red).unwrap();
         assert_eq!((n.suit(), n.rank().get()), (Suit::Sou, 5));
         assert_eq!(Tile::from(n), red);
         assert_eq!(
-            NumberTile::try_from(Tile::parse("z1").unwrap()),
+            Shupai::try_from(Tile::parse("z1").unwrap()),
             Err(ParseError::InvalidTile)
         );
     }

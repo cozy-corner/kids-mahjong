@@ -123,7 +123,7 @@ fn xiangting_duidui(shape: &Shape) -> YakuShanten {
 
 fn xiangting_yise(shape: &Shape, suit: Suit) -> YakuShanten {
     let in_suit = |kind: TileKind| match kind {
-        TileKind::Number(s, _) => s == suit,
+        TileKind::Shupai(s, _) => s == suit,
         TileKind::Zipai(_) => true,
     };
     if shape

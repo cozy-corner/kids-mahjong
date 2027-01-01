@@ -1128,7 +1128,7 @@ mod tests {
     #[test]
     fn chi_passes_the_turn_to_the_caller_who_discards() {
         let wall = wall(["", "m13p456s789z55m99z6", "", ""], &[(52, "m2")]);
-        let numbered = |s: &str| crate::tile::NumberTile::try_from(tile(s)).unwrap();
+        let numbered = |s: &str| crate::tile::Shupai::try_from(tile(s)).unwrap();
         let chi = Call::Chi(
             crate::fulou::Chi::new(numbered("m2"), [numbered("m1"), numbered("m3")]).unwrap(),
         );

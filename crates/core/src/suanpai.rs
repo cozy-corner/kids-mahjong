@@ -6,9 +6,9 @@ use crate::seat::{Seats, Wind};
 use crate::shoupai::{RedCounts, ShoupaiView, TileCounts};
 use crate::tile::{N_KIND, NPai, Rank, Suit, Tile, TileKind};
 
-fn number(suit: Suit, n: i32) -> Option<TileKind> {
+fn shupai(suit: Suit, n: i32) -> Option<TileKind> {
     let rank = u8::try_from(n).ok().and_then(Rank::new)?;
-    Some(TileKind::Number(suit, rank))
+    Some(TileKind::Shupai(suit, rank))
 }
 
 /// 牌数の把握。自席から見える牌を卓の情報から数えて、牌の残り枚数・価値・捨て牌の危険度を求める。
@@ -101,7 +101,7 @@ impl SuanPai {
         self.paishu[kind] = self.paishu[kind]
             .checked_sub(NPai::ONE)
             .expect("見えた牌は4枚まで");
-        if let (true, TileKind::Number(suit, _)) = (tile.is_red(), kind) {
+        if let (true, TileKind::Shupai(suit, _)) = (tile.is_red(), kind) {
             assert!(self.reds.take(suit), "見えた赤牌は牌山の枚数まで");
         }
     }
@@ -124,7 +124,7 @@ impl SuanPai {
     }
 
     fn remaining(&self, suit: Suit, n: i32) -> u32 {
-        number(suit, n).map_or(0, |kind| u32::from(self.paishu(kind)))
+        shupai(suit, n).map_or(0, |kind| u32::from(self.paishu(kind)))
     }
 
     /// 牌 `tile` の価値。待ちになりやすい牌ほど大きく、ドラや役牌に関わる牌ほど大きい。
@@ -144,18 +144,18 @@ impl SuanPai {
                 }
                 value
             }
-            TileKind::Number(suit, rank) => self.number_paijia(tile, suit, i32::from(rank.get())),
+            TileKind::Shupai(suit, rank) => self.shupai_paijia(tile, suit, i32::from(rank.get())),
         };
         value * self.weight(Some(kind))
     }
 
-    fn number_paijia(&self, tile: Tile, suit: Suit, n: i32) -> u32 {
+    fn shupai_paijia(&self, tile: Tile, suit: Suit, n: i32) -> u32 {
         let count = |i: i32| self.remaining(suit, i);
         let left = count(n - 2).min(count(n - 1));
         let center = count(n - 1).min(count(n + 1));
         let right = count(n + 1).min(count(n + 2));
         let n_pai = [left, left.max(center), count(n), center.max(right), right];
-        let weight = |i: i32| self.weight(number(suit, i));
+        let weight = |i: i32| self.weight(shupai(suit, i));
         let mut value: u32 = (0..5).map(|i| n_pai[i] * weight(n - 2 + i as i32)).sum();
         let red = u32::from(self.reds[suit].get());
         if (3..=7).contains(&n) {
@@ -176,11 +176,11 @@ impl SuanPai {
         if discarded(Some(kind)) {
             return 0;
         }
-        let TileKind::Number(suit, rank) = kind else {
+        let TileKind::Shupai(suit, rank) = kind else {
             return u32::from(self.paishu(kind).min(3));
         };
         let n = i32::from(rank.get());
-        let suji = |m: i32| discarded(number(suit, m));
+        let suji = |m: i32| discarded(shupai(suit, m));
         match n {
             1 => 6 - 3 * u32::from(suji(4)),
             2 => 8 - 4 * u32::from(suji(5)),

@@ -67,7 +67,7 @@ impl Shan {
         let mut pool: Vec<Tile> = TileKind::all()
             .flat_map(|kind| (0..4).map(move |i| (kind, i)))
             .map(|(kind, i)| match kind {
-                TileKind::Number(suit, rank) if rank.get() == 5 && i < reds(suit).get() => {
+                TileKind::Shupai(suit, rank) if rank.get() == 5 && i < reds(suit).get() => {
                     Tile::red_five(suit)
                 }
                 _ => Tile::plain(kind),
