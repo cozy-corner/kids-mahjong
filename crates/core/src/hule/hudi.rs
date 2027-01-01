@@ -268,7 +268,7 @@ fn kinds(shape: Shape) -> Vec<TileKind> {
         Shape::Kezi(k) => vec![k; 3],
         Shape::Gangzi(k) => vec![k; 4],
         Shape::Shunzi(suit, low) => (low.get()..low.get() + 3)
-            .map(|n| TileKind::Number(suit, Rank::new(n).expect("a run ends at 9 or lower")))
+            .map(|n| TileKind::Shupai(suit, Rank::new(n).expect("a run ends at 9 or lower")))
             .collect(),
     }
 }

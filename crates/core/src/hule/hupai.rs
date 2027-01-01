@@ -69,8 +69,8 @@ pub(super) fn dora_yaku(tiles: &[Tile], param: &HuleParam) -> FanshuList {
 
 fn is_green(kind: TileKind) -> bool {
     match kind {
-        TileKind::Number(Suit::Sou, rank) => matches!(rank.get(), 2 | 3 | 4 | 6 | 8),
-        TileKind::Number(..) => false,
+        TileKind::Shupai(Suit::Sou, rank) => matches!(rank.get(), 2 | 3 | 4 | 6 | 8),
+        TileKind::Shupai(..) => false,
         TileKind::Zipai(honor) => honor == Zipai::Green,
     }
 }
@@ -94,7 +94,7 @@ impl TileSet {
         };
         for kind in tiles.iter().map(|t| t.kind()) {
             match kind {
-                TileKind::Number(suit, _) => {
+                TileKind::Shupai(suit, _) => {
                     set.suits.insert(suit);
                 }
                 TileKind::Zipai(_) => set.zipai = true,
@@ -155,8 +155,8 @@ fn has_shunzi(groups: &[Group], suit: Suit, low: Rank) -> bool {
     shunzi(groups).any(|(s, r)| s == suit && r == low)
 }
 
-fn has_number_kezi(groups: &[Group], suit: Suit, rank: Rank) -> bool {
-    kezi(groups).any(|k| k == TileKind::Number(suit, rank))
+fn has_shupai_kezi(groups: &[Group], suit: Suit, rank: Rank) -> bool {
+    kezi(groups).any(|k| k == TileKind::Shupai(suit, rank))
 }
 
 pub(super) fn n_gangzi(groups: &[Group]) -> usize {
@@ -266,7 +266,7 @@ pub(super) fn yiban_yaku(
             when(
                 Rank::ALL
                     .iter()
-                    .any(|&n| Suit::ALL.iter().all(|&s| has_number_kezi(groups, s, n))),
+                    .any(|&n| Suit::ALL.iter().all(|&s| has_shupai_kezi(groups, s, n))),
                 Yaku::Sansetongke,
                 TWO,
             ),

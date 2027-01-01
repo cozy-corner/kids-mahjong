@@ -25,7 +25,7 @@ impl Shape {
         match (self, win) {
             (Shape::Jiangpai(k), _) if k == win => Some(Wait::Danqi),
             (Shape::Kezi(k), _) if k == win => Some(Wait::Shanpon),
-            (Shape::Shunzi(suit, low), TileKind::Number(s, r)) if s == suit => {
+            (Shape::Shunzi(suit, low), TileKind::Shupai(s, r)) if s == suit => {
                 match (low.get(), r.get().checked_sub(low.get())) {
                     (7, Some(0)) | (1, Some(2)) => Some(Wait::Bianzhang),
                     (_, Some(0 | 2)) => Some(Wait::Ryanmen),
@@ -117,7 +117,7 @@ fn suit_sets(suit: Suit, counts: &mut [u8; 9], n: u8) -> Vec<Vec<Shape>> {
     if counts[i] == 3 {
         counts[i] = 0;
         for mut rest in suit_sets(suit, counts, n + 1) {
-            rest.insert(0, Shape::Kezi(TileKind::Number(suit, rank)));
+            rest.insert(0, Shape::Kezi(TileKind::Shupai(suit, rank)));
             out.push(rest);
         }
         counts[i] = 3;

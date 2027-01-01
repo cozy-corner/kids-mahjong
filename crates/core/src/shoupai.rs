@@ -3,7 +3,7 @@
 use crate::fulou::{Ankan, Call, Chi, Daiminkan, Fulou, Kakan, Kan, NFulou, Peng, Relative};
 use crate::rule::Kuikae;
 use crate::tile::{
-    N_KIND, NPai, NumberTile, ParseError, Rank, Suit, Tile, TileKind, ZIPAI_LETTER, Zipai,
+    N_KIND, NPai, ParseError, Rank, Shupai, Suit, Tile, TileKind, ZIPAI_LETTER, Zipai,
 };
 use std::ops::{Index, IndexMut};
 
@@ -87,7 +87,7 @@ impl TileCounts {
             Suit::Sou => Rank::ALL.len() * 2,
         };
         match kind {
-            TileKind::Number(suit, rank) => suit_start(suit) + usize::from(rank.get()) - 1,
+            TileKind::Shupai(suit, rank) => suit_start(suit) + usize::from(rank.get()) - 1,
             TileKind::Zipai(honor) => {
                 Rank::ALL.len() * Suit::ALL.len()
                     + match honor {
@@ -112,7 +112,7 @@ impl TileCounts {
     }
 
     pub(crate) fn suit_counts(&self, suit: Suit) -> [u8; 9] {
-        Rank::ALL.map(|rank| self[TileKind::Number(suit, rank)].get())
+        Rank::ALL.map(|rank| self[TileKind::Shupai(suit, rank)].get())
     }
 }
 
@@ -224,7 +224,7 @@ impl ChiOrPeng {
                     };
                     forbidden.extend(
                         suji.and_then(Rank::new)
-                            .map(|rank| TileKind::Number(chi.called().suit(), rank)),
+                            .map(|rank| TileKind::Shupai(chi.called().suit(), rank)),
                     );
                 }
                 forbidden
@@ -301,7 +301,7 @@ impl Bingpai {
         let mut reds = self.reds;
         for (kind, n) in self.counts.iter() {
             tiles.extend((0..n.get()).map(|_| match kind {
-                TileKind::Number(suit, rank) if rank.get() == 5 && reds.take(suit) => {
+                TileKind::Shupai(suit, rank) if rank.get() == 5 && reds.take(suit) => {
                     Tile::red_five(suit)
                 }
                 _ => Tile::plain(kind),
@@ -340,7 +340,7 @@ impl Bingpai {
         from: Relative,
         kuikae: Kuikae,
     ) -> Vec<Chi> {
-        let Ok(called) = NumberTile::try_from(tile) else {
+        let Ok(called) = Shupai::try_from(tile) else {
             return Vec::new();
         };
         let Some(after) = NFulou::new(meld_len + 1) else {
@@ -370,8 +370,8 @@ impl Bingpai {
             if forbidden >= remaining {
                 continue;
             }
-            for x in self.number_variants(suit, a) {
-                for y in self.number_variants(suit, b) {
+            for x in self.shupai_variants(suit, a) {
+                for y in self.shupai_variants(suit, b) {
                     if let Ok(chi) = Chi::new(called, [x, y]) {
                         chis.push(chi);
                     }
@@ -389,7 +389,7 @@ impl Bingpai {
         }
         let plain = Tile::plain(kind);
         let pairs = match kind {
-            TileKind::Number(suit, rank) if rank.get() == 5 => {
+            TileKind::Shupai(suit, rank) if rank.get() == 5 => {
                 let red = Tile::red_five(suit);
                 let reds = self.reds[suit].get();
                 let plains = count.saturating_sub(reds);
@@ -435,7 +435,7 @@ impl Bingpai {
             return Vec::new();
         }
         let added = match kind {
-            TileKind::Number(suit, rank) if rank.get() == 5 && self.reds[suit].get() > 0 => {
+            TileKind::Shupai(suit, rank) if rank.get() == 5 && self.reds[suit].get() > 0 => {
                 Tile::red_five(suit)
             }
             _ => Tile::plain(kind),
@@ -466,14 +466,14 @@ impl Bingpai {
 
     fn count_of(&self, suit: Suit, rank: u8) -> usize {
         Rank::new(rank).map_or(0, |rank| {
-            usize::from(self.counts[TileKind::Number(suit, rank)].get())
+            usize::from(self.counts[TileKind::Shupai(suit, rank)].get())
         })
     }
 
     fn tiles_of(&self, kind: TileKind) -> Vec<Tile> {
         (0..self.counts[kind].get())
             .map(|i| match kind {
-                TileKind::Number(suit, rank) if rank.get() == 5 && i < self.reds[suit].get() => {
+                TileKind::Shupai(suit, rank) if rank.get() == 5 && i < self.reds[suit].get() => {
                     Tile::red_five(suit)
                 }
                 _ => Tile::plain(kind),
@@ -481,11 +481,11 @@ impl Bingpai {
             .collect()
     }
 
-    fn number_variants(&self, suit: Suit, rank: u8) -> Vec<NumberTile> {
+    fn shupai_variants(&self, suit: Suit, rank: u8) -> Vec<Shupai> {
         let Some(rank) = Rank::new(rank) else {
             return Vec::new();
         };
-        let total = self.counts[TileKind::Number(suit, rank)].get();
+        let total = self.counts[TileKind::Shupai(suit, rank)].get();
         let reds = if rank.get() == 5 {
             self.reds[suit].get()
         } else {
@@ -493,11 +493,11 @@ impl Bingpai {
         };
         let mut tiles = Vec::new();
         if reds > 0 {
-            tiles.extend(NumberTile::try_from(Tile::red_five(suit)).ok());
+            tiles.extend(Shupai::try_from(Tile::red_five(suit)).ok());
         }
         if total > reds {
-            let plain = Tile::plain(TileKind::Number(suit, rank));
-            tiles.extend(NumberTile::try_from(plain).ok());
+            let plain = Tile::plain(TileKind::Shupai(suit, rank));
+            tiles.extend(Shupai::try_from(plain).ok());
         }
         tiles
     }
@@ -507,7 +507,7 @@ impl Bingpai {
         let count = self.counts[kind]
             .checked_add(NPai::ONE)
             .expect("同じ牌は手の内に4枚まで");
-        if let (true, TileKind::Number(suit, _)) = (tile.is_red(), kind) {
+        if let (true, TileKind::Shupai(suit, _)) = (tile.is_red(), kind) {
             self.reds.add(suit).expect("赤牌は手の内に4枚まで");
         }
         self.counts[kind] = count;
@@ -519,7 +519,7 @@ impl Bingpai {
         let Some(rest) = self.counts[kind].checked_sub(NPai::ONE) else {
             return false;
         };
-        if let TileKind::Number(suit, rank) = kind {
+        if let TileKind::Shupai(suit, rank) = kind {
             if tile.is_red() {
                 if !self.reds.take(suit) {
                     return false;
@@ -682,7 +682,7 @@ impl Shoupai {
             bingpai.counts[t.kind()] = bingpai.counts[t.kind()]
                 .checked_add(NPai::ONE)
                 .ok_or(ParseError::TooMany)?;
-            if let (true, TileKind::Number(suit, _)) = (t.is_red(), t.kind()) {
+            if let (true, TileKind::Shupai(suit, _)) = (t.is_red(), t.kind()) {
                 bingpai.reds.add(suit)?;
             }
         }
@@ -1508,7 +1508,7 @@ mod tests {
             assert_eq!(counts[kind], n);
         }
         assert_eq!(counts.total(), (0..N_KIND).map(|i| i % 5).sum::<usize>());
-        let first_sou = TileKind::Number(Suit::Sou, Rank::ALL[0]);
+        let first_sou = TileKind::Shupai(Suit::Sou, Rank::ALL[0]);
         assert_eq!(counts.suit_counts(Suit::Sou)[0], counts[first_sou].get());
     }
 

@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use crate::tile::{NumberTile, ParseError, Rank, Suit, Tile, TileKind};
+use crate::tile::{ParseError, Rank, Shupai, Suit, Tile, TileKind};
 
 /// 副露した牌を打った相手の、副露した人から見た位置。表記の `+`・`=`・`-` に対応する。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -54,14 +54,14 @@ fn write_tiles(f: &mut fmt::Formatter<'_>, tiles: &[Tile]) -> fmt::Result {
 /// チー。上家の打牌と、手の内の2枚で作る数牌の順子。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Chi {
-    called: NumberTile,
-    own: [NumberTile; 2],
+    called: Shupai,
+    own: [Shupai; 2],
 }
 
 impl Chi {
     /// チーを作る。`called` は上家から取った牌、`own` は手の内から出した2枚。
     /// 3枚が同じ色の連続した数字でなければ `ParseError::InvalidFulou`。
-    pub fn new(called: NumberTile, mut own: [NumberTile; 2]) -> Result<Chi, ParseError> {
+    pub fn new(called: Shupai, mut own: [Shupai; 2]) -> Result<Chi, ParseError> {
         let suit = called.suit();
         if own.iter().any(|t| t.suit() != suit) {
             return Err(ParseError::InvalidFulou);
@@ -75,7 +75,7 @@ impl Chi {
         Ok(Chi { called, own })
     }
 
-    fn sorted(&self) -> [(NumberTile, bool); 3] {
+    fn sorted(&self) -> [(Shupai, bool); 3] {
         let mut v = [
             (self.called, true),
             (self.own[0], false),
@@ -86,12 +86,12 @@ impl Chi {
     }
 
     /// 上家から取った牌。
-    pub fn called(&self) -> NumberTile {
+    pub fn called(&self) -> Shupai {
         self.called
     }
 
     /// 手の内から出した2枚。
-    pub fn own(&self) -> [NumberTile; 2] {
+    pub fn own(&self) -> [Shupai; 2] {
         self.own
     }
 
@@ -320,7 +320,7 @@ impl Fulou {
                 match own.as_slice() {
                     &[x, y] => {
                         let number =
-                            |t: Tile| NumberTile::try_from(t).map_err(|_| ParseError::InvalidFulou);
+                            |t: Tile| Shupai::try_from(t).map_err(|_| ParseError::InvalidFulou);
                         Ok(Fulou::Chi(Chi::new(
                             number(called)?,
                             [number(x)?, number(y)?],
@@ -564,7 +564,7 @@ mod tests {
     #[test]
     fn constructors_validate() {
         let t = |s| Tile::parse(s).unwrap();
-        let n = |s| NumberTile::try_from(t(s)).unwrap();
+        let n = |s| Shupai::try_from(t(s)).unwrap();
         assert!(Chi::new(n("m1"), [n("m2"), n("p3")]).is_err());
         assert!(Chi::new(n("m1"), [n("m2"), n("m4")]).is_err());
         assert!(Chi::new(n("m3"), [n("m1"), n("m2")]).is_ok());
