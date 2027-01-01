@@ -91,7 +91,7 @@ fn announce(
         result,
     });
     let messages = ju.to_all(&message);
-    let phase = Status::Hule(Hule {
+    let status = Status::Hule(Hule {
         ju,
         lunban,
         cause,
@@ -99,8 +99,8 @@ fn announce(
         hule: winners,
         lianzhuang: lianzhuang || dealer_stays,
     });
-    shared.call_players(&phase, messages);
-    phase
+    shared.call_players(&status, messages);
+    status
 }
 
 impl Hule {

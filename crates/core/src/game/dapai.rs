@@ -58,14 +58,14 @@ pub(super) fn enter(mut ju: Ju, lunban: Wind, result: DapaiResult, shared: &mut 
         kind,
     });
     let messages = ju.to_all(&message);
-    let phase = Status::Dapai(Dapai {
+    let status = Status::Dapai(Dapai {
         ju,
         lunban,
         dapai: discard,
         kind,
     });
-    shared.call_players(&phase, messages);
-    phase
+    shared.call_players(&status, messages);
+    status
 }
 
 /// 4つ目の槓が出て、4つとも1人の槓ではない（四槓子の可能性がない）か。

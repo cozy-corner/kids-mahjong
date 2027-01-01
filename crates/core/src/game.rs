@@ -169,8 +169,8 @@ impl Shared {
         Shan::new(&self.rule, &mut self.rng)
     }
 
-    /// `phase` の返答を待つ通知を届ける。
-    fn call_players(&mut self, phase: &Status, messages: Vec<(PlayerId, Message)>) {
+    /// `status` の返答を待つ通知を届ける。
+    fn call_players(&mut self, status: &Status, messages: Vec<(PlayerId, Message)>) {
         self.reply = Players::from([Reply::None; 4]);
         self.waiting.clear();
         for (id, message) in messages {
@@ -178,7 +178,7 @@ impl Shared {
             match self.players[id].action(&message) {
                 Response::Reply(reply) => {
                     assert!(
-                        phase.is_valid(self, id, reply),
+                        status.is_valid(self, id, reply),
                         "Player が許されない返答を返した: {reply:?}"
                     );
                     self.reply[id] = reply;
@@ -209,7 +209,7 @@ impl Shared {
 /// 4席の卓で進む対局。1手ずつ `step` で進め、人間の返答が要るときは待ち状態で止まる。
 pub struct Game {
     shared: Shared,
-    phase: Status,
+    status: Status,
 }
 
 impl Game {
@@ -239,7 +239,7 @@ impl Game {
                 #[cfg(test)]
                 next_shan: None,
             },
-            phase: Status::Start,
+            status: Status::Start,
         }
     }
 
@@ -247,17 +247,18 @@ impl Game {
     /// `reply` は、待っている席の返答。許されない返答なら `Err(StepError::InvalidReply)` を返し、状態を変えない。
     pub fn step(&mut self, reply: Option<(PlayerId, Reply)>) -> Result<Step, StepError> {
         if let Some((id, reply)) = reply {
-            if !self.shared.waiting.contains(&id) || !self.phase.is_valid(&self.shared, id, reply) {
+            if !self.shared.waiting.contains(&id) || !self.status.is_valid(&self.shared, id, reply)
+            {
                 return Err(StepError::InvalidReply);
             }
             self.shared.reply[id] = reply;
             self.shared.waiting.retain(|&waiting| waiting != id);
         }
-        while self.shared.waiting.is_empty() && !matches!(self.phase, Status::Finished) {
-            let phase = mem::replace(&mut self.phase, Status::Finished);
-            self.phase = phase.next(&mut self.shared);
+        while self.shared.waiting.is_empty() && !matches!(self.status, Status::Finished) {
+            let status = mem::replace(&mut self.status, Status::Finished);
+            self.status = status.next(&mut self.shared);
         }
-        let state = if matches!(self.phase, Status::Finished) {
+        let state = if matches!(self.status, Status::Finished) {
             State::Finished
         } else {
             State::Waiting(self.shared.waiting.clone())
@@ -1636,7 +1637,7 @@ mod tests {
 
     /// 配牌の返答を待っている局。
     fn ju(game: &mut Game) -> &mut ju::Ju {
-        let Status::Qipai(ju) = &mut game.phase else {
+        let Status::Qipai(ju) = &mut game.status else {
             panic!("配牌の返答を待っていない");
         };
         ju
@@ -2171,7 +2172,7 @@ mod tests {
 
     /// 次の局の局数と本場。
     fn jushu_changbang(game: &Game) -> (u8, u16) {
-        assert!(matches!(game.phase, Status::Qipai(_)));
+        assert!(matches!(game.status, Status::Qipai(_)));
         let round = game.shared.round;
         (round.jushu.get(), round.jicun.changbang)
     }

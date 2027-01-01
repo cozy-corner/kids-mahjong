@@ -108,9 +108,9 @@ fn jieju(shared: &mut Shared) -> Status {
         point,
     });
     let messages = PlayerId::ALL.map(|id| (id, message.clone())).to_vec();
-    let phase = Status::Jieju;
-    shared.call_players(&phase, messages);
-    phase
+    let status = Status::Jieju;
+    shared.call_players(&status, messages);
+    status
 }
 
 fn rank_of(paiming: &[PlayerId]) -> Players<Placing> {
