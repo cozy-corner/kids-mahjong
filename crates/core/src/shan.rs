@@ -7,8 +7,8 @@ use crate::rng::Rng;
 use crate::rule::Rule;
 use crate::tile::{Suit, Tile, TileKind};
 
-const DORA_INDICATOR: usize = 4;
-const URA_DORA_INDICATOR: usize = 9;
+const BAOPAI_INDICATOR: usize = 4;
+const FUBAOPAI_INDICATOR: usize = 9;
 const MAX_BAOPAI: usize = 5;
 
 /// 山の残り枚数。王牌の14枚は数えない。0〜122。
@@ -78,8 +78,8 @@ impl Shan {
             pai.push_back(pool.remove(rng.below(len)));
         }
         Shan {
-            baopai: vec![Some(pai[DORA_INDICATOR])],
-            fubaopai: rule.ura_dora.then(|| vec![pai[URA_DORA_INDICATOR]]),
+            baopai: vec![Some(pai[BAOPAI_INDICATOR])],
+            fubaopai: rule.fubaopai.then(|| vec![pai[FUBAOPAI_INDICATOR]]),
             pai,
             paishu: Paishu(Paishu::MAX),
             weikaigang: false,
@@ -95,8 +95,8 @@ impl Shan {
         assert_eq!(draw_order.len(), 136, "山は136枚");
         let pai: VecDeque<Tile> = draw_order.into_iter().rev().collect();
         Shan {
-            baopai: vec![Some(pai[DORA_INDICATOR])],
-            fubaopai: rule.ura_dora.then(|| vec![pai[URA_DORA_INDICATOR]]),
+            baopai: vec![Some(pai[BAOPAI_INDICATOR])],
+            fubaopai: rule.fubaopai.then(|| vec![pai[FUBAOPAI_INDICATOR]]),
             pai,
             paishu: Paishu(Paishu::MAX),
             weikaigang: false,
@@ -133,11 +133,11 @@ impl Shan {
     pub fn kaigang(&mut self) {
         assert!(!self.closed, "山が固定されている");
         assert!(self.weikaigang, "開槓する槓ツモがない");
-        self.baopai.push(Some(self.pai[DORA_INDICATOR]));
+        self.baopai.push(Some(self.pai[BAOPAI_INDICATOR]));
         if self.kan_ura_dora
             && let Some(fubaopai) = &mut self.fubaopai
         {
-            fubaopai.push(self.pai[URA_DORA_INDICATOR]);
+            fubaopai.push(self.pai[FUBAOPAI_INDICATOR]);
         }
         self.weikaigang = false;
     }
@@ -267,7 +267,7 @@ mod tests {
         w.close();
         assert_eq!(w.fubaopai().unwrap().len(), 1);
         let mut w = shan_with(&Rule {
-            ura_dora: false,
+            fubaopai: false,
             ..Rule::default()
         });
         w.close();
@@ -452,7 +452,7 @@ mod tests {
     #[test]
     fn kaigang_without_ura_dora() {
         let mut w = shan_with(&Rule {
-            ura_dora: false,
+            fubaopai: false,
             ..Rule::default()
         });
         w.gangzimo();

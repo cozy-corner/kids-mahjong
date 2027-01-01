@@ -251,7 +251,7 @@ fn param(raw: &RawHuleParam) -> HuleParam {
         Some(kind) => Some(Lizhi {
             kind,
             yifa: h.yifa,
-            ura_dora: tiles(&raw.fubaopai),
+            fubaopai: tiles(&raw.fubaopai),
         }),
         None => {
             assert!(!h.yifa && raw.fubaopai.is_empty());

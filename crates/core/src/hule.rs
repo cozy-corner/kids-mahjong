@@ -167,7 +167,7 @@ fn check_situation(
         if (heavenly == Heavenly::Tenhou) != (param.menfeng == Wind::East) {
             return Err(HuleError::HeavenlySeat);
         }
-        if param.lizhi.is_some() || !shoupai.melds().is_empty() || param.dora.len() > 1 {
+        if param.lizhi.is_some() || !shoupai.melds().is_empty() || param.baopai.len() > 1 {
             return Err(HuleError::HeavenlyInterrupted);
         }
     }
@@ -420,7 +420,7 @@ mod tests {
         Some(Lizhi {
             kind,
             yifa,
-            ura_dora: tiles(ura),
+            fubaopai: tiles(ura),
         })
     }
 

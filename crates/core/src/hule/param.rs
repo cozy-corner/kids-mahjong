@@ -6,7 +6,7 @@ use crate::seat::Wind;
 use crate::tile::Tile;
 use crate::yaku::Heavenly;
 
-const MAX_DORA: usize = 5;
+const MAX_BAOPAI: usize = 5;
 
 /// ロンの和了。和了牌と、その牌を打った相手。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -75,7 +75,7 @@ pub struct Lizhi {
     /// 一発（リーチ後、一巡以内で副露・カンがない）か。
     pub yifa: bool,
     /// 裏ドラ表示牌。
-    pub ura_dora: Vec<Tile>,
+    pub fubaopai: Vec<Tile>,
 }
 
 /// 場に積まれた点棒。
@@ -91,9 +91,9 @@ pub struct Jicun {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HuleParamError {
     /// ドラ表示牌の枚数が、ルールに合わない（カンドラありは1〜5枚、なしは1枚）。
-    DoraCount,
+    BaopaiCount,
     /// 裏ドラ表示牌の枚数が、ルールとドラ表示牌の枚数に合わない。
-    UraDoraCount,
+    FubaopaiCount,
     /// ルールで一発がなしなのに、一発がある。
     YifaDisabled,
 }
@@ -101,8 +101,8 @@ pub enum HuleParamError {
 impl fmt::Display for HuleParamError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            HuleParamError::DoraCount => "dora indicator count does not fit the rule",
-            HuleParamError::UraDoraCount => "ura dora indicator count does not fit the rule",
+            HuleParamError::BaopaiCount => "dora indicator count does not fit the rule",
+            HuleParamError::FubaopaiCount => "ura dora indicator count does not fit the rule",
             HuleParamError::YifaDisabled => "ippatsu is off in the rule",
         })
     }
@@ -116,7 +116,7 @@ pub struct HuleParam {
     pub(super) rule: Rule,
     pub(super) zhuangfeng: Wind,
     pub(super) menfeng: Wind,
-    pub(super) dora: Vec<Tile>,
+    pub(super) baopai: Vec<Tile>,
     pub(super) lizhi: Option<Lizhi>,
     pub(super) jicun: Jicun,
 }
@@ -132,18 +132,18 @@ impl HuleParam {
         lizhi: Option<Lizhi>,
         jicun: Jicun,
     ) -> Result<HuleParam, HuleParamError> {
-        let max_dora = if rule.kan_dora { MAX_DORA } else { 1 };
+        let max_dora = if rule.kan_dora { MAX_BAOPAI } else { 1 };
         if !(1..=max_dora).contains(&dora.len()) {
-            return Err(HuleParamError::DoraCount);
+            return Err(HuleParamError::BaopaiCount);
         }
         if let Some(r) = &lizhi {
-            let n_ura = match (rule.ura_dora, rule.kan_ura_dora) {
+            let n_ura = match (rule.fubaopai, rule.kan_ura_dora) {
                 (false, _) => 0,
                 (true, true) => dora.len(),
                 (true, false) => 1,
             };
-            if r.ura_dora.len() != n_ura {
-                return Err(HuleParamError::UraDoraCount);
+            if r.fubaopai.len() != n_ura {
+                return Err(HuleParamError::FubaopaiCount);
             }
             if r.yifa && !rule.yifa {
                 return Err(HuleParamError::YifaDisabled);
@@ -153,7 +153,7 @@ impl HuleParam {
             rule,
             zhuangfeng,
             menfeng,
-            dora,
+            baopai: dora,
             lizhi,
             jicun,
         })
@@ -172,7 +172,7 @@ mod tests {
         Some(Lizhi {
             kind: LizhiKind::Single,
             yifa,
-            ura_dora: tiles(ura),
+            fubaopai: tiles(ura),
         })
     }
 
@@ -190,11 +190,14 @@ mod tests {
     #[test]
     fn dora_count_follows_the_rule() {
         let rule = Rule::default();
-        assert_eq!(new(rule.clone(), &[], None), Err(HuleParamError::DoraCount));
+        assert_eq!(
+            new(rule.clone(), &[], None),
+            Err(HuleParamError::BaopaiCount)
+        );
         let six = ["m1", "m2", "m3", "m4", "m5", "m6"];
         assert_eq!(
             new(rule.clone(), &six, None),
-            Err(HuleParamError::DoraCount)
+            Err(HuleParamError::BaopaiCount)
         );
         assert!(new(rule.clone(), &six[..5], None).is_ok());
         let no_kan_dora = Rule {
@@ -203,7 +206,7 @@ mod tests {
         };
         assert_eq!(
             new(no_kan_dora, &six[..2], None),
-            Err(HuleParamError::DoraCount)
+            Err(HuleParamError::BaopaiCount)
         );
     }
 
@@ -214,7 +217,7 @@ mod tests {
         assert!(new(rule.clone(), &dora, lizhi(&["p1", "p2"], false)).is_ok());
         assert_eq!(
             new(rule.clone(), &dora, lizhi(&["p1"], false)),
-            Err(HuleParamError::UraDoraCount)
+            Err(HuleParamError::FubaopaiCount)
         );
         let no_kan_ura = Rule {
             kan_ura_dora: false,
@@ -222,13 +225,13 @@ mod tests {
         };
         assert!(new(no_kan_ura, &dora, lizhi(&["p1"], false)).is_ok());
         let no_ura = Rule {
-            ura_dora: false,
+            fubaopai: false,
             ..rule
         };
         assert!(new(no_ura.clone(), &dora, lizhi(&[], false)).is_ok());
         assert_eq!(
             new(no_ura, &dora, lizhi(&["p1"], false)),
-            Err(HuleParamError::UraDoraCount)
+            Err(HuleParamError::FubaopaiCount)
         );
     }
 

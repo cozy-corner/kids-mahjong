@@ -40,7 +40,7 @@ fn count<'a>(tiles: impl Iterator<Item = &'a Tile>) -> Option<Fanshu> {
     sum_fanshu(tiles.map(|_| ONE))
 }
 
-fn count_dora(tiles: &[Tile], indicators: &[Tile]) -> Option<Fanshu> {
+fn count_baopai(tiles: &[Tile], indicators: &[Tile]) -> Option<Fanshu> {
     count(
         indicators
             .iter()
@@ -51,7 +51,7 @@ fn count_dora(tiles: &[Tile], indicators: &[Tile]) -> Option<Fanshu> {
 
 pub(super) fn post_hupai(tiles: &[Tile], param: &HuleParam) -> FanshuList {
     let counts = [
-        (Yaku::Baopai, count_dora(tiles, &param.dora)),
+        (Yaku::Baopai, count_baopai(tiles, &param.baopai)),
         (
             Yaku::Hongpai,
             count(tiles.iter().filter(|t| t.is_hongpai())),
@@ -61,7 +61,7 @@ pub(super) fn post_hupai(tiles: &[Tile], param: &HuleParam) -> FanshuList {
             param
                 .lizhi
                 .as_ref()
-                .and_then(|r| count_dora(tiles, &r.ura_dora)),
+                .and_then(|r| count_baopai(tiles, &r.fubaopai)),
         ),
     ];
     counts
