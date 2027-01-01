@@ -6,7 +6,7 @@ use crate::choice::{Diyizimo, allow_pingju, get_gang_mianzi};
 use crate::fulou::Fulou;
 use crate::message::{Message, PingjuKind, Reply, ZimoAll};
 use crate::seat::{PlayerId, Seats, Wind};
-use crate::shoupai::DiscardKind;
+use crate::shoupai::DapaiKind;
 use std::collections::VecDeque;
 
 /// ツモ（嶺上ツモを含む）を通知して、返答を待つ状態。
@@ -89,7 +89,7 @@ impl Zimo {
                 let result = ju
                     .try_dapai(shared, lunban, dapai, kind)
                     .expect("検査済みの返答");
-                if kind == DiscardKind::Lizhi {
+                if kind == DapaiKind::Lizhi {
                     shared.say(lunban, Utterance::Lizhi);
                 }
                 dapai::enter(ju, lunban, result, shared)

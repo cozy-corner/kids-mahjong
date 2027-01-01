@@ -5,11 +5,11 @@ use crate::choice::{self, Diyizimo, NGang, NengRong};
 use crate::fulou::{Chi, Daiminkan, Gang, Peng, Relative};
 use crate::he::He;
 use crate::hule::{Rong, Win};
-use crate::message::{Dapai, Gang as GangMessage, Kaiju, Message};
+use crate::message::{Dapai as DapaiMessage, Gang as GangMessage, Kaiju, Message};
 use crate::pai::Pai;
 use crate::rule::Rule;
 use crate::seat::{PlayerId, Wind};
-use crate::shoupai::{Discard, Shoupai, ShoupaiView};
+use crate::shoupai::{Dapai, Shoupai, ShoupaiView};
 use crate::xiangting::tingpai;
 use crate::yaku::Tianhu;
 
@@ -93,7 +93,7 @@ impl Player {
         }
     }
 
-    fn after_dapai(&mut self, dapai: &Dapai) {
+    fn after_dapai(&mut self, dapai: &DapaiMessage) {
         if dapai.menfeng == self.menfeng() {
             self.diyizimo = Diyizimo::No;
             let he = self.he();
@@ -215,7 +215,7 @@ impl Player {
     }
 
     /// 打牌の候補。
-    pub fn get_dapai(&self, shoupai: &Shoupai) -> Option<Vec<Discard>> {
+    pub fn get_dapai(&self, shoupai: &Shoupai) -> Option<Vec<Dapai>> {
         choice::get_dapai(&self.rule, shoupai)
     }
 
@@ -250,12 +250,12 @@ impl Player {
     }
 
     /// リーチを宣言できる打牌の一覧。
-    pub fn allow_lizhi(&self, shoupai: &Shoupai) -> Vec<Discard> {
+    pub fn allow_lizhi(&self, shoupai: &Shoupai) -> Vec<Dapai> {
         choice::allow_lizhi(&self.rule, shoupai, self.model.paishu(), self.defen())
     }
 
     /// 打牌 `discard` でリーチを宣言できるか。`discard` が手牌に合わなければ panic する。
-    pub fn allow_lizhi_with(&self, shoupai: &Shoupai, dapai: Discard) -> bool {
+    pub fn allow_lizhi_with(&self, shoupai: &Shoupai, dapai: Dapai) -> bool {
         choice::allow_lizhi_with(
             &self.rule,
             shoupai,
@@ -298,7 +298,7 @@ mod tests {
     use crate::hule::Rong;
     use crate::message::testing;
     use crate::message::testing::{dapai, fulou, gang, kaigang, pai, zimo};
-    use crate::shoupai::{DiscardFrom, DiscardKind};
+    use crate::shoupai::{DapaiFrom, DapaiKind};
 
     fn id(n: u8) -> PlayerId {
         PlayerId::new(n).unwrap()
@@ -320,7 +320,7 @@ mod tests {
     }
 
     fn discard(menfeng: Wind, s: &str) -> Message {
-        dapai(menfeng, s, DiscardFrom::Hand, DiscardKind::Normal)
+        dapai(menfeng, s, DapaiFrom::Hand, DapaiKind::Normal)
     }
 
     /// 席1が自席。起家も席1で、`jushu` が0なら門風は東。
@@ -388,7 +388,7 @@ mod tests {
             &mut player,
             &[
                 zimo(OWN, Some("z5")),
-                dapai(OWN, "z5", DiscardFrom::Drawn, DiscardKind::Normal),
+                dapai(OWN, "z5", DapaiFrom::Drawn, DapaiKind::Normal),
             ],
         );
         assert_eq!(player.shoupai().to_notation(), "m123p456s789z1234");
@@ -405,7 +405,7 @@ mod tests {
             &mut player,
             &[
                 zimo(own, Some("z5")),
-                dapai(own, "z5", DiscardFrom::Drawn, DiscardKind::Normal),
+                dapai(own, "z5", DapaiFrom::Drawn, DapaiKind::Normal),
             ],
         );
         assert_eq!(player.diyizimo(), Diyizimo::No);
@@ -418,7 +418,7 @@ mod tests {
             &mut player,
             &[
                 zimo(OWN, Some("p0")),
-                dapai(OWN, "p0", DiscardFrom::Drawn, DiscardKind::Normal),
+                dapai(OWN, "p0", DapaiFrom::Drawn, DapaiKind::Normal),
             ],
         );
         assert_eq!(player.neng_rong(), NengRong::Furiten);
@@ -433,7 +433,7 @@ mod tests {
             &mut player,
             &[
                 zimo(OWN, Some("z3")),
-                dapai(OWN, "z3", DiscardFrom::Drawn, DiscardKind::Normal),
+                dapai(OWN, "z3", DapaiFrom::Drawn, DapaiKind::Normal),
             ],
         );
         assert_eq!(player.neng_rong(), NengRong::Yes);
@@ -447,7 +447,7 @@ mod tests {
             &mut player,
             &[
                 zimo(OWN, Some("z3")),
-                dapai(OWN, "z3", DiscardFrom::Drawn, DiscardKind::Lizhi),
+                dapai(OWN, "z3", DapaiFrom::Drawn, DapaiKind::Lizhi),
             ],
         );
         assert_eq!(player.neng_rong(), NengRong::Yes);
@@ -462,7 +462,7 @@ mod tests {
             &mut player,
             &[
                 zimo(OWN, Some("z3")),
-                dapai(OWN, "z3", DiscardFrom::Drawn, DiscardKind::Normal),
+                dapai(OWN, "z3", DapaiFrom::Drawn, DapaiKind::Normal),
             ],
         );
         assert_eq!(player.neng_rong(), NengRong::Furiten);
@@ -575,7 +575,7 @@ mod tests {
             &mut furiten,
             &[
                 zimo(OWN, Some("p0")),
-                dapai(OWN, "p0", DiscardFrom::Drawn, DiscardKind::Normal),
+                dapai(OWN, "p0", DapaiFrom::Drawn, DapaiKind::Normal),
             ],
         );
         assert_eq!(furiten.neng_rong(), NengRong::Furiten);
@@ -590,7 +590,7 @@ mod tests {
         feed(
             &mut player,
             &[
-                dapai(OWN, "m2", DiscardFrom::Drawn, DiscardKind::Normal),
+                dapai(OWN, "m2", DapaiFrom::Drawn, DapaiKind::Normal),
                 zimo(OWN, Some("m3")),
             ],
         );

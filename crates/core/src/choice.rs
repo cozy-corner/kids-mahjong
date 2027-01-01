@@ -11,8 +11,8 @@ use crate::rule::{LizhiAnkan, Rule};
 use crate::seat::Wind;
 use crate::shan::Paishu;
 use crate::shoupai::{
-    AfterZimo, Discard, DiscardKind, Shoupai, ShoupaiCounts, ShoupaiView, WaitingZimo,
-    dapai_shoupai, gang_shoupai,
+    AfterZimo, Dapai, DapaiKind, Shoupai, ShoupaiCounts, ShoupaiView, WaitingZimo, dapai_shoupai,
+    gang_shoupai,
 };
 use crate::xiangting::{tingpai, xiangting};
 
@@ -68,7 +68,7 @@ pub enum Diyizimo {
 }
 
 /// 打牌の候補。ツモ牌か副露直後の牌がなければ `None`。
-pub fn get_dapai(rule: &Rule, shoupai: &Shoupai) -> Option<Vec<Discard>> {
+pub fn get_dapai(rule: &Rule, shoupai: &Shoupai) -> Option<Vec<Dapai>> {
     match shoupai {
         Shoupai::AfterZimo(shoupai) => Some(shoupai.get_dapai()),
         Shoupai::AfterFulou(shoupai) => Some(shoupai.get_dapai(rule.kuikae)),
@@ -186,16 +186,16 @@ pub(crate) fn is_tingpai(shoupai: &WaitingZimo) -> bool {
     xiangting(shoupai).get() == 0 && !tingpai(shoupai).is_empty()
 }
 
-fn after_dapai(shoupai: &Shoupai, dapai: Discard) -> Option<WaitingZimo> {
+fn after_dapai(shoupai: &Shoupai, dapai: Dapai) -> Option<WaitingZimo> {
     match shoupai {
         Shoupai::AfterZimo(_) | Shoupai::AfterFulou(_) => {
-            Some(dapai_shoupai(shoupai.clone(), dapai, DiscardKind::Normal))
+            Some(dapai_shoupai(shoupai.clone(), dapai, DapaiKind::Normal))
         }
         Shoupai::WaitingZimo(_) => None,
     }
 }
 
-fn is_tingpai_after(shoupai: &Shoupai, dapai: Discard) -> bool {
+fn is_tingpai_after(shoupai: &Shoupai, dapai: Dapai) -> bool {
     after_dapai(shoupai, dapai).is_some_and(|after| is_tingpai(&after))
 }
 
@@ -210,7 +210,7 @@ fn can_declare_lizhi(rule: &Rule, shoupai: &Shoupai, paishu: Paishu, defen: i32)
 
 /// リーチを宣言できる打牌の一覧。宣言できなければ空。
 /// ツモ牌か副露直後の牌がないとき、リーチ中のとき、門前でないとき、ルールの条件（ツモ番・持ち点）を満たさないとき、聴牌でないときは空。
-pub fn allow_lizhi(rule: &Rule, shoupai: &Shoupai, paishu: Paishu, defen: i32) -> Vec<Discard> {
+pub fn allow_lizhi(rule: &Rule, shoupai: &Shoupai, paishu: Paishu, defen: i32) -> Vec<Dapai> {
     if !can_declare_lizhi(rule, shoupai, paishu, defen) {
         return Vec::new();
     }
@@ -225,7 +225,7 @@ pub fn allow_lizhi(rule: &Rule, shoupai: &Shoupai, paishu: Paishu, defen: i32) -
 pub fn allow_lizhi_with(
     rule: &Rule,
     shoupai: &Shoupai,
-    dapai: Discard,
+    dapai: Dapai,
     paishu: Paishu,
     defen: i32,
 ) -> bool {
@@ -313,7 +313,7 @@ mod tests {
     use super::*;
     use crate::fulou::{Call, Fulou};
     use crate::rule::Kuikae;
-    use crate::shoupai::DiscardFrom;
+    use crate::shoupai::DapaiFrom;
     use crate::shoupai::fulou_shoupai;
     use crate::shoupai::testing::waiting_zimo;
     use crate::yaku::Tianhu;
@@ -339,19 +339,19 @@ mod tests {
         }
     }
 
-    fn discard(s: &str) -> Discard {
-        Discard {
+    fn dapai_of(s: &str) -> Dapai {
+        Dapai {
             pai: pai(s),
-            from: DiscardFrom::Hand,
+            from: DapaiFrom::Hand,
         }
     }
 
-    fn names(dapai: &[Discard]) -> Vec<String> {
+    fn names(dapai: &[Dapai]) -> Vec<String> {
         dapai
             .iter()
             .map(|d| match d.from {
-                DiscardFrom::Hand => d.pai.to_string(),
-                DiscardFrom::Drawn => format!("{}_", d.pai),
+                DapaiFrom::Hand => d.pai.to_string(),
+                DapaiFrom::Drawn => format!("{}_", d.pai),
             })
             .collect()
     }
@@ -563,9 +563,9 @@ mod tests {
     #[test]
     fn allow_lizhi_needs_a_draw_left() {
         let h = shoupai("m123p456s789z11223");
-        let z3 = Discard {
+        let z3 = Dapai {
             pai: pai("z3"),
-            from: DiscardFrom::Drawn,
+            from: DapaiFrom::Drawn,
         };
         assert!(!allow_lizhi_with(
             &Rule::default(),
@@ -582,9 +582,9 @@ mod tests {
     #[test]
     fn allow_lizhi_needs_points_when_bust_ends_the_game() {
         let h = shoupai("m123p456s789z11223");
-        let z3 = Discard {
+        let z3 = Dapai {
             pai: pai("z3"),
-            from: DiscardFrom::Drawn,
+            from: DapaiFrom::Drawn,
         };
         assert!(!allow_lizhi_with(&Rule::default(), &h, z3, paishu(4), 900));
         let rule = rule_with(|r| r.end_on_bust = false);
@@ -605,9 +605,9 @@ mod tests {
         assert!(!allow_lizhi_with(
             &rule,
             &h,
-            Discard {
+            Dapai {
                 pai: pai("z2"),
-                from: DiscardFrom::Drawn
+                from: DapaiFrom::Drawn
             },
             paishu(70),
             25000
@@ -615,7 +615,7 @@ mod tests {
         assert!(allow_lizhi_with(
             &rule,
             &h,
-            discard("z1"),
+            dapai_of("z1"),
             paishu(70),
             25000
         ));

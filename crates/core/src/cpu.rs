@@ -9,11 +9,13 @@ pub use player_0201::Player0201;
 use crate::fulou::{Call, Gang, Relative};
 use crate::game::{self, Response};
 use crate::hule::Win;
-use crate::message::{Dapai, Fulou as FulouMessage, Gang as GangMessage, Message, Reply, Zimo};
+use crate::message::{
+    Dapai as DapaiMessage, Fulou as FulouMessage, Gang as GangMessage, Message, Reply, Zimo,
+};
 use crate::pai::Pai;
 use crate::player;
 use crate::seat::Wind;
-use crate::shoupai::{Discard, DiscardKind, Shoupai, WaitingZimo, dapai_shoupai};
+use crate::shoupai::{Dapai, DapaiKind, Shoupai, WaitingZimo, dapai_shoupai};
 
 /// CPU の判断。
 pub trait Strategy {
@@ -29,8 +31,8 @@ pub trait Strategy {
     /// カンするなら、そのカン。
     fn select_gang(&self, player: &player::Player) -> Option<Gang>;
 
-    /// 打牌。リーチするなら `DiscardKind::Lizhi`。
-    fn select_dapai(&self, player: &player::Player) -> (Discard, DiscardKind);
+    /// 打牌。リーチするなら `DapaiKind::Lizhi`。
+    fn select_dapai(&self, player: &player::Player) -> (Dapai, DapaiKind);
 
     /// 流局でノーテン宣言（倒牌）するか。
     fn select_daopai(&self, player: &player::Player) -> bool;
@@ -95,7 +97,7 @@ fn action_zimo(
 fn action_dapai(
     strategy: &impl Strategy,
     player: &player::Player,
-    dapai: &Dapai,
+    dapai: &DapaiMessage,
     msg: &Message,
 ) -> Reply {
     let own = player.menfeng();
@@ -154,8 +156,8 @@ fn relative(own: Wind, other: Wind) -> Relative {
     own.relative_to(other).expect("他家")
 }
 
-fn after_dapai(shoupai: &Shoupai, dapai: Discard) -> WaitingZimo {
-    dapai_shoupai(shoupai.clone(), dapai, DiscardKind::Normal)
+fn after_dapai(shoupai: &Shoupai, dapai: Dapai) -> WaitingZimo {
+    dapai_shoupai(shoupai.clone(), dapai, DapaiKind::Normal)
 }
 
 fn lizhi_seats(player: &player::Player) -> Vec<Wind> {
@@ -172,7 +174,7 @@ mod tests {
     use crate::game::Player as _;
     use crate::message::testing::{self, call, fulou, gang, gang_of, kaigang, pai, zimo};
     use crate::rule::Rule;
-    use crate::shoupai::DiscardFrom;
+    use crate::shoupai::DapaiFrom;
     use crate::suanpai::SuanPai;
 
     const OWN: Wind = Wind::East;
@@ -199,16 +201,16 @@ mod tests {
     }
 
     fn discard(menfeng: Wind, s: &str) -> Message {
-        testing::dapai(menfeng, s, DiscardFrom::Drawn, DiscardKind::Normal)
+        testing::dapai(menfeng, s, DapaiFrom::Drawn, DapaiKind::Normal)
     }
 
     fn hand_discard(s: &str) -> Reply {
         Reply::Dapai(
-            Discard {
+            Dapai {
                 pai: pai(s),
-                from: DiscardFrom::Hand,
+                from: DapaiFrom::Hand,
             },
-            DiscardKind::Normal,
+            DapaiKind::Normal,
         )
     }
 
@@ -408,7 +410,7 @@ mod tests {
         act(&mut cpu, discard(WEST, "m2"));
         act(&mut cpu, fulou(SOUTH, "m222+"));
         act(&mut cpu, zimo(OWN, Some("z1")));
-        let tingpai = testing::dapai(OWN, "z2", DiscardFrom::Hand, DiscardKind::Normal);
+        let tingpai = testing::dapai(OWN, "z2", DapaiFrom::Hand, DapaiKind::Normal);
         act(&mut cpu, tingpai);
         assert_eq!(act(&mut cpu, gang(SOUTH, "m222+2")), Reply::Hule);
     }

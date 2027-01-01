@@ -2,15 +2,15 @@
 
 use crate::fulou::{Call, Relative};
 use crate::pai::{Pai, PaiKind};
-use crate::shoupai::{Discard, DiscardKind};
+use crate::shoupai::{Dapai, DapaiKind};
 
 /// 河に捨てられた牌1枚。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Discarded {
+pub struct HeDapai {
     /// 捨てた牌と、手出しかツモ切りか。
-    pub dapai: Discard,
+    pub dapai: Dapai,
     /// リーチの宣言牌か。
-    pub kind: DiscardKind,
+    pub kind: DapaiKind,
     /// 鳴かれた牌なら、鳴いた人から見た、この牌を捨てた人の位置。
     pub called_from: Option<Relative>,
 }
@@ -18,7 +18,7 @@ pub struct Discarded {
 /// 河。捨て牌を捨てた順に持つ。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct He {
-    pai: Vec<Discarded>,
+    pai: Vec<HeDapai>,
 }
 
 impl He {
@@ -28,8 +28,8 @@ impl He {
     }
 
     /// 牌を捨てる。
-    pub fn dapai(&mut self, p: Discard, kind: DiscardKind) {
-        self.pai.push(Discarded {
+    pub fn dapai(&mut self, p: Dapai, kind: DapaiKind) {
+        self.pai.push(HeDapai {
             dapai: p,
             kind,
             called_from: None,
@@ -56,14 +56,14 @@ impl He {
     }
 
     /// 捨て牌を、捨てた順に返す。
-    pub fn iter(&self) -> std::slice::Iter<'_, Discarded> {
+    pub fn iter(&self) -> std::slice::Iter<'_, HeDapai> {
         self.pai.iter()
     }
 }
 
 impl<'a> IntoIterator for &'a He {
-    type Item = &'a Discarded;
-    type IntoIter = std::slice::Iter<'a, Discarded>;
+    type Item = &'a HeDapai;
+    type IntoIter = std::slice::Iter<'a, HeDapai>;
 
     fn into_iter(self) -> Self::IntoIter {
         self.iter()
@@ -74,14 +74,14 @@ impl<'a> IntoIterator for &'a He {
 mod tests {
     use super::*;
     use crate::fulou::Fulou;
-    use crate::shoupai::DiscardFrom;
+    use crate::shoupai::DapaiFrom;
 
     fn pai(s: &str) -> Pai {
         Pai::parse(s).unwrap()
     }
 
-    fn discard(s: &str, from: DiscardFrom) -> Discard {
-        Discard { pai: pai(s), from }
+    fn dapai_of(s: &str, from: DapaiFrom) -> Dapai {
+        Dapai { pai: pai(s), from }
     }
 
     fn call(s: &str) -> Call {
@@ -93,10 +93,10 @@ mod tests {
         }
     }
 
-    fn he_of(pai: &[(&str, DiscardFrom, DiscardKind)]) -> He {
+    fn he_of(pai: &[(&str, DapaiFrom, DapaiKind)]) -> He {
         let mut he = He::new();
         for &(s, from, kind) in pai {
-            he.dapai(discard(s, from), kind);
+            he.dapai(dapai_of(s, from), kind);
         }
         he
     }
@@ -111,7 +111,7 @@ mod tests {
     #[test]
     fn dapai_adds_a_tile() {
         let mut he = He::new();
-        he.dapai(discard("m1", DiscardFrom::Hand), DiscardKind::Normal);
+        he.dapai(dapai_of("m1", DapaiFrom::Hand), DapaiKind::Normal);
         assert_eq!(he.iter().count(), 1);
     }
 
@@ -119,9 +119,9 @@ mod tests {
     #[test]
     fn dapai_keeps_tsumogiri_and_lizhi() {
         for (from, kind) in [
-            (DiscardFrom::Drawn, DiscardKind::Normal),
-            (DiscardFrom::Hand, DiscardKind::Lizhi),
-            (DiscardFrom::Drawn, DiscardKind::Lizhi),
+            (DapaiFrom::Drawn, DapaiKind::Normal),
+            (DapaiFrom::Hand, DapaiKind::Lizhi),
+            (DapaiFrom::Drawn, DapaiKind::Lizhi),
         ] {
             let he = he_of(&[("m1", from, kind)]);
             let last = he.iter().last().unwrap();
@@ -132,7 +132,7 @@ mod tests {
     /// 鳴かれても捨て牌の長さが変わらないこと
     #[test]
     fn fulou_keeps_the_length() {
-        let mut he = he_of(&[("m1", DiscardFrom::Drawn, DiscardKind::Normal)]);
+        let mut he = he_of(&[("m1", DapaiFrom::Drawn, DapaiKind::Normal)]);
         he.fulou(call("m111+"));
         assert_eq!(he.iter().count(), 1);
     }
@@ -145,11 +145,11 @@ mod tests {
             ("m222=", Relative::Across),
             ("m2222+", Relative::Next),
         ] {
-            let mut he = he_of(&[("m2", DiscardFrom::Hand, DiscardKind::Lizhi)]);
+            let mut he = he_of(&[("m2", DapaiFrom::Hand, DapaiKind::Lizhi)]);
             he.fulou(call(notation));
             let last = he.iter().last().unwrap();
             assert_eq!(last.called_from, Some(from), "{notation}");
-            assert_eq!(last.kind, DiscardKind::Lizhi);
+            assert_eq!(last.kind, DapaiKind::Lizhi);
         }
     }
 
@@ -157,7 +157,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "直前の捨て牌と違う牌")]
     fn fulou_needs_the_last_tile() {
-        let mut he = he_of(&[("m1", DiscardFrom::Hand, DiscardKind::Normal)]);
+        let mut he = he_of(&[("m1", DapaiFrom::Hand, DapaiKind::Normal)]);
         he.fulou(call("m222="));
     }
 
@@ -172,9 +172,9 @@ mod tests {
     #[test]
     fn find_discarded_tiles() {
         let he = he_of(&[
-            ("m1", DiscardFrom::Hand, DiscardKind::Normal),
-            ("m2", DiscardFrom::Drawn, DiscardKind::Normal),
-            ("m3", DiscardFrom::Hand, DiscardKind::Lizhi),
+            ("m1", DapaiFrom::Hand, DapaiKind::Normal),
+            ("m2", DapaiFrom::Drawn, DapaiKind::Normal),
+            ("m3", DapaiFrom::Hand, DapaiKind::Lizhi),
         ]);
         for s in ["m1", "m2", "m3"] {
             assert!(he.find(pai(s)), "{s}");
@@ -185,17 +185,17 @@ mod tests {
     /// 赤牌を探せること / 入力が正規化されていない場合でも探せること
     #[test]
     fn find_treats_red_five_as_five() {
-        let he = he_of(&[("m0", DiscardFrom::Hand, DiscardKind::Normal)]);
+        let he = he_of(&[("m0", DapaiFrom::Hand, DapaiKind::Normal)]);
         assert!(he.find(pai("m5")));
         assert!(he.find(pai("m0")));
-        let he = he_of(&[("p5", DiscardFrom::Hand, DiscardKind::Normal)]);
+        let he = he_of(&[("p5", DapaiFrom::Hand, DapaiKind::Normal)]);
         assert!(he.find(pai("p0")));
     }
 
     /// 鳴かれた牌を探せること
     #[test]
     fn find_called_tiles() {
-        let mut he = he_of(&[("m4", DiscardFrom::Drawn, DiscardKind::Normal)]);
+        let mut he = he_of(&[("m4", DapaiFrom::Drawn, DapaiKind::Normal)]);
         he.fulou(call("m234-"));
         assert!(he.find(pai("m4")));
     }

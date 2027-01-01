@@ -3,17 +3,17 @@
 use super::{allow_lizhi_with, get_dapai};
 use crate::rule::Rule;
 use crate::shan::Paishu;
-use crate::shoupai::{Discard, DiscardKind, Shoupai, WaitingZimo, dapai_shoupai};
+use crate::shoupai::{Dapai, DapaiKind, Shoupai, WaitingZimo, dapai_shoupai};
 
 /// 打てた打牌と、打った後の手牌。
 pub(crate) struct DapaiResult {
-    dapai: Discard,
-    kind: DiscardKind,
+    dapai: Dapai,
+    kind: DapaiKind,
     shoupai: WaitingZimo,
 }
 
 impl DapaiResult {
-    pub(crate) fn into_parts(self) -> (Discard, DiscardKind, WaitingZimo) {
+    pub(crate) fn into_parts(self) -> (Dapai, DapaiKind, WaitingZimo) {
         (self.dapai, self.kind, self.shoupai)
     }
 }
@@ -22,15 +22,15 @@ impl DapaiResult {
 pub(crate) fn try_dapai(
     rule: &Rule,
     shoupai: &Shoupai,
-    dapai: Discard,
-    kind: DiscardKind,
+    dapai: Dapai,
+    kind: DapaiKind,
     paishu: Paishu,
     defen: i32,
 ) -> Option<DapaiResult> {
     if !get_dapai(rule, shoupai)?.contains(&dapai) {
         return None;
     }
-    if kind == DiscardKind::Lizhi && !allow_lizhi_with(rule, shoupai, dapai, paishu, defen) {
+    if kind == DapaiKind::Lizhi && !allow_lizhi_with(rule, shoupai, dapai, paishu, defen) {
         return None;
     }
     Some(DapaiResult {
@@ -45,17 +45,12 @@ mod tests {
     use super::*;
     use crate::pai::Pai;
     use crate::rule::Kuikae;
-    use crate::shoupai::{DiscardFrom, ShoupaiView};
-    use DiscardFrom::{Drawn, Hand};
-    use DiscardKind::{Lizhi, Normal};
+    use crate::shoupai::{DapaiFrom, ShoupaiView};
+    use DapaiFrom::{Drawn, Hand};
+    use DapaiKind::{Lizhi, Normal};
 
-    fn try_on(
-        shoupai: &str,
-        pai: &str,
-        from: DiscardFrom,
-        kind: DiscardKind,
-    ) -> Option<DapaiResult> {
-        let dapai = Discard {
+    fn try_on(shoupai: &str, pai: &str, from: DapaiFrom, kind: DapaiKind) -> Option<DapaiResult> {
+        let dapai = Dapai {
             pai: Pai::parse(pai).unwrap(),
             from,
         };
@@ -96,7 +91,7 @@ mod tests {
             kuikae: Kuikae::Suji,
             ..Rule::default()
         };
-        let dapai = Discard {
+        let dapai = Dapai {
             pai: Pai::parse("m4").unwrap(),
             from: Hand,
         };

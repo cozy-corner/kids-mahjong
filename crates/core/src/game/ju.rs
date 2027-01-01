@@ -11,7 +11,7 @@ use crate::pai::{Pai, PaiKind};
 use crate::seat::{PlayerId, Seats, Wind};
 use crate::seating::Seating;
 use crate::shan::Shan;
-use crate::shoupai::{Discard, DiscardKind, Shoupai};
+use crate::shoupai::{Dapai, DapaiKind, Shoupai};
 use crate::xiangting::xiangting;
 use crate::yaku::Tianhu;
 
@@ -87,8 +87,8 @@ impl Ju {
         &self,
         shared: &Shared,
         menfeng: Wind,
-        dapai: Discard,
-        kind: DiscardKind,
+        dapai: Dapai,
+        kind: DapaiKind,
     ) -> Option<DapaiResult> {
         try_dapai(
             &shared.rule,

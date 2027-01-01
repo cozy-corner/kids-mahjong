@@ -285,9 +285,9 @@ mod tests {
     use crate::rule::Lianzhuang;
     use crate::rule::{GameLength, Rule, SimultaneousWins};
     use crate::seat::Players;
-    use crate::shoupai::Discard;
-    use crate::shoupai::DiscardFrom;
-    use crate::shoupai::DiscardKind;
+    use crate::shoupai::Dapai;
+    use crate::shoupai::DapaiFrom;
+    use crate::shoupai::DapaiKind;
     use crate::shoupai::Shoupai;
     use crate::yaku::Yaku;
     use crate::yaku::{Haidi, Tianhu};
@@ -359,11 +359,11 @@ mod tests {
         match msg {
             Message::Zimo(zimo) | Message::Gangzimo(zimo) => match zimo.pai {
                 Some(pai) => Response::Reply(Reply::Dapai(
-                    Discard {
+                    Dapai {
                         pai,
-                        from: DiscardFrom::Drawn,
+                        from: DapaiFrom::Drawn,
                     },
-                    DiscardKind::Normal,
+                    DapaiKind::Normal,
                 )),
                 None => Response::Reply(Reply::None),
             },
@@ -558,11 +558,11 @@ mod tests {
     fn ron_on_the_lizhi_declaration_tile_keeps_the_stick() {
         let east: Behavior = Box::new(|msg| match msg {
             Message::Zimo(ZimoMessage { pai: Some(pai), .. }) => Response::Reply(Reply::Dapai(
-                Discard {
+                Dapai {
                     pai: *pai,
-                    from: DiscardFrom::Drawn,
+                    from: DapaiFrom::Drawn,
                 },
-                DiscardKind::Lizhi,
+                DapaiKind::Lizhi,
             )),
             _ => Response::Reply(Reply::None),
         });
@@ -662,11 +662,11 @@ mod tests {
                 Response::Reply(Reply::Fulou(peng))
             }
             Message::Fulou(_) => Response::Reply(Reply::Dapai(
-                Discard {
+                Dapai {
                     pai: pai("z6"),
-                    from: DiscardFrom::Hand,
+                    from: DapaiFrom::Hand,
                 },
-                DiscardKind::Normal,
+                DapaiKind::Normal,
             )),
             _ => tsumogiri(msg),
         });
@@ -735,11 +735,11 @@ mod tests {
                 Response::Reply(Reply::Fulou(peng))
             }
             Message::Fulou(_) => Response::Reply(Reply::Dapai(
-                Discard {
+                Dapai {
                     pai: pai("z6"),
-                    from: DiscardFrom::Hand,
+                    from: DapaiFrom::Hand,
                 },
-                DiscardKind::Normal,
+                DapaiKind::Normal,
             )),
             Message::Zimo(ZimoMessage {
                 pai: Some(drawn), ..
@@ -801,29 +801,29 @@ mod tests {
                 _ => None,
             })
             .unwrap();
-        let absent = Discard {
+        let absent = Dapai {
             pai: pai("z7"),
-            from: DiscardFrom::Hand,
+            from: DapaiFrom::Hand,
         };
         assert_eq!(
-            game.step(Some((west, Reply::Dapai(absent, DiscardKind::Normal)))),
+            game.step(Some((west, Reply::Dapai(absent, DapaiKind::Normal)))),
             Err(StepError::InvalidReply)
         );
         assert_ne!(drawn, pai("m1"));
-        let not_drawn = Discard {
+        let not_drawn = Dapai {
             pai: pai("m1"),
-            from: DiscardFrom::Drawn,
+            from: DapaiFrom::Drawn,
         };
         assert_eq!(
-            game.step(Some((west, Reply::Dapai(not_drawn, DiscardKind::Normal)))),
+            game.step(Some((west, Reply::Dapai(not_drawn, DapaiKind::Normal)))),
             Err(StepError::InvalidReply)
         );
-        let dapai = Discard {
+        let dapai = Dapai {
             pai: drawn,
-            from: DiscardFrom::Drawn,
+            from: DapaiFrom::Drawn,
         };
         let step = game
-            .step(Some((west, Reply::Dapai(dapai, DiscardKind::Normal))))
+            .step(Some((west, Reply::Dapai(dapai, DapaiKind::Normal))))
             .unwrap();
         assert!(is_next_round(&step.state));
     }
@@ -995,11 +995,11 @@ mod tests {
                 turns += 1;
                 if turns == 1 {
                     Response::Reply(Reply::Dapai(
-                        Discard {
+                        Dapai {
                             pai: *drawn,
-                            from: DiscardFrom::Drawn,
+                            from: DapaiFrom::Drawn,
                         },
-                        DiscardKind::Lizhi,
+                        DapaiKind::Lizhi,
                     ))
                 } else {
                     Response::Reply(Reply::Hule)
@@ -1033,14 +1033,14 @@ mod tests {
                 }) => {
                     turns += 1;
                     Response::Reply(Reply::Dapai(
-                        Discard {
+                        Dapai {
                             pai: *drawn,
-                            from: DiscardFrom::Drawn,
+                            from: DapaiFrom::Drawn,
                         },
                         if turns == 1 {
-                            DiscardKind::Lizhi
+                            DapaiKind::Lizhi
                         } else {
-                            DiscardKind::Normal
+                            DapaiKind::Normal
                         },
                     ))
                 }
@@ -1131,11 +1131,11 @@ mod tests {
                 Response::Reply(Reply::Fulou(chi))
             }
             Message::Fulou(_) => Response::Reply(Reply::Dapai(
-                Discard {
+                Dapai {
                     pai: pai("z6"),
-                    from: DiscardFrom::Hand,
+                    from: DapaiFrom::Hand,
                 },
-                DiscardKind::Normal,
+                DapaiKind::Normal,
             )),
             _ => tsumogiri(msg),
         });
@@ -1280,11 +1280,11 @@ mod tests {
             }) if !declared => {
                 declared = true;
                 Response::Reply(Reply::Dapai(
-                    Discard {
+                    Dapai {
                         pai: *drawn,
-                        from: DiscardFrom::Drawn,
+                        from: DapaiFrom::Drawn,
                     },
-                    DiscardKind::Lizhi,
+                    DapaiKind::Lizhi,
                 ))
             }
             _ => tsumogiri(msg),
@@ -1533,11 +1533,11 @@ mod tests {
                 Response::Reply(Reply::Fulou(peng))
             }
             Message::Fulou(_) => Response::Reply(Reply::Dapai(
-                Discard {
+                Dapai {
                     pai: pai("z6"),
-                    from: DiscardFrom::Hand,
+                    from: DapaiFrom::Hand,
                 },
-                DiscardKind::Normal,
+                DapaiKind::Normal,
             )),
             _ => tsumogiri(msg),
         });
@@ -1668,8 +1668,8 @@ mod tests {
         set_reply(game, replies)
     }
 
-    fn dapai(name: &str, from: DiscardFrom, kind: DiscardKind) -> Reply {
-        let dapai = Discard {
+    fn dapai(name: &str, from: DapaiFrom, kind: DapaiKind) -> Reply {
+        let dapai = Dapai {
             pai: pai(name),
             from,
         };
@@ -1677,11 +1677,11 @@ mod tests {
     }
 
     fn tsumokiri(name: &str) -> Reply {
-        dapai(name, DiscardFrom::Drawn, DiscardKind::Normal)
+        dapai(name, DapaiFrom::Drawn, DapaiKind::Normal)
     }
 
     fn lizhi(name: &str) -> Reply {
-        dapai(name, DiscardFrom::Drawn, DiscardKind::Lizhi)
+        dapai(name, DapaiFrom::Drawn, DapaiKind::Lizhi)
     }
 
     /// `wind` の席がツモ切りし、ほかの席はそれを見送る。
@@ -1887,7 +1887,7 @@ mod tests {
     }
 
     fn from_hand(name: &str) -> Reply {
-        dapai(name, DiscardFrom::Hand, DiscardKind::Normal)
+        dapai(name, DapaiFrom::Hand, DapaiKind::Normal)
     }
 
     fn has_kaigang(step: &Step) -> bool {
