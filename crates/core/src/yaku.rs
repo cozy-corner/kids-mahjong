@@ -197,25 +197,25 @@ impl Fanshu {
 
 /// 1つの役満の倍数。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum YakumanMultiple {
+pub enum DamanguanMultiple {
     /// 役満（1倍）。
     Single,
     /// ダブル役満（2倍）。
     Double,
 }
 
-const YAKUMAN_KINDS: u8 = 10;
-const MAX_YAKUMAN: u8 = YAKUMAN_KINDS * 2;
+const DAMANGUAN_KINDS: u8 = 10;
+const MAX_DAMANGUAN: u8 = DAMANGUAN_KINDS * 2;
 
 /// 役満の倍数の合計。1〜20。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct YakumanCount(u8);
+pub struct DamanguanCount(u8);
 
-impl YakumanCount {
+impl DamanguanCount {
     /// `n` から役満の倍数の合計を作る。1〜20の範囲外なら `None`。
-    pub const fn new(n: u8) -> Option<YakumanCount> {
-        if n >= 1 && n <= MAX_YAKUMAN {
-            Some(YakumanCount(n))
+    pub const fn new(n: u8) -> Option<DamanguanCount> {
+        if n >= 1 && n <= MAX_DAMANGUAN {
+            Some(DamanguanCount(n))
         } else {
             None
         }
@@ -226,16 +226,16 @@ impl YakumanCount {
         self.0
     }
 
-    pub(crate) fn checked_add(self, multiple: YakumanMultiple) -> Option<YakumanCount> {
-        YakumanCount::new(self.0.checked_add(YakumanCount::from(multiple).0)?)
+    pub(crate) fn checked_add(self, multiple: DamanguanMultiple) -> Option<DamanguanCount> {
+        DamanguanCount::new(self.0.checked_add(DamanguanCount::from(multiple).0)?)
     }
 }
 
-impl From<YakumanMultiple> for YakumanCount {
-    fn from(multiple: YakumanMultiple) -> YakumanCount {
+impl From<DamanguanMultiple> for DamanguanCount {
+    fn from(multiple: DamanguanMultiple) -> DamanguanCount {
         match multiple {
-            YakumanMultiple::Single => YakumanCount(1),
-            YakumanMultiple::Double => YakumanCount(2),
+            DamanguanMultiple::Single => DamanguanCount(1),
+            DamanguanMultiple::Double => DamanguanCount(2),
         }
     }
 }
@@ -246,7 +246,7 @@ pub enum Value {
     /// 翻で数える役。
     Fanshu(Fanshu),
     /// 役満。
-    Yakuman(YakumanMultiple),
+    Damanguan(DamanguanMultiple),
 }
 
 #[cfg(test)]
@@ -265,13 +265,13 @@ mod tests {
 
     #[test]
     fn yakuman_count_is_range_checked() {
-        assert_eq!(YakumanCount::new(0), None);
-        assert_eq!(YakumanCount::new(21), None);
-        let single = YakumanCount::from(YakumanMultiple::Single);
+        assert_eq!(DamanguanCount::new(0), None);
+        assert_eq!(DamanguanCount::new(21), None);
+        let single = DamanguanCount::from(DamanguanMultiple::Single);
         assert_eq!(single.get(), 1);
-        let double = single.checked_add(YakumanMultiple::Single).unwrap();
-        assert_eq!(YakumanCount::from(YakumanMultiple::Double), double);
-        let twenty = YakumanCount::new(20).unwrap();
-        assert_eq!(twenty.checked_add(YakumanMultiple::Single), None);
+        let double = single.checked_add(DamanguanMultiple::Single).unwrap();
+        assert_eq!(DamanguanCount::from(DamanguanMultiple::Double), double);
+        let twenty = DamanguanCount::new(20).unwrap();
+        assert_eq!(twenty.checked_add(DamanguanMultiple::Single), None);
     }
 }

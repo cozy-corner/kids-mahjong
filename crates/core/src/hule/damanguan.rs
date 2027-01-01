@@ -4,37 +4,37 @@ use super::param::{Completion, Win};
 use crate::fulou::{Fulou, Relative};
 use crate::shoupai::TileCounts;
 use crate::tile::{TileKind, Zipai};
-use crate::yaku::{GuoshiWait, JiulianWait, SiankeWait, Sixihu, Yaku, YakumanMultiple};
+use crate::yaku::{DamanguanMultiple, GuoshiWait, JiulianWait, SiankeWait, Sixihu, Yaku};
 
-const SINGLE: YakumanMultiple = YakumanMultiple::Single;
-const DOUBLE: YakumanMultiple = YakumanMultiple::Double;
+const SINGLE: DamanguanMultiple = DamanguanMultiple::Single;
+const DOUBLE: DamanguanMultiple = DamanguanMultiple::Double;
 
-pub(super) type Entry = (Yaku, YakumanMultiple);
+pub(super) type Entry = (Yaku, DamanguanMultiple);
 
-type YakumanList = Vec<Entry>;
+type DamanguanList = Vec<Entry>;
 
-pub(super) struct Yakuman {
+pub(super) struct Damanguan {
     pub(super) first: Entry,
     pub(super) rest: Vec<Entry>,
 }
 
-impl Yakuman {
-    fn from_list(list: YakumanList) -> Option<Yakuman> {
+impl Damanguan {
+    fn from_list(list: DamanguanList) -> Option<Damanguan> {
         let mut entries = list.into_iter();
         let first = entries.next()?;
-        Some(Yakuman {
+        Some(Damanguan {
             first,
             rest: entries.collect(),
         })
     }
 
-    pub(super) fn with_shape(win: Win, shape: Entry) -> Yakuman {
+    pub(super) fn with_shape(win: Win, shape: Entry) -> Damanguan {
         match tianhu(win) {
-            Some(first) => Yakuman {
+            Some(first) => Damanguan {
                 first,
                 rest: vec![shape],
             },
-            None => Yakuman {
+            None => Damanguan {
                 first: shape,
                 rest: Vec::new(),
             },
@@ -54,7 +54,7 @@ fn jiangpai_is(groups: &[Group], pick: fn(Zipai) -> bool) -> bool {
         .any(|g| matches!(g.shape, Shape::Jiangpai(TileKind::Zipai(h)) if pick(h)))
 }
 
-fn yiban_yakuman(groups: &[Group], completion: Completion) -> YakumanList {
+fn yiban_damanguan(groups: &[Group], completion: Completion) -> DamanguanList {
     let mut yaku = Vec::new();
     if groups.iter().filter(|g| g.is_ankezi(completion)).count() == 4 {
         let danqi = groups
@@ -86,10 +86,10 @@ fn tianhu(win: Win) -> Option<Entry> {
     }
 }
 
-pub(super) fn yakuman(reading: &Reading, tiles: &TileSet, win: Win) -> Option<Yakuman> {
-    let mut yaku: YakumanList = tianhu(win).into_iter().collect();
+pub(super) fn damanguan(reading: &Reading, tiles: &TileSet, win: Win) -> Option<Damanguan> {
+    let mut yaku: DamanguanList = tianhu(win).into_iter().collect();
     if let Reading::Yiban(groups) = reading {
-        yaku.extend(yiban_yakuman(groups, win.completion()));
+        yaku.extend(yiban_damanguan(groups, win.completion()));
     }
     yaku.extend(
         [
@@ -106,10 +106,10 @@ pub(super) fn yakuman(reading: &Reading, tiles: &TileSet, win: Win) -> Option<Ya
     {
         yaku.push((Yaku::Sigangzi, SINGLE));
     }
-    Yakuman::from_list(yaku)
+    Damanguan::from_list(yaku)
 }
 
-fn guoshiwushuang(counts: &TileCounts, win: TileKind) -> Option<(Yaku, YakumanMultiple)> {
+fn guoshiwushuang(counts: &TileCounts, win: TileKind) -> Option<(Yaku, DamanguanMultiple)> {
     let yaojiu = || TileKind::all().filter(|k| k.is_yaojiu());
     let pairs = yaojiu().filter(|k| counts[*k].get() == 2).count();
     let shape = pairs == 1 && yaojiu().all(|k| matches!(counts[k].get(), 1 | 2));
@@ -121,7 +121,7 @@ fn guoshiwushuang(counts: &TileCounts, win: TileKind) -> Option<(Yaku, YakumanMu
     shape.then_some(entry)
 }
 
-fn jiulianbaodeng(counts: &TileCounts, win: TileKind) -> Option<(Yaku, YakumanMultiple)> {
+fn jiulianbaodeng(counts: &TileCounts, win: TileKind) -> Option<(Yaku, DamanguanMultiple)> {
     const PURE: [u8; 9] = [3, 1, 1, 1, 1, 1, 1, 1, 3];
     let TileKind::Shupai(suit, rank) = win else {
         return None;
@@ -171,11 +171,11 @@ pub(super) fn baojia(melds: &[Fulou], yaku: Yaku) -> Option<Relative> {
     }
 }
 
-pub(super) fn shape_yakuman(
+pub(super) fn shape_damanguan(
     counts: &TileCounts,
     melds: &[Fulou],
     win: TileKind,
-) -> Option<(Yaku, YakumanMultiple)> {
+) -> Option<(Yaku, DamanguanMultiple)> {
     if !melds.is_empty() {
         return None;
     }
@@ -193,7 +193,7 @@ mod tests {
     use crate::shoupai::Shoupai;
     use crate::shoupai::ShoupaiView;
     use crate::tile::Tile;
-    use crate::yaku::{Tianhu, Value, YakumanCount};
+    use crate::yaku::{DamanguanCount, Tianhu, Value};
 
     fn hule_with(shoupai: &str, ron: Option<&str>, rule: Rule, dora: &str) -> HuleResult {
         let param = HuleParam::new(
@@ -219,20 +219,20 @@ mod tests {
 
     fn yakuman(list: &[(Yaku, u8)]) -> Vec<(Yaku, Value)> {
         list.iter()
-            .map(|&(y, n)| (y, Value::Yakuman(multiple(n))))
+            .map(|&(y, n)| (y, Value::Damanguan(multiple(n))))
             .collect()
     }
 
-    fn multiple(n: u8) -> YakumanMultiple {
+    fn multiple(n: u8) -> DamanguanMultiple {
         match n {
-            1 => YakumanMultiple::Single,
-            2 => YakumanMultiple::Double,
+            1 => DamanguanMultiple::Single,
+            2 => DamanguanMultiple::Double,
             _ => panic!("multiple {n}"),
         }
     }
 
     fn count(n: u8) -> HuleValue {
-        HuleValue::Yakuman(YakumanCount::new(n).unwrap())
+        HuleValue::Damanguan(DamanguanCount::new(n).unwrap())
     }
 
     #[test]
@@ -294,7 +294,7 @@ mod tests {
         assert_eq!(r.fenpei, Seats::from([-48000, 96000, -24000, -24000]));
 
         let single = Rule {
-            yakuman_compound: false,
+            damanguan_compound: false,
             ..Rule::default()
         };
         let r = hule_with(shoupai, None, single.clone(), "z1");
@@ -312,7 +312,7 @@ mod tests {
     #[test]
     fn double_yakuman_follows_the_rule() {
         let rule = Rule {
-            double_yakuman: false,
+            double_damanguan: false,
             ..Rule::default()
         };
         let cases = [
@@ -377,7 +377,7 @@ mod tests {
     #[test]
     fn single_yakuman_shapes_without_double_yakuman() {
         let rule = Rule {
-            double_yakuman: false,
+            double_damanguan: false,
             ..Rule::default()
         };
         let r = hule_with("m19p19s19z1234567", Some("m1"), rule.clone(), "z1");
@@ -534,7 +534,7 @@ mod tests {
     #[test]
     fn pao_for_a_single_yakuman_count() {
         let single = Rule {
-            yakuman_compound: false,
+            damanguan_compound: false,
             ..Rule::default()
         };
         let r = pao_hule("z77,z111-,z2222,z333=3,z444+", None, single.clone());
@@ -616,7 +616,7 @@ mod tests {
     #[test]
     fn the_later_of_equal_yakuman_readings_wins() {
         let mut param = heavenly_param(Wind::South, &["z1"], false);
-        param.rule.yakuman_compound = false;
+        param.rule.damanguan_compound = false;
         let shoupai = Shoupai::from_notation("m11222333444z555").unwrap();
         let r = hule(&shoupai, Win::Tianhu(Tianhu::Chiihou), &param)
             .unwrap()

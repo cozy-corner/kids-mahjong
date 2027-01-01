@@ -6,10 +6,10 @@ use mahjong_core::rule::{
 };
 use mahjong_core::tile::NPai;
 use mahjong_core::{
-    Call, Discard, DiscardFrom, DiscardKind, Discarded, FanpaiKind, Fulou, GuoshiWait, Haidi,
-    HudiItem as CoreHudiItem, HuleDetail, HuleValue, JiulianWait, Kan, Message, OpenHand,
-    ParseError, PingjuKind, PlayerId, Relative, Sanyuanpai, ShoupaiView, SiankeWait, Sixihu,
-    Tianhu, Tile, Value, Wind, Yaku, YakumanCount,
+    Call, DamanguanCount, Discard, DiscardFrom, DiscardKind, Discarded, FanpaiKind, Fulou,
+    GuoshiWait, Haidi, HudiItem as CoreHudiItem, HuleDetail, HuleValue, JiulianWait, Kan, Message,
+    OpenHand, ParseError, PingjuKind, PlayerId, Relative, Sanyuanpai, ShoupaiView, SiankeWait,
+    Sixihu, Tianhu, Tile, Value, Wind, Yaku,
 };
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -367,14 +367,14 @@ pub fn msg(message: &Message, own: Wind) -> Msg {
         Message::Hule(hule) => {
             let (fu, fanshu, damanguan) = match hule.result.value() {
                 HuleValue::Fanshu { fanshu: han, fu } => (Some(fu.get()), Some(han.get()), None),
-                HuleValue::Yakuman(count) => (None, None, Some(count.get())),
+                HuleValue::Damanguan(count) => (None, None, Some(count.get())),
             };
             let (hudi, hudi_total) = match &hule.result.detail {
                 HuleDetail::Fanshu { hudi, .. } => (
                     hudi.rows().iter().map(hudi_row).collect(),
                     Some(hudi.total()),
                 ),
-                HuleDetail::Yakuman(_) => (Vec::new(), None),
+                HuleDetail::Damanguan(_) => (Vec::new(), None),
             };
             Msg::Hule {
                 l: l(hule.menfeng),
@@ -423,7 +423,7 @@ fn point(point: RankPoint) -> String {
 fn hupai(&(yaku, value): &(Yaku, Value)) -> Hupai {
     let (fanshu, damanguan) = match value {
         Value::Fanshu(han) => (Some(han.get()), None),
-        Value::Yakuman(multiple) => (None, Some(YakumanCount::from(multiple).get())),
+        Value::Damanguan(multiple) => (None, Some(DamanguanCount::from(multiple).get())),
     };
     Hupai {
         name: hupai_name(yaku),
@@ -675,11 +675,11 @@ pub struct Rule {
     )]
     pub lizhi_ankan: Option<u8>,
     #[serde(rename = "役満の複合あり", skip_serializing_if = "Option::is_none")]
-    pub yakuman_compound: Option<bool>,
+    pub damanguan_compound: Option<bool>,
     #[serde(rename = "ダブル役満あり", skip_serializing_if = "Option::is_none")]
-    pub double_yakuman: Option<bool>,
+    pub double_damanguan: Option<bool>,
     #[serde(rename = "数え役満あり", skip_serializing_if = "Option::is_none")]
-    pub counted_yakuman: Option<bool>,
+    pub counted_damanguan: Option<bool>,
     #[serde(rename = "役満パオあり", skip_serializing_if = "Option::is_none")]
     pub damanguan_baojia: Option<bool>,
     #[serde(rename = "切り上げ満貫あり", skip_serializing_if = "Option::is_none")]
@@ -851,9 +851,11 @@ pub fn rule(rule: &Rule) -> Result<CoreRule, RuleError> {
         lizhi_without_draw: rule
             .lizhi_without_draw
             .unwrap_or(default.lizhi_without_draw),
-        yakuman_compound: rule.yakuman_compound.unwrap_or(default.yakuman_compound),
-        double_yakuman: rule.double_yakuman.unwrap_or(default.double_yakuman),
-        counted_yakuman: rule.counted_yakuman.unwrap_or(default.counted_yakuman),
+        damanguan_compound: rule
+            .damanguan_compound
+            .unwrap_or(default.damanguan_compound),
+        double_damanguan: rule.double_damanguan.unwrap_or(default.double_damanguan),
+        counted_damanguan: rule.counted_damanguan.unwrap_or(default.counted_damanguan),
         damanguan_baojia: rule.damanguan_baojia.unwrap_or(default.damanguan_baojia),
         round_up_mangan: rule.round_up_mangan.unwrap_or(default.round_up_mangan),
     })
@@ -1198,9 +1200,9 @@ mod tests {
             kan_dora_delayed: false,
             lizhi_without_draw: true,
             lizhi_ankan: LizhiAnkan::Forbidden,
-            yakuman_compound: false,
-            double_yakuman: false,
-            counted_yakuman: false,
+            damanguan_compound: false,
+            double_damanguan: false,
+            counted_damanguan: false,
             damanguan_baojia: false,
             round_up_mangan: true,
         };
