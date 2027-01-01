@@ -346,7 +346,7 @@ mod tests {
     }
 
     #[test]
-    fn a_rinshan_draw_is_counted_like_a_draw() {
+    fn a_lingshang_draw_is_counted_like_a_draw() {
         let mut table = table();
         let Message::Zimo(drawn) = zimo(OWN, Some("m0")) else {
             unreachable!()

@@ -32,9 +32,9 @@ pub enum HuleError {
     /// 手牌のリーチと、場の条件のリーチが一致しない。
     LizhiMismatch,
     /// 嶺上開花なのに、手牌にカンがない。
-    RinshanWithoutKan,
+    LingshangWithoutKan,
     /// 嶺上開花なのに、一発がある。
-    YifaOnRinshan,
+    YifaOnLingshang,
     /// 天和・地和の和了が、席に合わない（天和は親だけ、地和は子だけ）。
     HeavenlySeat,
     /// 天和・地和なのに、リーチ・副露・2枚以上のドラ表示牌のいずれかがあり、最初のツモが中断されている。
@@ -47,8 +47,8 @@ impl fmt::Display for HuleError {
             HuleError::TileCount => "tile count does not fit the win",
             HuleError::FifthTile => "fifth copy of a tile",
             HuleError::LizhiMismatch => "riichi differs between hand and parameters",
-            HuleError::RinshanWithoutKan => "rinshan win without a kan",
-            HuleError::YifaOnRinshan => "ippatsu on a rinshan win",
+            HuleError::LingshangWithoutKan => "rinshan win without a kan",
+            HuleError::YifaOnLingshang => "ippatsu on a rinshan win",
             HuleError::HeavenlySeat => "heavenly win does not fit the seat",
             HuleError::HeavenlyInterrupted => {
                 "heavenly win with riichi, a meld or more than one dora indicator"
@@ -155,11 +155,11 @@ fn check_situation(
     if param.lizhi.is_some() != shoupai.is_lizhi() {
         return Err(HuleError::LizhiMismatch);
     }
-    if param.lizhi.as_ref().is_some_and(|r| r.yifa) && win == Win::Rinshan {
-        return Err(HuleError::YifaOnRinshan);
+    if param.lizhi.as_ref().is_some_and(|r| r.yifa) && win == Win::Lingshang {
+        return Err(HuleError::YifaOnLingshang);
     }
-    if win == Win::Rinshan && !shoupai.melds().iter().any(is_kan) {
-        return Err(HuleError::RinshanWithoutKan);
+    if win == Win::Lingshang && !shoupai.melds().iter().any(is_kan) {
+        return Err(HuleError::LingshangWithoutKan);
     }
     if let Win::Heavenly(heavenly) = win {
         if (heavenly == Heavenly::Tenhou) != (param.seat_wind == Wind::East) {
@@ -807,15 +807,15 @@ mod tests {
             ),
             (
                 "m234p456s789m66p55p5",
-                Win::Rinshan,
+                Win::Lingshang,
                 &param(),
-                HuleError::RinshanWithoutKan,
+                HuleError::LingshangWithoutKan,
             ),
             (
                 "m234p456s78z11s9*,z3333",
-                Win::Rinshan,
+                Win::Lingshang,
                 &yifa,
-                HuleError::YifaOnRinshan,
+                HuleError::YifaOnLingshang,
             ),
         ];
         for (h, win, p, err) in cases {
@@ -827,7 +827,7 @@ mod tests {
     fn win_situations_give_their_yaku() {
         let p = param();
         assert_eq!(
-            yaku_of("m234p456s78z11s9,z3333", Win::Rinshan, &p),
+            yaku_of("m234p456s78z11s9,z3333", Win::Lingshang, &p),
             [(Yaku::Lingshang, han(1)), (Yaku::Menqianqing, han(1))]
         );
         let m4 = ron("m4", Relative::Next);

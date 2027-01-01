@@ -176,7 +176,7 @@ impl Player {
     /// 自席のツモでの和了の種類。`gangzimo` は、嶺上牌のツモか。
     pub fn zimo_win(&self, gangzimo: bool) -> Win {
         if gangzimo {
-            Win::Rinshan
+            Win::Lingshang
         } else if self.diyizimo == Diyizimo::Yes {
             Win::Heavenly(if self.menfeng() == Wind::East {
                 Heavenly::Tenhou
@@ -373,7 +373,7 @@ mod tests {
     }
 
     #[test]
-    fn a_draw_updates_the_shoupai_and_only_a_rinshan_draw_counts_a_kan() {
+    fn a_draw_updates_the_shoupai_and_only_a_lingshang_draw_counts_a_kan() {
         let mut player = player(0, "m123p456s789z1234");
         player.on_message(&zimo(OWN, Some("z5")));
         assert_eq!(player.shoupai().to_notation(), "m123p456s789z12345");

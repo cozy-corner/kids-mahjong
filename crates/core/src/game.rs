@@ -1113,7 +1113,7 @@ mod tests {
 
     /// カンドラ後乗せなし: 大明槓のカンドラは、嶺上牌をツモる前に開く。
     #[test]
-    fn an_immediate_kan_dora_opens_before_the_rinshan_draw() {
+    fn an_immediate_kan_dora_opens_before_the_lingshang_draw() {
         let rule = Rule {
             kan_dora_delayed: false,
             ..Rule::default()

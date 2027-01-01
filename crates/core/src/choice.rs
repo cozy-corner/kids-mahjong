@@ -799,7 +799,7 @@ mod tests {
     fn allow_hule_by_special_wins() {
         let rule = Rule::default();
         let cases = [
-            ("m123p456s789z77,z3333", Win::Rinshan, Wind::South),
+            ("m123p456s789z77,z3333", Win::Lingshang, Wind::South),
             (
                 "m123p456z1122,s789-",
                 Win::Qianggang(Ron {
