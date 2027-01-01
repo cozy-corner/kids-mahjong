@@ -41,7 +41,7 @@ pub use message::{
 pub use rng::{Rng, Seed};
 pub use seat::{PlayerId, Players, Seats, Wind};
 pub use seating::{Jushu, Round, Seating};
-pub use shan::{Shan, TilesLeft};
+pub use shan::{Paishu, Shan};
 pub use shoupai::{
     AfterFulou, AfterZimo, Discard, DiscardFrom, DiscardKind, FulouShoupai, LizhiShoupai,
     MenqianShoupai, Shoupai, ShoupaiView, WaitingZimo, ZimoShoupai,
