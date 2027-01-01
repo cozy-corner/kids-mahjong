@@ -218,7 +218,7 @@ pub(super) fn yiban_yaku(
         .count();
     let dragon_pair = groups
         .iter()
-        .any(|g| matches!(g.shape, Shape::Pair(TileKind::Honor(h)) if h.is_sanyuanpai()));
+        .any(|g| matches!(g.shape, Shape::Jiangpai(TileKind::Honor(h)) if h.is_sanyuanpai()));
 
     let tsumo = completion == Completion::Zimo;
     let mut yaku: FanshuList = when(menqian && tsumo, Yaku::Menqianqing, ONE)

@@ -593,7 +593,7 @@ mod tests {
         use HudiItem::*;
         for (double_wind_pair_two_fu, fu) in [(false, 4), (true, 2)] {
             let rule = Rule {
-                double_wind_pair_two_fu,
+                double_wind_jiangpai_two_fu: double_wind_pair_two_fu,
                 ..Rule::default()
             };
             let param = HuleParam::new(

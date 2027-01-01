@@ -201,7 +201,7 @@ pub struct Rule {
     /// 対局終了時の順位点。
     pub rank_points: RankPoints,
     /// 場風と自風が同じ風の雀頭を2符にするか。しないと4符。
-    pub double_wind_pair_two_fu: bool,
+    pub double_wind_jiangpai_two_fu: bool,
     /// 牌山に入れる赤5の枚数（色ごと）。
     pub red_tiles: RedTiles,
     /// 副露した手でも断幺九を認めるか（喰いタン）。
@@ -264,7 +264,7 @@ impl Default for Rule {
                 third: RankPoint::Tenths(-100),
                 fourth: RankPoint::Tenths(-200),
             },
-            double_wind_pair_two_fu: false,
+            double_wind_jiangpai_two_fu: false,
             red_tiles: RedTiles::new(NPai::ONE, NPai::ONE, NPai::ONE),
             open_tanyao: true,
             kuikae: Kuikae::Forbidden,
@@ -312,7 +312,7 @@ mod tests {
             )
             .unwrap()
         );
-        assert!(!r.double_wind_pair_two_fu);
+        assert!(!r.double_wind_jiangpai_two_fu);
         assert_eq!(r.red_tiles, RedTiles::new(NPai::ONE, NPai::ONE, NPai::ONE));
         assert!(r.open_tanyao);
         assert_eq!(r.kuikae, Kuikae::Forbidden);

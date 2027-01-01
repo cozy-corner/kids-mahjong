@@ -5,7 +5,7 @@ use crate::tile::{Honor, NPai, Rank, Suit, TileKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Shape {
-    Pair(TileKind),
+    Jiangpai(TileKind),
     Shunzi(Suit, Rank),
     Kezi(TileKind),
     Gangzi(TileKind),
@@ -23,7 +23,7 @@ pub(super) enum Wait {
 impl Shape {
     fn wait(self, win: TileKind) -> Option<Wait> {
         match (self, win) {
-            (Shape::Pair(k), _) if k == win => Some(Wait::Danqi),
+            (Shape::Jiangpai(k), _) if k == win => Some(Wait::Danqi),
             (Shape::Kezi(k), _) if k == win => Some(Wait::Shanpon),
             (Shape::Shunzi(suit, low), TileKind::Number(s, r)) if s == suit => {
                 match (low.get(), r.get().checked_sub(low.get())) {
@@ -40,13 +40,13 @@ impl Shape {
     pub(super) fn has_yaojiu(self) -> bool {
         match self {
             Shape::Shunzi(_, low) => matches!(low.get(), 1 | 7),
-            Shape::Pair(k) | Shape::Kezi(k) | Shape::Gangzi(k) => k.is_yaojiu(),
+            Shape::Jiangpai(k) | Shape::Kezi(k) | Shape::Gangzi(k) => k.is_yaojiu(),
         }
     }
 
     pub(super) fn honor(self) -> Option<Honor> {
         match self {
-            Shape::Pair(TileKind::Honor(h))
+            Shape::Jiangpai(TileKind::Honor(h))
             | Shape::Kezi(TileKind::Honor(h))
             | Shape::Gangzi(TileKind::Honor(h)) => Some(h),
             _ => None,
@@ -192,7 +192,7 @@ pub(super) fn hule_mianzi_yiban(
         let mut without_pair = counts;
         without_pair[kind] = rest;
         for sets in concealed_sets(&without_pair) {
-            let groups: Vec<Group> = std::iter::once(Group::concealed(Shape::Pair(kind)))
+            let groups: Vec<Group> = std::iter::once(Group::concealed(Shape::Jiangpai(kind)))
                 .chain(sets.into_iter().map(Group::concealed))
                 .chain(melds.iter().copied())
                 .collect();
@@ -298,7 +298,7 @@ mod tests {
         assert_eq!(
             decompose("m111123p789999z1z1", "z1"),
             [vec![
-                mianzi(Shape::Pair(kind("z1")), Some(Wait::Danqi)),
+                mianzi(Shape::Jiangpai(kind("z1")), Some(Wait::Danqi)),
                 mianzi(shunzi(Suit::Man, 1), None),
                 mianzi(Shape::Kezi(kind("m1")), None),
                 mianzi(shunzi(Suit::Pin, 7), None),
@@ -316,14 +316,14 @@ mod tests {
             decompose("m23p567s33345666m1", "m1"),
             [
                 vec![
-                    mianzi(Shape::Pair(kind("s3")), None),
+                    mianzi(Shape::Jiangpai(kind("s3")), None),
                     m123,
                     p567,
                     mianzi(shunzi(Suit::Sou, 3), None),
                     mianzi(Shape::Kezi(kind("s6")), None),
                 ],
                 vec![
-                    mianzi(Shape::Pair(kind("s6")), None),
+                    mianzi(Shape::Jiangpai(kind("s6")), None),
                     m123,
                     p567,
                     mianzi(Shape::Kezi(kind("s3")), None),
