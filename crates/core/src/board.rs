@@ -20,7 +20,7 @@ const SHOUPAI_SIZE: u8 = 13;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OpenHand {
     melds: Vec<Fulou>,
-    concealed: u8,
+    bingpai: u8,
     zimo: bool,
     lizhi: bool,
 }
@@ -29,7 +29,7 @@ impl OpenHand {
     fn new() -> OpenHand {
         OpenHand {
             melds: Vec::new(),
-            concealed: SHOUPAI_SIZE,
+            bingpai: SHOUPAI_SIZE,
             zimo: false,
             lizhi: false,
         }
@@ -41,8 +41,8 @@ impl OpenHand {
     }
 
     /// 伏せた牌の数。
-    pub fn concealed(&self) -> u8 {
-        self.concealed
+    pub fn bingpai(&self) -> u8 {
+        self.bingpai
     }
 
     /// 伏せた牌に、ツモ牌があるか。
@@ -56,11 +56,11 @@ impl OpenHand {
     }
 
     fn conceal_less(&mut self, n: u8) {
-        self.concealed = self.concealed.checked_sub(n).expect("手の内の牌が足りない");
+        self.bingpai = self.bingpai.checked_sub(n).expect("手の内の牌が足りない");
     }
 
     fn zimo(&mut self) {
-        self.concealed += 1;
+        self.bingpai += 1;
         self.zimo = true;
     }
 
@@ -625,7 +625,7 @@ mod tests {
         assert_eq!(board.lunban(), None);
         for wind in Wind::ALL {
             assert_eq!(board.he(wind).iter().count(), 0);
-            assert_eq!(board.open_hand(wind).concealed(), 13);
+            assert_eq!(board.open_hand(wind).bingpai(), 13);
             assert!(board.open_hand(wind).melds().is_empty());
         }
     }
@@ -655,7 +655,7 @@ mod tests {
         assert_eq!(board.lunban(), Some(OWN));
         assert_eq!(board.paishu().get(), 69);
         assert_eq!(board.shoupai().to_notation(), "m111p456s789z1122m1");
-        assert_eq!(board.open_hand(OWN).concealed(), 14);
+        assert_eq!(board.open_hand(OWN).bingpai(), 14);
     }
 
     #[test]
@@ -663,7 +663,7 @@ mod tests {
         let mut board = init_board();
         zimo(&mut board, Wind::South, "");
         assert_eq!(board.lunban(), Some(Wind::South));
-        assert_eq!(board.open_hand(Wind::South).concealed(), 14);
+        assert_eq!(board.open_hand(Wind::South).bingpai(), 14);
         assert_eq!(board.shoupai(), &shoupai(OWN_SHOUPAI));
     }
 
@@ -675,7 +675,7 @@ mod tests {
             tile: Some(tile("m1")),
         }));
         assert_eq!(board.paishu().get(), 69);
-        assert_eq!(board.open_hand(OWN).concealed(), 14);
+        assert_eq!(board.open_hand(OWN).bingpai(), 14);
     }
 
     #[test]
@@ -711,7 +711,7 @@ mod tests {
         let he: Vec<_> = board.he(OWN).iter().collect();
         assert_eq!(he.len(), 1);
         assert_eq!(he[0].discard, discard("m1", DiscardFrom::Drawn));
-        assert_eq!(board.open_hand(OWN).concealed(), 13);
+        assert_eq!(board.open_hand(OWN).bingpai(), 13);
     }
 
     #[test]
@@ -788,7 +788,7 @@ mod tests {
             board.open_hand(Wind::West).melds(),
             [Fulou::parse("m111=").unwrap()]
         );
-        assert_eq!(board.open_hand(Wind::West).concealed(), 11);
+        assert_eq!(board.open_hand(Wind::West).bingpai(), 11);
     }
 
     #[test]
@@ -833,7 +833,7 @@ mod tests {
             board.open_hand(OWN).melds(),
             [Fulou::parse("m1111").unwrap()]
         );
-        assert_eq!(board.open_hand(OWN).concealed(), 10);
+        assert_eq!(board.open_hand(OWN).bingpai(), 10);
     }
 
     #[test]
@@ -861,7 +861,7 @@ mod tests {
             board.open_hand(Wind::West).melds(),
             [Fulou::parse("p444-4").unwrap()]
         );
-        assert_eq!(board.open_hand(Wind::West).concealed(), 10);
+        assert_eq!(board.open_hand(Wind::West).bingpai(), 10);
     }
 
     /// kaigang(kaigang)

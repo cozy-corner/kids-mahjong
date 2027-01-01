@@ -309,7 +309,7 @@ pub(crate) fn shoupai(shoupai: &impl ShoupaiView) -> Shoupai {
 /// 伏せた手牌。
 pub(crate) fn hidden(shoupai: &OpenHand) -> Shoupai {
     let zimo = shoupai.has_zimo();
-    let concealed = usize::from(shoupai.concealed()) - usize::from(zimo);
+    let concealed = usize::from(shoupai.bingpai()) - usize::from(zimo);
     Shoupai {
         bingpai: vec!["_".to_string(); concealed],
         zimo: zimo.then(|| "_".to_string()),
