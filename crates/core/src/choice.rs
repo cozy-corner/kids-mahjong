@@ -807,14 +807,10 @@ mod tests {
             ),
             (
                 "m123p456s789z33377",
-                Win::Tianhu(Tianhu::Tenhou),
+                Win::Tianhu(Tianhu::Tianhu),
                 Wind::East,
             ),
-            (
-                "m123p456s789z33377",
-                Win::Tianhu(Tianhu::Chiihou),
-                Wind::South,
-            ),
+            ("m123p456s789z33377", Win::Tianhu(Tianhu::Dihu), Wind::South),
         ];
         for (notation, win, menfeng) in cases {
             assert!(

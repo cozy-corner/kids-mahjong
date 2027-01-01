@@ -50,9 +50,9 @@ impl Sanyuanpai {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Tianhu {
     /// 天和。親の最初のツモでの和了。
-    Tenhou,
+    Tianhu,
     /// 地和。子の最初のツモでの和了。
-    Chiihou,
+    Dihu,
 }
 
 /// 国士無双の待ちの種類。

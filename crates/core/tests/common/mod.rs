@@ -184,8 +184,8 @@ fn yaku(name: &str) -> Option<Yaku> {
         "純全帯幺九" => Yaku::Chunquandaiyaojiu,
         "二盃口" => Yaku::Erbeikou,
         "清一色" => Yaku::Qingyise,
-        "天和" => Yaku::Tianhu(Tianhu::Tenhou),
-        "地和" => Yaku::Tianhu(Tianhu::Chiihou),
+        "天和" => Yaku::Tianhu(Tianhu::Tianhu),
+        "地和" => Yaku::Tianhu(Tianhu::Dihu),
         "国士無双" => Yaku::Guoshiwushuang(GuoshiWait::Single),
         "国士無双十三面" => Yaku::Guoshiwushuang(GuoshiWait::Thirteen),
         "四暗刻" => Yaku::Sianke(SiankeWait::Shanpon),
@@ -226,8 +226,8 @@ fn win(rongpai: Option<&str>, h: &RawHupaiFlags) -> Win {
     match (rongpai.map(rong), h.lingshang, h.qianggang, h.haidi) {
         (None, false, false, 0) => match h.tianhu {
             0 => Win::Zimo,
-            1 => Win::Tianhu(Tianhu::Tenhou),
-            2 => Win::Tianhu(Tianhu::Chiihou),
+            1 => Win::Tianhu(Tianhu::Tianhu),
+            2 => Win::Tianhu(Tianhu::Dihu),
             n => panic!("tianhu {n}"),
         },
         (None, true, false, 0) => Win::Lingshang,
