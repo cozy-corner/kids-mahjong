@@ -40,15 +40,15 @@ const SUIT_LEN: usize = 9;
 
 #[derive(Clone, Copy, Default)]
 struct Groups {
-    sets: u8,
+    mianzi: u8,
     dazi: u8,
     guli: u8,
 }
 
 impl Groups {
-    fn with_set(self) -> Groups {
+    fn with_mianzi(self) -> Groups {
         Groups {
-            sets: self.sets + 1,
+            mianzi: self.mianzi + 1,
             ..self
         }
     }
@@ -59,7 +59,7 @@ impl std::ops::Add for Groups {
 
     fn add(self, other: Groups) -> Groups {
         Groups {
-            sets: self.sets + other.sets,
+            mianzi: self.mianzi + other.mianzi,
             dazi: self.dazi + other.dazi,
             guli: self.guli + other.guli,
         }
@@ -106,7 +106,7 @@ fn dazi(suit: &[u8; SUIT_LEN]) -> Split {
     dazi += pai >> 1;
     guli += pai % 2;
     let x = Groups {
-        sets: 0,
+        mianzi: 0,
         dazi,
         guli,
     };
@@ -117,52 +117,52 @@ fn merge(max: &mut Split, r: Split) {
     if r.a.guli < max.a.guli || r.a.guli == max.a.guli && r.a.dazi < max.a.dazi {
         max.a = r.a;
     }
-    if r.b.sets > max.b.sets || r.b.sets == max.b.sets && r.b.dazi > max.b.dazi {
+    if r.b.mianzi > max.b.mianzi || r.b.mianzi == max.b.mianzi && r.b.dazi > max.b.dazi {
         max.b = r.b;
     }
 }
 
-fn split_suit(suit: &mut [u8; SUIT_LEN], n: usize) -> Split {
+fn mianzi(suit: &mut [u8; SUIT_LEN], n: usize) -> Split {
     if n >= SUIT_LEN {
         return dazi(suit);
     }
-    let mut max = split_suit(suit, n + 1);
+    let mut max = mianzi(suit, n + 1);
 
     if n + 2 < SUIT_LEN && suit[n] > 0 && suit[n + 1] > 0 && suit[n + 2] > 0 {
         suit[n] -= 1;
         suit[n + 1] -= 1;
         suit[n + 2] -= 1;
-        let mut r = split_suit(suit, n);
+        let mut r = mianzi(suit, n);
         suit[n] += 1;
         suit[n + 1] += 1;
         suit[n + 2] += 1;
-        r.a = r.a.with_set();
-        r.b = r.b.with_set();
+        r.a = r.a.with_mianzi();
+        r.b = r.b.with_mianzi();
         merge(&mut max, r);
     }
 
     if suit[n] >= 3 {
         suit[n] -= 3;
-        let mut r = split_suit(suit, n + 1);
+        let mut r = mianzi(suit, n + 1);
         suit[n] += 3;
-        r.a = r.a.with_set();
-        r.b = r.b.with_set();
+        r.a = r.a.with_mianzi();
+        r.b = r.b.with_mianzi();
         merge(&mut max, r);
     }
 
     max
 }
 
-fn all_groups(counts: &PaiCounts, n_fulou: NFulou, has_jiangpai: bool) -> Xiangting {
+fn mianzi_all(counts: &PaiCounts, n_fulou: NFulou, has_jiangpai: bool) -> Xiangting {
     let mut splits = [Split::default(); 3];
     for (split, suit) in splits.iter_mut().zip(Suit::ALL) {
-        *split = split_suit(&mut counts.suit_counts(suit), 0);
+        *split = mianzi(&mut counts.suit_counts(suit), 0);
     }
 
     let mut z = Groups::default();
     for zipai in Zipai::ALL {
         match counts[PaiKind::Zipai(zipai)].get() {
-            3.. => z.sets += 1,
+            3.. => z.mianzi += 1,
             2 => z.dazi += 1,
             1 => z.guli += 1,
             0 => {}
@@ -174,11 +174,11 @@ fn all_groups(counts: &PaiCounts, n_fulou: NFulou, has_jiangpai: bool) -> Xiangt
         for p in [splits[1].a, splits[1].b] {
             for s in [splits[2].a, splits[2].b] {
                 let after_fulou = Groups {
-                    sets: n_fulou.get(),
+                    mianzi: n_fulou.get(),
                     ..Groups::default()
                 };
                 let x = after_fulou + m + p + s + z;
-                min = min.min(formula(x.sets, x.dazi, x.guli, has_jiangpai));
+                min = min.min(formula(x.mianzi, x.dazi, x.guli, has_jiangpai));
             }
         }
     }
@@ -186,12 +186,12 @@ fn all_groups(counts: &PaiCounts, n_fulou: NFulou, has_jiangpai: bool) -> Xiangt
 }
 
 fn yiban(counts: &PaiCounts, n_fulou: NFulou, drawn_from_fulou: bool) -> Xiangting {
-    let mut min = all_groups(counts, n_fulou, false);
+    let mut min = mianzi_all(counts, n_fulou, false);
     for kind in PaiKind::all() {
         let mut work = *counts;
         if let Some(rest) = work[kind].checked_sub(NPai::TWO) {
             work[kind] = rest;
-            min = min.min(all_groups(&work, n_fulou, true));
+            min = min.min(mianzi_all(&work, n_fulou, true));
         }
     }
     if min == Xiangting::COMPLETE && drawn_from_fulou {

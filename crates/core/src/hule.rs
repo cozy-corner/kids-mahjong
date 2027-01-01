@@ -261,16 +261,16 @@ fn regular_result(
 ) -> Option<HuleResult> {
     let rong = win.rong();
     let (hand_yaku, hudi) = match reading {
-        Reading::Yiban(groups) => {
+        Reading::Yiban(mianzi) => {
             let (hudi, parts) = hudi::get_hudi(
-                groups,
+                mianzi,
                 win.completion(),
                 param.zhuangfeng,
                 param.menfeng,
                 &param.rule,
             );
-            let yaku = hupai::yiban_hupai(groups, hudi, pai_set, win.completion(), param);
-            let list = hudi::hudi_list(hudi.fu, &parts, groups, shoupai, hulepai, win.completion());
+            let yaku = hupai::yiban_hupai(mianzi, hudi, pai_set, win.completion(), param);
+            let list = hudi::hudi_list(hudi.fu, &parts, mianzi, shoupai, hulepai, win.completion());
             (yaku, list)
         }
         Reading::Qidui => (

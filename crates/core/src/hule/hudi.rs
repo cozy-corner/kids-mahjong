@@ -1,4 +1,4 @@
-use super::mianzi::{Exposure, Group, Shape, Wait};
+use super::mianzi::{Exposure, Mianzi, Shape, Wait};
 use super::param::Completion;
 use crate::fulou::Fulou;
 use crate::pai::{Pai, PaiKind, Rank};
@@ -189,17 +189,17 @@ fn sum(parts: &[Part]) -> u8 {
 }
 
 pub(super) fn get_hudi(
-    groups: &[Group],
+    mianzi: &[Mianzi],
     completion: Completion,
     zhuangfeng: Wind,
     menfeng: Wind,
     rule: &Rule,
 ) -> (Hudi, Vec<Part>) {
-    let menqian = groups.iter().all(|g| g.exposure == Exposure::Concealed);
+    let menqian = mianzi.iter().all(|g| g.exposure == Exposure::Concealed);
     let mut kezi = Vec::new();
     let mut jiangpai = Vec::new();
     let mut waits = Vec::new();
-    for (i, g) in groups.iter().enumerate() {
+    for (i, g) in mianzi.iter().enumerate() {
         match g.shape {
             Shape::Jiangpai(kind) => {
                 let items = jiangpai_fu(kind, zhuangfeng, menfeng, rule);
@@ -273,7 +273,7 @@ fn kinds(shape: Shape) -> Vec<PaiKind> {
     }
 }
 
-fn concealed_group(shape: Shape, pool: &mut Vec<Pai>, mut win: Option<Pai>) -> Vec<Pai> {
+fn concealed_mianzi(shape: Shape, pool: &mut Vec<Pai>, mut win: Option<Pai>) -> Vec<Pai> {
     let mut kinds = kinds(shape);
     let win_at = win.map(|w| {
         let at = kinds
@@ -296,11 +296,11 @@ fn concealed_group(shape: Shape, pool: &mut Vec<Pai>, mut win: Option<Pai>) -> V
     pai
 }
 
-/// `parts` に、手牌の実際の牌を割り当てる。`groups` の末尾は `shoupai` の副露と同じ順。
+/// `parts` に、手牌の実際の牌を割り当てる。`mianzi` の末尾は `shoupai` の副露と同じ順。
 pub(super) fn hudi_list(
     fu: Fu,
     parts: &[Part],
-    groups: &[Group],
+    mianzi: &[Mianzi],
     shoupai: &impl ShoupaiView,
     hulepai: Pai,
     completion: Completion,
@@ -310,8 +310,8 @@ pub(super) fn hudi_list(
         let at = pool.iter().position(|&t| t == hulepai);
         pool.remove(at.expect("the hand holds the drawn tile"));
     }
-    let first_fulou = groups.len() - shoupai.melds().len();
-    let mut taken: Vec<Option<Vec<Pai>>> = vec![None; groups.len()];
+    let first_fulou = mianzi.len() - shoupai.melds().len();
+    let mut taken: Vec<Option<Vec<Pai>>> = vec![None; mianzi.len()];
     let rows = parts
         .iter()
         .map(|p| {
@@ -325,7 +325,7 @@ pub(super) fn hudi_list(
                     yaojiu: false,
                 };
             };
-            let group = groups[i];
+            let group = mianzi[i];
             let win = group.wait.map(|_| hulepai);
             let pai = taken[i]
                 .get_or_insert_with(|| match i.checked_sub(first_fulou) {
@@ -334,7 +334,7 @@ pub(super) fn hudi_list(
                         pai.sort_by_key(|t| (t.kind(), !t.is_hongpai()));
                         pai
                     }
-                    None => concealed_group(group.shape, &mut pool, win),
+                    None => concealed_mianzi(group.shape, &mut pool, win),
                 })
                 .clone();
             let marked = matches!(

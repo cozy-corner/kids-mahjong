@@ -1,5 +1,5 @@
 use super::hupai::{PaiSet, kezi, n_gangzi};
-use super::mianzi::{Group, Reading, Shape};
+use super::mianzi::{Mianzi, Reading, Shape};
 use super::param::{Completion, Win};
 use crate::fulou::{Fulou, Relative};
 use crate::pai::{PaiKind, Zipai};
@@ -42,22 +42,22 @@ impl Damanguan {
     }
 }
 
-fn zipai_kezi(groups: &[Group], pick: fn(Zipai) -> bool) -> usize {
-    kezi(groups)
+fn zipai_kezi(mianzi: &[Mianzi], pick: fn(Zipai) -> bool) -> usize {
+    kezi(mianzi)
         .filter(|k| matches!(k, PaiKind::Zipai(h) if pick(*h)))
         .count()
 }
 
-fn jiangpai_is(groups: &[Group], pick: fn(Zipai) -> bool) -> bool {
-    groups
+fn jiangpai_is(mianzi: &[Mianzi], pick: fn(Zipai) -> bool) -> bool {
+    mianzi
         .iter()
         .any(|g| matches!(g.shape, Shape::Jiangpai(PaiKind::Zipai(h)) if pick(h)))
 }
 
-fn yiban_damanguan(groups: &[Group], completion: Completion) -> DamanguanList {
+fn yiban_damanguan(mianzi: &[Mianzi], completion: Completion) -> DamanguanList {
     let mut yaku = Vec::new();
-    if groups.iter().filter(|g| g.is_ankezi(completion)).count() == 4 {
-        let danqi = groups
+    if mianzi.iter().filter(|g| g.is_ankezi(completion)).count() == 4 {
+        let danqi = mianzi
             .iter()
             .any(|g| matches!(g.shape, Shape::Jiangpai(_)) && g.wait.is_some());
         yaku.push(if danqi {
@@ -66,12 +66,12 @@ fn yiban_damanguan(groups: &[Group], completion: Completion) -> DamanguanList {
             (Yaku::Sianke(SiankeWait::Shanpon), SINGLE)
         });
     }
-    if zipai_kezi(groups, Zipai::is_sanyuanpai) == 3 {
+    if zipai_kezi(mianzi, Zipai::is_sanyuanpai) == 3 {
         yaku.push((Yaku::Dasanyuan, SINGLE));
     }
-    match zipai_kezi(groups, Zipai::is_wind) {
+    match zipai_kezi(mianzi, Zipai::is_wind) {
         4 => yaku.push((Yaku::Sixihu(Sixihu::Big), DOUBLE)),
-        3 if jiangpai_is(groups, Zipai::is_wind) => {
+        3 if jiangpai_is(mianzi, Zipai::is_wind) => {
             yaku.push((Yaku::Sixihu(Sixihu::Little), SINGLE))
         }
         _ => {}
@@ -88,8 +88,8 @@ fn tianhu(win: Win) -> Option<Entry> {
 
 pub(super) fn damanguan(reading: &Reading, pai: &PaiSet, win: Win) -> Option<Damanguan> {
     let mut yaku: DamanguanList = tianhu(win).into_iter().collect();
-    if let Reading::Yiban(groups) = reading {
-        yaku.extend(yiban_damanguan(groups, win.completion()));
+    if let Reading::Yiban(mianzi) = reading {
+        yaku.extend(yiban_damanguan(mianzi, win.completion()));
     }
     yaku.extend(
         [
@@ -101,8 +101,8 @@ pub(super) fn damanguan(reading: &Reading, pai: &PaiSet, win: Win) -> Option<Dam
         .filter(|(_, holds)| *holds)
         .map(|(y, _)| (y, SINGLE)),
     );
-    if let Reading::Yiban(groups) = reading
-        && n_gangzi(groups) == 4
+    if let Reading::Yiban(mianzi) = reading
+        && n_gangzi(mianzi) == 4
     {
         yaku.push((Yaku::Sigangzi, SINGLE));
     }
