@@ -13,23 +13,23 @@ pub(super) enum Shape {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Wait {
-    Tanki,
+    Danqi,
     Shanpon,
     Ryanmen,
-    Kanchan,
-    Penchan,
+    Kanzhang,
+    Bianzhang,
 }
 
 impl Shape {
     fn wait(self, win: TileKind) -> Option<Wait> {
         match (self, win) {
-            (Shape::Pair(k), _) if k == win => Some(Wait::Tanki),
+            (Shape::Pair(k), _) if k == win => Some(Wait::Danqi),
             (Shape::Kezi(k), _) if k == win => Some(Wait::Shanpon),
             (Shape::Shunzi(suit, low), TileKind::Number(s, r)) if s == suit => {
                 match (low.get(), r.get().checked_sub(low.get())) {
-                    (7, Some(0)) | (1, Some(2)) => Some(Wait::Penchan),
+                    (7, Some(0)) | (1, Some(2)) => Some(Wait::Bianzhang),
                     (_, Some(0 | 2)) => Some(Wait::Ryanmen),
-                    (_, Some(1)) => Some(Wait::Kanchan),
+                    (_, Some(1)) => Some(Wait::Kanzhang),
                     _ => None,
                 }
             }
@@ -297,7 +297,7 @@ mod tests {
         assert_eq!(
             decompose("m111123p789999z1z1", "z1"),
             [vec![
-                mianzi(Shape::Pair(kind("z1")), Some(Wait::Tanki)),
+                mianzi(Shape::Pair(kind("z1")), Some(Wait::Danqi)),
                 mianzi(shunzi(Suit::Man, 1), None),
                 mianzi(Shape::Kezi(kind("m1")), None),
                 mianzi(shunzi(Suit::Pin, 7), None),

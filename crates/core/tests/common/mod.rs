@@ -189,7 +189,7 @@ fn yaku(name: &str) -> Option<Yaku> {
         "国士無双" => Yaku::Guoshiwushuang(GuoshiWait::Single),
         "国士無双十三面" => Yaku::Guoshiwushuang(GuoshiWait::Thirteen),
         "四暗刻" => Yaku::Sianke(SiankeWait::Shanpon),
-        "四暗刻単騎" => Yaku::Sianke(SiankeWait::Tanki),
+        "四暗刻単騎" => Yaku::Sianke(SiankeWait::Danqi),
         "大三元" => Yaku::Dasanyuan,
         "小四喜" => Yaku::Sixihu(FourWinds::Little),
         "大四喜" => Yaku::Sixihu(FourWinds::Big),

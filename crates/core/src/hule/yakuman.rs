@@ -62,11 +62,11 @@ fn regular_yakuman(groups: &[Group], completion: Completion) -> YakumanList {
         .count()
         == 4
     {
-        let tanki = groups
+        let danqi = groups
             .iter()
             .any(|g| matches!(g.shape, Shape::Pair(_)) && g.wait.is_some());
-        yaku.push(if tanki {
-            (Yaku::Sianke(SiankeWait::Tanki), DOUBLE)
+        yaku.push(if danqi {
+            (Yaku::Sianke(SiankeWait::Danqi), DOUBLE)
         } else {
             (Yaku::Sianke(SiankeWait::Shanpon), SINGLE)
         });
@@ -252,7 +252,7 @@ mod tests {
             (
                 "m111p333s777z111m3",
                 Some("m3"),
-                Yaku::Sianke(SiankeWait::Tanki),
+                Yaku::Sianke(SiankeWait::Danqi),
                 2,
             ),
             ("z555m456p22z66,z777+", Some("z6"), Yaku::Dasanyuan, 1),
@@ -321,7 +321,7 @@ mod tests {
             ..Rule::default()
         };
         let cases = [
-            ("m111p333s777z111m3", "m3", Yaku::Sianke(SiankeWait::Tanki)),
+            ("m111p333s777z111m3", "m3", Yaku::Sianke(SiankeWait::Danqi)),
             ("m22z22244,z333+,z111-", "z4", Yaku::Sixihu(FourWinds::Big)),
         ];
         for (shoupai, ron, yaku) in cases {
