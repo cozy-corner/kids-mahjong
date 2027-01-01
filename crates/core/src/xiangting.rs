@@ -72,7 +72,7 @@ struct Split {
     b: Groups,
 }
 
-fn formula(mut m: u8, mut d: u8, mut g: u8, has_jiangpai: bool) -> Xiangting {
+fn calc_xiangting(mut m: u8, mut d: u8, mut g: u8, has_jiangpai: bool) -> Xiangting {
     let n = if has_jiangpai { 4 } else { 5 };
     if m > 4 {
         d += m - 4;
@@ -178,7 +178,7 @@ fn mianzi_all(counts: &PaiCounts, n_fulou: NFulou, has_jiangpai: bool) -> Xiangt
                     ..Groups::default()
                 };
                 let x = after_fulou + m + p + s + z;
-                min = min.min(formula(x.mianzi, x.dazi, x.guli, has_jiangpai));
+                min = min.min(calc_xiangting(x.mianzi, x.dazi, x.guli, has_jiangpai));
             }
         }
     }
