@@ -29,7 +29,7 @@ fn round_up(points: i32) -> i32 {
 }
 
 pub(super) struct Defen {
-    pub(super) score: i32,
+    pub(super) defen: i32,
     pub(super) fenpei: Seats<i32>,
 }
 
@@ -109,7 +109,10 @@ pub(super) fn get_defen(
             fenpei[menfeng] += points + changbang * 300 + sticks * 1000;
         }
     }
-    Defen { score, fenpei }
+    Defen {
+        defen: score,
+        fenpei,
+    }
 }
 
 #[cfg(test)]
@@ -162,7 +165,7 @@ mod tests {
             Wind::South,
             jicun(1, 2),
         );
-        assert_eq!(d.score, 1000);
+        assert_eq!(d.defen, 1000);
         assert_eq!(d.fenpei, Seats::from([0, 3300, 0, -1300]));
     }
 
@@ -177,7 +180,7 @@ mod tests {
     fn pao_pays_for_its_yakuman() {
         let base = yakuman(1, Some((Wind::North, YakumanMultiple::Single)));
         let d = get_defen(base, &Rule::default(), None, Wind::East, jicun(1, 1));
-        assert_eq!(d.score, 48000);
+        assert_eq!(d.defen, 48000);
         assert_eq!(d.fenpei, Seats::from([49300, 0, 0, -48300]));
         let d = get_defen(
             base,
@@ -186,7 +189,7 @@ mod tests {
             Wind::East,
             jicun(1, 1),
         );
-        assert_eq!(d.score, 48000);
+        assert_eq!(d.defen, 48000);
         assert_eq!(d.fenpei, Seats::from([49300, 0, -24300, -24000]));
         let d = get_defen(
             base,
@@ -202,7 +205,7 @@ mod tests {
     fn pao_pays_only_for_its_own_yakuman() {
         let base = yakuman(3, Some((Wind::West, YakumanMultiple::Double)));
         let d = get_defen(base, &Rule::default(), None, Wind::South, jicun(1, 1));
-        assert_eq!(d.score, 96000);
+        assert_eq!(d.defen, 96000);
         assert_eq!(d.fenpei, Seats::from([-16100, 97300, -72100, -8100]));
         let d = get_defen(
             base,
@@ -226,7 +229,7 @@ mod tests {
     fn pao_never_pays_more_than_the_total() {
         let base = yakuman(1, Some((Wind::West, YakumanMultiple::Double)));
         let d = get_defen(base, &Rule::default(), None, Wind::South, jicun(1, 1));
-        assert_eq!(d.score, 32000);
+        assert_eq!(d.defen, 32000);
         assert_eq!(d.fenpei, Seats::from([0, 33300, -32300, 0]));
     }
 
@@ -242,7 +245,7 @@ mod tests {
             Wind::West,
             jicun(1, 0),
         );
-        assert_eq!(d.score, 1500);
+        assert_eq!(d.defen, 1500);
         assert_eq!(d.fenpei, Seats::from([-800, -500, 1800, -500]));
         let d = get_defen(
             Base::Fanshu {
@@ -254,7 +257,7 @@ mod tests {
             Wind::East,
             jicun(0, 1),
         );
-        assert_eq!(d.score, 2100);
+        assert_eq!(d.defen, 2100);
         assert_eq!(d.fenpei, Seats::from([3100, -700, -700, -700]));
     }
 }

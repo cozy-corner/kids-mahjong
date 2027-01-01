@@ -34,15 +34,15 @@ impl Hongpai {
 
 /// 開始時の持ち点（点）。0〜99999を表す。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct StartingPoints(u32);
+pub struct StartingDefen(u32);
 
-impl StartingPoints {
+impl StartingDefen {
     /// 持ち点の上限。
     pub const MAX: u32 = 99999;
 
     /// `points` から持ち点を作る。`MAX` を超えれば `None`。
-    pub fn new(points: u32) -> Option<StartingPoints> {
-        (points <= StartingPoints::MAX).then_some(StartingPoints(points))
+    pub fn new(points: u32) -> Option<StartingDefen> {
+        (points <= StartingDefen::MAX).then_some(StartingDefen(points))
     }
 
     /// 持ち点を点数で返す。
@@ -197,7 +197,7 @@ impl RankPoints {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Rule {
     /// 開始時の持ち点。
-    pub starting_points: StartingPoints,
+    pub starting_defen: StartingDefen,
     /// 対局終了時の順位点。
     pub rank_points: RankPoints,
     /// 場風と自風が同じ風の雀頭を2符にするか。しないと4符。
@@ -257,7 +257,7 @@ pub struct Rule {
 impl Default for Rule {
     fn default() -> Rule {
         Rule {
-            starting_points: StartingPoints(25000),
+            starting_defen: StartingDefen(25000),
             rank_points: RankPoints {
                 first: RankPoint::Tenths(200),
                 second: RankPoint::Tenths(100),
@@ -301,7 +301,7 @@ mod tests {
     #[test]
     fn defaults_match_majiang_rule_js() {
         let r = Rule::default();
-        assert_eq!(r.starting_points, StartingPoints::new(25000).unwrap());
+        assert_eq!(r.starting_defen, StartingDefen::new(25000).unwrap());
         assert_eq!(
             r.rank_points,
             RankPoints::new(
@@ -352,11 +352,11 @@ mod tests {
 
     #[test]
     fn starting_points_are_range_checked() {
-        assert!(StartingPoints::new(u32::MAX).is_none());
-        assert!(StartingPoints::new(StartingPoints::MAX + 1).is_none());
-        assert_eq!(StartingPoints::new(99999).unwrap().get(), 99999);
-        assert!(StartingPoints::new(100_000).is_none());
-        assert_eq!(StartingPoints::new(0).unwrap().get(), 0);
+        assert!(StartingDefen::new(u32::MAX).is_none());
+        assert!(StartingDefen::new(StartingDefen::MAX + 1).is_none());
+        assert_eq!(StartingDefen::new(99999).unwrap().get(), 99999);
+        assert!(StartingDefen::new(100_000).is_none());
+        assert_eq!(StartingDefen::new(0).unwrap().get(), 0);
     }
 
     #[test]

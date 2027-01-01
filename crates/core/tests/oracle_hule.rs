@@ -16,7 +16,7 @@ fn all_hule_cases() {
             (Some(e), Some(a)) => {
                 assert_eq!(a.yaku, e.yaku, "yaku #{i} {n}");
                 assert_eq!(a.value(), e.value, "value #{i} {n}");
-                assert_eq!(a.score, e.score, "score #{i} {n}");
+                assert_eq!(a.defen, e.score, "score #{i} {n}");
                 assert_eq!(a.fenpei, e.fenpei, "fenpei #{i} {n}");
                 if let HuleDetail::Fanshu { hudi, .. } = a.detail {
                     let sum: u32 = hudi.rows().iter().map(|r| u32::from(r.fu())).sum();

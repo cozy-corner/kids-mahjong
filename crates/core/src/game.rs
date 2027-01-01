@@ -217,7 +217,7 @@ impl Game {
     pub fn new(rule: Rule, seed: Seed, players: Players<Box<dyn Player>>) -> Game {
         let mut rng = Rng::new(seed);
         let qijia = rng.choose(PlayerId::ALL);
-        let defen = Players::from([rule.starting_points.to_i32(); 4]);
+        let defen = Players::from([rule.starting_defen.to_i32(); 4]);
         let max_jushu = last::initial_max_jushu(rule.game_length);
         Game {
             shared: Shared {

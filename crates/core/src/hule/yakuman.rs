@@ -280,7 +280,7 @@ mod tests {
             assert_eq!(r.yaku, yakuman(&[(yaku, n)]), "{shoupai}");
             assert_eq!(r.value(), count(n), "{shoupai}");
             let score = 32000 * i32::from(n);
-            assert_eq!(r.score, score, "{shoupai}");
+            assert_eq!(r.defen, score, "{shoupai}");
         }
     }
 
@@ -290,7 +290,7 @@ mod tests {
         let yaku = yakuman(&[(Yaku::Sixihu(Sixihu::Big), 2), (Yaku::Ziyise, 1)]);
         let r = hule_with(shoupai, None, Rule::default(), "z1");
         assert_eq!(r.yaku, yaku);
-        assert_eq!((r.value(), r.score), (count(3), 96000));
+        assert_eq!((r.value(), r.defen), (count(3), 96000));
         assert_eq!(r.fenpei, Seats::from([-48000, 96000, -24000, -24000]));
 
         let single = Rule {
@@ -299,7 +299,7 @@ mod tests {
         };
         let r = hule_with(shoupai, None, single.clone(), "z1");
         assert_eq!(r.yaku, yaku);
-        assert_eq!((r.value(), r.score), (count(1), 32000));
+        assert_eq!((r.value(), r.defen), (count(1), 32000));
         assert_eq!(r.fenpei, Seats::from([-16000, 32000, -8000, -8000]));
 
         let r = hule_with("s22233344466s88s8", None, single, "z1");
@@ -322,7 +322,7 @@ mod tests {
         for (shoupai, ron, yaku) in cases {
             let r = hule_with(shoupai, Some(ron), rule.clone(), "z1");
             assert_eq!(r.yaku, yakuman(&[(yaku, 1)]), "{shoupai}");
-            assert_eq!((r.value(), r.score), (count(1), 32000), "{shoupai}");
+            assert_eq!((r.value(), r.defen), (count(1), 32000), "{shoupai}");
             assert_eq!(r.fenpei, Seats::from([0, 32000, 0, -32000]), "{shoupai}");
         }
     }
@@ -383,7 +383,7 @@ mod tests {
         let r = hule_with("m19p19s19z1234567", Some("m1"), rule.clone(), "z1");
         let thirteen = Yaku::Guoshiwushuang(GuoshiWait::Thirteen);
         assert_eq!(r.yaku, yakuman(&[(thirteen, 1)]));
-        assert_eq!((r.value(), r.score), (count(1), 32000));
+        assert_eq!((r.value(), r.defen), (count(1), 32000));
         let r = hule_with("m1112345678999", Some("m2"), rule, "z1");
         assert_eq!(
             r.yaku,
@@ -431,7 +431,7 @@ mod tests {
             r.yaku,
             yakuman(&[(Yaku::Jiulianbaodeng(JiulianWait::Single), 1)])
         );
-        assert_eq!((r.value(), r.score), (count(1), 32000));
+        assert_eq!((r.value(), r.defen), (count(1), 32000));
         assert_eq!(r.fenpei, Seats::from([-16000, 32000, -8000, -8000]));
     }
 
@@ -542,7 +542,7 @@ mod tests {
             r.yaku,
             yakuman(&[(Yaku::Sixihu(Sixihu::Big), 2), (Yaku::Ziyise, 1)])
         );
-        assert_eq!((r.value(), r.score), (count(1), 32000));
+        assert_eq!((r.value(), r.defen), (count(1), 32000));
         assert_eq!(r.fenpei, Seats::from([0, 33300, -32300, 0]));
         let r = pao_hule(
             "z7,z111-,z2222,z333=3,z444+",
@@ -579,12 +579,12 @@ mod tests {
 
         let r = hule(&plain, tenhou, &dealer).unwrap().unwrap();
         assert_eq!(r.yaku, yakuman(&[(Yaku::Tianhu(Tianhu::Tenhou), 1)]));
-        assert_eq!((r.value(), r.score), (count(1), 48000));
+        assert_eq!((r.value(), r.defen), (count(1), 48000));
         assert_eq!(r.fenpei, Seats::from([48000, -16000, -16000, -16000]));
 
         let r = hule(&plain, chiihou, &south).unwrap().unwrap();
         assert_eq!(r.yaku, yakuman(&[(Yaku::Tianhu(Tianhu::Chiihou), 1)]));
-        assert_eq!((r.value(), r.score), (count(1), 32000));
+        assert_eq!((r.value(), r.defen), (count(1), 32000));
 
         let r = hule(&shoupai("m19p19s19z1234567m1"), tenhou, &dealer)
             .unwrap()
@@ -594,7 +594,7 @@ mod tests {
             r.yaku,
             yakuman(&[(Yaku::Tianhu(Tianhu::Tenhou), 1), (thirteen, 2)])
         );
-        assert_eq!((r.value(), r.score), (count(3), 144000));
+        assert_eq!((r.value(), r.defen), (count(3), 144000));
 
         let r = hule(&shoupai("m33m111p333s777z111"), chiihou, &south)
             .unwrap()
@@ -622,7 +622,7 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(r.yaku, yakuman(&[(Yaku::Tianhu(Tianhu::Chiihou), 1)]));
-        assert_eq!((r.value(), r.score), (count(1), 32000));
+        assert_eq!((r.value(), r.defen), (count(1), 32000));
     }
 
     #[test]

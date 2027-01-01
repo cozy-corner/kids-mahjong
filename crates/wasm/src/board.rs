@@ -271,7 +271,7 @@ mod tests {
                 result: HuleResult {
                     yaku: Vec::new(),
                     detail: HuleDetail::Yakuman(YakumanCount::from(YakumanMultiple::Single)),
-                    score: 1300,
+                    defen: 1300,
                     fenpei: Seats::from([-1300, 1300, 0, 0]),
                 },
             }));
