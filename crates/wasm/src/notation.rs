@@ -2,7 +2,7 @@
 
 use mahjong_core::pai::NPai;
 use mahjong_core::rule::{
-    Extension, GameLength, Hongpai as CoreRedTiles, Kuikae, Lianzhuang, LizhiAnkan, RankPoint,
+    Extension, GameLength, Hongpai as CoreHongpai, Kuikae, Lianzhuang, LizhiAnkan, RankPoint,
     RankPoints, Rule as CoreRule, SimultaneousWins, StartingDefen,
 };
 use mahjong_core::{
@@ -742,8 +742,8 @@ fn rank_points([first, second, third, fourth]: [String; 4]) -> Option<RankPoints
     )
 }
 
-fn hongpai(red: Hongpai) -> Option<CoreRedTiles> {
-    Some(CoreRedTiles::new(
+fn hongpai(red: Hongpai) -> Option<CoreHongpai> {
+    Some(CoreHongpai::new(
         NPai::new(red.m)?,
         NPai::new(red.p)?,
         NPai::new(red.s)?,
