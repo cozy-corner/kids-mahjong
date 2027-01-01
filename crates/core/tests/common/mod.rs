@@ -15,9 +15,9 @@ struct RawCase {
 #[allow(dead_code)]
 pub struct Case {
     pub shoupai: Shoupai,
-    pub regular: Shanten,
-    pub kokushi: Option<Shanten>,
-    pub chiitoi: Option<Shanten>,
+    pub yiban: Shanten,
+    pub guoshi: Option<Shanten>,
+    pub qidui: Option<Shanten>,
 }
 
 #[allow(dead_code)]
@@ -25,12 +25,12 @@ pub fn load_cases(json: &str) -> Vec<Case> {
     let raw: Vec<RawCase> = serde_json::from_str(json).unwrap();
     raw.into_iter()
         .map(|c| {
-            let [regular, kokushi, chiitoi] = c.x.map(|n| Shanten::new(n).unwrap());
+            let [yiban, guoshi, qidui] = c.x.map(|n| Shanten::new(n).unwrap());
             Case {
                 shoupai: Shoupai::from_notation(&c.q.concat()).unwrap(),
-                regular,
-                kokushi: Some(kokushi),
-                chiitoi: Some(chiitoi),
+                yiban,
+                guoshi: Some(guoshi),
+                qidui: Some(qidui),
             }
         })
         .collect()

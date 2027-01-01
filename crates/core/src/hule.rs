@@ -258,7 +258,7 @@ fn regular_result(
 ) -> Option<HuleResult> {
     let ron = win.ron();
     let (hand_yaku, hudi) = match reading {
-        Reading::Regular(groups) => {
+        Reading::Yiban(groups) => {
             let (hudi, parts) = hudi::get_hudi(
                 groups,
                 win.completion(),
@@ -271,8 +271,8 @@ fn regular_result(
                 hudi::hudi_list(hudi.fu, &parts, groups, shoupai, win_tile, win.completion());
             (yaku, list)
         }
-        Reading::SevenPairs => (
-            hupai::seven_pairs_yaku(tile_set, win.completion()),
+        Reading::Qidui => (
+            hupai::qidui_yaku(tile_set, win.completion()),
             HudiList::qiduizi(),
         ),
     };
@@ -573,7 +573,7 @@ mod tests {
     }
 
     #[test]
-    fn seven_pairs_are_one_row() {
+    fn qidui_are_one_row() {
         assert_eq!(
             rows("m2255p88s1166z115z5", Win::Tsumo),
             [row(HudiItem::Qiduizi, 25, "", None)]
@@ -925,7 +925,7 @@ mod tests {
     }
 
     #[test]
-    fn seven_pairs_have_25_fu() {
+    fn qidui_have_25_fu() {
         let p = param_with(&["p9"], None);
         let win = Win::Ron(ron("s8", Relative::Across));
         let r = hule(&shoupai("m115599p2233s8z22"), win, &p)
@@ -967,7 +967,7 @@ mod tests {
     }
 
     #[test]
-    fn n_hule_mianzi_counts_regular_readings() {
+    fn n_hule_mianzi_counts_yiban_readings() {
         assert_eq!(n_mianzi("m22234p456s789z11", "m2"), 2);
     }
 
@@ -977,17 +977,17 @@ mod tests {
     }
 
     #[test]
-    fn n_hule_mianzi_counts_seven_pairs() {
+    fn n_hule_mianzi_counts_qidui() {
         assert_eq!(n_mianzi("m1122p3344s5566z1", "z1"), 1);
     }
 
     #[test]
-    fn n_hule_mianzi_counts_kokushi() {
+    fn n_hule_mianzi_counts_guoshi() {
         assert_eq!(n_mianzi("m19p19s19z1234567", "m1"), 1);
     }
 
     #[test]
-    fn n_hule_mianzi_counts_chuuren_on_top_of_regular_readings() {
+    fn n_hule_mianzi_counts_chuuren_on_top_of_yiban_readings() {
         let shoupai = Shoupai::from_notation("m1112345678999").unwrap();
         let win = Tile::parse("m5").unwrap().kind();
         let mut counts = *shoupai.kind_counts();

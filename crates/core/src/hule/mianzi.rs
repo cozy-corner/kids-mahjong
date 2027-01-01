@@ -199,11 +199,11 @@ pub(super) fn hule_mianzi(counts: &TileCounts, melds: &[Fulou], win: TileKind) -
 }
 
 pub(super) enum Reading {
-    Regular(Vec<Group>),
-    SevenPairs,
+    Yiban(Vec<Group>),
+    Qidui,
 }
 
-fn is_seven_pairs(counts: &TileCounts, melds: &[Fulou]) -> bool {
+fn is_qidui(counts: &TileCounts, melds: &[Fulou]) -> bool {
     melds.is_empty()
         && counts
             .iter()
@@ -214,10 +214,10 @@ fn is_seven_pairs(counts: &TileCounts, melds: &[Fulou]) -> bool {
 pub(super) fn readings(counts: &TileCounts, melds: &[Fulou], win: TileKind) -> Vec<Reading> {
     let mut out: Vec<Reading> = hule_mianzi(counts, melds, win)
         .into_iter()
-        .map(Reading::Regular)
+        .map(Reading::Yiban)
         .collect();
-    if is_seven_pairs(counts, melds) {
-        out.push(Reading::SevenPairs);
+    if is_qidui(counts, melds) {
+        out.push(Reading::Qidui);
     }
     out
 }
@@ -250,7 +250,7 @@ mod tests {
     }
 
     #[test]
-    fn seven_pairs_need_seven_distinct_pairs() {
+    fn qidui_need_seven_distinct_pairs() {
         let count = |shoupai: &str| {
             let shoupai = Shoupai::from_notation(shoupai).unwrap();
             let r = readings(
@@ -258,10 +258,7 @@ mod tests {
                 &shoupai.melds(),
                 shoupai.drawn_tile().unwrap().kind(),
             );
-            let pairs = r
-                .iter()
-                .filter(|r| matches!(r, Reading::SevenPairs))
-                .count();
+            let pairs = r.iter().filter(|r| matches!(r, Reading::Qidui)).count();
             (r.len() - pairs, pairs)
         };
         assert_eq!(count("m223344p556677s88"), (1, 1));
