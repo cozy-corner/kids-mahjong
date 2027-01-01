@@ -263,7 +263,7 @@ pub fn allow_hule(
     }
     let lizhi = shoupai.is_lizhi().then(|| Lizhi {
         kind: LizhiKind::Single,
-        ippatsu: false,
+        yifa: false,
         ura_dora: if rule.ura_dora {
             vec![placeholder_indicator()]
         } else {

@@ -250,7 +250,7 @@ fn param(raw: &RawHuleParam) -> HuleParam {
     let lizhi = match kind {
         Some(kind) => Some(Lizhi {
             kind,
-            ippatsu: h.yifa,
+            yifa: h.yifa,
             ura_dora: tiles(&raw.fubaopai),
         }),
         None => {

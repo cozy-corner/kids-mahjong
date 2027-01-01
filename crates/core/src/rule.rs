@@ -229,7 +229,7 @@ pub struct Rule {
     /// 延長戦の方式。
     pub extension: Extension,
     /// 一発を認めるか。
-    pub ippatsu: bool,
+    pub yifa: bool,
     /// 裏ドラを認めるか。
     pub ura_dora: bool,
     /// カンドラを認めるか。
@@ -278,7 +278,7 @@ impl Default for Rule {
             end_on_bust: true,
             stop_at_last_round: true,
             extension: Extension::SuddenDeath,
-            ippatsu: true,
+            yifa: true,
             ura_dora: true,
             kan_dora: true,
             kan_ura_dora: true,
@@ -326,7 +326,7 @@ mod tests {
         assert!(r.end_on_bust);
         assert!(r.stop_at_last_round);
         assert_eq!(r.extension, Extension::SuddenDeath);
-        assert!(r.ippatsu);
+        assert!(r.yifa);
         assert!(r.ura_dora);
         assert!(r.kan_dora);
         assert!(r.kan_ura_dora);

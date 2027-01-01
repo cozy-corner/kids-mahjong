@@ -424,7 +424,7 @@ mod tests {
             vec![Tile::parse("m2").unwrap()],
             Some(Lizhi {
                 kind: LizhiKind::Single,
-                ippatsu: true,
+                yifa: true,
                 ura_dora: vec![Tile::parse("m5").unwrap()],
             }),
             Deposits::default(),
@@ -565,7 +565,7 @@ mod tests {
             dora.iter().map(|t| Tile::parse(t).unwrap()).collect(),
             lizhi.then(|| Lizhi {
                 kind: LizhiKind::Double,
-                ippatsu: false,
+                yifa: false,
                 ura_dora: dora.iter().map(|t| Tile::parse(t).unwrap()).collect(),
             }),
             Deposits::default(),

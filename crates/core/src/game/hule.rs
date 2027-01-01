@@ -56,7 +56,7 @@ fn announce(
     let fubaopai = ju.lizhi[menfeng].and(ura_dora.clone());
     let lizhi = ju.lizhi[menfeng].map(|kind| Lizhi {
         kind,
-        ippatsu: ju.yifa[menfeng],
+        yifa: ju.yifa[menfeng],
         ura_dora: ura_dora.unwrap_or_default(),
     });
     let param = HuleParam::new(

@@ -34,7 +34,7 @@ pub enum HuleError {
     /// 嶺上開花なのに、手牌にカンがない。
     RinshanWithoutKan,
     /// 嶺上開花なのに、一発がある。
-    IppatsuOnRinshan,
+    YifaOnRinshan,
     /// 天和・地和の和了が、席に合わない（天和は親だけ、地和は子だけ）。
     HeavenlySeat,
     /// 天和・地和なのに、リーチ・副露・2枚以上のドラ表示牌のいずれかがあり、最初のツモが中断されている。
@@ -48,7 +48,7 @@ impl fmt::Display for HuleError {
             HuleError::FifthTile => "fifth copy of a tile",
             HuleError::LizhiMismatch => "riichi differs between hand and parameters",
             HuleError::RinshanWithoutKan => "rinshan win without a kan",
-            HuleError::IppatsuOnRinshan => "ippatsu on a rinshan win",
+            HuleError::YifaOnRinshan => "ippatsu on a rinshan win",
             HuleError::HeavenlySeat => "heavenly win does not fit the seat",
             HuleError::HeavenlyInterrupted => {
                 "heavenly win with riichi, a meld or more than one dora indicator"
@@ -155,8 +155,8 @@ fn check_situation(
     if param.lizhi.is_some() != shoupai.is_lizhi() {
         return Err(HuleError::LizhiMismatch);
     }
-    if param.lizhi.as_ref().is_some_and(|r| r.ippatsu) && win == Win::Rinshan {
-        return Err(HuleError::IppatsuOnRinshan);
+    if param.lizhi.as_ref().is_some_and(|r| r.yifa) && win == Win::Rinshan {
+        return Err(HuleError::YifaOnRinshan);
     }
     if win == Win::Rinshan && !shoupai.melds().iter().any(is_kan) {
         return Err(HuleError::RinshanWithoutKan);
@@ -408,10 +408,10 @@ mod tests {
         param_with(&["z1"], None)
     }
 
-    fn lizhi(kind: LizhiKind, ippatsu: bool, ura: &[&str]) -> Option<Lizhi> {
+    fn lizhi(kind: LizhiKind, yifa: bool, ura: &[&str]) -> Option<Lizhi> {
         Some(Lizhi {
             kind,
-            ippatsu,
+            yifa,
             ura_dora: tiles(ura),
         })
     }
@@ -795,7 +795,7 @@ mod tests {
     fn situation_must_fit_the_shoupai() {
         let ura = ["p9"];
         let single = param_with(&["z1"], lizhi(LizhiKind::Single, false, &ura));
-        let ippatsu = param_with(&["z1"], lizhi(LizhiKind::Single, true, &ura));
+        let yifa = param_with(&["z1"], lizhi(LizhiKind::Single, true, &ura));
         let m4 = Win::Ron(ron("m4", Relative::Next));
         let cases = [
             ("m23p456s789m11z333", m4, &single, HuleError::LizhiMismatch),
@@ -814,8 +814,8 @@ mod tests {
             (
                 "m234p456s78z11s9*,z3333",
                 Win::Rinshan,
-                &ippatsu,
-                HuleError::IppatsuOnRinshan,
+                &yifa,
+                HuleError::YifaOnRinshan,
             ),
         ];
         for (h, win, p, err) in cases {

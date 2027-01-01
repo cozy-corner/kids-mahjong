@@ -73,7 +73,7 @@ pub struct Lizhi {
     /// リーチの種類。
     pub kind: LizhiKind,
     /// 一発（リーチ後、一巡以内で副露・カンがない）か。
-    pub ippatsu: bool,
+    pub yifa: bool,
     /// 裏ドラ表示牌。
     pub ura_dora: Vec<Tile>,
 }
@@ -95,7 +95,7 @@ pub enum HuleParamError {
     /// 裏ドラ表示牌の枚数が、ルールとドラ表示牌の枚数に合わない。
     UraDoraCount,
     /// ルールで一発がなしなのに、一発がある。
-    IppatsuDisabled,
+    YifaDisabled,
 }
 
 impl fmt::Display for HuleParamError {
@@ -103,7 +103,7 @@ impl fmt::Display for HuleParamError {
         f.write_str(match self {
             HuleParamError::DoraCount => "dora indicator count does not fit the rule",
             HuleParamError::UraDoraCount => "ura dora indicator count does not fit the rule",
-            HuleParamError::IppatsuDisabled => "ippatsu is off in the rule",
+            HuleParamError::YifaDisabled => "ippatsu is off in the rule",
         })
     }
 }
@@ -123,7 +123,7 @@ pub struct HuleParam {
 
 impl HuleParam {
     /// 場の条件を作る。`dora` はドラ表示牌、`lizhi` はリーチしていないときは `None`。
-    /// ドラ表示牌・裏ドラ表示牌の枚数がルールに合わなければ `DoraCount`・`UraDoraCount`、ルールで一発がなしなのに一発があれば `IppatsuDisabled` を返す。
+    /// ドラ表示牌・裏ドラ表示牌の枚数がルールに合わなければ `DoraCount`・`UraDoraCount`、ルールで一発がなしなのに一発があれば `YifaDisabled` を返す。
     pub fn new(
         rule: Rule,
         round_wind: Wind,
@@ -145,8 +145,8 @@ impl HuleParam {
             if r.ura_dora.len() != n_ura {
                 return Err(HuleParamError::UraDoraCount);
             }
-            if r.ippatsu && !rule.ippatsu {
-                return Err(HuleParamError::IppatsuDisabled);
+            if r.yifa && !rule.yifa {
+                return Err(HuleParamError::YifaDisabled);
             }
         }
         Ok(HuleParam {
@@ -168,10 +168,10 @@ mod tests {
         s.iter().map(|t| Tile::parse(t).unwrap()).collect()
     }
 
-    fn lizhi(ura: &[&str], ippatsu: bool) -> Option<Lizhi> {
+    fn lizhi(ura: &[&str], yifa: bool) -> Option<Lizhi> {
         Some(Lizhi {
             kind: LizhiKind::Single,
-            ippatsu,
+            yifa,
             ura_dora: tiles(ura),
         })
     }
@@ -233,14 +233,14 @@ mod tests {
     }
 
     #[test]
-    fn ippatsu_follows_the_rule() {
+    fn yifa_follows_the_rule() {
         let rule = Rule {
-            ippatsu: false,
+            yifa: false,
             ..Rule::default()
         };
         assert_eq!(
             new(rule.clone(), &["m1"], lizhi(&["p1"], true)),
-            Err(HuleParamError::IppatsuDisabled)
+            Err(HuleParamError::YifaDisabled)
         );
         assert!(new(rule, &["m1"], lizhi(&["p1"], false)).is_ok());
     }
