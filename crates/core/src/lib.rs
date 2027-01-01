@@ -49,7 +49,7 @@ pub use shoupai::{
 pub use suanpai::SuanPai;
 pub use tile::{ParseError, Rank, Shupai, Suit, Tile, TileKind, Zipai};
 pub use xiangting::{
-    Shanten, tingpai, xiangting, xiangting_guoshi, xiangting_qidui, xiangting_yiban,
+    Xiangting, tingpai, xiangting, xiangting_guoshi, xiangting_qidui, xiangting_yiban,
 };
 pub use yaku::{
     FanpaiKind, Fanshu, GuoshiWait, Heavenly, JiulianWait, LastTile, Sanyuanpai, SiankeWait,

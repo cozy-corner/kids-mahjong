@@ -6,16 +6,16 @@ use crate::tile::{NPai, Suit, Tile, TileKind, Zipai};
 
 /// 向聴数。聴牌になるまでに必要な、牌の入れ替えの最少回数。和了形は -1、聴牌は 0。範囲は -1〜13。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Shanten(i8);
+pub struct Xiangting(i8);
 
-impl Shanten {
-    const THIRTEEN: Shanten = Shanten(13);
-    const COMPLETE: Shanten = Shanten(-1);
-    const TINGPAI: Shanten = Shanten(0);
+impl Xiangting {
+    const THIRTEEN: Xiangting = Xiangting(13);
+    const COMPLETE: Xiangting = Xiangting(-1);
+    const TINGPAI: Xiangting = Xiangting(0);
 
     /// `n` から向聴数を作る。-1〜13 の範囲外なら `None`。
-    pub fn new(n: i8) -> Option<Shanten> {
-        (-1..=13).contains(&n).then_some(Shanten(n))
+    pub fn new(n: i8) -> Option<Xiangting> {
+        (-1..=13).contains(&n).then_some(Xiangting(n))
     }
 
     /// 向聴数を数値で返す。
@@ -23,15 +23,15 @@ impl Shanten {
         self.0
     }
 
-    fn lowered(self) -> Shanten {
-        if self == Shanten::COMPLETE {
+    fn lowered(self) -> Xiangting {
+        if self == Xiangting::COMPLETE {
             self
         } else {
-            Shanten(self.0 - 1)
+            Xiangting(self.0 - 1)
         }
     }
 
-    fn lowered_by(self, steps: u8) -> Shanten {
+    fn lowered_by(self, steps: u8) -> Xiangting {
         (0..steps).fold(self, |shanten, _| shanten.lowered())
     }
 }
@@ -72,7 +72,7 @@ struct Split {
     b: Groups,
 }
 
-fn formula(mut m: u8, mut d: u8, mut g: u8, has_pair: bool) -> Shanten {
+fn formula(mut m: u8, mut d: u8, mut g: u8, has_pair: bool) -> Xiangting {
     let n = if has_pair { 4 } else { 5 };
     if m > 4 {
         d += m - 4;
@@ -88,7 +88,7 @@ fn formula(mut m: u8, mut d: u8, mut g: u8, has_pair: bool) -> Shanten {
     if has_pair {
         d += 1;
     }
-    Shanten::THIRTEEN.lowered_by(m * 3 + d * 2 + g)
+    Xiangting::THIRTEEN.lowered_by(m * 3 + d * 2 + g)
 }
 
 fn dazi(suit: &[u8; SUIT_LEN]) -> Split {
@@ -153,7 +153,7 @@ fn split_suit(suit: &mut [u8; SUIT_LEN], n: usize) -> Split {
     max
 }
 
-fn all_groups(counts: &TileCounts, n_fulou: NFulou, has_pair: bool) -> Shanten {
+fn all_groups(counts: &TileCounts, n_fulou: NFulou, has_pair: bool) -> Xiangting {
     let mut splits = [Split::default(); 3];
     for (split, suit) in splits.iter_mut().zip(Suit::ALL) {
         *split = split_suit(&mut counts.suit_counts(suit), 0);
@@ -169,7 +169,7 @@ fn all_groups(counts: &TileCounts, n_fulou: NFulou, has_pair: bool) -> Shanten {
         }
     }
 
-    let mut min = Shanten::THIRTEEN;
+    let mut min = Xiangting::THIRTEEN;
     for m in [splits[0].a, splits[0].b] {
         for p in [splits[1].a, splits[1].b] {
             for s in [splits[2].a, splits[2].b] {
@@ -185,7 +185,7 @@ fn all_groups(counts: &TileCounts, n_fulou: NFulou, has_pair: bool) -> Shanten {
     min
 }
 
-fn yiban(counts: &TileCounts, n_fulou: NFulou, drawn_from_fulou: bool) -> Shanten {
+fn yiban(counts: &TileCounts, n_fulou: NFulou, drawn_from_fulou: bool) -> Xiangting {
     let mut min = all_groups(counts, n_fulou, false);
     for kind in TileKind::all() {
         let mut work = *counts;
@@ -194,13 +194,13 @@ fn yiban(counts: &TileCounts, n_fulou: NFulou, drawn_from_fulou: bool) -> Shante
             min = min.min(all_groups(&work, n_fulou, true));
         }
     }
-    if min == Shanten::COMPLETE && drawn_from_fulou {
-        return Shanten::TINGPAI;
+    if min == Xiangting::COMPLETE && drawn_from_fulou {
+        return Xiangting::TINGPAI;
     }
     min
 }
 
-fn guoshi(counts: &TileCounts) -> Shanten {
+fn guoshi(counts: &TileCounts) -> Xiangting {
     let mut kinds = 0;
     let mut has_pair = false;
     for (kind, c) in counts.iter() {
@@ -213,10 +213,10 @@ fn guoshi(counts: &TileCounts) -> Shanten {
             }
         }
     }
-    Shanten::THIRTEEN.lowered_by(kinds + u8::from(has_pair))
+    Xiangting::THIRTEEN.lowered_by(kinds + u8::from(has_pair))
 }
 
-fn qidui(counts: &TileCounts) -> Shanten {
+fn qidui(counts: &TileCounts) -> Xiangting {
     let mut pairs = 0;
     let mut singles = 0;
     for (_, c) in counts.iter() {
@@ -230,11 +230,11 @@ fn qidui(counts: &TileCounts) -> Shanten {
     if pairs + singles > 7 {
         singles = 7 - pairs;
     }
-    Shanten::THIRTEEN.lowered_by(pairs * 2 + singles)
+    Xiangting::THIRTEEN.lowered_by(pairs * 2 + singles)
 }
 
 /// 面子と雀頭で作る一般形の向聴数を返す。
-pub fn xiangting_yiban(shoupai: &impl ShoupaiView) -> Shanten {
+pub fn xiangting_yiban(shoupai: &impl ShoupaiView) -> Xiangting {
     yiban(
         shoupai.kind_counts(),
         shoupai.n_fulou(),
@@ -243,7 +243,7 @@ pub fn xiangting_yiban(shoupai: &impl ShoupaiView) -> Shanten {
 }
 
 /// 国士無双の向聴数を返す。副露があれば `None`。
-pub fn xiangting_guoshi(shoupai: &impl ShoupaiView) -> Option<Shanten> {
+pub fn xiangting_guoshi(shoupai: &impl ShoupaiView) -> Option<Xiangting> {
     shoupai
         .melds()
         .is_empty()
@@ -251,7 +251,7 @@ pub fn xiangting_guoshi(shoupai: &impl ShoupaiView) -> Option<Shanten> {
 }
 
 /// 七対子の向聴数を返す。副露があれば `None`。
-pub fn xiangting_qidui(shoupai: &impl ShoupaiView) -> Option<Shanten> {
+pub fn xiangting_qidui(shoupai: &impl ShoupaiView) -> Option<Xiangting> {
     shoupai
         .melds()
         .is_empty()
@@ -259,7 +259,7 @@ pub fn xiangting_qidui(shoupai: &impl ShoupaiView) -> Option<Shanten> {
 }
 
 /// 一般形・国士無双・七対子のうち、最も小さい向聴数を返す。
-pub fn xiangting(shoupai: &impl ShoupaiView) -> Shanten {
+pub fn xiangting(shoupai: &impl ShoupaiView) -> Xiangting {
     xiangting_counts(
         shoupai.kind_counts(),
         shoupai.n_fulou(),
@@ -272,7 +272,7 @@ pub(crate) fn xiangting_counts(
     counts: &TileCounts,
     n_fulou: NFulou,
     drawn_from_fulou: bool,
-) -> Shanten {
+) -> Xiangting {
     let mut min = yiban(counts, n_fulou, drawn_from_fulou);
     if n_fulou.get() == 0 {
         min = min.min(guoshi(counts)).min(qidui(counts));
@@ -309,8 +309,8 @@ mod tests {
         Shoupai::from_notation(s).unwrap()
     }
 
-    fn sh(n: i8) -> Shanten {
-        Shanten::new(n).unwrap()
+    fn sh(n: i8) -> Xiangting {
+        Xiangting::new(n).unwrap()
     }
 
     fn waits(s: &str) -> Vec<String> {
@@ -322,18 +322,18 @@ mod tests {
 
     #[test]
     fn shanten_range_is_checked() {
-        assert!(Shanten::new(-2).is_none());
-        assert!(Shanten::new(14).is_none());
-        assert_eq!(Shanten::new(-1).unwrap().get(), -1);
-        assert_eq!(Shanten::new(13).unwrap().get(), 13);
+        assert!(Xiangting::new(-2).is_none());
+        assert!(Xiangting::new(14).is_none());
+        assert_eq!(Xiangting::new(-1).unwrap().get(), -1);
+        assert_eq!(Xiangting::new(13).unwrap().get(), 13);
     }
 
     #[test]
     fn lowering_stops_at_a_complete_shoupai() {
-        assert_eq!(Shanten::THIRTEEN.lowered_by(0), Shanten::THIRTEEN);
-        assert_eq!(Shanten::THIRTEEN.lowered_by(13), Shanten::TINGPAI);
-        assert_eq!(Shanten::THIRTEEN.lowered_by(14), Shanten::COMPLETE);
-        assert_eq!(Shanten::COMPLETE.lowered(), Shanten::COMPLETE);
+        assert_eq!(Xiangting::THIRTEEN.lowered_by(0), Xiangting::THIRTEEN);
+        assert_eq!(Xiangting::THIRTEEN.lowered_by(13), Xiangting::TINGPAI);
+        assert_eq!(Xiangting::THIRTEEN.lowered_by(14), Xiangting::COMPLETE);
+        assert_eq!(Xiangting::COMPLETE.lowered(), Xiangting::COMPLETE);
     }
 
     #[test]
