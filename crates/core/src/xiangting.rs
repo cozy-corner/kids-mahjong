@@ -2,7 +2,7 @@
 
 use crate::fulou::NFulou;
 use crate::shoupai::{ShoupaiCounts, ShoupaiView, TileCounts, WaitingZimo};
-use crate::tile::{Honor, NPai, Suit, Tile, TileKind};
+use crate::tile::{NPai, Suit, Tile, TileKind, Zipai};
 
 /// 向聴数。聴牌になるまでに必要な、牌の入れ替えの最少回数。和了形は -1、聴牌は 0。範囲は -1〜13。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -160,8 +160,8 @@ fn all_groups(counts: &TileCounts, n_fulou: NFulou, has_pair: bool) -> Shanten {
     }
 
     let mut z = Groups::default();
-    for honor in Honor::ALL {
-        match counts[TileKind::Honor(honor)].get() {
+    for honor in Zipai::ALL {
+        match counts[TileKind::Zipai(honor)].get() {
             3.. => z.sets += 1,
             2 => z.pairs += 1,
             1 => z.singles += 1,

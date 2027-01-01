@@ -47,7 +47,7 @@ pub use shoupai::{
     MenqianShoupai, Shoupai, ShoupaiView, WaitingZimo, ZimoShoupai,
 };
 pub use suanpai::SuanPai;
-pub use tile::{Honor, NumberTile, ParseError, Rank, Suit, Tile, TileKind};
+pub use tile::{NumberTile, ParseError, Rank, Suit, Tile, TileKind, Zipai};
 pub use xiangting::{
     Shanten, tingpai, xiangting, xiangting_guoshi, xiangting_qidui, xiangting_yiban,
 };

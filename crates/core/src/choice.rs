@@ -13,7 +13,7 @@ use crate::shoupai::{
     AfterZimo, Discard, DiscardKind, Shoupai, ShoupaiCounts, ShoupaiView, WaitingZimo,
     dapai_shoupai, gang_shoupai,
 };
-use crate::tile::{Honor, Tile, TileKind};
+use crate::tile::{Tile, TileKind, Zipai};
 use crate::xiangting::{tingpai, xiangting};
 
 /// 卓の槓の数。0〜4。
@@ -234,7 +234,7 @@ pub fn allow_lizhi_with(
 
 /// 役の有無を調べるための、ドラ表示牌。役はドラに左右されないが、`HuleParam` が1枚以上を求める。
 fn placeholder_indicator() -> Tile {
-    Tile::plain(TileKind::Honor(Honor::East))
+    Tile::plain(TileKind::Zipai(Zipai::East))
 }
 
 /// 和了できるか。和了形で、役があること。ロンは `neng_rong` が `NengRong::Yes` のときだけ。

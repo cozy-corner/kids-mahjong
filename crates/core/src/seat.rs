@@ -3,7 +3,7 @@
 use std::ops::{Index, IndexMut};
 
 use crate::fulou::Relative;
-use crate::tile::Honor;
+use crate::tile::Zipai;
 
 /// 風。座席と、場風・自風の区別に使う。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -47,12 +47,12 @@ impl Wind {
     }
 
     /// この風に対応する字牌を返す。
-    pub fn honor(self) -> Honor {
+    pub fn zipai(self) -> Zipai {
         match self {
-            Wind::East => Honor::East,
-            Wind::South => Honor::South,
-            Wind::West => Honor::West,
-            Wind::North => Honor::North,
+            Wind::East => Zipai::East,
+            Wind::South => Zipai::South,
+            Wind::West => Zipai::West,
+            Wind::North => Zipai::North,
         }
     }
 }

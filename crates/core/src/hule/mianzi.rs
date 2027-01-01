@@ -1,7 +1,7 @@
 use super::param::Completion;
 use crate::fulou::Fulou;
 use crate::shoupai::TileCounts;
-use crate::tile::{Honor, NPai, Rank, Suit, TileKind};
+use crate::tile::{NPai, Rank, Suit, TileKind, Zipai};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Shape {
@@ -44,11 +44,11 @@ impl Shape {
         }
     }
 
-    pub(super) fn honor(self) -> Option<Honor> {
+    pub(super) fn zipai(self) -> Option<Zipai> {
         match self {
-            Shape::Jiangpai(TileKind::Honor(h))
-            | Shape::Kezi(TileKind::Honor(h))
-            | Shape::Gangzi(TileKind::Honor(h)) => Some(h),
+            Shape::Jiangpai(TileKind::Zipai(h))
+            | Shape::Kezi(TileKind::Zipai(h))
+            | Shape::Gangzi(TileKind::Zipai(h)) => Some(h),
             _ => None,
         }
     }
@@ -138,8 +138,8 @@ fn concealed_sets(counts: &TileCounts) -> Vec<Vec<Shape>> {
             })
             .collect();
     }
-    for honor in Honor::ALL {
-        let kind = TileKind::Honor(honor);
+    for honor in Zipai::ALL {
+        let kind = TileKind::Zipai(honor);
         match counts[kind].get() {
             0 => {}
             3 => all.iter_mut().for_each(|sets| sets.push(Shape::Kezi(kind))),

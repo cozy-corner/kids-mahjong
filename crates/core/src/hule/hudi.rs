@@ -37,20 +37,20 @@ pub(super) struct Hudi {
 
 /// 雀頭の符の項目。1項目は2符。
 fn jiangpai_fu(kind: TileKind, zhuangfeng: Wind, menfeng: Wind, rule: &Rule) -> Vec<HudiItem> {
-    let TileKind::Honor(honor) = kind else {
+    let TileKind::Zipai(honor) = kind else {
         return Vec::new();
     };
     let mut items = Vec::new();
-    if honor == zhuangfeng.honor() {
+    if honor == zhuangfeng.zipai() {
         items.push(HudiItem::Zhuangfeng);
     }
-    if honor == menfeng.honor() {
+    if honor == menfeng.zipai() {
         items.push(HudiItem::Menfeng);
     }
     if honor.is_sanyuanpai() {
         items.push(HudiItem::Jiangpai);
     }
-    let double_wind = honor == zhuangfeng.honor() && honor == menfeng.honor();
+    let double_wind = honor == zhuangfeng.zipai() && honor == menfeng.zipai();
     if rule.double_wind_jiangpai_two_fu && double_wind {
         return vec![HudiItem::Jiangpai];
     }

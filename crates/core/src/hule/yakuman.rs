@@ -3,7 +3,7 @@ use super::mianzi::{Group, Reading, Shape};
 use super::param::{Completion, Win};
 use crate::fulou::{Fulou, Relative};
 use crate::shoupai::TileCounts;
-use crate::tile::{Honor, TileKind};
+use crate::tile::{TileKind, Zipai};
 use crate::yaku::{GuoshiWait, JiulianWait, SiankeWait, Sixihu, Yaku, YakumanMultiple};
 
 const SINGLE: YakumanMultiple = YakumanMultiple::Single;
@@ -42,16 +42,16 @@ impl Yakuman {
     }
 }
 
-fn honor_kezi(groups: &[Group], pick: fn(Honor) -> bool) -> usize {
+fn zipai_kezi(groups: &[Group], pick: fn(Zipai) -> bool) -> usize {
     kezi(groups)
-        .filter(|k| matches!(k, TileKind::Honor(h) if pick(*h)))
+        .filter(|k| matches!(k, TileKind::Zipai(h) if pick(*h)))
         .count()
 }
 
-fn jiangpai_is(groups: &[Group], pick: fn(Honor) -> bool) -> bool {
+fn jiangpai_is(groups: &[Group], pick: fn(Zipai) -> bool) -> bool {
     groups
         .iter()
-        .any(|g| matches!(g.shape, Shape::Jiangpai(TileKind::Honor(h)) if pick(h)))
+        .any(|g| matches!(g.shape, Shape::Jiangpai(TileKind::Zipai(h)) if pick(h)))
 }
 
 fn yiban_yakuman(groups: &[Group], completion: Completion) -> YakumanList {
@@ -66,12 +66,12 @@ fn yiban_yakuman(groups: &[Group], completion: Completion) -> YakumanList {
             (Yaku::Sianke(SiankeWait::Shanpon), SINGLE)
         });
     }
-    if honor_kezi(groups, Honor::is_sanyuanpai) == 3 {
+    if zipai_kezi(groups, Zipai::is_sanyuanpai) == 3 {
         yaku.push((Yaku::Dasanyuan, SINGLE));
     }
-    match honor_kezi(groups, Honor::is_wind) {
+    match zipai_kezi(groups, Zipai::is_wind) {
         4 => yaku.push((Yaku::Sixihu(Sixihu::Big), DOUBLE)),
-        3 if jiangpai_is(groups, Honor::is_wind) => {
+        3 if jiangpai_is(groups, Zipai::is_wind) => {
             yaku.push((Yaku::Sixihu(Sixihu::Little), SINGLE))
         }
         _ => {}
@@ -138,7 +138,7 @@ fn jiulianbaodeng(counts: &TileCounts, win: TileKind) -> Option<(Yaku, YakumanMu
     shape.then_some(entry)
 }
 
-fn called_honor(fulou: &Fulou) -> Option<(Honor, Option<Relative>)> {
+fn called_zipai(fulou: &Fulou) -> Option<(Zipai, Option<Relative>)> {
     let (tile, from) = match fulou {
         Fulou::Chi(_) => return None,
         Fulou::Peng(m) => (m.tiles()[0], Some(m.from())),
@@ -147,20 +147,20 @@ fn called_honor(fulou: &Fulou) -> Option<(Honor, Option<Relative>)> {
         Fulou::Ankan(m) => (m.tiles()[0], None),
     };
     match tile.kind() {
-        TileKind::Honor(honor) => Some((honor, from)),
+        TileKind::Zipai(honor) => Some((honor, from)),
         TileKind::Number(..) => None,
     }
 }
 
 pub(super) fn pao(melds: &[Fulou], yaku: Yaku) -> Option<Relative> {
-    let (pick, needed): (fn(Honor) -> bool, usize) = match yaku {
-        Yaku::Dasanyuan => (Honor::is_sanyuanpai, 3),
-        Yaku::Sixihu(Sixihu::Big) => (Honor::is_wind, 4),
+    let (pick, needed): (fn(Zipai) -> bool, usize) = match yaku {
+        Yaku::Dasanyuan => (Zipai::is_sanyuanpai, 3),
+        Yaku::Sixihu(Sixihu::Big) => (Zipai::is_wind, 4),
         _ => return None,
     };
     let called: Vec<Option<Relative>> = melds
         .iter()
-        .filter_map(called_honor)
+        .filter_map(called_zipai)
         .filter(|(honor, _)| pick(*honor))
         .map(|(_, from)| from)
         .collect();
