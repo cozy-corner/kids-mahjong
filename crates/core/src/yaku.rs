@@ -209,13 +209,13 @@ const MAX_DAMANGUAN: u8 = DAMANGUAN_KINDS * 2;
 
 /// 役満の倍数の合計。1〜20。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct DamanguanCount(u8);
+pub struct Damanguan(u8);
 
-impl DamanguanCount {
+impl Damanguan {
     /// `n` から役満の倍数の合計を作る。1〜20の範囲外なら `None`。
-    pub const fn new(n: u8) -> Option<DamanguanCount> {
+    pub const fn new(n: u8) -> Option<Damanguan> {
         if n >= 1 && n <= MAX_DAMANGUAN {
-            Some(DamanguanCount(n))
+            Some(Damanguan(n))
         } else {
             None
         }
@@ -226,16 +226,16 @@ impl DamanguanCount {
         self.0
     }
 
-    pub(crate) fn checked_add(self, multiple: DamanguanMultiple) -> Option<DamanguanCount> {
-        DamanguanCount::new(self.0.checked_add(DamanguanCount::from(multiple).0)?)
+    pub(crate) fn checked_add(self, multiple: DamanguanMultiple) -> Option<Damanguan> {
+        Damanguan::new(self.0.checked_add(Damanguan::from(multiple).0)?)
     }
 }
 
-impl From<DamanguanMultiple> for DamanguanCount {
-    fn from(multiple: DamanguanMultiple) -> DamanguanCount {
+impl From<DamanguanMultiple> for Damanguan {
+    fn from(multiple: DamanguanMultiple) -> Damanguan {
         match multiple {
-            DamanguanMultiple::Single => DamanguanCount(1),
-            DamanguanMultiple::Double => DamanguanCount(2),
+            DamanguanMultiple::Single => Damanguan(1),
+            DamanguanMultiple::Double => Damanguan(2),
         }
     }
 }
@@ -265,13 +265,13 @@ mod tests {
 
     #[test]
     fn yakuman_count_is_range_checked() {
-        assert_eq!(DamanguanCount::new(0), None);
-        assert_eq!(DamanguanCount::new(21), None);
-        let single = DamanguanCount::from(DamanguanMultiple::Single);
+        assert_eq!(Damanguan::new(0), None);
+        assert_eq!(Damanguan::new(21), None);
+        let single = Damanguan::from(DamanguanMultiple::Single);
         assert_eq!(single.get(), 1);
         let double = single.checked_add(DamanguanMultiple::Single).unwrap();
-        assert_eq!(DamanguanCount::from(DamanguanMultiple::Double), double);
-        let twenty = DamanguanCount::new(20).unwrap();
+        assert_eq!(Damanguan::from(DamanguanMultiple::Double), double);
+        let twenty = Damanguan::new(20).unwrap();
         assert_eq!(twenty.checked_add(DamanguanMultiple::Single), None);
     }
 }

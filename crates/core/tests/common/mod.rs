@@ -1,8 +1,8 @@
 use mahjong_core::rule::Rule;
 use mahjong_core::{
-    DamanguanCount, DamanguanMultiple, FanpaiKind, Fanshu, Fu, GuoshiWait, Haidi, HuleParam,
-    HuleValue, Jicun, JiulianWait, Lizhi, LizhiKind, Pai, Relative, Rong, Sanyuanpai, Seats,
-    Shoupai, SiankeWait, Sixihu, Tianhu, Value, Win, Wind, Xiangting, Yaku,
+    Damanguan, DamanguanMultiple, FanpaiKind, Fanshu, Fu, GuoshiWait, Haidi, HuleParam, HuleValue,
+    Jicun, JiulianWait, Lizhi, LizhiKind, Pai, Relative, Rong, Sanyuanpai, Seats, Shoupai,
+    SiankeWait, Sixihu, Tianhu, Value, Win, Wind, Xiangting, Yaku,
 };
 use serde::Deserialize;
 
@@ -283,7 +283,7 @@ fn expected(raw: RawHuleOutput) -> HuleExpected {
             })
             .collect(),
         value: match (raw.fanshu, raw.fu, raw.damanguan) {
-            (None, None, Some(n)) => HuleValue::Damanguan(DamanguanCount::new(n).unwrap()),
+            (None, None, Some(n)) => HuleValue::Damanguan(Damanguan::new(n).unwrap()),
             (Some(n), Some(fu), None) => HuleValue::Fanshu {
                 fanshu: han(n.into()),
                 fu: Fu::new(fu).unwrap(),

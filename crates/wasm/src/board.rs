@@ -98,9 +98,9 @@ mod tests {
     use crate::testing::{daiminkan, peng};
     use mahjong_core::rule::Rule;
     use mahjong_core::{
-        DamanguanCount, DamanguanMultiple, Dapai, Discard, DiscardFrom, DiscardKind, FulouMessage,
-        Hule, HuleDetail, HuleResult, Jicun, Jushu, Kaigang, Kaiju, Message, Pai, Pingju,
-        PingjuKind, PlayerId, Qipai, Round, Seats, Shoupai as CoreShoupai, Zimo,
+        Damanguan, DamanguanMultiple, Dapai, Discard, DiscardFrom, DiscardKind, FulouMessage, Hule,
+        HuleDetail, HuleResult, Jicun, Jushu, Kaigang, Kaiju, Message, Pai, Pingju, PingjuKind,
+        PlayerId, Qipai, Round, Seats, Shoupai as CoreShoupai, Zimo,
     };
 
     fn tile(s: &str) -> Pai {
@@ -270,7 +270,7 @@ mod tests {
                 fubaopai: None,
                 result: HuleResult {
                     yaku: Vec::new(),
-                    detail: HuleDetail::Damanguan(DamanguanCount::from(DamanguanMultiple::Single)),
+                    detail: HuleDetail::Damanguan(Damanguan::from(DamanguanMultiple::Single)),
                     defen: 1300,
                     fenpei: Seats::from([-1300, 1300, 0, 0]),
                 },

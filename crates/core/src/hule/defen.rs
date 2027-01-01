@@ -3,7 +3,7 @@ use super::param::Jicun;
 use crate::fulou::Relative;
 use crate::rule::Rule;
 use crate::seat::{Seats, Wind};
-use crate::yaku::{DamanguanCount, DamanguanMultiple, Fanshu};
+use crate::yaku::{Damanguan, DamanguanMultiple, Fanshu};
 
 const MANGAN: i32 = 2000;
 
@@ -46,12 +46,12 @@ pub(super) enum Base {
         fu: Fu,
     },
     Damanguan {
-        total: DamanguanCount,
+        total: Damanguan,
         baojia: Option<Pao>,
     },
 }
 
-fn damanguan_base(count: DamanguanCount) -> i32 {
+fn damanguan_base(count: Damanguan) -> i32 {
     MANGAN * 4 * i32::from(count.get())
 }
 
@@ -78,7 +78,7 @@ pub(super) fn get_defen(
             total,
             baojia: Some(pao),
         } => {
-            let liable = DamanguanCount::from(pao.count).min(total);
+            let liable = Damanguan::from(pao.count).min(total);
             let share = damanguan_base(liable) / if ron.is_some() { 2 } else { 1 };
             score += share * rate;
             fenpei[menfeng] += share * rate;
@@ -174,7 +174,7 @@ mod tests {
 
     fn yakuman(total: u8, pao: Option<(Wind, DamanguanMultiple)>) -> Base {
         Base::Damanguan {
-            total: DamanguanCount::new(total).unwrap(),
+            total: Damanguan::new(total).unwrap(),
             baojia: pao.map(|(seat, count)| Pao { seat, count }),
         }
     }

@@ -6,10 +6,10 @@ use mahjong_core::rule::{
     RankPoints, Rule as CoreRule, SimultaneousWins, StartingDefen,
 };
 use mahjong_core::{
-    Call, DamanguanCount, Discard, DiscardFrom, DiscardKind, Discarded, FanpaiKind, Fulou,
-    GuoshiWait, Haidi, HudiItem as CoreHudiItem, HuleDetail, HuleValue, JiulianWait, Kan, Message,
-    OpenHand, Pai, ParseError, PingjuKind, PlayerId, Relative, Sanyuanpai, ShoupaiView, SiankeWait,
-    Sixihu, Tianhu, Value, Wind, Yaku,
+    Call, Damanguan, Discard, DiscardFrom, DiscardKind, Discarded, FanpaiKind, Fulou, GuoshiWait,
+    Haidi, HudiItem as CoreHudiItem, HuleDetail, HuleValue, JiulianWait, Kan, Message, OpenHand,
+    Pai, ParseError, PingjuKind, PlayerId, Relative, Sanyuanpai, ShoupaiView, SiankeWait, Sixihu,
+    Tianhu, Value, Wind, Yaku,
 };
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -423,7 +423,7 @@ fn point(point: RankPoint) -> String {
 fn hupai(&(yaku, value): &(Yaku, Value)) -> Hupai {
     let (fanshu, damanguan) = match value {
         Value::Fanshu(han) => (Some(han.get()), None),
-        Value::Damanguan(multiple) => (None, Some(DamanguanCount::from(multiple).get())),
+        Value::Damanguan(multiple) => (None, Some(Damanguan::from(multiple).get())),
     };
     Hupai {
         name: hupai_name(yaku),
