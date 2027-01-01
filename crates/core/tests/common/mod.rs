@@ -1,8 +1,8 @@
 use mahjong_core::rule::Rule;
 use mahjong_core::{
-    FanpaiKind, Fanshu, Fu, GuoshiWait, Heavenly, HuleParam, HuleValue, Jicun, JiulianWait,
-    LastTile, Lizhi, LizhiKind, Relative, Rong, Sanyuanpai, Seats, Shoupai, SiankeWait, Sixihu,
-    Tile, Value, Win, Wind, Xiangting, Yaku, YakumanCount, YakumanMultiple,
+    FanpaiKind, Fanshu, Fu, GuoshiWait, HuleParam, HuleValue, Jicun, JiulianWait, LastTile, Lizhi,
+    LizhiKind, Relative, Rong, Sanyuanpai, Seats, Shoupai, SiankeWait, Sixihu, Tianhu, Tile, Value,
+    Win, Wind, Xiangting, Yaku, YakumanCount, YakumanMultiple,
 };
 use serde::Deserialize;
 
@@ -184,8 +184,8 @@ fn yaku(name: &str) -> Option<Yaku> {
         "純全帯幺九" => Yaku::Chunquandaiyaojiu,
         "二盃口" => Yaku::Erbeikou,
         "清一色" => Yaku::Qingyise,
-        "天和" => Yaku::Tianhu(Heavenly::Tenhou),
-        "地和" => Yaku::Tianhu(Heavenly::Chiihou),
+        "天和" => Yaku::Tianhu(Tianhu::Tenhou),
+        "地和" => Yaku::Tianhu(Tianhu::Chiihou),
         "国士無双" => Yaku::Guoshiwushuang(GuoshiWait::Single),
         "国士無双十三面" => Yaku::Guoshiwushuang(GuoshiWait::Thirteen),
         "四暗刻" => Yaku::Sianke(SiankeWait::Shanpon),
@@ -226,8 +226,8 @@ fn win(rongpai: Option<&str>, h: &RawHupaiFlags) -> Win {
     match (rongpai.map(ron), h.lingshang, h.qianggang, h.haidi) {
         (None, false, false, 0) => match h.tianhu {
             0 => Win::Zimo,
-            1 => Win::Heavenly(Heavenly::Tenhou),
-            2 => Win::Heavenly(Heavenly::Chiihou),
+            1 => Win::Tianhu(Tianhu::Tenhou),
+            2 => Win::Tianhu(Tianhu::Chiihou),
             n => panic!("tianhu {n}"),
         },
         (None, true, false, 0) => Win::Lingshang,

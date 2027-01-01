@@ -13,7 +13,7 @@ use crate::shan::Shan;
 use crate::shoupai::{Discard, DiscardKind, Shoupai};
 use crate::tile::{Tile, TileKind};
 use crate::xiangting::xiangting;
-use crate::yaku::Heavenly;
+use crate::yaku::Tianhu;
 
 pub(super) const OTHERS: [Relative; 3] = [Relative::Next, Relative::Across, Relative::Prev];
 
@@ -110,10 +110,10 @@ impl Ju {
         };
         match cause {
             Cause::Zimo if self.diyizimo == Diyizimo::Yes => {
-                Win::Heavenly(if menfeng == Wind::East {
-                    Heavenly::Tenhou
+                Win::Tianhu(if menfeng == Wind::East {
+                    Tianhu::Tenhou
                 } else {
-                    Heavenly::Chiihou
+                    Tianhu::Chiihou
                 })
             }
             Cause::Zimo if last => Win::Haitei,

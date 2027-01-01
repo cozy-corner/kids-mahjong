@@ -6,10 +6,10 @@ use mahjong_core::rule::{
 };
 use mahjong_core::tile::NPai;
 use mahjong_core::{
-    Call, Discard, DiscardFrom, DiscardKind, Discarded, FanpaiKind, Fulou, GuoshiWait, Heavenly,
+    Call, Discard, DiscardFrom, DiscardKind, Discarded, FanpaiKind, Fulou, GuoshiWait,
     HudiItem as CoreHudiItem, HuleDetail, HuleValue, JiulianWait, Kan, LastTile, Message, OpenHand,
-    ParseError, PingjuKind, PlayerId, Relative, Sanyuanpai, ShoupaiView, SiankeWait, Sixihu, Tile,
-    Value, Wind, Yaku, YakumanCount,
+    ParseError, PingjuKind, PlayerId, Relative, Sanyuanpai, ShoupaiView, SiankeWait, Sixihu,
+    Tianhu, Tile, Value, Wind, Yaku, YakumanCount,
 };
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -504,8 +504,8 @@ fn hupai_name(yaku: Yaku) -> HupaiName {
         Yaku::Chunquandaiyaojiu => Name::Chunquandaiyaojiu,
         Yaku::Erbeikou => Name::Erbeikou,
         Yaku::Qingyise => Name::Qingyise,
-        Yaku::Tianhu(Heavenly::Tenhou) => Name::Tenhou,
-        Yaku::Tianhu(Heavenly::Chiihou) => Name::Chiihou,
+        Yaku::Tianhu(Tianhu::Tenhou) => Name::Tenhou,
+        Yaku::Tianhu(Tianhu::Chiihou) => Name::Chiihou,
         Yaku::Guoshiwushuang(GuoshiWait::Single) => Name::Guoshiwushuang,
         Yaku::Guoshiwushuang(GuoshiWait::Thirteen) => Name::GuoshiwushuangThirteen,
         Yaku::Sianke(SiankeWait::Shanpon) => Name::Sianke,

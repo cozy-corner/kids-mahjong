@@ -29,7 +29,7 @@ impl Yakuman {
     }
 
     pub(super) fn with_shape(win: Win, shape: Entry) -> Yakuman {
-        match heavenly(win) {
+        match tianhu(win) {
             Some(first) => Yakuman {
                 first,
                 rest: vec![shape],
@@ -79,15 +79,15 @@ fn yiban_yakuman(groups: &[Group], completion: Completion) -> YakumanList {
     yaku
 }
 
-fn heavenly(win: Win) -> Option<Entry> {
+fn tianhu(win: Win) -> Option<Entry> {
     match win {
-        Win::Heavenly(h) => Some((Yaku::Tianhu(h), SINGLE)),
+        Win::Tianhu(h) => Some((Yaku::Tianhu(h), SINGLE)),
         _ => None,
     }
 }
 
 pub(super) fn yakuman(reading: &Reading, tiles: &TileSet, win: Win) -> Option<Yakuman> {
-    let mut yaku: YakumanList = heavenly(win).into_iter().collect();
+    let mut yaku: YakumanList = tianhu(win).into_iter().collect();
     if let Reading::Yiban(groups) = reading {
         yaku.extend(yiban_yakuman(groups, win.completion()));
     }
@@ -193,7 +193,7 @@ mod tests {
     use crate::shoupai::Shoupai;
     use crate::shoupai::ShoupaiView;
     use crate::tile::Tile;
-    use crate::yaku::{Heavenly, Value, YakumanCount};
+    use crate::yaku::{Tianhu, Value, YakumanCount};
 
     fn hule_with(shoupai: &str, ron: Option<&str>, rule: Rule, dora: &str) -> HuleResult {
         let param = HuleParam::new(
@@ -570,20 +570,20 @@ mod tests {
 
     #[test]
     fn heavenly_wins_are_yakuman() {
-        let tenhou = Win::Heavenly(Heavenly::Tenhou);
-        let chiihou = Win::Heavenly(Heavenly::Chiihou);
+        let tenhou = Win::Tianhu(Tianhu::Tenhou);
+        let chiihou = Win::Tianhu(Tianhu::Chiihou);
         let shoupai = |s| Shoupai::from_notation(s).unwrap();
         let plain = shoupai("m344556s24678z66s3");
         let dealer = heavenly_param(Wind::East, &["z1"], false);
         let south = heavenly_param(Wind::South, &["z1"], false);
 
         let r = hule(&plain, tenhou, &dealer).unwrap().unwrap();
-        assert_eq!(r.yaku, yakuman(&[(Yaku::Tianhu(Heavenly::Tenhou), 1)]));
+        assert_eq!(r.yaku, yakuman(&[(Yaku::Tianhu(Tianhu::Tenhou), 1)]));
         assert_eq!((r.value(), r.score), (count(1), 48000));
         assert_eq!(r.fenpei, Seats::from([48000, -16000, -16000, -16000]));
 
         let r = hule(&plain, chiihou, &south).unwrap().unwrap();
-        assert_eq!(r.yaku, yakuman(&[(Yaku::Tianhu(Heavenly::Chiihou), 1)]));
+        assert_eq!(r.yaku, yakuman(&[(Yaku::Tianhu(Tianhu::Chiihou), 1)]));
         assert_eq!((r.value(), r.score), (count(1), 32000));
 
         let r = hule(&shoupai("m19p19s19z1234567m1"), tenhou, &dealer)
@@ -592,7 +592,7 @@ mod tests {
         let thirteen = Yaku::Guoshiwushuang(GuoshiWait::Thirteen);
         assert_eq!(
             r.yaku,
-            yakuman(&[(Yaku::Tianhu(Heavenly::Tenhou), 1), (thirteen, 2)])
+            yakuman(&[(Yaku::Tianhu(Tianhu::Tenhou), 1), (thirteen, 2)])
         );
         assert_eq!((r.value(), r.score), (count(3), 144000));
 
@@ -602,7 +602,7 @@ mod tests {
         assert_eq!(
             r.yaku,
             yakuman(&[
-                (Yaku::Tianhu(Heavenly::Chiihou), 1),
+                (Yaku::Tianhu(Tianhu::Chiihou), 1),
                 (Yaku::Sianke(SiankeWait::Shanpon), 1)
             ])
         );
@@ -618,23 +618,23 @@ mod tests {
         let mut param = heavenly_param(Wind::South, &["z1"], false);
         param.rule.yakuman_compound = false;
         let shoupai = Shoupai::from_notation("m11222333444z555").unwrap();
-        let r = hule(&shoupai, Win::Heavenly(Heavenly::Chiihou), &param)
+        let r = hule(&shoupai, Win::Tianhu(Tianhu::Chiihou), &param)
             .unwrap()
             .unwrap();
-        assert_eq!(r.yaku, yakuman(&[(Yaku::Tianhu(Heavenly::Chiihou), 1)]));
+        assert_eq!(r.yaku, yakuman(&[(Yaku::Tianhu(Tianhu::Chiihou), 1)]));
         assert_eq!((r.value(), r.score), (count(1), 32000));
     }
 
     #[test]
     fn heavenly_wins_need_the_first_uninterrupted_draw() {
-        let tenhou = Win::Heavenly(Heavenly::Tenhou);
-        let chiihou = Win::Heavenly(Heavenly::Chiihou);
+        let tenhou = Win::Tianhu(Tianhu::Tenhou);
+        let chiihou = Win::Tianhu(Tianhu::Chiihou);
         let shoupai = |s| Shoupai::from_notation(s).unwrap();
         let plain = shoupai("m344556s24678z66s3");
         let dealer = heavenly_param(Wind::East, &["z1"], false);
         let south = heavenly_param(Wind::South, &["z1"], false);
-        assert_eq!(hule(&plain, tenhou, &south), Err(HuleError::HeavenlySeat));
-        assert_eq!(hule(&plain, chiihou, &dealer), Err(HuleError::HeavenlySeat));
+        assert_eq!(hule(&plain, tenhou, &south), Err(HuleError::TianhuSeat));
+        assert_eq!(hule(&plain, chiihou, &dealer), Err(HuleError::TianhuSeat));
         let interrupted = [
             (
                 shoupai("m344556s24678z66s3*"),
@@ -648,7 +648,7 @@ mod tests {
             (plain, heavenly_param(Wind::South, &["z1", "z2"], false)),
         ];
         for (h, p) in interrupted {
-            assert_eq!(hule(&h, chiihou, &p), Err(HuleError::HeavenlyInterrupted));
+            assert_eq!(hule(&h, chiihou, &p), Err(HuleError::TianhuInterrupted));
         }
     }
 }

@@ -289,7 +289,7 @@ mod tests {
     use crate::shoupai::Shoupai;
     use crate::tile::Tile;
     use crate::yaku::Yaku;
-    use crate::yaku::{Heavenly, LastTile};
+    use crate::yaku::{LastTile, Tianhu};
 
     struct FnPlayer(Box<dyn FnMut(&Message) -> Response>);
 
@@ -1871,7 +1871,7 @@ mod tests {
         });
         next(&mut game);
         let yaku = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
-        assert!(yaku.contains(&Yaku::Tianhu(Heavenly::Tenhou)), "{yaku:?}");
+        assert!(yaku.contains(&Yaku::Tianhu(Tianhu::Tenhou)), "{yaku:?}");
     }
 
     /// 地和
@@ -1885,7 +1885,7 @@ mod tests {
         next(&mut game);
         tsumokiri_passed(&mut game, Wind::East, "m1");
         let yaku = hupai_of(&reply_from(&mut game, Wind::South, Reply::Hule));
-        assert!(yaku.contains(&Yaku::Tianhu(Heavenly::Chiihou)), "{yaku:?}");
+        assert!(yaku.contains(&Yaku::Tianhu(Tianhu::Chiihou)), "{yaku:?}");
     }
 
     fn assert_invalid(game: &mut Game, wind: Wind, reply: Reply) {

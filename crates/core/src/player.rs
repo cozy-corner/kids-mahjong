@@ -11,7 +11,7 @@ use crate::seat::{PlayerId, Wind};
 use crate::shoupai::{Discard, Shoupai, ShoupaiView};
 use crate::tile::Tile;
 use crate::xiangting::tingpai;
-use crate::yaku::Heavenly;
+use crate::yaku::Tianhu;
 
 /// 席の判断に要る卓の情報。`Board` に、第一ツモか・卓の槓の数・ロンできるか（フリテン）を足す。
 #[derive(Debug, Clone)]
@@ -178,10 +178,10 @@ impl Player {
         if gangzimo {
             Win::Lingshang
         } else if self.diyizimo == Diyizimo::Yes {
-            Win::Heavenly(if self.menfeng() == Wind::East {
-                Heavenly::Tenhou
+            Win::Tianhu(if self.menfeng() == Wind::East {
+                Tianhu::Tenhou
             } else {
-                Heavenly::Chiihou
+                Tianhu::Chiihou
             })
         } else if self.model.paishu().is_empty() {
             Win::Haitei
