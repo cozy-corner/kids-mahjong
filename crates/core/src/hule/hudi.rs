@@ -279,7 +279,7 @@ fn concealed_mianzi(shape: Shape, pool: &mut Vec<Pai>, mut win: Option<Pai>) -> 
         let at = kinds
             .iter()
             .rposition(|&k| k == w.kind())
-            .expect("the waiting group holds the hulepai tile");
+            .expect("the waiting mianzi holds the hulepai tile");
         kinds.remove(at);
         at
     });
@@ -287,7 +287,7 @@ fn concealed_mianzi(shape: Shape, pool: &mut Vec<Pai>, mut win: Option<Pai>) -> 
         .into_iter()
         .map(|kind| {
             let at = pool.iter().position(|t| t.kind() == kind);
-            pool.remove(at.expect("the hand holds every concealed group"))
+            pool.remove(at.expect("the hand holds every concealed mianzi"))
         })
         .collect();
     if let (Some(at), Some(w)) = (win_at, win.take()) {
@@ -325,8 +325,8 @@ pub(super) fn hudi_list(
                     yaojiu: false,
                 };
             };
-            let group = mianzi[i];
-            let win = group.wait.map(|_| hulepai);
+            let m = mianzi[i];
+            let win = m.wait.map(|_| hulepai);
             let pai = taken[i]
                 .get_or_insert_with(|| match i.checked_sub(first_fulou) {
                     Some(m) => {
@@ -334,7 +334,7 @@ pub(super) fn hudi_list(
                         pai.sort_by_key(|t| (t.kind(), !t.is_hongpai()));
                         pai
                     }
-                    None => concealed_mianzi(group.shape, &mut pool, win),
+                    None => concealed_mianzi(m.shape, &mut pool, win),
                 })
                 .clone();
             let marked = matches!(
@@ -344,7 +344,7 @@ pub(super) fn hudi_list(
             let hulepai = win.filter(|_| marked).map(|w| {
                 pai.iter()
                     .rposition(|&t| t == w)
-                    .expect("the waiting group holds the hulepai tile")
+                    .expect("the waiting mianzi holds the hulepai tile")
             });
             HudiRow {
                 item: p.item,
@@ -352,8 +352,8 @@ pub(super) fn hudi_list(
                 pai,
                 hulepai,
                 fulou: i.checked_sub(first_fulou).map(|m| shoupai.melds()[m]),
-                yaojiu: matches!(group.shape, Shape::Kezi(_) | Shape::Gangzi(_))
-                    && group.shape.has_yaojiu(),
+                yaojiu: matches!(m.shape, Shape::Kezi(_) | Shape::Gangzi(_))
+                    && m.shape.has_yaojiu(),
             }
         })
         .collect();
