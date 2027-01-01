@@ -1812,7 +1812,7 @@ mod tests {
 
     /// 最終牌で嶺上開花
     #[test]
-    fn a_win_on_the_last_replacement_tile_is_not_haitei() {
+    fn a_win_on_the_last_replacement_tile_is_not_haidimoyue() {
         let mut game = init_game(Param {
             shoupai: [BEFORE_LINGSHANG, "", "", ""],
             gangzimo: &["s9"],
@@ -1827,7 +1827,7 @@ mod tests {
 
     /// 海底摸月
     #[test]
-    fn a_win_on_the_last_draw_scores_haitei() {
+    fn a_win_on_the_last_draw_scores_haidimoyue() {
         let mut game = init_game(Param {
             shoupai: [TINGPAI_Z1_Z2, "", "", ""],
             placed: &[(121, "z2")],
@@ -1841,7 +1841,7 @@ mod tests {
 
     /// 河底撈魚
     #[test]
-    fn a_win_on_the_last_discard_scores_houtei() {
+    fn a_win_on_the_last_discard_scores_hedilaoyu() {
         let mut game = init_game(Param {
             shoupai: ["", "", TINGPAI_Z1_Z2, ""],
             placed: &[(121, "z2")],
@@ -1856,7 +1856,7 @@ mod tests {
 
     /// 天和
     #[test]
-    fn the_dealers_first_draw_scores_tenhou() {
+    fn the_dealers_first_draw_scores_tianhu() {
         let mut game = init_game(Param {
             shoupai: [TINGPAI_Z1_Z2, "", "", ""],
             zimo: &["z2"],
@@ -1869,7 +1869,7 @@ mod tests {
 
     /// 地和
     #[test]
-    fn a_non_dealers_first_draw_scores_chiihou() {
+    fn a_non_dealers_first_draw_scores_dihu() {
         let mut game = init_game(Param {
             shoupai: ["", TINGPAI_Z1_Z2, "", ""],
             zimo: &["m1", "z2"],
