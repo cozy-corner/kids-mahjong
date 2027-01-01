@@ -659,11 +659,11 @@ pub struct Rule {
     #[serde(rename = "裏ドラあり", skip_serializing_if = "Option::is_none")]
     pub fubaopai: Option<bool>,
     #[serde(rename = "カンドラあり", skip_serializing_if = "Option::is_none")]
-    pub kan_dora: Option<bool>,
+    pub gang_baopai: Option<bool>,
     #[serde(rename = "カン裏あり", skip_serializing_if = "Option::is_none")]
-    pub kan_ura_dora: Option<bool>,
+    pub gang_fubaopai: Option<bool>,
     #[serde(rename = "カンドラ後乗せ", skip_serializing_if = "Option::is_none")]
-    pub kan_dora_delayed: Option<bool>,
+    pub gang_baopai_delayed: Option<bool>,
     #[serde(
         rename = "ツモ番なしリーチあり",
         skip_serializing_if = "Option::is_none"
@@ -845,9 +845,11 @@ pub fn rule(rule: &Rule) -> Result<CoreRule, RuleError> {
             .unwrap_or(default.stop_at_last_round),
         yifa: rule.yifa.unwrap_or(default.yifa),
         fubaopai: rule.fubaopai.unwrap_or(default.fubaopai),
-        kan_dora: rule.kan_dora.unwrap_or(default.kan_dora),
-        kan_ura_dora: rule.kan_ura_dora.unwrap_or(default.kan_ura_dora),
-        kan_dora_delayed: rule.kan_dora_delayed.unwrap_or(default.kan_dora_delayed),
+        gang_baopai: rule.gang_baopai.unwrap_or(default.gang_baopai),
+        gang_fubaopai: rule.gang_fubaopai.unwrap_or(default.gang_fubaopai),
+        gang_baopai_delayed: rule
+            .gang_baopai_delayed
+            .unwrap_or(default.gang_baopai_delayed),
         lizhi_without_draw: rule
             .lizhi_without_draw
             .unwrap_or(default.lizhi_without_draw),
@@ -1195,9 +1197,9 @@ mod tests {
             extension: Extension::FixedFourRounds,
             yifa: false,
             fubaopai: false,
-            kan_dora: false,
-            kan_ura_dora: false,
-            kan_dora_delayed: false,
+            gang_baopai: false,
+            gang_fubaopai: false,
+            gang_baopai_delayed: false,
             lizhi_without_draw: true,
             lizhi_ankan: LizhiAnkan::Forbidden,
             damanguan_compound: false,

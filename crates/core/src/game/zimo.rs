@@ -38,7 +38,7 @@ pub(super) fn gangzimo(mut ju: Ju, lunban: Wind, fulou: Fulou, shared: &mut Shar
     ju.yifa = Seats::from([false; 4]);
     let pai = ju.shan.gangzimo();
     ju.shoupai[lunban] = zimo_shoupai(ju.shoupai[lunban].clone(), pai);
-    if !shared.rule.kan_dora_delayed || matches!(fulou, Fulou::Ankan(_)) {
+    if !shared.rule.gang_baopai_delayed || matches!(fulou, Fulou::Ankan(_)) {
         ju.kaigang(shared);
     }
     let all = ZimoAll {

@@ -1109,7 +1109,7 @@ mod tests {
     #[test]
     fn an_immediate_kan_dora_opens_before_the_lingshang_draw() {
         let rule = Rule {
-            kan_dora_delayed: false,
+            gang_baopai_delayed: false,
             ..Rule::default()
         };
         assert_eq!(
@@ -2066,7 +2066,7 @@ mod tests {
     #[test]
     fn a_kakan_opens_the_kan_dora_at_once_without_delay() {
         let rule = Rule {
-            kan_dora_delayed: false,
+            gang_baopai_delayed: false,
             ..Rule::default()
         };
         let (_, step) = after_kakan(rule);
@@ -2094,7 +2094,7 @@ mod tests {
     #[test]
     fn no_kan_dora_is_opened_without_the_rule() {
         let rule = Rule {
-            kan_dora: false,
+            gang_baopai: false,
             ..Rule::default()
         };
         let mut game = init_game(Param {

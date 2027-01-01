@@ -233,11 +233,11 @@ pub struct Rule {
     /// 裏ドラを認めるか。
     pub fubaopai: bool,
     /// カンドラを認めるか。
-    pub kan_dora: bool,
+    pub gang_baopai: bool,
     /// カン裏ドラを認めるか。
-    pub kan_ura_dora: bool,
+    pub gang_fubaopai: bool,
     /// カンドラを後めくりにするか（明槓・加槓のとき、打牌の後にめくる）。
-    pub kan_dora_delayed: bool,
+    pub gang_baopai_delayed: bool,
     /// 自分にツモ番が残っていなくても、リーチを認めるか。
     pub lizhi_without_draw: bool,
     /// リーチ後の暗槓の許可の範囲。
@@ -280,9 +280,9 @@ impl Default for Rule {
             extension: Extension::SuddenDeath,
             yifa: true,
             fubaopai: true,
-            kan_dora: true,
-            kan_ura_dora: true,
-            kan_dora_delayed: true,
+            gang_baopai: true,
+            gang_fubaopai: true,
+            gang_baopai_delayed: true,
             lizhi_without_draw: false,
             lizhi_ankan: LizhiAnkan::KeepWaits,
             damanguan_compound: true,
@@ -328,9 +328,9 @@ mod tests {
         assert_eq!(r.extension, Extension::SuddenDeath);
         assert!(r.yifa);
         assert!(r.fubaopai);
-        assert!(r.kan_dora);
-        assert!(r.kan_ura_dora);
-        assert!(r.kan_dora_delayed);
+        assert!(r.gang_baopai);
+        assert!(r.gang_fubaopai);
+        assert!(r.gang_baopai_delayed);
         assert!(!r.lizhi_without_draw);
         assert_eq!(r.lizhi_ankan, LizhiAnkan::KeepWaits);
         assert!(r.damanguan_compound);

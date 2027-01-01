@@ -52,8 +52,8 @@ pub struct Shan {
     fubaopai: Option<Vec<Pai>>,
     weikaigang: bool,
     closed: bool,
-    kan_dora: bool,
-    kan_ura_dora: bool,
+    gang_baopai: bool,
+    gang_fubaopai: bool,
 }
 
 impl Shan {
@@ -84,8 +84,8 @@ impl Shan {
             paishu: Paishu(Paishu::MAX),
             weikaigang: false,
             closed: false,
-            kan_dora: rule.kan_dora,
-            kan_ura_dora: rule.kan_ura_dora,
+            gang_baopai: rule.gang_baopai,
+            gang_fubaopai: rule.gang_fubaopai,
         }
     }
 
@@ -101,8 +101,8 @@ impl Shan {
             paishu: Paishu(Paishu::MAX),
             weikaigang: false,
             closed: false,
-            kan_dora: rule.kan_dora,
-            kan_ura_dora: rule.kan_ura_dora,
+            gang_baopai: rule.gang_baopai,
+            gang_fubaopai: rule.gang_fubaopai,
         }
     }
 
@@ -121,7 +121,7 @@ impl Shan {
         assert!(!self.paishu().is_empty(), "山が尽きている");
         assert!(!self.weikaigang, "開槓の前");
         assert!(self.baopai.len() < MAX_BAOPAI, "5つ目の槓");
-        self.weikaigang = self.kan_dora;
+        self.weikaigang = self.gang_baopai;
         if !self.weikaigang {
             self.baopai.push(None);
         }
@@ -134,7 +134,7 @@ impl Shan {
         assert!(!self.closed, "山が固定されている");
         assert!(self.weikaigang, "開槓する槓ツモがない");
         self.baopai.push(Some(self.pai[BAOPAI_INDICATOR]));
-        if self.kan_ura_dora
+        if self.gang_fubaopai
             && let Some(fubaopai) = &mut self.fubaopai
         {
             fubaopai.push(self.pai[FUBAOPAI_INDICATOR]);
@@ -367,7 +367,7 @@ mod tests {
     #[should_panic(expected = "5つ目の槓")]
     fn a_fifth_gangzimo_without_kan_dora() {
         let mut w = shan_with(&Rule {
-            kan_dora: false,
+            gang_baopai: false,
             ..Rule::default()
         });
         for _ in 0..4 {
@@ -428,7 +428,7 @@ mod tests {
     #[should_panic(expected = "開槓する槓ツモがない")]
     fn kaigang_without_kan_dora() {
         let mut w = shan_with(&Rule {
-            kan_dora: false,
+            gang_baopai: false,
             ..Rule::default()
         });
         w.gangzimo();
@@ -439,7 +439,7 @@ mod tests {
     #[test]
     fn kaigang_without_kan_ura_dora() {
         let mut w = shan_with(&Rule {
-            kan_ura_dora: false,
+            gang_fubaopai: false,
             ..Rule::default()
         });
         w.gangzimo();
@@ -478,10 +478,10 @@ mod tests {
         let (baopai, fubaopai) = (w.pai[4], w.pai[9]);
         assert_eq!(w.baopai(), [baopai]);
         w.gangzimo();
-        let (kan_dora, kan_ura_dora) = (w.pai[4], w.pai[9]);
+        let (gang_baopai, gang_fubaopai) = (w.pai[4], w.pai[9]);
         w.kaigang();
-        assert_eq!(w.baopai(), [baopai, kan_dora]);
+        assert_eq!(w.baopai(), [baopai, gang_baopai]);
         w.close();
-        assert_eq!(w.fubaopai().unwrap(), [fubaopai, kan_ura_dora]);
+        assert_eq!(w.fubaopai().unwrap(), [fubaopai, gang_fubaopai]);
     }
 }
