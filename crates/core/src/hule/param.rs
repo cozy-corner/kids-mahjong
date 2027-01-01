@@ -122,8 +122,8 @@ pub struct HuleParam {
 }
 
 impl HuleParam {
-    /// 場の条件を作る。`dora` はドラ表示牌、`lizhi` はリーチしていないときは `None`。
-    /// ドラ表示牌・裏ドラ表示牌の枚数がルールに合わなければ `DoraCount`・`UraDoraCount`、ルールで一発がなしなのに一発があれば `YifaDisabled` を返す。
+    /// 場の条件を作る。`baopai` はドラ表示牌、`lizhi` はリーチしていないときは `None`。
+    /// ドラ表示牌・裏ドラ表示牌の枚数がルールに合わなければ `BaopaiCount`・`FubaopaiCount`、ルールで一発がなしなのに一発があれば `YifaDisabled` を返す。
     pub fn new(
         rule: Rule,
         zhuangfeng: Wind,
