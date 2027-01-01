@@ -70,7 +70,7 @@ pub enum SiankeWait {
     /// 四暗刻。双碰（2組の対子）待ちでのツモ和了。
     Shanpon,
     /// 四暗刻単騎。雀頭の単騎待ち。
-    Tanki,
+    Danqi,
 }
 
 /// 九蓮宝燈の待ちの種類。

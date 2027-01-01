@@ -100,7 +100,7 @@ export const ja: Dictionary = {
     Guoshiwushuang: 'こくしむそう',
     GuoshiwushuangThirteen: 'こくしむそう じゅうさんめん',
     Sianke: 'すーあんこー',
-    SiankeTanki: 'すーあんこー たんき',
+    SiankeDanqi: 'すーあんこー たんき',
     Dasanyuan: 'だいさんげん',
     Xiaosixi: 'しょうすーしー',
     Dasixi: 'だいすーしー',

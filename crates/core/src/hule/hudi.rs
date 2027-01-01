@@ -227,8 +227,8 @@ pub(super) fn get_hudi(
                 kezi.push(part(item, fu, Some(i)));
             }
             Shape::Shunzi(..) => match g.wait {
-                Some(Wait::Kanchan) => waits.push(part(HudiItem::Kanzhang, 2, Some(i))),
-                Some(Wait::Penchan) => waits.push(part(HudiItem::Bianzhang, 2, Some(i))),
+                Some(Wait::Kanzhang) => waits.push(part(HudiItem::Kanzhang, 2, Some(i))),
+                Some(Wait::Bianzhang) => waits.push(part(HudiItem::Bianzhang, 2, Some(i))),
                 _ => {}
             },
         }

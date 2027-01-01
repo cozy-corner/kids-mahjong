@@ -100,7 +100,7 @@ export const en: Dictionary = {
     Guoshiwushuang: 'Thirteen orphans',
     GuoshiwushuangThirteen: 'Thirteen orphans, 13 waits',
     Sianke: 'Four concealed triplets',
-    SiankeTanki: 'Four concealed triplets, pair wait',
+    SiankeDanqi: 'Four concealed triplets, pair wait',
     Dasanyuan: 'Big three dragons',
     Xiaosixi: 'Little four winds',
     Dasixi: 'Big four winds',

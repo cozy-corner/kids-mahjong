@@ -1297,10 +1297,10 @@ mod tests {
         })
     }
 
-    const TANKI_Z1: &str = "m123789p123s789z1";
+    const DANQI_Z1: &str = "m123789p123s789z1";
 
     fn four_lizhi_wall() -> Vec<Tile> {
-        wall([TANKI_Z1; 4], &[])
+        wall([DANQI_Z1; 4], &[])
     }
 
     fn four_lizhi_players() -> [Behavior; 4] {
