@@ -259,7 +259,7 @@ impl Player {
         choice::allow_lizhi(&self.rule, shoupai, self.model.paishu(), self.defen())
     }
 
-    /// 打牌 `discard` でリーチを宣言できるか。
+    /// 打牌 `discard` でリーチを宣言できるか。`discard` が手牌に合わなければ panic する。
     pub fn allow_lizhi_with(&self, shoupai: &Shoupai, discard: Discard) -> bool {
         choice::allow_lizhi_with(
             &self.rule,
