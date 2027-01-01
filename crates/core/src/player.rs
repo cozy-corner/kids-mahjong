@@ -207,7 +207,7 @@ impl Player {
                 })
             }
             Message::Gang(gang) if gang.menfeng != own => match gang.m {
-                Kan::Kakan(kakan) => Some(Win::Chankan(ron(kakan.added(), gang.menfeng))),
+                Kan::Kakan(kakan) => Some(Win::Qianggang(ron(kakan.added(), gang.menfeng))),
                 Kan::Ankan(_) => None,
             },
             _ => None,

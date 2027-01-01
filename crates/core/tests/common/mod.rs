@@ -233,7 +233,7 @@ fn win(rongpai: Option<&str>, h: &RawHupaiFlags) -> Win {
         (None, true, false, 0) => Win::Rinshan,
         (None, false, false, 1) => Win::Haitei,
         (Some(r), false, false, 0) => Win::Ron(r),
-        (Some(r), false, true, 0) => Win::Chankan(r),
+        (Some(r), false, true, 0) => Win::Qianggang(r),
         (Some(r), false, false, 2) => Win::Houtei(r),
         _ => panic!("win situation {rongpai:?}"),
     }

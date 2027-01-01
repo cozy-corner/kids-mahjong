@@ -1756,7 +1756,7 @@ mod tests {
 
     /// 槍槓
     #[test]
-    fn robbing_a_kan_scores_chankan() {
+    fn robbing_a_kan_scores_qianggang() {
         let mut game = init_game(Param {
             shoupai: ["m1p1379s1379z3,m111=", "", "m23p456s789z11222", ""],
             zimo: &["z7"],
@@ -1770,7 +1770,7 @@ mod tests {
 
     /// 槍槓でダブロン
     #[test]
-    fn robbing_a_kan_twice_scores_chankan_for_both() {
+    fn robbing_a_kan_twice_scores_qianggang_for_both() {
         let mut game = init_game(Param {
             shoupai: [
                 "m1p1379s1379z5,m111=",
@@ -2155,7 +2155,7 @@ mod tests {
 
     /// 和了見逃しでフリテンになること
     #[test]
-    fn missing_a_chankan_makes_the_seat_furiten() {
+    fn missing_a_qianggang_makes_the_seat_furiten() {
         let mut game = init_game(Param {
             shoupai: ["m45p456s11789,m111+", "", "", "m23456p123s67899"],
             zimo: &["m1"],
@@ -2657,7 +2657,7 @@ mod tests {
 
     /// ロン和了(不正応答)
     #[test]
-    fn a_chankan_without_a_wait_is_rejected() {
+    fn a_qianggang_without_a_wait_is_rejected() {
         let mut game = init_game(Param {
             shoupai: ["m45p456s11789,m111+", "", "", "m33456p123s67899"],
             zimo: &["m1"],
@@ -2771,7 +2771,7 @@ mod tests {
 
     /// ダブロンを頭ハネに変更できること
     #[test]
-    fn head_bump_applies_to_chankan() {
+    fn head_bump_applies_to_qianggang() {
         let rule = rule_with_wins(SimultaneousWins::HeadBump);
         assert_eq!(double_qianggang(rule), [Wind::South]);
     }

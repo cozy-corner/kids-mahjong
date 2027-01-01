@@ -403,7 +403,7 @@ mod tests {
     }
 
     #[test]
-    fn it_wins_by_chankan() {
+    fn it_wins_by_qianggang() {
         let mut cpu = cpu("m13p456s789z12,z222=");
         act(&mut cpu, discard(WEST, "m2"));
         act(&mut cpu, fulou(SOUTH, "m222+"));
@@ -414,7 +414,7 @@ mod tests {
     }
 
     #[test]
-    fn it_does_not_win_by_chankan_on_an_ankan() {
+    fn it_does_not_win_by_qianggang_on_an_ankan() {
         let mut cpu = cpu("m13p456s789z11,z222=");
         act(&mut cpu, zimo(SOUTH, None));
         assert_eq!(act(&mut cpu, gang(SOUTH, "m2222")), Reply::None);

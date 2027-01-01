@@ -489,9 +489,9 @@ mod tests {
     }
 
     #[test]
-    fn select_hule_by_chankan() {
+    fn select_hule_by_qianggang() {
         let table = Table::new("m13p456s789z11,z222=");
-        let win = Win::Chankan(ron("m2", Relative::Next));
+        let win = Win::Qianggang(ron("m2", Relative::Next));
         assert!(table.cpu.select_hule(&table.player, win));
     }
 

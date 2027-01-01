@@ -832,7 +832,7 @@ mod tests {
         );
         let m4 = ron("m4", Relative::Next);
         assert_eq!(
-            yaku_of("m23p456s789m11z333", Win::Chankan(m4), &p),
+            yaku_of("m23p456s789m11z333", Win::Qianggang(m4), &p),
             [(Yaku::Qianggang, han(1))]
         );
         assert_eq!(
