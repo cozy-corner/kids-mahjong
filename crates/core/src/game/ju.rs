@@ -36,7 +36,7 @@ pub(super) enum Fengpai {
 }
 
 impl Fengpai {
-    /// `tile` が打牌されたあとの状態。
+    /// `pai` が打牌されたあとの状態。
     pub(super) fn dapai(self, diyizimo: Diyizimo, pai: Pai) -> Fengpai {
         let kind = pai.kind();
         let is_wind = matches!(kind, PaiKind::Zipai(zipai) if zipai.is_wind());
@@ -168,7 +168,7 @@ impl Ju {
         }
     }
 
-    /// `lunban` の席が出した `tile` に、和了を返答した席を、和了の順に集める。和了しなかった席は、和了できたならフリテンにする。
+    /// `lunban` の席が出した `pai` に、和了を返答した席を、和了の順に集める。和了しなかった席は、和了できたならフリテンにする。
     pub(super) fn collect_rong(
         &mut self,
         shared: &Shared,

@@ -757,7 +757,7 @@ impl WaitingZimo {
         }
     }
 
-    /// 上家の打牌 `tile` をチーする候補。
+    /// 上家の打牌 `pai` をチーする候補。
     /// 赤5を使う候補と使わない候補は別に返す。`kuikae` で、チーの後に打てる牌がなくなる候補を除く。
     pub fn get_chi_mianzi(&self, pai: Pai, from: Relative, kuikae: Kuikae) -> Vec<Chi> {
         self.openable().map_or_else(Vec::new, |(bingpai, len)| {
@@ -765,13 +765,13 @@ impl WaitingZimo {
         })
     }
 
-    /// 他家の打牌 `tile` をポンする候補。赤5を使う候補と使わない候補は別に返す。
+    /// 他家の打牌 `pai` をポンする候補。赤5を使う候補と使わない候補は別に返す。
     pub fn get_peng_mianzi(&self, pai: Pai, from: Relative) -> Vec<Peng> {
         self.openable()
             .map_or_else(Vec::new, |(bingpai, _)| bingpai.get_peng_mianzi(pai, from))
     }
 
-    /// 他家の打牌 `tile` を大明槓する候補。リーチ中は候補がない。
+    /// 他家の打牌 `pai` を大明槓する候補。リーチ中は候補がない。
     pub fn get_daiminkan_mianzi(&self, pai: Pai, from: Relative) -> Vec<Daiminkan> {
         self.openable().map_or_else(Vec::new, |(bingpai, _)| {
             bingpai.get_daiminkan_mianzi(pai, from)

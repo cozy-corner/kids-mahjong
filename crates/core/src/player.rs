@@ -219,12 +219,12 @@ impl Player {
         choice::get_dapai(&self.rule, shoupai)
     }
 
-    /// 上家の打牌 `tile` をチーする候補。
+    /// 上家の打牌 `pai` をチーする候補。
     pub fn get_chi_mianzi(&self, shoupai: &Shoupai, pai: Pai, from: Relative) -> Option<Vec<Chi>> {
         choice::get_chi_mianzi(&self.rule, shoupai, pai, from, self.model.paishu())
     }
 
-    /// 他家の打牌 `tile` をポンする候補。
+    /// 他家の打牌 `pai` をポンする候補。
     pub fn get_peng_mianzi(
         &self,
         shoupai: &Shoupai,
@@ -234,7 +234,7 @@ impl Player {
         choice::get_peng_mianzi(shoupai, pai, from, self.model.paishu())
     }
 
-    /// 他家の打牌 `tile` を大明槓する候補。
+    /// 他家の打牌 `pai` を大明槓する候補。
     pub fn get_daiminkan_mianzi(
         &self,
         shoupai: &Shoupai,

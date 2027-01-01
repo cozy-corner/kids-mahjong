@@ -25,7 +25,7 @@ pub trait Strategy {
     /// 九種九牌で流局にするか。
     fn select_pingju(&self, player: &player::Player) -> bool;
 
-    /// 他家 `from` の打牌 `tile` を副露するなら、その副露。
+    /// 他家 `from` の打牌 `pai` を副露するなら、その副露。
     fn select_fulou(&self, player: &player::Player, pai: Pai, from: Relative) -> Option<Call>;
 
     /// カンするなら、そのカン。

@@ -29,7 +29,7 @@ pub(super) struct Hule {
     lianzhuang: bool,
 }
 
-/// 最初の和了を通知する。ツモ和了は `winners` が空で、`lunban` の席が和了する。
+/// 最初の和了を通知する。ツモ和了は `hule` が空で、`lunban` の席が和了する。
 pub(super) fn start(
     mut ju: Ju,
     lunban: Wind,
