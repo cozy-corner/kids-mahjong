@@ -7,8 +7,8 @@ use mahjong_core::rule::{
 };
 use mahjong_core::{
     Call, Damanguan, Dapai, DapaiFrom, DapaiKind, FanpaiKind, Fulou, Gang, GuoshiWait, Haidi,
-    HeDapai, HudiItem as CoreHudiItem, HuleDetail, HuleValue, JiulianWait, Message, OpenHand, Pai,
-    ParseError, PingjuKind, PlayerId, Relative, Sanyuanpai, ShoupaiView, SiankeWait, Sixihu,
+    HeDapai, HudiItem as CoreHudiItem, HuleDetail, HuleValue, JiulianWait, Message, OpenShoupai,
+    Pai, ParseError, PingjuKind, PlayerId, Relative, Sanyuanpai, ShoupaiView, SiankeWait, Sixihu,
     Tianhu, Value, Wind, Yaku,
 };
 use serde::{Deserialize, Serialize};
@@ -307,7 +307,7 @@ pub(crate) fn shoupai(shoupai: &impl ShoupaiView) -> Shoupai {
 }
 
 /// 伏せた手牌。
-pub(crate) fn hidden(shoupai: &OpenHand) -> Shoupai {
+pub(crate) fn hidden(shoupai: &OpenShoupai) -> Shoupai {
     let zimo = shoupai.has_zimo();
     let bingpai = usize::from(shoupai.bingpai()) - usize::from(zimo);
     Shoupai {

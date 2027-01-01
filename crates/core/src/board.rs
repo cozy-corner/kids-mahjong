@@ -18,16 +18,16 @@ const SHOUPAI_SIZE: u8 = 13;
 
 /// 他席の手牌。副露と、伏せた牌の数と、リーチの有無だけが見える。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct OpenHand {
+pub struct OpenShoupai {
     melds: Vec<Fulou>,
     bingpai: u8,
     zimo: bool,
     lizhi: bool,
 }
 
-impl OpenHand {
-    fn new() -> OpenHand {
-        OpenHand {
+impl OpenShoupai {
+    fn new() -> OpenShoupai {
+        OpenShoupai {
             melds: Vec::new(),
             bingpai: SHOUPAI_SIZE,
             zimo: false,
@@ -104,7 +104,7 @@ struct Deal {
     round: Round,
     seating: Seating,
     shoupai: Shoupai,
-    open: Seats<OpenHand>,
+    open_shoupai: Seats<OpenShoupai>,
     he: Seats<He>,
     paishu: Paishu,
     baopai: Vec<Pai>,
@@ -181,8 +181,8 @@ impl Board {
     }
 
     /// 門風 `menfeng` の席の手牌の見え方。自席も含む。配牌の前は panic する。
-    pub fn open_hand(&self, menfeng: Wind) -> &OpenHand {
-        &self.deal().open[menfeng]
+    pub fn open_shoupai(&self, menfeng: Wind) -> &OpenShoupai {
+        &self.deal().open_shoupai[menfeng]
     }
 
     /// 和了・流局で倒された手牌。倒されていなければ `None`。配牌の前は panic する。
@@ -255,7 +255,7 @@ impl Board {
             round: qipai.round,
             seating,
             shoupai: qipai.shoupai.clone().into(),
-            open: Seats::from_fn(OpenHand::new),
+            open_shoupai: Seats::from_fn(OpenShoupai::new),
             he: Seats::from_fn(He::new),
             paishu: Paishu::AFTER_DEAL,
             baopai: vec![qipai.baopai],
@@ -286,7 +286,7 @@ impl Board {
         let deal = self.deal_mut();
         deal.lunban = Some(zimo.menfeng);
         deal.paishu = deal.paishu.decrement();
-        deal.open[zimo.menfeng].zimo();
+        deal.open_shoupai[zimo.menfeng].zimo();
         assert_eq!(
             zimo.pai.is_some(),
             zimo.menfeng == own,
@@ -301,7 +301,7 @@ impl Board {
         let own = self.own();
         let deal = self.deal_mut();
         deal.lunban = Some(dapai.menfeng);
-        deal.open[dapai.menfeng].dapai(dapai.kind);
+        deal.open_shoupai[dapai.menfeng].dapai(dapai.kind);
         if dapai.menfeng == own {
             deal.shoupai = dapai_shoupai(deal.shoupai.clone(), dapai.dapai, dapai.kind).into();
         }
@@ -323,7 +323,7 @@ impl Board {
         let from = deal.lunban.expect("打牌した席がある");
         deal.he[from].fulou(fulou.m);
         deal.lunban = Some(fulou.menfeng);
-        deal.open[fulou.menfeng].fulou(fulou.m);
+        deal.open_shoupai[fulou.menfeng].fulou(fulou.m);
         if fulou.menfeng == own {
             deal.shoupai = Board::fulou_shoupai(deal.shoupai.clone(), fulou.m);
         }
@@ -333,7 +333,7 @@ impl Board {
         let own = self.own();
         let deal = self.deal_mut();
         deal.lunban = Some(gang.menfeng);
-        deal.open[gang.menfeng].gang(gang.m);
+        deal.open_shoupai[gang.menfeng].gang(gang.m);
         if gang.menfeng == own {
             deal.shoupai = Board::gang_shoupai(deal.shoupai.clone(), gang.m);
         }
@@ -494,8 +494,8 @@ mod tests {
     }
 
     #[test]
-    fn open_hand_holds_a_drawn_tile_until_it_is_discarded() {
-        let mut shoupai = OpenHand::new();
+    fn open_shoupai_holds_a_drawn_tile_until_it_is_discarded() {
+        let mut shoupai = OpenShoupai::new();
         shoupai.zimo();
         assert!(shoupai.has_zimo());
         shoupai.dapai(DapaiKind::Normal);
@@ -625,8 +625,8 @@ mod tests {
         assert_eq!(board.lunban(), None);
         for wind in Wind::ALL {
             assert_eq!(board.he(wind).iter().count(), 0);
-            assert_eq!(board.open_hand(wind).bingpai(), 13);
-            assert!(board.open_hand(wind).melds().is_empty());
+            assert_eq!(board.open_shoupai(wind).bingpai(), 13);
+            assert!(board.open_shoupai(wind).melds().is_empty());
         }
     }
 
@@ -649,7 +649,7 @@ mod tests {
         assert_eq!(board.lunban(), Some(OWN));
         assert_eq!(board.paishu().get(), 69);
         assert_eq!(board.shoupai().to_notation(), "m111p456s789z1122m1");
-        assert_eq!(board.open_hand(OWN).bingpai(), 14);
+        assert_eq!(board.open_shoupai(OWN).bingpai(), 14);
     }
 
     #[test]
@@ -657,7 +657,7 @@ mod tests {
         let mut board = init_board();
         zimo(&mut board, Wind::South, "");
         assert_eq!(board.lunban(), Some(Wind::South));
-        assert_eq!(board.open_hand(Wind::South).bingpai(), 14);
+        assert_eq!(board.open_shoupai(Wind::South).bingpai(), 14);
         assert_eq!(board.shoupai(), &shoupai(OWN_SHOUPAI));
     }
 
@@ -669,7 +669,7 @@ mod tests {
             pai: Some(pai("m1")),
         }));
         assert_eq!(board.paishu().get(), 69);
-        assert_eq!(board.open_hand(OWN).bingpai(), 14);
+        assert_eq!(board.open_shoupai(OWN).bingpai(), 14);
     }
 
     #[test]
@@ -693,7 +693,7 @@ mod tests {
         let he: Vec<_> = board.he(OWN).iter().collect();
         assert_eq!(he.len(), 1);
         assert_eq!(he[0].dapai, dapai_of("m1", DapaiFrom::Drawn));
-        assert_eq!(board.open_hand(OWN).bingpai(), 13);
+        assert_eq!(board.open_shoupai(OWN).bingpai(), 13);
     }
 
     #[test]
@@ -740,7 +740,7 @@ mod tests {
             DapaiKind::Lizhi,
         );
         assert_eq!(board.he(Wind::South).iter().count(), 1);
-        assert!(board.open_hand(Wind::South).is_lizhi());
+        assert!(board.open_shoupai(Wind::South).is_lizhi());
         assert_eq!(board.shoupai(), &shoupai(OWN_SHOUPAI));
     }
 
@@ -755,10 +755,10 @@ mod tests {
         assert_eq!(he[0].called_from, Some(crate::Relative::Across));
         assert_eq!(board.lunban(), Some(Wind::West));
         assert_eq!(
-            board.open_hand(Wind::West).melds(),
+            board.open_shoupai(Wind::West).melds(),
             [Fulou::parse("m111=").unwrap()]
         );
-        assert_eq!(board.open_hand(Wind::West).bingpai(), 11);
+        assert_eq!(board.open_shoupai(Wind::West).bingpai(), 11);
     }
 
     #[test]
@@ -794,10 +794,10 @@ mod tests {
         gang(&mut board, OWN, "m1111");
         assert_eq!(board.shoupai().to_notation(), "p456s789z1122,m1111");
         assert_eq!(
-            board.open_hand(OWN).melds(),
+            board.open_shoupai(OWN).melds(),
             [Fulou::parse("m1111").unwrap()]
         );
-        assert_eq!(board.open_hand(OWN).bingpai(), 10);
+        assert_eq!(board.open_shoupai(OWN).bingpai(), 10);
     }
 
     #[test]
@@ -822,10 +822,10 @@ mod tests {
         zimo(&mut board, Wind::West, "");
         gang(&mut board, Wind::West, "p444-4");
         assert_eq!(
-            board.open_hand(Wind::West).melds(),
+            board.open_shoupai(Wind::West).melds(),
             [Fulou::parse("p444-4").unwrap()]
         );
-        assert_eq!(board.open_hand(Wind::West).bingpai(), 10);
+        assert_eq!(board.open_shoupai(Wind::West).bingpai(), 10);
     }
 
     /// kaigang(kaigang)

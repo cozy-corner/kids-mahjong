@@ -46,7 +46,7 @@ impl SuanPai {
             let melds = if menfeng == suanpai.menfeng {
                 player.shoupai().melds()
             } else {
-                model.open_hand(menfeng).melds().to_vec()
+                model.open_shoupai(menfeng).melds().to_vec()
             };
             for fulou in melds {
                 for &pai in fulou.pai().as_slice() {

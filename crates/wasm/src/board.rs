@@ -83,7 +83,7 @@ pub fn board(board: &mahjong_core::Board) -> Board {
             .map(|wind| match board.revealed(wind) {
                 Some(shoupai) => notation::shoupai(shoupai),
                 None if wind == own => notation::shoupai(board.shoupai()),
-                None => notation::hidden(board.open_hand(wind)),
+                None => notation::hidden(board.open_shoupai(wind)),
             })
             .into(),
         he: Wind::ALL
