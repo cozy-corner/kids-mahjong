@@ -22,7 +22,7 @@ pub(super) fn situational_yaku(param: &HuleParam, win: Win) -> HanList {
             LizhiKind::Single => (Yaku::Lizhi, ONE),
             LizhiKind::Double => (Yaku::DoubleLizhi, TWO),
         });
-        if lizhi.ippatsu {
+        if lizhi.yifa {
             yaku.push((Yaku::Yifa, ONE));
         }
     }

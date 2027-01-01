@@ -1017,7 +1017,7 @@ mod tests {
 
     /// ダブルリーチと一発: 最初のツモ番のリーチを、次の自分のツモ番までに和了する。立直棒は和了者に戻る。
     #[test]
-    fn double_lizhi_and_ippatsu_are_scored() {
+    fn double_lizhi_and_yifa_are_scored() {
         let wall = wall(["m123456p123s789z1", "", "", ""], &[(52, "z2"), (56, "z1")]);
         let mut game = game(wall, [east_lizhi_then_tsumo(), cpu(), cpu(), cpu()]);
         let wins = hules(&run(&mut game).delivered);
@@ -1728,7 +1728,7 @@ mod tests {
 
     /// 立直・一発
     #[test]
-    fn lizhi_and_ippatsu() {
+    fn lizhi_and_yifa() {
         let yaku = hupai_of(&lizhi_then_rong(Rule::default()));
         assert!(yaku.contains(&Yaku::Lizhi), "{yaku:?}");
         assert!(yaku.contains(&Yaku::Yifa), "{yaku:?}");
@@ -1744,9 +1744,9 @@ mod tests {
 
     /// 一発なし
     #[test]
-    fn lizhi_without_ippatsu_by_rule() {
+    fn lizhi_without_yifa_by_rule() {
         let rule = Rule {
-            ippatsu: false,
+            yifa: false,
             ..Rule::default()
         };
         let yaku = hupai_of(&lizhi_then_rong(rule));
@@ -1905,7 +1905,7 @@ mod tests {
 
     /// リーチ後の打牌で一発の権利を失うこと
     #[test]
-    fn the_own_discard_after_lizhi_ends_ippatsu() {
+    fn the_own_discard_after_lizhi_ends_yifa() {
         let mut game = init_game(Param {
             shoupai: [TINGPAI_Z1_Z2, "", "", ""],
             zimo: &["m9", "s5", "s6", "s7", "p9", "z1"],
@@ -1926,7 +1926,7 @@ mod tests {
 
     /// 一発がなくなること
     #[test]
-    fn a_call_ends_ippatsu() {
+    fn a_call_ends_yifa() {
         let mut game = init_game(Param {
             shoupai: [TINGPAI_Z1_Z2, "m12p1379s1379z134", "", ""],
             zimo: &["m3"],
@@ -1943,7 +1943,7 @@ mod tests {
 
     /// 一発がなくなること
     #[test]
-    fn a_kan_ends_ippatsu() {
+    fn a_kan_ends_yifa() {
         let mut game = init_game(Param {
             shoupai: [TINGPAI_Z1_Z2, "m444p1379s1379z34", "", ""],
             zimo: &["m9", "m4"],

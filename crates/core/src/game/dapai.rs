@@ -38,7 +38,7 @@ pub(super) fn enter(mut ju: Ju, lunban: Wind, result: DapaiResult, shared: &mut 
         } else {
             LizhiKind::Single
         });
-        ju.yifa[lunban] = shared.rule.ippatsu;
+        ju.yifa[lunban] = shared.rule.yifa;
     }
     if let Shoupai::WaitingZimo(waiting) = &shoupai
         && xiangting(waiting).get() == 0
