@@ -36,7 +36,7 @@ pub(super) struct Hudi {
 }
 
 /// 雀頭の符の項目。1項目は2符。
-fn pair_fu(kind: TileKind, zhuangfeng: Wind, menfeng: Wind, rule: &Rule) -> Vec<HudiItem> {
+fn jiangpai_fu(kind: TileKind, zhuangfeng: Wind, menfeng: Wind, rule: &Rule) -> Vec<HudiItem> {
     let TileKind::Honor(honor) = kind else {
         return Vec::new();
     };
@@ -51,7 +51,7 @@ fn pair_fu(kind: TileKind, zhuangfeng: Wind, menfeng: Wind, rule: &Rule) -> Vec<
         items.push(HudiItem::Jiangpai);
     }
     let double_wind = honor == zhuangfeng.honor() && honor == menfeng.honor();
-    if rule.double_wind_pair_two_fu && double_wind {
+    if rule.double_wind_jiangpai_two_fu && double_wind {
         return vec![HudiItem::Jiangpai];
     }
     items
@@ -201,8 +201,8 @@ pub(super) fn get_hudi(
     let mut waits = Vec::new();
     for (i, g) in groups.iter().enumerate() {
         match g.shape {
-            Shape::Pair(kind) => {
-                let items = pair_fu(kind, zhuangfeng, menfeng, rule);
+            Shape::Jiangpai(kind) => {
+                let items = jiangpai_fu(kind, zhuangfeng, menfeng, rule);
                 jiangpai.extend(items.into_iter().map(|item| part(item, 2, Some(i))));
                 if g.wait.is_some() {
                     waits.push(part(HudiItem::Danqi, 2, Some(i)));
@@ -264,7 +264,7 @@ pub(super) fn get_hudi(
 
 fn kinds(shape: Shape) -> Vec<TileKind> {
     match shape {
-        Shape::Pair(k) => vec![k; 2],
+        Shape::Jiangpai(k) => vec![k; 2],
         Shape::Kezi(k) => vec![k; 3],
         Shape::Gangzi(k) => vec![k; 4],
         Shape::Shunzi(suit, low) => (low.get()..low.get() + 3)
@@ -435,7 +435,7 @@ mod tests {
             fu_list("m222234p456s789z1z1", "z1", Completion::Zimo, &rule),
             [40]
         );
-        rule.double_wind_pair_two_fu = true;
+        rule.double_wind_jiangpai_two_fu = true;
         assert_eq!(
             fu_list("m222234p456s789z1z1", "z1", Completion::Zimo, &rule),
             [30]

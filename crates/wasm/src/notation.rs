@@ -627,7 +627,7 @@ pub struct Rule {
     #[serde(rename = "順位点", skip_serializing_if = "Option::is_none")]
     pub rank_points: Option<[String; 4]>,
     #[serde(rename = "連風牌は2符", skip_serializing_if = "Option::is_none")]
-    pub double_wind_pair_two_fu: Option<bool>,
+    pub double_wind_jiangpai_two_fu: Option<bool>,
     #[serde(rename = "赤牌", skip_serializing_if = "Option::is_none")]
     pub red_tiles: Option<RedTiles>,
     #[serde(rename = "クイタンあり", skip_serializing_if = "Option::is_none")]
@@ -831,9 +831,9 @@ pub fn rule(rule: &Rule) -> Result<CoreRule, RuleError> {
                 _ => None,
             },
         )?,
-        double_wind_pair_two_fu: rule
-            .double_wind_pair_two_fu
-            .unwrap_or(default.double_wind_pair_two_fu),
+        double_wind_jiangpai_two_fu: rule
+            .double_wind_jiangpai_two_fu
+            .unwrap_or(default.double_wind_jiangpai_two_fu),
         open_tanyao: rule.open_tanyao.unwrap_or(default.open_tanyao),
         abortive_draws: rule.abortive_draws.unwrap_or(default.abortive_draws),
         nagashi_mangan: rule.nagashi_mangan.unwrap_or(default.nagashi_mangan),
@@ -1177,7 +1177,7 @@ mod tests {
                 RankPoint::Whole(-12),
             )
             .unwrap(),
-            double_wind_pair_two_fu: true,
+            double_wind_jiangpai_two_fu: true,
             red_tiles: RedTiles::new(count(0), count(2), count(3)),
             open_tanyao: false,
             kuikae: Kuikae::SujiAndGenbutsu,

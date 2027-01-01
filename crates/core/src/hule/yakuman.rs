@@ -48,10 +48,10 @@ fn honor_kezi(groups: &[Group], pick: fn(Honor) -> bool) -> usize {
         .count()
 }
 
-fn pair_is(groups: &[Group], pick: fn(Honor) -> bool) -> bool {
+fn jiangpai_is(groups: &[Group], pick: fn(Honor) -> bool) -> bool {
     groups
         .iter()
-        .any(|g| matches!(g.shape, Shape::Pair(TileKind::Honor(h)) if pick(h)))
+        .any(|g| matches!(g.shape, Shape::Jiangpai(TileKind::Honor(h)) if pick(h)))
 }
 
 fn yiban_yakuman(groups: &[Group], completion: Completion) -> YakumanList {
@@ -59,7 +59,7 @@ fn yiban_yakuman(groups: &[Group], completion: Completion) -> YakumanList {
     if groups.iter().filter(|g| g.is_ankezi(completion)).count() == 4 {
         let danqi = groups
             .iter()
-            .any(|g| matches!(g.shape, Shape::Pair(_)) && g.wait.is_some());
+            .any(|g| matches!(g.shape, Shape::Jiangpai(_)) && g.wait.is_some());
         yaku.push(if danqi {
             (Yaku::Sianke(SiankeWait::Danqi), DOUBLE)
         } else {
@@ -71,7 +71,9 @@ fn yiban_yakuman(groups: &[Group], completion: Completion) -> YakumanList {
     }
     match honor_kezi(groups, Honor::is_wind) {
         4 => yaku.push((Yaku::Sixihu(Sixihu::Big), DOUBLE)),
-        3 if pair_is(groups, Honor::is_wind) => yaku.push((Yaku::Sixihu(Sixihu::Little), SINGLE)),
+        3 if jiangpai_is(groups, Honor::is_wind) => {
+            yaku.push((Yaku::Sixihu(Sixihu::Little), SINGLE))
+        }
         _ => {}
     }
     yaku
