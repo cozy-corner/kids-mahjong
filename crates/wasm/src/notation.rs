@@ -6,8 +6,8 @@ use mahjong_core::rule::{
 };
 use mahjong_core::tile::NPai;
 use mahjong_core::{
-    Call, Discard, DiscardFrom, DiscardKind, Discarded, FanpaiKind, Fulou, GuoshiWait,
-    HudiItem as CoreHudiItem, HuleDetail, HuleValue, JiulianWait, Kan, LastTile, Message, OpenHand,
+    Call, Discard, DiscardFrom, DiscardKind, Discarded, FanpaiKind, Fulou, GuoshiWait, Haidi,
+    HudiItem as CoreHudiItem, HuleDetail, HuleValue, JiulianWait, Kan, Message, OpenHand,
     ParseError, PingjuKind, PlayerId, Relative, Sanyuanpai, ShoupaiView, SiankeWait, Sixihu,
     Tianhu, Tile, Value, Wind, Yaku, YakumanCount,
 };
@@ -465,8 +465,8 @@ fn hupai_name(yaku: Yaku) -> HupaiName {
         Yaku::Lizhi => Name::Lizhi,
         Yaku::DoubleLizhi => Name::DoubleLizhi,
         Yaku::Yifa => Name::Yifa,
-        Yaku::Haidi(LastTile::Haitei) => Name::Haitei,
-        Yaku::Haidi(LastTile::Houtei) => Name::Houtei,
+        Yaku::Haidi(Haidi::Haitei) => Name::Haitei,
+        Yaku::Haidi(Haidi::Houtei) => Name::Houtei,
         Yaku::Lingshang => Name::Lingshang,
         Yaku::Qianggang => Name::Qianggang,
         Yaku::Menqianqing => Name::Menqianqing,

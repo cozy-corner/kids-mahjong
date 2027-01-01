@@ -1,6 +1,6 @@
 use mahjong_core::rule::Rule;
 use mahjong_core::{
-    FanpaiKind, Fanshu, Fu, GuoshiWait, HuleParam, HuleValue, Jicun, JiulianWait, LastTile, Lizhi,
+    FanpaiKind, Fanshu, Fu, GuoshiWait, Haidi, HuleParam, HuleValue, Jicun, JiulianWait, Lizhi,
     LizhiKind, Relative, Rong, Sanyuanpai, Seats, Shoupai, SiankeWait, Sixihu, Tianhu, Tile, Value,
     Win, Wind, Xiangting, Yaku, YakumanCount, YakumanMultiple,
 };
@@ -162,8 +162,8 @@ fn yaku(name: &str) -> Option<Yaku> {
         "立直" => Yaku::Lizhi,
         "ダブル立直" => Yaku::DoubleLizhi,
         "一発" => Yaku::Yifa,
-        "海底摸月" => Yaku::Haidi(LastTile::Haitei),
-        "河底撈魚" => Yaku::Haidi(LastTile::Houtei),
+        "海底摸月" => Yaku::Haidi(Haidi::Haitei),
+        "河底撈魚" => Yaku::Haidi(Haidi::Houtei),
         "嶺上開花" => Yaku::Lingshang,
         "槍槓" => Yaku::Qianggang,
         "門前清自摸和" => Yaku::Menqianqing,
