@@ -8,7 +8,7 @@ use crate::message::{
 };
 use crate::seat::{PlayerId, Players, Seats, Wind};
 use crate::seating::{Jushu, Round, Seating};
-use crate::shan::TilesLeft;
+use crate::shan::Paishu;
 use crate::shoupai::{
     AfterZimo, DiscardKind, Shoupai, WaitingZimo, dapai_shoupai, fulou_shoupai, gang_shoupai,
 };
@@ -106,7 +106,7 @@ struct Deal {
     shoupai: Shoupai,
     open: Seats<OpenHand>,
     he: Seats<He>,
-    paishu: TilesLeft,
+    paishu: Paishu,
     baopai: Vec<Tile>,
     fubaopai: Option<Vec<Tile>>,
     revealed: Seats<Option<Shoupai>>,
@@ -201,7 +201,7 @@ impl Board {
     }
 
     /// 山の残り枚数。配牌の前は panic する。
-    pub fn paishu(&self) -> TilesLeft {
+    pub fn paishu(&self) -> Paishu {
         self.deal().paishu
     }
 
@@ -257,7 +257,7 @@ impl Board {
             shoupai: qipai.shoupai.clone().into(),
             open: Seats::from_fn(OpenHand::new),
             he: Seats::from_fn(He::new),
-            paishu: TilesLeft::AFTER_DEAL,
+            paishu: Paishu::AFTER_DEAL,
             baopai: vec![qipai.baopai],
             fubaopai: None,
             revealed: Seats::from([None, None, None, None]),

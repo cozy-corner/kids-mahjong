@@ -2,7 +2,7 @@
 
 use super::{allow_lizhi_with, get_dapai};
 use crate::rule::Rule;
-use crate::shan::TilesLeft;
+use crate::shan::Paishu;
 use crate::shoupai::{Discard, DiscardKind, Shoupai, WaitingZimo, dapai_shoupai};
 
 /// 打てた打牌と、打った後の手牌。
@@ -24,7 +24,7 @@ pub(crate) fn try_dapai(
     shoupai: &Shoupai,
     discard: Discard,
     kind: DiscardKind,
-    paishu: TilesLeft,
+    paishu: Paishu,
     defen: i32,
 ) -> Option<DapaiResult> {
     if !get_dapai(rule, shoupai)?.contains(&discard) {
@@ -64,7 +64,7 @@ mod tests {
             &Shoupai::from_notation(shoupai).unwrap(),
             discard,
             kind,
-            TilesLeft::new(70).unwrap(),
+            Paishu::new(70).unwrap(),
             25000,
         )
     }
@@ -101,7 +101,7 @@ mod tests {
             from: Hand,
         };
         let shoupai = Shoupai::from_notation("m456p456s789z11,m1-23,").unwrap();
-        let paishu = TilesLeft::new(70).unwrap();
+        let paishu = Paishu::new(70).unwrap();
         assert!(try_dapai(&rule, &shoupai, discard, Normal, paishu, 25000).is_some());
     }
 

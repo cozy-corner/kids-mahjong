@@ -8,7 +8,7 @@ use crate::fulou::{Chi, Daiminkan, Kan, Peng, Relative};
 use crate::hule::{HuleParam, Jicun, Lizhi, LizhiKind, Rong, Win, hule, n_hule_mianzi};
 use crate::rule::{LizhiAnkan, Rule};
 use crate::seat::Wind;
-use crate::shan::TilesLeft;
+use crate::shan::Paishu;
 use crate::shoupai::{
     AfterZimo, Discard, DiscardKind, Shoupai, ShoupaiCounts, ShoupaiView, WaitingZimo,
     dapai_shoupai, gang_shoupai,
@@ -82,7 +82,7 @@ pub fn get_chi_mianzi(
     shoupai: &Shoupai,
     tile: Tile,
     from: Relative,
-    paishu: TilesLeft,
+    paishu: Paishu,
 ) -> Option<Vec<Chi>> {
     let Shoupai::WaitingZimo(shoupai) = shoupai else {
         return None;
@@ -96,7 +96,7 @@ pub fn get_peng_mianzi(
     shoupai: &Shoupai,
     tile: Tile,
     from: Relative,
-    paishu: TilesLeft,
+    paishu: Paishu,
 ) -> Option<Vec<Peng>> {
     let Shoupai::WaitingZimo(shoupai) = shoupai else {
         return None;
@@ -111,7 +111,7 @@ pub fn get_daiminkan_mianzi(
     shoupai: &Shoupai,
     tile: Tile,
     from: Relative,
-    paishu: TilesLeft,
+    paishu: Paishu,
     n_gang: NGang,
 ) -> Option<Vec<Daiminkan>> {
     let Shoupai::WaitingZimo(shoupai) = shoupai else {
@@ -130,7 +130,7 @@ pub fn get_daiminkan_mianzi(
 pub fn get_gang_mianzi(
     rule: &Rule,
     shoupai: &Shoupai,
-    paishu: TilesLeft,
+    paishu: Paishu,
     n_gang: NGang,
 ) -> Option<Vec<Kan>> {
     let Shoupai::AfterZimo(shoupai) = shoupai else {
@@ -199,7 +199,7 @@ fn is_tingpai_after(shoupai: &Shoupai, discard: Discard) -> bool {
     after_discarding(shoupai, discard).is_some_and(|after| is_tingpai(&after))
 }
 
-fn can_declare_lizhi(rule: &Rule, shoupai: &Shoupai, paishu: TilesLeft, defen: i32) -> bool {
+fn can_declare_lizhi(rule: &Rule, shoupai: &Shoupai, paishu: Paishu, defen: i32) -> bool {
     shoupai.has_drawn()
         && !shoupai.is_lizhi()
         && shoupai.is_menqian()
@@ -210,7 +210,7 @@ fn can_declare_lizhi(rule: &Rule, shoupai: &Shoupai, paishu: TilesLeft, defen: i
 
 /// リーチを宣言できる打牌の一覧。宣言できなければ空。
 /// ツモ牌か副露直後の牌がないとき、リーチ中のとき、門前でないとき、ルールの条件（ツモ番・持ち点）を満たさないとき、聴牌でないときは空。
-pub fn allow_lizhi(rule: &Rule, shoupai: &Shoupai, paishu: TilesLeft, defen: i32) -> Vec<Discard> {
+pub fn allow_lizhi(rule: &Rule, shoupai: &Shoupai, paishu: Paishu, defen: i32) -> Vec<Discard> {
     if !can_declare_lizhi(rule, shoupai, paishu, defen) {
         return Vec::new();
     }
@@ -226,7 +226,7 @@ pub fn allow_lizhi_with(
     rule: &Rule,
     shoupai: &Shoupai,
     discard: Discard,
-    paishu: TilesLeft,
+    paishu: Paishu,
     defen: i32,
 ) -> bool {
     can_declare_lizhi(rule, shoupai, paishu, defen) && is_tingpai_after(shoupai, discard)
@@ -298,7 +298,7 @@ pub fn allow_pingju(rule: &Rule, shoupai: &Shoupai, diyizimo: Diyizimo) -> bool 
 }
 
 /// ノーテン宣言できるか。最後の打牌のあとの、リーチしていない聴牌の手牌で、ルールがノーテン宣言を認めるとき。
-pub fn allow_no_daopai(rule: &Rule, shoupai: &Shoupai, paishu: TilesLeft) -> bool {
+pub fn allow_no_daopai(rule: &Rule, shoupai: &Shoupai, paishu: Paishu) -> bool {
     if !paishu.is_empty() || !rule.noten_declaration || shoupai.is_lizhi() {
         return false;
     }
@@ -326,8 +326,8 @@ mod tests {
         Tile::parse(s).unwrap()
     }
 
-    fn paishu(n: u8) -> TilesLeft {
-        TilesLeft::new(n).unwrap()
+    fn paishu(n: u8) -> Paishu {
+        Paishu::new(n).unwrap()
     }
 
     fn call(s: &str) -> Call {

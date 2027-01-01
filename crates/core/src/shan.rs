@@ -13,18 +13,18 @@ const MAX_BAOPAI: usize = 5;
 
 /// 山の残り枚数。王牌の14枚は数えない。0〜122。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct TilesLeft(u8);
+pub struct Paishu(u8);
 
-impl TilesLeft {
+impl Paishu {
     /// 山を作った直後の残り枚数。配牌で減る。
     pub const MAX: u8 = 122;
 
     /// 配牌の直後の残り枚数。
-    pub(crate) const AFTER_DEAL: TilesLeft = TilesLeft(TilesLeft::MAX - 4 * 13);
+    pub(crate) const AFTER_DEAL: Paishu = Paishu(Paishu::MAX - 4 * 13);
 
     /// `n` から残り枚数を作る。`MAX` を超えれば `None`。
-    pub fn new(n: u8) -> Option<TilesLeft> {
-        (n <= TilesLeft::MAX).then_some(TilesLeft(n))
+    pub fn new(n: u8) -> Option<Paishu> {
+        (n <= Paishu::MAX).then_some(Paishu(n))
     }
 
     /// 残り枚数を数値で返す。
@@ -37,9 +37,9 @@ impl TilesLeft {
         self.0 == 0
     }
 
-    pub(crate) fn decrement(self) -> TilesLeft {
+    pub(crate) fn decrement(self) -> Paishu {
         assert!(!self.is_empty(), "山が尽きている");
-        TilesLeft(self.0 - 1)
+        Paishu(self.0 - 1)
     }
 }
 
@@ -47,7 +47,7 @@ impl TilesLeft {
 #[derive(Debug, Clone)]
 pub struct Shan {
     pai: VecDeque<Tile>,
-    paishu: TilesLeft,
+    paishu: Paishu,
     baopai: Vec<Option<Tile>>,
     fubaopai: Option<Vec<Tile>>,
     weikaigang: bool,
@@ -81,7 +81,7 @@ impl Shan {
             baopai: vec![Some(pai[DORA_INDICATOR])],
             fubaopai: rule.ura_dora.then(|| vec![pai[URA_DORA_INDICATOR]]),
             pai,
-            paishu: TilesLeft(TilesLeft::MAX),
+            paishu: Paishu(Paishu::MAX),
             weikaigang: false,
             closed: false,
             kan_dora: rule.kan_dora,
@@ -98,7 +98,7 @@ impl Shan {
             baopai: vec![Some(pai[DORA_INDICATOR])],
             fubaopai: rule.ura_dora.then(|| vec![pai[URA_DORA_INDICATOR]]),
             pai,
-            paishu: TilesLeft(TilesLeft::MAX),
+            paishu: Paishu(Paishu::MAX),
             weikaigang: false,
             closed: false,
             kan_dora: rule.kan_dora,
@@ -148,7 +148,7 @@ impl Shan {
     }
 
     /// 山の残り枚数。
-    pub fn paishu(&self) -> TilesLeft {
+    pub fn paishu(&self) -> Paishu {
         self.paishu
     }
 
@@ -241,16 +241,16 @@ mod tests {
     #[test]
     fn a_new_shan_has_122_tiles_left() {
         assert_eq!(shan().paishu().get(), 122);
-        assert_eq!(TilesLeft::MAX, 122);
+        assert_eq!(Paishu::MAX, 122);
     }
 
     /// 残り枚数は0〜122の範囲だけを表すこと
     #[test]
     fn tiles_left_is_range_checked() {
-        assert!(TilesLeft::new(123).is_none());
-        assert!(TilesLeft::new(122).is_some());
-        assert!(TilesLeft::new(0).unwrap().is_empty());
-        assert!(!TilesLeft::new(1).unwrap().is_empty());
+        assert!(Paishu::new(123).is_none());
+        assert!(Paishu::new(122).is_some());
+        assert!(Paishu::new(0).unwrap().is_empty());
+        assert!(!Paishu::new(1).unwrap().is_empty());
     }
 
     /// 牌山生成直後のドラは1枚
