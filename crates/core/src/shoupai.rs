@@ -49,12 +49,12 @@ impl ZimoDapai {
     /// 打つ牌。1枚しかないツモ牌の手出しは panic する。
     fn pai(self, bingpai: &Bingpai, zimo: Pai) -> Pai {
         match self {
-            ZimoDapai::Shouqie(paistr) => {
+            ZimoDapai::Shouqie(pai) => {
                 assert!(
-                    paistr != zimo || bingpai.pai().iter().filter(|&&t| t == paistr).count() > 1,
+                    pai != zimo || bingpai.pai().iter().filter(|&&t| t == pai).count() > 1,
                     "ツモ牌は手出しできない"
                 );
-                paistr
+                pai
             }
             ZimoDapai::Moqie => zimo,
         }
