@@ -107,7 +107,7 @@ fn action_dapai(
         };
     }
     let from = relative(own, dapai.menfeng);
-    if wins_by_ron(strategy, player, msg) {
+    if wins_by_rong(strategy, player, msg) {
         Reply::Hule
     } else if let Some(call) = strategy.select_fulou(player, dapai.discard.tile, from) {
         Reply::Fulou(call)
@@ -133,7 +133,7 @@ fn action_gang(
     gang: &Gang,
     msg: &Message,
 ) -> Reply {
-    if gang.menfeng != player.menfeng() && wins_by_ron(strategy, player, msg) {
+    if gang.menfeng != player.menfeng() && wins_by_rong(strategy, player, msg) {
         Reply::Hule
     } else {
         Reply::None
@@ -144,9 +144,9 @@ fn declares_daopai(strategy: &impl Strategy, player: &player::Player) -> bool {
     strategy.select_daopai(player) && player.allow_no_daopai(player.shoupai())
 }
 
-fn wins_by_ron(strategy: &impl Strategy, player: &player::Player, msg: &Message) -> bool {
+fn wins_by_rong(strategy: &impl Strategy, player: &player::Player, msg: &Message) -> bool {
     player
-        .ron_win(msg)
+        .rong_win(msg)
         .is_some_and(|win| strategy.select_hule(player, win))
 }
 

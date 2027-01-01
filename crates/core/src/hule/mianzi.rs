@@ -92,7 +92,7 @@ impl Group {
     }
 
     pub(super) fn is_ankezi(&self, completion: Completion) -> bool {
-        let completed_by_ron = self.wait.is_some() && completion == Completion::Ron;
+        let completed_by_ron = self.wait.is_some() && completion == Completion::Rong;
         self.shape.kezi().is_some() && self.exposure == Exposure::Concealed && !completed_by_ron
     }
 }

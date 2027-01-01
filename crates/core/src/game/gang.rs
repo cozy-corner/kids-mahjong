@@ -59,7 +59,7 @@ impl Gang {
         let Kan::Kakan(kakan) = kan else {
             return zimo::gangzimo(ju, lunban, kan.into(), shared);
         };
-        let winners = ju.collect_rons(shared, lunban, kakan.added());
+        let winners = ju.collect_rong(shared, lunban, kakan.added());
         for &wind in &winners {
             shared.say(wind, Utterance::Rong);
         }

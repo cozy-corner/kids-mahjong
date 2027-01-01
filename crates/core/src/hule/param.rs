@@ -10,7 +10,7 @@ const MAX_DORA: usize = 5;
 
 /// ロンの和了。和了牌と、その牌を打った相手。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct Ron {
+pub struct Rong {
     /// 和了牌。
     pub tile: Tile,
     /// 和了牌を打った相手の、和了者から見た位置。
@@ -29,31 +29,31 @@ pub enum Win {
     /// 海底摸月。最後の牌でのツモ和了。
     Haitei,
     /// ロン。搶槓・河底に当たらないもの。
-    Ron(Ron),
+    Rong(Rong),
     /// 搶槓。他家の槓の牌でのロン。槓の牌かどうかは検査しない。
-    Qianggang(Ron),
+    Qianggang(Rong),
     /// 河底撈魚。最後の打牌でのロン。
-    Houtei(Ron),
+    Houtei(Rong),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Completion {
     Tsumo,
-    Ron,
+    Rong,
 }
 
 impl Win {
     pub(crate) fn completion(self) -> Completion {
-        match self.ron() {
-            Some(_) => Completion::Ron,
+        match self.rong() {
+            Some(_) => Completion::Rong,
             None => Completion::Tsumo,
         }
     }
 
-    pub(crate) fn ron(self) -> Option<Ron> {
+    pub(crate) fn rong(self) -> Option<Rong> {
         match self {
             Win::Tsumo | Win::Heavenly(_) | Win::Lingshang | Win::Haitei => None,
-            Win::Ron(ron) | Win::Qianggang(ron) | Win::Houtei(ron) => Some(ron),
+            Win::Rong(ron) | Win::Qianggang(ron) | Win::Houtei(ron) => Some(ron),
         }
     }
 }

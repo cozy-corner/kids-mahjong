@@ -130,7 +130,7 @@ pub enum PingjuKind {
     /// 四家立直。
     FourLizhi,
     /// 三家和。
-    TripleRon,
+    TripleRong,
 }
 
 /// 流局。

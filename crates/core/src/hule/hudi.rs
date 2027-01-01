@@ -241,14 +241,14 @@ pub(super) fn get_hudi(
     let by_completion = match completion {
         Completion::Tsumo if !pinghu => Some((HudiItem::Zimo, 2)),
         Completion::Tsumo => None,
-        Completion::Ron if menqian => Some((HudiItem::MenqianRong, 10)),
-        Completion::Ron => None,
+        Completion::Rong if menqian => Some((HudiItem::MenqianRong, 10)),
+        Completion::Rong => None,
     };
     if let Some((item, fu)) = by_completion {
         parts.insert(1, part(item, fu, None));
     }
     // 鳴いて符がないロンは、20符ではなく30符にする。
-    let open_ron_without_fu = completion == Completion::Ron && !menqian && sum(&parts) == 20;
+    let open_ron_without_fu = completion == Completion::Rong && !menqian && sum(&parts) == 20;
     let fu = if open_ron_without_fu {
         30
     } else {
@@ -407,7 +407,7 @@ mod tests {
         let shoupai = Shoupai::from_notation("m2366p234456s789m4").unwrap();
         let win = Tile::parse("m4").unwrap().kind();
         let g = &hule_mianzi_yiban(shoupai.kind_counts(), &shoupai.melds(), win)[0];
-        let (ron, _) = get_hudi(g, Completion::Ron, Wind::East, Wind::South, &rule);
+        let (ron, _) = get_hudi(g, Completion::Rong, Wind::East, Wind::South, &rule);
         assert_eq!((ron.fu.get(), ron.pinghu), (30, true));
     }
 
@@ -419,11 +419,11 @@ mod tests {
             [40]
         );
         assert_eq!(
-            fu_list("m1266p456s789z111m3", "m3", Completion::Ron, &rule),
+            fu_list("m1266p456s789z111m3", "m3", Completion::Rong, &rule),
             [40]
         );
         assert_eq!(
-            fu_list("m11234p456s789z11z1", "z1", Completion::Ron, &rule),
+            fu_list("m11234p456s789z11z1", "z1", Completion::Rong, &rule),
             [40]
         );
     }
@@ -446,7 +446,7 @@ mod tests {
     fn open_shoupai() {
         let rule = Rule::default();
         assert_eq!(
-            fu_list("m2366p456789m4,s7-89", "m4", Completion::Ron, &rule),
+            fu_list("m2366p456789m4,s7-89", "m4", Completion::Rong, &rule),
             [30]
         );
         assert_eq!(

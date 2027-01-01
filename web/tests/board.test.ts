@@ -237,7 +237,7 @@ describe('Board', () => {
 
   it.each([
     ['Exhaustive', 0],
-    ['TripleRon', 400],
+    ['TripleRong', 400],
   ] as const)('opens the hands of a %s draw', (name, delay) => {
     vi.useFakeTimers();
     const view = new Board(root, pai);

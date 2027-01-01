@@ -1,8 +1,8 @@
 use mahjong_core::rule::Rule;
 use mahjong_core::{
     FanpaiKind, Fu, GuoshiWait, Han, Heavenly, HuleParam, HuleValue, Jicun, JiulianWait, LastTile,
-    Lizhi, LizhiKind, Relative, Ron, Sanyuanpai, Seats, Shanten, Shoupai, SiankeWait, Sixihu, Tile,
-    Value, Win, Wind, Yaku, YakumanCount, YakumanMultiple,
+    Lizhi, LizhiKind, Relative, Rong, Sanyuanpai, Seats, Shanten, Shoupai, SiankeWait, Sixihu,
+    Tile, Value, Win, Wind, Yaku, YakumanCount, YakumanMultiple,
 };
 use serde::Deserialize;
 
@@ -122,7 +122,7 @@ fn tiles(v: &[String]) -> Vec<Tile> {
     v.iter().map(|s| Tile::parse(s).unwrap()).collect()
 }
 
-fn ron(s: &str) -> Ron {
+fn ron(s: &str) -> Rong {
     let (tile, from) = s.split_at(2);
     let from = match from {
         "+" => Relative::Next,
@@ -130,7 +130,7 @@ fn ron(s: &str) -> Ron {
         "-" => Relative::Prev,
         _ => panic!("{s}"),
     };
-    Ron {
+    Rong {
         tile: Tile::parse(tile).unwrap(),
         from,
     }
@@ -232,7 +232,7 @@ fn win(rongpai: Option<&str>, h: &RawHupaiFlags) -> Win {
         },
         (None, true, false, 0) => Win::Lingshang,
         (None, false, false, 1) => Win::Haitei,
-        (Some(r), false, false, 0) => Win::Ron(r),
+        (Some(r), false, false, 0) => Win::Rong(r),
         (Some(r), false, true, 0) => Win::Qianggang(r),
         (Some(r), false, false, 2) => Win::Houtei(r),
         _ => panic!("win situation {rongpai:?}"),

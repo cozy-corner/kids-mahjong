@@ -183,7 +183,7 @@ pub(super) fn shape_yakuman(
 #[cfg(test)]
 mod tests {
     use super::super::{
-        HuleError, HuleParam, HuleResult, HuleValue, Jicun, Lizhi, LizhiKind, Ron, Win, hule,
+        HuleError, HuleParam, HuleResult, HuleValue, Jicun, Lizhi, LizhiKind, Rong, Win, hule,
     };
     use super::*;
     use crate::rule::Rule;
@@ -205,7 +205,7 @@ mod tests {
         .unwrap();
         let win = match ron {
             None => Win::Tsumo,
-            Some(t) => Win::Ron(Ron {
+            Some(t) => Win::Rong(Rong {
                 tile: Tile::parse(t).unwrap(),
                 from: Relative::Across,
             }),
@@ -400,7 +400,7 @@ mod tests {
             Jicun::default(),
         )
         .unwrap();
-        let win = Win::Ron(Ron {
+        let win = Win::Rong(Rong {
             tile: Tile::parse("m1").unwrap(),
             from: Relative::Across,
         });
@@ -448,7 +448,7 @@ mod tests {
         .unwrap();
         let win = match ron {
             None => Win::Tsumo,
-            Some((t, from)) => Win::Ron(Ron {
+            Some((t, from)) => Win::Rong(Rong {
                 tile: Tile::parse(t).unwrap(),
                 from,
             }),

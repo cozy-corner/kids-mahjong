@@ -72,9 +72,10 @@ fn announce(
         .expect("和了の種類と場の条件が手牌に合う")
         .expect("和了の検査を通した手牌に役がある");
     let (shoupai, baojia) = match (shoupai, win) {
-        (Shoupai::WaitingZimo(shoupai), Win::Ron(ron) | Win::Qianggang(ron) | Win::Houtei(ron)) => {
-            (shoupai.zimo(ron.tile), Some(lunban))
-        }
+        (
+            Shoupai::WaitingZimo(shoupai),
+            Win::Rong(ron) | Win::Qianggang(ron) | Win::Houtei(ron),
+        ) => (shoupai.zimo(ron.tile), Some(lunban)),
         (Shoupai::AfterZimo(shoupai), _) => (shoupai, None),
         _ => panic!("和了の種類が手牌に合う"),
     };

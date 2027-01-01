@@ -121,7 +121,7 @@ export const ja: Dictionary = {
     FourWinds: 'すーふー れんだ',
     FourKan: 'すー かいかん',
     FourLizhi: 'すーちゃ りーち',
-    TripleRon: 'さんちゃほー',
+    TripleRong: 'さんちゃほー',
   },
   hudi: {
     Fudi: 'きほん',

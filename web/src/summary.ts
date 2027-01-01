@@ -26,7 +26,7 @@ function lizhi_of(data: wire.Msg[]): boolean[] {
   let lunban: number | null = null;
   for (const msg of data) {
     if (lunban !== null) {
-      const cancelled = 'hule' in msg || ('pingju' in msg && msg.pingju.name === 'TripleRon');
+      const cancelled = 'hule' in msg || ('pingju' in msg && msg.pingju.name === 'TripleRong');
       if (!cancelled) lizhi[lunban] = true;
       lunban = null;
     }

@@ -134,7 +134,7 @@ pub enum PingjuName {
     FourWinds,
     FourKan,
     FourLizhi,
-    TripleRon,
+    TripleRong,
 }
 
 /// 成立した役1つ。`fanshu` と `damanguan` はどちらか一方。
@@ -533,7 +533,7 @@ fn pingju_name(kind: PingjuKind) -> PingjuName {
         PingjuKind::FourWinds => PingjuName::FourWinds,
         PingjuKind::FourKan => PingjuName::FourKan,
         PingjuKind::FourLizhi => PingjuName::FourLizhi,
-        PingjuKind::TripleRon => PingjuName::TripleRon,
+        PingjuKind::TripleRong => PingjuName::TripleRong,
     }
 }
 
@@ -870,7 +870,7 @@ mod tests {
     use mahjong_core::tile::NPai;
     use mahjong_core::{
         Gang, Hule, HuleParam, HuleResult, Jicun, Jieju, Jushu, Kaigang, Kaiju, Pingju, Placing,
-        PlayerId, Players, QipaiAll, Relative, Ron, Round, Seats, Shoupai as CoreShoupai,
+        PlayerId, Players, QipaiAll, Relative, Rong, Round, Seats, Shoupai as CoreShoupai,
         WaitingZimo, Win, ZimoAll, hule,
     };
     use serde_json::{Value as Json, json};
@@ -1058,7 +1058,7 @@ mod tests {
             Jicun::default(),
         )
         .unwrap();
-        let win = Win::Ron(Ron {
+        let win = Win::Rong(Rong {
             tile: tile(win),
             from: Relative::Across,
         });
