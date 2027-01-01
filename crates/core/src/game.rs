@@ -275,10 +275,10 @@ impl Game {
 mod tests {
     use super::*;
     use crate::choice::{Diyizimo, NGang, NengRong};
-    use crate::fulou::{Call, Kan, Relative};
+    use crate::fulou::{Call, Gang, Relative};
     use crate::game::{Player, Response, State, Step, StepError, Utterance};
     use crate::hule::Jicun;
-    use crate::message::testing::{call, kan};
+    use crate::message::testing::{call, gang_of};
     use crate::message::{Hule, PingjuKind, Zimo as ZimoMessage};
     use crate::pai::Pai;
     use crate::rng::Seed;
@@ -691,7 +691,7 @@ mod tests {
     #[test]
     fn ankan_opens_a_kan_dora_and_draws_from_the_dead_wall() {
         let wall = wall(["z111m123456p123s5", "", "", ""], &[(52, "z1")]);
-        let ankan = Kan::Ankan(crate::fulou::Ankan::new([pai("z1"); 4]).unwrap());
+        let ankan = Gang::Ankan(crate::fulou::Ankan::new([pai("z1"); 4]).unwrap());
         let east: Behavior = Box::new(move |msg| match msg {
             Message::Zimo(ZimoMessage {
                 pai: Some(drawn), ..
@@ -723,7 +723,7 @@ mod tests {
         );
         let peng =
             Call::Peng(crate::fulou::Peng::new([pai("m2"); 2], pai("m2"), Relative::Prev).unwrap());
-        let kakan = Kan::Kakan(
+        let kakan = Gang::Kakan(
             crate::fulou::Kakan::new(
                 crate::fulou::Peng::new([pai("m2"); 2], pai("m2"), Relative::Prev).unwrap(),
                 pai("m2"),
@@ -1334,7 +1334,7 @@ mod tests {
     /// 第一ツモで、その席の4枚目の風牌を暗槓する。
     fn ankan_of(name: &str) -> Behavior {
         let kind = pai(name);
-        let ankan = Kan::Ankan(crate::fulou::Ankan::new([kind; 4]).unwrap());
+        let ankan = Gang::Ankan(crate::fulou::Ankan::new([kind; 4]).unwrap());
         Box::new(move |msg| match msg {
             Message::Zimo(ZimoMessage {
                 pai: Some(drawn), ..
@@ -1395,7 +1395,7 @@ mod tests {
                 pai: Some(drawn), ..
             }) if (1..=4).any(|n| *drawn == pai(&format!("z{n}"))) => {
                 let ankan = crate::fulou::Ankan::new([*drawn; 4]).unwrap();
-                Response::Reply(Reply::Gang(Kan::Ankan(ankan)))
+                Response::Reply(Reply::Gang(Gang::Ankan(ankan)))
             }
             _ => tsumogiri(msg),
         })
@@ -1756,7 +1756,7 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Gang(kan("m111=1")));
+        reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m111=1")));
         let yaku = hupai_of(&reply_from(&mut game, Wind::West, Reply::Hule));
         assert!(yaku.contains(&Yaku::Qianggang), "{yaku:?}");
     }
@@ -1775,7 +1775,7 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Gang(kan("m111=1")));
+        reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m111=1")));
         let first = set_reply(
             &mut game,
             [Reply::None, Reply::Hule, Reply::Hule, Reply::None],
@@ -1790,7 +1790,7 @@ mod tests {
     /// 嶺上開花の配牌で、加槓して嶺上牌の s9 をツモ和了する。
     fn hupai_on_lingshang(mut game: Game) -> Vec<Yaku> {
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Gang(kan("m111=1")));
+        reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m111=1")));
         next(&mut game);
         hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule))
     }
@@ -1947,7 +1947,7 @@ mod tests {
         next(&mut game);
         reply_from(&mut game, Wind::East, lizhi("m9"));
         next(&mut game);
-        reply_from(&mut game, Wind::South, Reply::Gang(kan("m4444")));
+        reply_from(&mut game, Wind::South, Reply::Gang(gang_of("m4444")));
         next(&mut game);
         reply_from(&mut game, Wind::South, tsumokiri("z1"));
         let yaku = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
@@ -1983,7 +1983,7 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Gang(kan("m3333")));
+        reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m3333")));
         next(&mut game);
         tsumokiri_passed(&mut game, Wind::East, "s5");
         assert_invalid(&mut game, Wind::South, Reply::Daopai);
@@ -2042,7 +2042,7 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Gang(kan("s333=3")));
+        reply_from(&mut game, Wind::East, Reply::Gang(gang_of("s333=3")));
         let step = next(&mut game);
         (game, step)
     }
@@ -2083,10 +2083,10 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Gang(kan("z111=1")));
+        reply_from(&mut game, Wind::East, Reply::Gang(gang_of("z111=1")));
         let first = next(&mut game);
         assert!(!has_kaigang(&first));
-        let second = reply_from(&mut game, Wind::East, Reply::Gang(kan("s222+2")));
+        let second = reply_from(&mut game, Wind::East, Reply::Gang(gang_of("s222+2")));
         assert!(has_kaigang(&second));
     }
 
@@ -2104,7 +2104,7 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Gang(kan("m1111")));
+        reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m1111")));
         assert!(!has_kaigang(&next(&mut game)));
     }
 
@@ -2156,7 +2156,7 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Gang(kan("m111+1")));
+        reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m111+1")));
         next(&mut game);
         reply_from(&mut game, Wind::East, tsumokiri("m4"));
         assert_invalid(&mut game, Wind::North, Reply::Hule);
@@ -2537,7 +2537,7 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        assert_invalid(&mut game, Wind::East, Reply::Gang(kan("s888+8")));
+        assert_invalid(&mut game, Wind::East, Reply::Gang(gang_of("s888+8")));
     }
 
     /// 5つめのカンができないこと
@@ -2550,7 +2550,7 @@ mod tests {
         });
         ju(&mut game).n_gang = NGang::new(4).unwrap();
         next(&mut game);
-        assert_invalid(&mut game, Wind::East, Reply::Gang(kan("s888+8")));
+        assert_invalid(&mut game, Wind::East, Reply::Gang(gang_of("s888+8")));
     }
 
     /// 東家が `name` をツモ切りした局面。
@@ -2657,7 +2657,7 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Gang(kan("m111+1")));
+        reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m111+1")));
         assert_invalid(&mut game, Wind::North, Reply::Hule);
     }
 
@@ -2670,7 +2670,7 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Gang(kan("m1111")));
+        reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m1111")));
         assert_invalid(&mut game, Wind::North, Reply::Hule);
     }
 
@@ -2679,7 +2679,7 @@ mod tests {
     fn an_unrobbed_kakan_goes_on_to_the_replacement_draw() {
         let mut game = with_shoupai(Wind::East, "m45p456s11789,m111+", &["m1"]);
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Gang(kan("m111+1")));
+        reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m111+1")));
         let step = next(&mut game);
         assert!(
             step.delivered
@@ -2748,7 +2748,7 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Gang(kan("m505-5")));
+        reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m505-5")));
         let first = set_reply(
             &mut game,
             [Reply::None, Reply::Hule, Reply::Hule, Reply::None],

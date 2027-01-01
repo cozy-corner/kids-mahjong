@@ -373,7 +373,7 @@ mod tests {
         act(&mut player, zimo(Wind::East, Some("z7")));
         act(&mut player, dapai(Wind::East, "z7"));
         act(&mut player, zimo(Wind::South, None));
-        let message = Message::Gang(mahjong_core::Gang {
+        let message = Message::Gang(mahjong_core::GangMessage {
             menfeng: Wind::South,
             m: kakan.into(),
         });

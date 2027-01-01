@@ -6,10 +6,10 @@ use mahjong_core::rule::{
     RankPoints, Rule as CoreRule, SimultaneousWins, StartingDefen,
 };
 use mahjong_core::{
-    Call, Damanguan, Discard, DiscardFrom, DiscardKind, Discarded, FanpaiKind, Fulou, GuoshiWait,
-    Haidi, HudiItem as CoreHudiItem, HuleDetail, HuleValue, JiulianWait, Kan, Message, OpenHand,
-    Pai, ParseError, PingjuKind, PlayerId, Relative, Sanyuanpai, ShoupaiView, SiankeWait, Sixihu,
-    Tianhu, Value, Wind, Yaku,
+    Call, Damanguan, Discard, DiscardFrom, DiscardKind, Discarded, FanpaiKind, Fulou, Gang,
+    GuoshiWait, Haidi, HudiItem as CoreHudiItem, HuleDetail, HuleValue, JiulianWait, Message,
+    OpenHand, Pai, ParseError, PingjuKind, PlayerId, Relative, Sanyuanpai, ShoupaiView, SiankeWait,
+    Sixihu, Tianhu, Value, Wind, Yaku,
 };
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -561,8 +561,8 @@ pub fn reply(reply: &Reply) -> Result<mahjong_core::Reply, ParseError> {
         Reply::Hule { .. } => Core::Hule,
         Reply::Daopai { .. } => Core::Daopai,
         Reply::Gang { gang } => Core::Gang(match Fulou::parse(gang)? {
-            Fulou::Kakan(m) => Kan::Kakan(m),
-            Fulou::Ankan(m) => Kan::Ankan(m),
+            Fulou::Kakan(m) => Gang::Kakan(m),
+            Fulou::Ankan(m) => Gang::Ankan(m),
             _ => return Err(ParseError::InvalidFulou),
         }),
         Reply::Fulou { fulou } => Core::Fulou(match Fulou::parse(fulou)? {
@@ -871,8 +871,8 @@ mod tests {
         SimultaneousWins, StartingDefen,
     };
     use mahjong_core::{
-        Gang, Hule, HuleParam, HuleResult, Jicun, Jieju, Jushu, Kaigang, Kaiju, Pingju, Placing,
-        PlayerId, Players, QipaiAll, Relative, Rong, Round, Seats, Shoupai as CoreShoupai,
+        GangMessage, Hule, HuleParam, HuleResult, Jicun, Jieju, Jushu, Kaigang, Kaiju, Pingju,
+        Placing, PlayerId, Players, QipaiAll, Relative, Rong, Round, Seats, Shoupai as CoreShoupai,
         WaitingZimo, Win, ZimoAll, hule,
     };
     use serde_json::{Value as Json, json};
@@ -1041,7 +1041,7 @@ mod tests {
         });
         assert_eq!(json_of(fulou), json!({"fulou": {"l": 3, "m": "m1-23"}}));
         let ankan = ankan("z1111");
-        let gang = Message::Gang(Gang {
+        let gang = Message::Gang(GangMessage {
             menfeng: Wind::East,
             m: ankan.into(),
         });

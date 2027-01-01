@@ -389,30 +389,30 @@ impl From<Call> for Fulou {
 
 /// 手の内の牌でするカン。加槓・暗槓のいずれか。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Kan {
+pub enum Gang {
     /// 加槓。
     Kakan(Kakan),
     /// 暗槓。
     Ankan(Ankan),
 }
 
-impl From<Kakan> for Kan {
-    fn from(m: Kakan) -> Kan {
-        Kan::Kakan(m)
+impl From<Kakan> for Gang {
+    fn from(m: Kakan) -> Gang {
+        Gang::Kakan(m)
     }
 }
 
-impl From<Ankan> for Kan {
-    fn from(m: Ankan) -> Kan {
-        Kan::Ankan(m)
+impl From<Ankan> for Gang {
+    fn from(m: Ankan) -> Gang {
+        Gang::Ankan(m)
     }
 }
 
-impl From<Kan> for Fulou {
-    fn from(gang: Kan) -> Fulou {
+impl From<Gang> for Fulou {
+    fn from(gang: Gang) -> Fulou {
         match gang {
-            Kan::Kakan(m) => Fulou::Kakan(m),
-            Kan::Ankan(m) => Fulou::Ankan(m),
+            Gang::Kakan(m) => Fulou::Kakan(m),
+            Gang::Ankan(m) => Fulou::Ankan(m),
         }
     }
 }

@@ -1,6 +1,6 @@
 //! 手牌の型と、その表記の読み書き。
 
-use crate::fulou::{Ankan, Call, Chi, Daiminkan, Fulou, Kakan, Kan, NFulou, Peng, Relative};
+use crate::fulou::{Ankan, Call, Chi, Daiminkan, Fulou, Gang, Kakan, NFulou, Peng, Relative};
 use crate::pai::{N_KIND, NPai, Pai, PaiKind, ParseError, Rank, Shupai, Suit, ZIPAI_LETTER, Zipai};
 use crate::rule::Kuikae;
 use std::ops::{Index, IndexMut};
@@ -428,7 +428,7 @@ impl Bingpai {
             .and_then(|pai| Ankan::new(pai).ok())
     }
 
-    fn kakan_of(&self, melds: &[Fulou], kind: PaiKind) -> Vec<Kan> {
+    fn kakan_of(&self, melds: &[Fulou], kind: PaiKind) -> Vec<Gang> {
         if self.counts[kind].get() == 0 {
             return Vec::new();
         }
@@ -444,15 +444,15 @@ impl Bingpai {
                 Fulou::Peng(peng) if peng.pai()[0].kind() == kind => Kakan::new(*peng, added).ok(),
                 _ => None,
             })
-            .map(Kan::from)
+            .map(Gang::from)
             .collect()
     }
 
-    fn get_gang_mianzi(&self, melds: &[Fulou]) -> Vec<Kan> {
+    fn get_gang_mianzi(&self, melds: &[Fulou]) -> Vec<Gang> {
         let mut mianzi = Vec::new();
         for kind in PaiKind::all() {
             if self.counts[kind].get() == 4 {
-                mianzi.extend(self.ankan_of(kind).map(Kan::from));
+                mianzi.extend(self.ankan_of(kind).map(Gang::from));
             } else {
                 mianzi.extend(self.kakan_of(melds, kind));
             }
@@ -559,7 +559,7 @@ fn open_melds(melds: Vec<Fulou>) -> OpenMelds {
 }
 
 fn ankan_melds(ankans: &[Ankan]) -> Vec<Fulou> {
-    ankans.iter().map(|&a| Fulou::from(Kan::from(a))).collect()
+    ankans.iter().map(|&a| Fulou::from(Gang::from(a))).collect()
 }
 
 /// 鳴いていない手牌。副露は暗槓だけで、リーチを宣言できる。
@@ -807,13 +807,13 @@ impl AfterZimo {
     }
 
     /// ツモ牌のあとの加槓・暗槓の候補。リーチ中の暗槓は、ツモ牌と同じ牌の4枚だけ。
-    pub fn get_gang_mianzi(&self) -> Vec<Kan> {
+    pub fn get_gang_mianzi(&self) -> Vec<Gang> {
         match self {
             AfterZimo::Lizhi(shoupai) => shoupai
                 .shoupai
                 .bingpai
                 .ankan_of(shoupai.pai.kind())
-                .map(Kan::from)
+                .map(Gang::from)
                 .into_iter()
                 .collect(),
             _ => self.bingpai().get_gang_mianzi(&self.meld_list()),
@@ -913,14 +913,14 @@ impl ZimoShoupai<FulouShoupai> {
     }
 
     /// 加槓・暗槓でカンする。元のポンがない加槓、または手の内にない牌を使う場合は panic する。
-    pub fn gang(self, gang: Kan) -> FulouShoupai {
+    pub fn gang(self, gang: Gang) -> FulouShoupai {
         let mut shoupai = self.shoupai;
         match gang {
-            Kan::Ankan(ankan) => {
+            Gang::Ankan(ankan) => {
                 assert!(shoupai.bingpai.decrease_all(&ankan.pai()), "手の内にない牌");
                 shoupai.melds.0.push(gang.into());
             }
-            Kan::Kakan(kakan) => {
+            Gang::Kakan(kakan) => {
                 let index = shoupai
                     .melds
                     .0
@@ -1019,11 +1019,11 @@ pub(crate) fn fulou_shoupai(shoupai: WaitingZimo, fulou: Call) -> Shoupai {
 }
 
 /// カンの値で手牌を進める。その手牌の型にないカンは panic する。
-pub(crate) fn gang_shoupai(shoupai: AfterZimo, gang: Kan) -> WaitingZimo {
+pub(crate) fn gang_shoupai(shoupai: AfterZimo, gang: Gang) -> WaitingZimo {
     match shoupai {
         AfterZimo::Menqian(shoupai) => match gang {
-            Kan::Ankan(ankan) => shoupai.gang(ankan).into(),
-            Kan::Kakan(_) => panic!("元のポンがない"),
+            Gang::Ankan(ankan) => shoupai.gang(ankan).into(),
+            Gang::Kakan(_) => panic!("元のポンがない"),
         },
         AfterZimo::Fulou(shoupai) => shoupai.gang(gang).into(),
         AfterZimo::Lizhi(shoupai) => {
@@ -1031,7 +1031,7 @@ pub(crate) fn gang_shoupai(shoupai: AfterZimo, gang: Kan) -> WaitingZimo {
                 .shoupai
                 .bingpai
                 .ankan_of(shoupai.pai.kind())
-                .map(Kan::from);
+                .map(Gang::from);
             assert_eq!(Some(gang), ankan, "リーチ中はツモ牌の暗槓だけ");
             shoupai.gang().into()
         }
@@ -1639,12 +1639,12 @@ mod tests {
         fn zimo(&mut self, pai: Pai);
         fn dapai(&mut self, dapai: Discard, kind: DiscardKind);
         fn fulou(&mut self, fulou: Call);
-        fn gang(&mut self, gang: Kan);
+        fn gang(&mut self, gang: Gang);
         fn get_dapai(&self, kuikae: Kuikae) -> Option<Vec<Discard>>;
         fn get_chi_mianzi(&self, pai: Pai, from: Relative, kuikae: Kuikae) -> Option<Vec<Chi>>;
         fn get_peng_mianzi(&self, pai: Pai, from: Relative) -> Option<Vec<Peng>>;
         fn get_daiminkan_mianzi(&self, pai: Pai, from: Relative) -> Option<Vec<Daiminkan>>;
-        fn get_gang_mianzi(&self) -> Option<Vec<Kan>>;
+        fn get_gang_mianzi(&self) -> Option<Vec<Gang>>;
     }
 
     impl StateOps for Shoupai {
@@ -1666,7 +1666,7 @@ mod tests {
             *self = fulou_shoupai(shoupai, fulou);
         }
 
-        fn gang(&mut self, gang: Kan) {
+        fn gang(&mut self, gang: Gang) {
             let Shoupai::AfterZimo(shoupai) = self.clone() else {
                 panic!("ツモ後ではない");
             };
@@ -1702,7 +1702,7 @@ mod tests {
             }
         }
 
-        fn get_gang_mianzi(&self) -> Option<Vec<Kan>> {
+        fn get_gang_mianzi(&self) -> Option<Vec<Gang>> {
             match self {
                 Shoupai::AfterZimo(shoupai) => Some(shoupai.get_gang_mianzi()),
                 _ => None,
@@ -1731,10 +1731,10 @@ mod tests {
         }
     }
 
-    fn kan(s: &str) -> Kan {
+    fn gang_of(s: &str) -> Gang {
         match fulou(s) {
-            Fulou::Kakan(m) => Kan::Kakan(m),
-            Fulou::Ankan(m) => Kan::Ankan(m),
+            Fulou::Kakan(m) => Gang::Kakan(m),
+            Fulou::Ankan(m) => Gang::Ankan(m),
             m => panic!("カンではない: {m}"),
         }
     }
@@ -1963,7 +1963,7 @@ mod tests {
             ("m123p5s789z4567,p505=", "p505=5", "m123s789z4567,p505=5"),
             ("m123p0s789z4567,p555=", "p555=0", "m123s789z4567,p555=0"),
         ] {
-            let h = after(start, |h| h.gang(kan(notation)));
+            let h = after(start, |h| h.gang(gang_of(notation)));
             assert_eq!(h, shoupai(expected), "{notation}");
         }
     }
@@ -1971,7 +1971,7 @@ mod tests {
     /// リーチ後もツモ牌の暗槓ができること
     #[test]
     fn ankan_is_allowed_in_lizhi() {
-        let h = after("m111p456s789z4567m1*", |h| h.gang(kan("m1111")));
+        let h = after("m111p456s789z4567m1*", |h| h.gang(gang_of("m1111")));
         assert_eq!(h, shoupai("p456s789z4567*,m1111"));
         assert!(h.is_lizhi());
     }
@@ -1979,7 +1979,7 @@ mod tests {
     /// 手牌に4枚ない牌で暗槓できないこと
     #[test]
     fn ankan_needs_four_tiles() {
-        assert!(panics("m1112p456s789z4567", |h| h.gang(kan("m1111"))));
+        assert!(panics("m1112p456s789z4567", |h| h.gang(gang_of("m1111"))));
     }
 
     /// 手牌にない牌で加槓できないこと
@@ -1991,7 +1991,7 @@ mod tests {
             ("m15p456s789z567,m555=", "m555=0"),
         ] {
             assert!(
-                panics(start, |h| h.gang(kan(notation))),
+                panics(start, |h| h.gang(gang_of(notation))),
                 "{start} {notation}"
             );
         }
@@ -2000,7 +2000,7 @@ mod tests {
     /// 明刻がない牌で加槓できないこと
     #[test]
     fn kakan_needs_a_peng() {
-        assert!(panics("m12p456s789z567,m222=", |h| h.gang(kan("m111=1"))));
+        assert!(panics("m12p456s789z567,m222=", |h| h.gang(gang_of("m111=1"))));
     }
 
     /// 副露がない場合、メンゼンと判定すること / 副露がある場合、メンゼンと判定しないこと / 暗カンを副露と判定しないこと
@@ -2503,7 +2503,7 @@ mod tests {
         assert_eq!(waiting_zimo.to_notation(), "m123p456z1122,s7-89");
 
         let after_zimo = testing::after_zimo("m123p456s789z1111z2");
-        let waiting_zimo = gang_shoupai(after_zimo, kan("z1111"));
+        let waiting_zimo = gang_shoupai(after_zimo, gang_of("z1111"));
         assert_eq!(waiting_zimo.to_notation(), "m123p456s789z2,z1111");
     }
 
@@ -2613,7 +2613,7 @@ mod tests {
 
     #[test]
     fn lizhi_gang_takes_the_red_five() {
-        let h = after("m555p456s789z4455m0*", |h| h.gang(kan("m5550")));
+        let h = after("m555p456s789z4455m0*", |h| h.gang(gang_of("m5550")));
         assert_eq!(h, shoupai("p456s789z4455*,m5550"));
     }
 
@@ -2631,9 +2631,9 @@ mod tests {
         assert!(panics("m123p456s789z4567*", |h| h.fulou(call("m1-23"))));
         assert!(panics(lizhi_draw, |h| h.dapai(discard("z4"), DiscardKind::Normal)));
         assert!(panics(lizhi_draw, |h| h.dapai(tsumogiri("m1"), DiscardKind::Lizhi)));
-        assert!(panics("m1111p456s789z4567*", |h| h.gang(kan("m1111"))));
+        assert!(panics("m1111p456s789z4567*", |h| h.gang(gang_of("m1111"))));
         assert!(panics("m123p456s789z12,z333=", |h| h
             .dapai(discard("z1"), DiscardKind::Lizhi)));
-        assert!(panics("m555p456s789z4455m0*", |h| h.gang(kan("m5555"))));
+        assert!(panics("m555p456s789z4455m0*", |h| h.gang(gang_of("m5555"))));
     }
 }
