@@ -47,7 +47,7 @@ pub(super) enum Base {
     },
     Yakuman {
         total: YakumanCount,
-        pao: Option<Pao>,
+        baojia: Option<Pao>,
     },
 }
 
@@ -70,10 +70,13 @@ pub(super) fn get_defen(
     let mut score = 0;
     let (rest, pao_pays_all) = match base {
         Base::Fanshu { fanshu: han, fu } => (base_points(han, fu, rule), None),
-        Base::Yakuman { total, pao: None } => (yakuman_base(total), None),
         Base::Yakuman {
             total,
-            pao: Some(pao),
+            baojia: None,
+        } => (yakuman_base(total), None),
+        Base::Yakuman {
+            total,
+            baojia: Some(pao),
         } => {
             let liable = YakumanCount::from(pao.count).min(total);
             let share = yakuman_base(liable) / if ron.is_some() { 2 } else { 1 };
@@ -172,7 +175,7 @@ mod tests {
     fn yakuman(total: u8, pao: Option<(Wind, YakumanMultiple)>) -> Base {
         Base::Yakuman {
             total: YakumanCount::new(total).unwrap(),
-            pao: pao.map(|(seat, count)| Pao { seat, count }),
+            baojia: pao.map(|(seat, count)| Pao { seat, count }),
         }
     }
 

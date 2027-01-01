@@ -335,16 +335,16 @@ fn yakuman_result(yakuman: Yakuman, melds: &[Fulou], win: Win, param: &HuleParam
     let yaku: Vec<_> = std::iter::once(first).chain(rest).collect();
     let pao = yaku
         .iter()
-        .filter(|_| rule.yakuman_pao)
+        .filter(|_| rule.damanguan_baojia)
         .find_map(|&(y, n)| {
-            let from = yakuman::pao(melds, y)?;
+            let from = yakuman::baojia(melds, y)?;
             Some(defen::Pao {
                 seat: param.menfeng.shift(from),
                 count: n,
             })
         });
     let defen = defen::get_defen(
-        defen::Base::Yakuman { total, pao },
+        defen::Base::Yakuman { total, baojia: pao },
         rule,
         win.rong().map(|r| r.from),
         param.menfeng,

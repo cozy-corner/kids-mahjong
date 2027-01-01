@@ -681,7 +681,7 @@ pub struct Rule {
     #[serde(rename = "数え役満あり", skip_serializing_if = "Option::is_none")]
     pub counted_yakuman: Option<bool>,
     #[serde(rename = "役満パオあり", skip_serializing_if = "Option::is_none")]
-    pub yakuman_pao: Option<bool>,
+    pub damanguan_baojia: Option<bool>,
     #[serde(rename = "切り上げ満貫あり", skip_serializing_if = "Option::is_none")]
     pub round_up_mangan: Option<bool>,
 }
@@ -854,7 +854,7 @@ pub fn rule(rule: &Rule) -> Result<CoreRule, RuleError> {
         yakuman_compound: rule.yakuman_compound.unwrap_or(default.yakuman_compound),
         double_yakuman: rule.double_yakuman.unwrap_or(default.double_yakuman),
         counted_yakuman: rule.counted_yakuman.unwrap_or(default.counted_yakuman),
-        yakuman_pao: rule.yakuman_pao.unwrap_or(default.yakuman_pao),
+        damanguan_baojia: rule.damanguan_baojia.unwrap_or(default.damanguan_baojia),
         round_up_mangan: rule.round_up_mangan.unwrap_or(default.round_up_mangan),
     })
 }
@@ -1201,7 +1201,7 @@ mod tests {
             yakuman_compound: false,
             double_yakuman: false,
             counted_yakuman: false,
-            yakuman_pao: false,
+            damanguan_baojia: false,
             round_up_mangan: true,
         };
         assert_eq!(got, Ok(want));
