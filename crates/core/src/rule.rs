@@ -108,7 +108,7 @@ pub enum DealerContinuation {
     /// 親が和了したとき連荘する。
     Win,
     /// 親が和了または聴牌のとき連荘する。
-    Tenpai,
+    Tingpai,
     /// 親が流局でノーテンでも連荘する。
     Noten,
 }
@@ -274,7 +274,7 @@ impl Default for Rule {
             noten_declaration: false,
             noten_penalty: true,
             simultaneous_wins: SimultaneousWins::Double,
-            dealer_continuation: DealerContinuation::Tenpai,
+            dealer_continuation: DealerContinuation::Tingpai,
             end_on_bust: true,
             stop_at_last_round: true,
             extension: Extension::SuddenDeath,
@@ -322,7 +322,7 @@ mod tests {
         assert!(!r.noten_declaration);
         assert!(r.noten_penalty);
         assert_eq!(r.simultaneous_wins, SimultaneousWins::Double);
-        assert_eq!(r.dealer_continuation, DealerContinuation::Tenpai);
+        assert_eq!(r.dealer_continuation, DealerContinuation::Tingpai);
         assert!(r.end_on_bust);
         assert!(r.stop_at_last_round);
         assert_eq!(r.extension, Extension::SuddenDeath);

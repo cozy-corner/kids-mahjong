@@ -182,7 +182,7 @@ fn hule_mianzi_total(shoupai: &WaitingZimo) -> usize {
         .sum()
 }
 
-pub(crate) fn is_tenpai(shoupai: &WaitingZimo) -> bool {
+pub(crate) fn is_tingpai(shoupai: &WaitingZimo) -> bool {
     xiangting(shoupai).get() == 0 && !tingpai(shoupai).is_empty()
 }
 
@@ -195,8 +195,8 @@ fn after_discarding(shoupai: &Shoupai, discard: Discard) -> Option<WaitingZimo> 
     }
 }
 
-fn is_tenpai_after(shoupai: &Shoupai, discard: Discard) -> bool {
-    after_discarding(shoupai, discard).is_some_and(|after| is_tenpai(&after))
+fn is_tingpai_after(shoupai: &Shoupai, discard: Discard) -> bool {
+    after_discarding(shoupai, discard).is_some_and(|after| is_tingpai(&after))
 }
 
 fn can_declare_lizhi(rule: &Rule, shoupai: &Shoupai, paishu: TilesLeft, defen: i32) -> bool {
@@ -217,7 +217,7 @@ pub fn allow_lizhi(rule: &Rule, shoupai: &Shoupai, paishu: TilesLeft, defen: i32
     get_dapai(rule, shoupai)
         .into_iter()
         .flatten()
-        .filter(|&discard| is_tenpai_after(shoupai, discard))
+        .filter(|&discard| is_tingpai_after(shoupai, discard))
         .collect()
 }
 
@@ -229,7 +229,7 @@ pub fn allow_lizhi_with(
     paishu: TilesLeft,
     defen: i32,
 ) -> bool {
-    can_declare_lizhi(rule, shoupai, paishu, defen) && is_tenpai_after(shoupai, discard)
+    can_declare_lizhi(rule, shoupai, paishu, defen) && is_tingpai_after(shoupai, discard)
 }
 
 /// 役の有無を調べるための、ドラ表示牌。役はドラに左右されないが、`HuleParam` が1枚以上を求める。
@@ -303,7 +303,7 @@ pub fn allow_no_daopai(rule: &Rule, shoupai: &Shoupai, paishu: TilesLeft) -> boo
         return false;
     }
     match shoupai {
-        Shoupai::WaitingZimo(shoupai) => is_tenpai(shoupai),
+        Shoupai::WaitingZimo(shoupai) => is_tingpai(shoupai),
         _ => false,
     }
 }

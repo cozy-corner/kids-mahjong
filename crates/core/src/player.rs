@@ -133,7 +133,7 @@ impl Player {
     /// 自席の待ち牌。聴牌していないとき、ツモ待ちでないときは空。
     pub fn hulepai(&self) -> Vec<Tile> {
         match self.shoupai() {
-            Shoupai::WaitingZimo(shoupai) if choice::is_tenpai(shoupai) => tingpai(shoupai),
+            Shoupai::WaitingZimo(shoupai) if choice::is_tingpai(shoupai) => tingpai(shoupai),
             _ => Vec::new(),
         }
     }

@@ -2425,7 +2425,7 @@ mod tests {
     /// ノーテン罰なし
     #[test]
     fn no_points_move_without_the_noten_penalty() {
-        let rule = without_noten_penalty(DealerContinuation::Tenpai);
+        let rule = without_noten_penalty(DealerContinuation::Tingpai);
         let (pingju, _) = exhausted_pingju(rule, DEALER_AND_NORTH_TINGPAI, SILENT);
         assert_eq!(shown_seats(&pingju), [Wind::East]);
         assert_eq!(fenpei_of(&pingju), [0; 4]);
@@ -2441,7 +2441,7 @@ mod tests {
     /// ノーテン罰なしのルールの場合、リーチ者と親以外は手牌を開かないこと
     #[test]
     fn without_the_penalty_only_lizhi_and_the_dealer_show() {
-        let rule = without_noten_penalty(DealerContinuation::Tenpai);
+        let rule = without_noten_penalty(DealerContinuation::Tingpai);
         let (pingju, _) = exhausted_pingju(rule, LIZHI_AND_FULOU, SILENT);
         assert_eq!(shown_seats(&pingju), [Wind::East, Wind::South]);
     }

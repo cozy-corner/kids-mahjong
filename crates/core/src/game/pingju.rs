@@ -1,7 +1,7 @@
 use super::ju::Ju;
 use super::last;
 use super::{Phase, Shared};
-use crate::choice::is_tenpai;
+use crate::choice::is_tingpai;
 use crate::message::{self, Message, PingjuKind, Reply};
 use crate::rule::{DealerContinuation, GameLength};
 use crate::seat::{Seats, Wind};
@@ -60,7 +60,7 @@ fn nagashi_mangan(ju: &Ju) -> Option<Seats<i32>> {
 }
 
 /// 聴牌して手牌を倒す席と、親の聴牌による連荘か。
-fn tenpai_shoupai(ju: &Ju, shared: &Shared) -> (Seats<Option<Shoupai>>, bool) {
+fn tingpai_shoupai(ju: &Ju, shared: &Shared) -> (Seats<Option<Shoupai>>, bool) {
     let rule = &shared.rule;
     let mut shoupai = no_shoupai();
     let mut lianzhuang = false;
@@ -71,17 +71,17 @@ fn tenpai_shoupai(ju: &Ju, shared: &Shared) -> (Seats<Option<Shoupai>>, bool) {
             continue;
         }
         if !rule.noten_penalty
-            && (rule.dealer_continuation != DealerContinuation::Tenpai || wind != Wind::East)
+            && (rule.dealer_continuation != DealerContinuation::Tingpai || wind != Wind::East)
             && !seat_shoupai.is_lizhi()
         {
             continue;
         }
         if let Shoupai::WaitingZimo(waiting) = seat_shoupai
-            && is_tenpai(waiting)
+            && is_tingpai(waiting)
         {
             shoupai[wind] = Some(seat_shoupai.clone());
             lianzhuang |=
-                rule.dealer_continuation == DealerContinuation::Tenpai && wind == Wind::East;
+                rule.dealer_continuation == DealerContinuation::Tingpai && wind == Wind::East;
         }
     }
     (shoupai, lianzhuang)
@@ -109,7 +109,7 @@ fn noten_penalty_fenpei(shoupai: &Seats<Option<Shoupai>>) -> Seats<i32> {
 /// 荒牌平局（流し満貫を含む）を通知する。
 pub(super) fn enter(ju: Ju, shared: &mut Shared) -> Phase {
     let rule = &shared.rule;
-    let (shoupai, mut lianzhuang) = tenpai_shoupai(&ju, shared);
+    let (shoupai, mut lianzhuang) = tingpai_shoupai(&ju, shared);
     let nagashi = rule.nagashi_mangan.then(|| nagashi_mangan(&ju)).flatten();
     let (kind, fenpei) = match nagashi {
         Some(fenpei) => (PingjuKind::NagashiMangan, fenpei),
