@@ -119,7 +119,7 @@ impl Dapai {
             discard,
             kind,
         } = self;
-        let winners = ju.collect_rons(shared, lunban, discard.tile);
+        let winners = ju.collect_rong(shared, lunban, discard.tile);
         for &wind in &winners {
             shared.say(wind, Utterance::Rong);
         }
@@ -128,7 +128,7 @@ impl Dapai {
             for &wind in &winners {
                 shoupai[wind] = Some(ju.shoupai[wind].clone());
             }
-            return pingju::abortive(ju, PingjuKind::TripleRon, shoupai, shared);
+            return pingju::abortive(ju, PingjuKind::TripleRong, shoupai, shared);
         }
         if !winners.is_empty() {
             return hule::start(ju, lunban, Cause::Dapai(discard.tile), winners, shared);

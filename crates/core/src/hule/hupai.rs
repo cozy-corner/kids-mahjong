@@ -31,7 +31,7 @@ pub(super) fn situational_yaku(param: &HuleParam, win: Win) -> HanList {
         Win::Houtei(_) => yaku.push((Yaku::Haidi(LastTile::Houtei), ONE)),
         Win::Lingshang => yaku.push((Yaku::Lingshang, ONE)),
         Win::Qianggang(_) => yaku.push((Yaku::Qianggang, ONE)),
-        Win::Tsumo | Win::Heavenly(_) | Win::Ron(_) => {}
+        Win::Tsumo | Win::Heavenly(_) | Win::Rong(_) => {}
     }
     yaku
 }
@@ -304,7 +304,7 @@ pub(super) fn qidui_yaku(tiles: &TileSet, completion: Completion) -> HanList {
 #[cfg(test)]
 mod tests {
     use super::super::tests::HanTable;
-    use super::super::{Jicun, Ron, hule};
+    use super::super::{Jicun, Rong, hule};
     use super::*;
     use crate::fulou::Relative;
     use crate::rule::Rule;
@@ -316,7 +316,7 @@ mod tests {
     fn win(ron: Option<&str>) -> Win {
         match ron {
             None => Win::Tsumo,
-            Some(s) => Win::Ron(Ron {
+            Some(s) => Win::Rong(Rong {
                 tile: Tile::parse(&s[..2]).unwrap(),
                 from: match &s[2..] {
                     "+" => Relative::Next,

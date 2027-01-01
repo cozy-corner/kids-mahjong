@@ -4,7 +4,7 @@ use crate::board::Board;
 use crate::choice::{self, Diyizimo, NGang, NengRong};
 use crate::fulou::{Chi, Daiminkan, Kan, Peng, Relative};
 use crate::he::He;
-use crate::hule::{Ron, Win};
+use crate::hule::{Rong, Win};
 use crate::message::{Dapai, Gang, Kaiju, Message};
 use crate::rule::Rule;
 use crate::seat::{PlayerId, Wind};
@@ -191,9 +191,9 @@ impl Player {
     }
 
     /// 他家の打牌か加槓でのロンの種類。ロンできる通知でなければ `None`。
-    pub fn ron_win(&self, message: &Message) -> Option<Win> {
+    pub fn rong_win(&self, message: &Message) -> Option<Win> {
         let own = self.menfeng();
-        let ron = |tile, menfeng| Ron {
+        let ron = |tile, menfeng| Rong {
             tile,
             from: own.relative_to(menfeng).expect("他家"),
         };
@@ -203,7 +203,7 @@ impl Player {
                 Some(if self.model.paishu().is_empty() {
                     Win::Houtei(ron)
                 } else {
-                    Win::Ron(ron)
+                    Win::Rong(ron)
                 })
             }
             Message::Gang(gang) if gang.menfeng != own => match gang.m {
@@ -300,7 +300,7 @@ impl Player {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hule::Ron;
+    use crate::hule::Rong;
     use crate::message::testing;
     use crate::message::testing::{dapai, fulou, gang, kaigang, tile, zimo};
     use crate::shoupai::{DiscardFrom, DiscardKind};
@@ -564,7 +564,7 @@ mod tests {
     }
 
     fn ron(s: &str) -> Win {
-        Win::Ron(Ron {
+        Win::Rong(Rong {
             tile: tile(s),
             from: Relative::Across,
         })
@@ -608,7 +608,7 @@ mod tests {
         let mut player = player(0, "m123p456s789z1122");
         let last = discard(OTHER, "z2");
         let allowed = |player: &Player| {
-            let win = player.ron_win(&last).unwrap();
+            let win = player.rong_win(&last).unwrap();
             player.allow_hule(player.shoupai(), win)
         };
         assert!(!allowed(&player));

@@ -102,7 +102,7 @@ fn action_gang(player: &Player, message: &Message) -> Vec<Reply> {
 
 fn rong(player: &Player, message: &Message) -> Option<Reply> {
     player
-        .ron_win(message)
+        .rong_win(message)
         .is_some_and(|win| player.allow_hule(player.shoupai(), win))
         .then_some(HULE)
 }

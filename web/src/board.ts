@@ -204,7 +204,7 @@ export class Board {
   private _pingju(pingju: Extract<wire.Msg, { pingju: object }>['pingju']): void {
     this._fadeSay();
     let duration = 0;
-    if (pingju.name === 'TripleRon') {
+    if (pingju.name === 'TripleRong') {
       duration = 400;
     } else if (this._lunban >= 0) {
       this._he(this._lunban).redraw();

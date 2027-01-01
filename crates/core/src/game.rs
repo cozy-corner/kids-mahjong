@@ -1443,7 +1443,7 @@ mod tests {
         );
         assert!(hules(&delivered).is_empty());
         let pingju = pingju_in(&delivered);
-        assert_eq!(pingju.kind, PingjuKind::TripleRon);
+        assert_eq!(pingju.kind, PingjuKind::TripleRong);
         assert_eq!(shown_seats(&pingju), [Wind::South, Wind::West, Wind::North]);
         assert_eq!(game.shared.defen[EAST], 25000);
         assert_eq!(game.shared.round.jicun.changbang, 1);
@@ -1460,7 +1460,7 @@ mod tests {
         );
         assert_eq!(
             pingju_in(&run(&mut game).delivered).kind,
-            PingjuKind::TripleRon
+            PingjuKind::TripleRong
         );
     }
 

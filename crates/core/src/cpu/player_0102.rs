@@ -107,7 +107,7 @@ impl Strategy for Player0102 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hule::Ron;
+    use crate::hule::Rong;
     use crate::message::Message;
     use crate::message::testing::{self, kan, tile, zimo};
     use crate::rule::Rule;
@@ -166,8 +166,8 @@ mod tests {
         (tile(s), DiscardFrom::Hand, DiscardKind::Normal)
     }
 
-    fn ron(s: &str) -> Ron {
-        Ron {
+    fn ron(s: &str) -> Rong {
+        Rong {
             tile: tile(s),
             from: Relative::Next,
         }
@@ -188,7 +188,7 @@ mod tests {
     #[test]
     fn select_hule_by_ron() {
         let table = Table::new("m123p456s789z1122");
-        assert!(table.cpu.select_hule(&table.player, Win::Ron(ron("z1"))));
+        assert!(table.cpu.select_hule(&table.player, Win::Rong(ron("z1"))));
     }
 
     #[test]

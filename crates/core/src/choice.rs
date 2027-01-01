@@ -5,7 +5,7 @@ mod dapai;
 pub(crate) use dapai::{DapaiResult, try_dapai};
 
 use crate::fulou::{Chi, Daiminkan, Kan, Peng, Relative};
-use crate::hule::{HuleParam, Jicun, Lizhi, LizhiKind, Ron, Win, hule, n_hule_mianzi};
+use crate::hule::{HuleParam, Jicun, Lizhi, LizhiKind, Rong, Win, hule, n_hule_mianzi};
 use crate::rule::{LizhiAnkan, Rule};
 use crate::seat::Wind;
 use crate::shan::TilesLeft;
@@ -247,12 +247,12 @@ pub fn allow_hule(
     menfeng: Wind,
     neng_rong: NengRong,
 ) -> bool {
-    let ron = win.ron();
+    let ron = win.rong();
     if ron.is_some() && neng_rong == NengRong::Furiten {
         return false;
     }
     let complete = match (shoupai, ron) {
-        (Shoupai::WaitingZimo(shoupai), Some(Ron { tile, .. })) => {
+        (Shoupai::WaitingZimo(shoupai), Some(Rong { tile, .. })) => {
             Shoupai::from(shoupai.clone().zimo(tile))
         }
         (_, Some(_)) => panic!("ロンはツモ待ちの手牌でする"),
@@ -636,7 +636,7 @@ mod tests {
     }
 
     fn ron(s: &str, from: Relative) -> Win {
-        Win::Ron(Ron {
+        Win::Rong(Rong {
             tile: tile(s),
             from,
         })
@@ -760,7 +760,7 @@ mod tests {
     /// 河底（山が尽きたあと）でも、ロン和了できる
     #[test]
     fn allow_hule_by_ron_on_the_last_discard() {
-        let win = Win::Houtei(Ron {
+        let win = Win::Houtei(Rong {
             tile: tile("z1"),
             from: Relative::Across,
         });
@@ -802,7 +802,7 @@ mod tests {
             ("m123p456s789z77,z3333", Win::Lingshang, Wind::South),
             (
                 "m123p456z1122,s789-",
-                Win::Qianggang(Ron {
+                Win::Qianggang(Rong {
                     tile: tile("z1"),
                     from: Relative::Across,
                 }),

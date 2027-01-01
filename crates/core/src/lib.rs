@@ -32,7 +32,7 @@ pub use game::{Game, Player, Response, State, Step, StepError, Utterance};
 pub use he::{Discarded, He};
 pub use hule::{
     Fu, HudiItem, HudiList, HudiRow, HuleDetail, HuleError, HuleParam, HuleParamError, HuleResult,
-    HuleValue, Jicun, Lizhi, LizhiKind, Ron, Win, hule,
+    HuleValue, Jicun, Lizhi, LizhiKind, Rong, Win, hule,
 };
 pub use message::{
     Dapai, Fulou as FulouMessage, Gang, Hule, Jieju, Kaigang, Kaiju, Message, Pingju, PingjuKind,

@@ -397,7 +397,7 @@ impl Board {
     }
 
     fn pingju(&mut self, pingju: &Pingju) {
-        if pingju.kind != PingjuKind::TripleRon {
+        if pingju.kind != PingjuKind::TripleRong {
             self.lizhi();
         }
         for wind in Wind::ALL {
@@ -988,7 +988,7 @@ mod tests {
             DiscardKind::Lizhi,
         );
         board.apply(&pingju(
-            PingjuKind::TripleRon,
+            PingjuKind::TripleRong,
             [None, None, None, None],
             [0; 4],
         ));

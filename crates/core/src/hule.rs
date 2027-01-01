@@ -19,7 +19,7 @@ use crate::yaku::{Han, Heavenly, Value, Yaku, YakumanCount, YakumanMultiple};
 pub use hudi::{Fu, HudiItem, HudiList, HudiRow};
 use hupai::HanList;
 use mianzi::Reading;
-pub use param::{HuleParam, HuleParamError, Jicun, Lizhi, LizhiKind, Ron, Win};
+pub use param::{HuleParam, HuleParamError, Jicun, Lizhi, LizhiKind, Rong, Win};
 use yakuman::Yakuman;
 
 /// 和了の判定に渡した手牌・和了の種類・場の条件が、矛盾しているときの誤り。
@@ -174,7 +174,7 @@ fn check_situation(
 
 fn winning_counts(shoupai: &impl ShoupaiView, win: Win) -> Result<(TileCounts, Tile), HuleError> {
     let mut counts = *shoupai.kind_counts();
-    let Some(Ron { tile, .. }) = win.ron() else {
+    let Some(Rong { tile, .. }) = win.rong() else {
         let drawn = shoupai.drawn_tile().ok_or(HuleError::TileCount)?;
         return Ok((counts, drawn));
     };
@@ -206,7 +206,7 @@ pub fn hule(
 ) -> Result<Option<HuleResult>, HuleError> {
     check_situation(shoupai, win, param)?;
     let (counts, win_tile) = winning_counts(shoupai, win)?;
-    let ron = win.ron();
+    let ron = win.rong();
     let mut tiles = shoupai.concealed_tiles();
     tiles.extend(shoupai.melds().iter().flat_map(|m| m.tiles()));
     tiles.extend(ron.map(|r| r.tile));
@@ -256,7 +256,7 @@ fn regular_result(
     win: Win,
     param: &HuleParam,
 ) -> Option<HuleResult> {
-    let ron = win.ron();
+    let ron = win.rong();
     let (hand_yaku, hudi) = match reading {
         Reading::Yiban(groups) => {
             let (hudi, parts) = hudi::get_hudi(
@@ -338,7 +338,7 @@ fn yakuman_result(yakuman: Yakuman, melds: &[Fulou], win: Win, param: &HuleParam
     let defen = defen::get_defen(
         defen::Base::Yakuman { total, pao },
         rule,
-        win.ron().map(|r| r.from),
+        win.rong().map(|r| r.from),
         param.menfeng,
         param.jicun,
     );
@@ -416,8 +416,8 @@ mod tests {
         })
     }
 
-    fn ron(s: &str, from: Relative) -> Ron {
-        Ron {
+    fn ron(s: &str, from: Relative) -> Rong {
+        Rong {
             tile: Tile::parse(s).unwrap(),
             from,
         }
@@ -450,7 +450,7 @@ mod tests {
     }
 
     fn rows_on_ron(h: &str, tile: &str) -> Vec<Row> {
-        rows(h, Win::Ron(ron(tile, Relative::Next)))
+        rows(h, Win::Rong(ron(tile, Relative::Next)))
     }
 
     #[test]
@@ -661,7 +661,7 @@ mod tests {
 
     #[test]
     fn winning_without_yaku_is_no_win() {
-        let win = Win::Ron(ron("z3", Relative::Next));
+        let win = Win::Rong(ron("z3", Relative::Next));
         assert_eq!(
             hule(&shoupai("m123p456s789m11z33"), win, &param()),
             Ok(None)
@@ -677,7 +677,7 @@ mod tests {
     #[test]
     fn tile_count_must_fit_the_win() {
         let p = param();
-        let ron_p5 = Win::Ron(ron("p5", Relative::Next));
+        let ron_p5 = Win::Rong(ron("p5", Relative::Next));
         let cases = [
             ("m234p456s789m66z1", Win::Tsumo),
             ("m234p456s789m66p55p5", ron_p5),
@@ -698,16 +698,16 @@ mod tests {
         let h = shoupai("m234s789z11p45,p555=");
         let p = param();
         assert_eq!(
-            hule(&h, Win::Ron(ron("p5", Relative::Next)), &p),
+            hule(&h, Win::Rong(ron("p5", Relative::Next)), &p),
             Err(HuleError::FifthTile)
         );
-        assert!(hule(&h, Win::Ron(ron("p3", Relative::Next)), &p).is_ok());
+        assert!(hule(&h, Win::Rong(ron("p3", Relative::Next)), &p).is_ok());
     }
 
     #[test]
     fn open_tanyao_follows_the_rule() {
         let h = shoupai("m2366p345678,s2-34");
-        let win = Win::Ron(ron("m4", Relative::Next));
+        let win = Win::Rong(ron("m4", Relative::Next));
         let r = hule(&h, win, &param()).unwrap().unwrap();
         assert_eq!(r.yaku, [(Yaku::Duanyaojiu, han(1))]);
         let closed_only = HuleParam {
@@ -722,7 +722,7 @@ mod tests {
 
     #[test]
     fn only_the_rows_of_melds_carry_their_fulou() {
-        let win = Win::Ron(ron("m1", Relative::Across));
+        let win = Win::Rong(ron("m1", Relative::Across));
         let result = hule(&shoupai("m23z55,p222=,z7777,s333-"), win, &param())
             .unwrap()
             .unwrap();
@@ -747,7 +747,7 @@ mod tests {
 
     #[test]
     fn an_open_ron_without_fu_counts_thirty_from_a_total_of_twenty() {
-        let win = Win::Ron(ron("m2", Relative::Across));
+        let win = Win::Rong(ron("m2", Relative::Across));
         let result = hule(&shoupai("m34p456s678p88,m567-"), win, &param())
             .unwrap()
             .unwrap();
@@ -759,7 +759,7 @@ mod tests {
 
     #[test]
     fn triplet_rows_say_whether_the_tile_is_a_terminal_or_honor() {
-        let win = Win::Ron(ron("z6", Relative::Across));
+        let win = Win::Rong(ron("z6", Relative::Across));
         let result = hule(&shoupai("m234s678s33z66,p222="), win, &param())
             .unwrap()
             .unwrap();
@@ -796,7 +796,7 @@ mod tests {
         let ura = ["p9"];
         let single = param_with(&["z1"], lizhi(LizhiKind::Single, false, &ura));
         let yifa = param_with(&["z1"], lizhi(LizhiKind::Single, true, &ura));
-        let m4 = Win::Ron(ron("m4", Relative::Next));
+        let m4 = Win::Rong(ron("m4", Relative::Next));
         let cases = [
             ("m23p456s789m11z333", m4, &single, HuleError::LizhiMismatch),
             (
@@ -840,7 +840,7 @@ mod tests {
             [(Yaku::Haidi(LastTile::Houtei), han(1))]
         );
         assert_eq!(
-            hule(&shoupai("m23p456s789m11z333"), Win::Ron(m4), &p),
+            hule(&shoupai("m23p456s789m11z333"), Win::Rong(m4), &p),
             Ok(None)
         );
     }
@@ -848,7 +848,7 @@ mod tests {
     #[test]
     fn highest_reading_wins() {
         let h = shoupai("m22233344p234s66");
-        let r = hule(&h, Win::Ron(ron("m4", Relative::Prev)), &param())
+        let r = hule(&h, Win::Rong(ron("m4", Relative::Prev)), &param())
             .unwrap()
             .unwrap();
         assert_eq!(
@@ -913,9 +913,13 @@ mod tests {
             ),
         ];
         for (h, tile, yaku, fu, score) in cases {
-            let r = hule(&shoupai(h), Win::Ron(ron(tile, Relative::Across)), &param())
-                .unwrap()
-                .unwrap();
+            let r = hule(
+                &shoupai(h),
+                Win::Rong(ron(tile, Relative::Across)),
+                &param(),
+            )
+            .unwrap()
+            .unwrap();
             let sum = yaku.iter().map(|(_, n)| n).sum();
             let yaku: Vec<_> = yaku.iter().map(|&(y, n)| (y, han(n))).collect();
             assert_eq!(r.yaku, yaku, "{h}");
@@ -927,7 +931,7 @@ mod tests {
     #[test]
     fn qidui_have_25_fu() {
         let p = param_with(&["p9"], None);
-        let win = Win::Ron(ron("s8", Relative::Across));
+        let win = Win::Rong(ron("s8", Relative::Across));
         let r = hule(&shoupai("m115599p2233s8z22"), win, &p)
             .unwrap()
             .unwrap();
@@ -1024,7 +1028,7 @@ mod tests {
     fn fu80_han1_dealer_ron() {
         assert_scored(
             "m22s888p34,z222+2,z4444",
-            Win::Ron(ron("p5", Relative::Across)),
+            Win::Rong(ron("p5", Relative::Across)),
             &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
             &[(Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1)],
             (1, 80),
@@ -1038,7 +1042,7 @@ mod tests {
     fn fu80_han2_non_dealer_ron() {
         assert_scored(
             "m22s888p34,z222+2,z4444",
-            Win::Ron(ron("p5", Relative::Prev)),
+            Win::Rong(ron("p5", Relative::Prev)),
             &seats_param(Rule::default(), Wind::South, Wind::South, "m6"),
             &[
                 (Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1),
@@ -1073,7 +1077,7 @@ mod tests {
     fn fu90_han1_dealer_ron() {
         assert_scored(
             "p88m123s99,s6666,z2222",
-            Win::Ron(ron("s9", Relative::Across)),
+            Win::Rong(ron("s9", Relative::Across)),
             &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
             &[(Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1)],
             (1, 90),
@@ -1087,7 +1091,7 @@ mod tests {
     fn fu90_han2_non_dealer_ron() {
         assert_scored(
             "p88m123s99,s6666,z2222",
-            Win::Ron(ron("s9", Relative::Prev)),
+            Win::Rong(ron("s9", Relative::Prev)),
             &seats_param(Rule::default(), Wind::South, Wind::South, "m6"),
             &[
                 (Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1),
@@ -1122,7 +1126,7 @@ mod tests {
     fn fu100_han1_dealer_ron() {
         assert_scored(
             "m22p345s67,z2222,s9999",
-            Win::Ron(ron("s8", Relative::Across)),
+            Win::Rong(ron("s8", Relative::Across)),
             &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
             &[(Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1)],
             (1, 100),
@@ -1136,7 +1140,7 @@ mod tests {
     fn fu100_han2_non_dealer_ron() {
         assert_scored(
             "m22p345s67,z2222,s9999",
-            Win::Ron(ron("s8", Relative::Prev)),
+            Win::Rong(ron("s8", Relative::Prev)),
             &seats_param(Rule::default(), Wind::South, Wind::South, "m6"),
             &[
                 (Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1),
@@ -1167,7 +1171,7 @@ mod tests {
     fn fu110_han1_dealer_ron() {
         assert_scored(
             "m234z1177,p1111,s9999",
-            Win::Ron(ron("z7", Relative::Across)),
+            Win::Rong(ron("z7", Relative::Across)),
             &seats_param(Rule::default(), Wind::East, Wind::East, "m6"),
             &[(Yaku::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::Red)), 1)],
             (1, 110),
@@ -1181,7 +1185,7 @@ mod tests {
     fn fu110_han2_non_dealer_ron() {
         assert_scored(
             "m234z2277,p1111,z5555",
-            Win::Ron(ron("z7", Relative::Prev)),
+            Win::Rong(ron("z7", Relative::Prev)),
             &seats_param(Rule::default(), Wind::South, Wind::South, "m6"),
             &[
                 (Yaku::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::White)), 1),
@@ -1215,7 +1219,7 @@ mod tests {
     fn closed_tanyao_is_a_yaku_without_open_tanyao() {
         assert_scored(
             "m22555p234777s78",
-            Win::Ron(ron("s6", Relative::Across)),
+            Win::Rong(ron("s6", Relative::Across)),
             &seats_param(
                 Rule {
                     open_tanyao: false,
@@ -1262,7 +1266,7 @@ mod tests {
     #[test]
     fn an_open_pinfu_is_no_win() {
         let param = seats_param(Rule::default(), Wind::East, Wind::South, "m6");
-        let win = Win::Ron(ron("p9", Relative::Across));
+        let win = Win::Rong(ron("p9", Relative::Across));
         assert_eq!(hule(&shoupai("z33m234456p78,s1-23"), win, &param), Ok(None));
     }
 
@@ -1270,7 +1274,7 @@ mod tests {
     #[test]
     fn dora_alone_is_no_win() {
         let param = seats_param(Rule::default(), Wind::East, Wind::South, "m2");
-        let win = Win::Ron(ron("s3", Relative::Across));
+        let win = Win::Rong(ron("s3", Relative::Across));
         assert_eq!(hule(&shoupai("m344556s24678z66"), win, &param), Ok(None));
     }
 }

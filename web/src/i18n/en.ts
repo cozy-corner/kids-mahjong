@@ -121,7 +121,7 @@ export const en: Dictionary = {
     FourWinds: 'Four winds',
     FourKan: 'Four kans',
     FourLizhi: 'Four riichi',
-    TripleRon: 'Triple ron',
+    TripleRong: 'Triple ron',
   },
   hudi: {
     Fudi: 'Base',

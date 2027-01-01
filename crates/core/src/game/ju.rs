@@ -5,7 +5,7 @@ use super::hule::Cause;
 use crate::choice::{DapaiResult, Diyizimo, NGang, NengRong, allow_hule, try_dapai};
 use crate::fulou::Relative;
 use crate::he::He;
-use crate::hule::{LizhiKind, Ron, Win};
+use crate::hule::{LizhiKind, Rong, Win};
 use crate::message::{Kaigang, Message, Reply};
 use crate::seat::{PlayerId, Seats, Wind};
 use crate::seating::Seating;
@@ -102,7 +102,7 @@ impl Ju {
 
     pub(super) fn win_for(&self, menfeng: Wind, lunban: Wind, cause: Cause) -> Win {
         let last = self.shan.paishu().is_empty();
-        let ron_on = |tile| Ron {
+        let ron_on = |tile| Rong {
             tile,
             from: menfeng
                 .relative_to(lunban)
@@ -124,7 +124,7 @@ impl Ju {
                 if last {
                     Win::Houtei(ron)
                 } else {
-                    Win::Ron(ron)
+                    Win::Rong(ron)
                 }
             }
             Cause::Qianggang(kakan) => Win::Qianggang(ron_on(kakan.added())),
@@ -159,7 +159,7 @@ impl Ju {
         shared.notify_players(self.to_all(&message));
     }
 
-    fn miss_ron(&mut self, menfeng: Wind, tile: Tile) {
+    fn miss_rong(&mut self, menfeng: Wind, tile: Tile) {
         let Shoupai::WaitingZimo(shoupai) = &self.shoupai[menfeng] else {
             panic!("ツモ牌か副露直後の牌がない");
         };
@@ -169,7 +169,7 @@ impl Ju {
     }
 
     /// `lunban` の席が出した `tile` に、和了を返答した席を、和了の順に集める。和了しなかった席は、和了できたならフリテンにする。
-    pub(super) fn collect_rons(
+    pub(super) fn collect_rong(
         &mut self,
         shared: &Shared,
         lunban: Wind,
@@ -186,7 +186,7 @@ impl Ju {
                 }
                 winners.push_back(menfeng);
             } else {
-                self.miss_ron(menfeng, tile);
+                self.miss_rong(menfeng, tile);
             }
         }
         winners
