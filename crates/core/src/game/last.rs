@@ -1,4 +1,4 @@
-use super::{Phase, Shared, qipai};
+use super::{Shared, Status, qipai};
 use crate::message::{Jieju, Message, Placing};
 use crate::rule::{Extension, GameLength, RankPoint};
 use crate::seat::{PlayerId, Players, Wind};
@@ -37,7 +37,7 @@ fn from_qijia(qijia: PlayerId) -> [PlayerId; 4] {
 
 /// 局が終わった後、局を進めて、次の局か終局へ移る。
 /// `lianzhuang` は親の連荘、`no_game` は途中流局。
-pub(super) fn last(shared: &mut Shared, lianzhuang: bool, no_game: bool) -> Phase {
+pub(super) fn last(shared: &mut Shared, lianzhuang: bool, no_game: bool) -> Status {
     let mut sum = sum_jushu(shared.round);
     if !lianzhuang {
         sum += 1;
@@ -89,7 +89,7 @@ pub(super) fn last(shared: &mut Shared, lianzhuang: bool, no_game: bool) -> Phas
 }
 
 /// 順位・順位点を計算して、終局を通知する。
-fn jieju(shared: &mut Shared) -> Phase {
+fn jieju(shared: &mut Shared) -> Status {
     let mut paiming: Vec<PlayerId> = Vec::new();
     for id in from_qijia(shared.qijia) {
         let at = paiming
@@ -108,7 +108,7 @@ fn jieju(shared: &mut Shared) -> Phase {
         point,
     });
     let messages = PlayerId::ALL.map(|id| (id, message.clone())).to_vec();
-    let phase = Phase::Jieju;
+    let phase = Status::Jieju;
     shared.call_players(&phase, messages);
     phase
 }
@@ -198,7 +198,7 @@ mod tests {
     const ASCENDING: [i32; 4] = [10000, 20000, 30000, 40000];
 
     fn finished(game: &mut Game, lianzhuang: bool, no_game: bool) -> bool {
-        matches!(last(&mut game.shared, lianzhuang, no_game), Phase::Jieju)
+        matches!(last(&mut game.shared, lianzhuang, no_game), Status::Jieju)
     }
 
     fn round_of(game: &Game) -> (Wind, u8) {
@@ -375,7 +375,7 @@ mod tests {
     }
 
     fn jieju_of(game: &mut Game) -> Jieju {
-        let Phase::Jieju = jieju(&mut game.shared) else {
+        let Status::Jieju = jieju(&mut game.shared) else {
             panic!("終局する");
         };
         let delivered = std::mem::take(&mut game.shared.delivered);

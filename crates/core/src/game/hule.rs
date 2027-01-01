@@ -2,7 +2,7 @@ use std::collections::VecDeque;
 
 use super::ju::Ju;
 use super::last;
-use super::{Phase, Shared};
+use super::{Shared, Status};
 use crate::fulou::Kakan;
 use crate::hule::{HuleParam, Lizhi, Win, hule};
 use crate::message::{self, Message, Reply};
@@ -36,7 +36,7 @@ pub(super) fn start(
     cause: Cause,
     winners: VecDeque<Wind>,
     shared: &mut Shared,
-) -> Phase {
+) -> Status {
     ju.shan.close();
     announce(ju, lunban, cause, winners, false, shared)
 }
@@ -48,7 +48,7 @@ fn announce(
     mut winners: VecDeque<Wind>,
     lianzhuang: bool,
     shared: &mut Shared,
-) -> Phase {
+) -> Status {
     let menfeng = winners.pop_front().unwrap_or(lunban);
     let win = ju.win_for(menfeng, lunban, cause);
     let shoupai = ju.shoupai[menfeng].clone();
@@ -91,7 +91,7 @@ fn announce(
         result,
     });
     let messages = ju.to_all(&message);
-    let phase = Phase::Hule(Hule {
+    let phase = Status::Hule(Hule {
         ju,
         lunban,
         cause,
@@ -108,7 +108,7 @@ impl Hule {
         reply == Reply::None
     }
 
-    pub(super) fn next(self, shared: &mut Shared) -> Phase {
+    pub(super) fn next(self, shared: &mut Shared) -> Status {
         let Hule {
             ju,
             lunban,

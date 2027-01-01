@@ -1,6 +1,6 @@
 use super::ju::Ju;
 use super::last;
-use super::{Phase, Shared};
+use super::{Shared, Status};
 use crate::choice::is_tingpai;
 use crate::message::{self, Message, PingjuKind, Reply};
 use crate::rule::{GameLength, Lianzhuang};
@@ -106,7 +106,7 @@ fn noten_penalty_fenpei(shoupai: &Seats<Option<Shoupai>>) -> Seats<i32> {
 }
 
 /// 荒牌平局（流し満貫を含む）を通知する。
-pub(super) fn enter(ju: Ju, shared: &mut Shared) -> Phase {
+pub(super) fn enter(ju: Ju, shared: &mut Shared) -> Status {
     let rule = &shared.rule;
     let (shoupai, mut lianzhuang) = tingpai_shoupai(&ju, shared);
     let nagashi = rule.nagashi_mangan.then(|| nagashi_mangan(&ju)).flatten();
@@ -127,7 +127,7 @@ pub(super) fn abortive(
     kind: PingjuKind,
     shoupai: Seats<Option<Shoupai>>,
     shared: &mut Shared,
-) -> Phase {
+) -> Status {
     announce(ju, kind, shoupai, Seats::from([0; 4]), true, true, shared)
 }
 
@@ -139,14 +139,14 @@ fn announce(
     lianzhuang: bool,
     no_game: bool,
     shared: &mut Shared,
-) -> Phase {
+) -> Status {
     let message = Message::Pingju(message::Pingju {
         kind,
         shoupai,
         fenpei,
     });
     let messages = ju.to_all(&message);
-    let phase = Phase::Pingju(Pingju {
+    let phase = Status::Pingju(Pingju {
         ju,
         fenpei,
         lianzhuang,
@@ -161,7 +161,7 @@ impl Pingju {
         reply == Reply::None
     }
 
-    pub(super) fn next(self, shared: &mut Shared) -> Phase {
+    pub(super) fn next(self, shared: &mut Shared) -> Status {
         shared.pay(&self.ju.seating, self.fenpei);
         shared.round.jicun.changbang += 1;
         last::last(shared, self.lianzhuang, self.no_game)
