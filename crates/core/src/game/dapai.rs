@@ -69,7 +69,7 @@ pub(super) fn enter(mut ju: Ju, lunban: Wind, result: DapaiResult, shared: &mut 
 }
 
 /// 4つ目の槓が出て、4つとも1人の槓ではない（四槓子の可能性がない）か。
-fn is_four_kan_draw(ju: &Ju) -> bool {
+fn is_four_gang_draw(ju: &Ju) -> bool {
     let kans = |wind| {
         ju.shoupai[wind]
             .melds()
@@ -148,8 +148,8 @@ impl Dapai {
                 return pingju::abortive(ju, PingjuKind::FourWinds, no_shoupai(), shared);
             }
         }
-        if shared.rule.abortive_draws && is_four_kan_draw(&ju) {
-            return pingju::abortive(ju, PingjuKind::FourKan, no_shoupai(), shared);
+        if shared.rule.abortive_draws && is_four_gang_draw(&ju) {
+            return pingju::abortive(ju, PingjuKind::FourGang, no_shoupai(), shared);
         }
         if ju.shan.paishu().is_empty() {
             return pingju::enter(ju, shared);

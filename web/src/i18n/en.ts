@@ -119,7 +119,7 @@ export const en: Dictionary = {
     NagashiMangan: 'Nagashi mangan',
     KyuushuKyuuhai: 'Nine terminals and honors',
     FourWinds: 'Four winds',
-    FourKan: 'Four kans',
+    FourGang: 'Four kans',
     FourLizhi: 'Four riichi',
     TripleRong: 'Triple ron',
   },

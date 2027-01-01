@@ -11,7 +11,7 @@ use crate::shoupai::gang_shoupai;
 pub(super) struct Gang {
     ju: Ju,
     lunban: Wind,
-    kan: Kan,
+    gang: Kan,
 }
 
 pub(super) fn enter(mut ju: Ju, lunban: Wind, kan: Kan, shared: &mut Shared) -> Phase {
@@ -29,7 +29,11 @@ pub(super) fn enter(mut ju: Ju, lunban: Wind, kan: Kan, shared: &mut Shared) -> 
         m: kan,
     });
     let messages = ju.to_all(&message);
-    let phase = Phase::Gang(Gang { ju, lunban, kan });
+    let phase = Phase::Gang(Gang {
+        ju,
+        lunban,
+        gang: kan,
+    });
     shared.call_players(&phase, messages);
     phase
 }
@@ -40,7 +44,7 @@ impl Gang {
         if menfeng == self.lunban {
             return reply == Reply::None;
         }
-        match (reply, self.kan) {
+        match (reply, self.gang) {
             (Reply::None, _) => true,
             (Reply::Hule, Kan::Kakan(kakan)) => {
                 self.ju
@@ -54,7 +58,7 @@ impl Gang {
         let Gang {
             mut ju,
             lunban,
-            kan,
+            gang: kan,
         } = self;
         let Kan::Kakan(kakan) = kan else {
             return zimo::gangzimo(ju, lunban, kan.into(), shared);
