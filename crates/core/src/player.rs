@@ -97,7 +97,7 @@ impl Player {
         if dapai.menfeng == self.menfeng() {
             self.diyizimo = Diyizimo::No;
             let he = self.he();
-            if self.hulepai().into_iter().any(|tile| he.find(tile)) {
+            if self.hulepai().into_iter().any(|pai| he.find(pai)) {
                 self.neng_rong = NengRong::Furiten;
             }
         } else if self.is_waiting_on(dapai.dapai.pai) {
@@ -114,10 +114,10 @@ impl Player {
         }
     }
 
-    fn is_waiting_on(&self, tile: Pai) -> bool {
+    fn is_waiting_on(&self, pai: Pai) -> bool {
         self.hulepai()
             .into_iter()
-            .any(|wait| wait.kind() == tile.kind())
+            .any(|wait| wait.kind() == pai.kind())
     }
 
     /// 自席の手牌。配牌の前は panic する。
@@ -193,21 +193,21 @@ impl Player {
     /// 他家の打牌か加槓でのロンの種類。ロンできる通知でなければ `None`。
     pub fn rong_win(&self, message: &Message) -> Option<Win> {
         let own = self.menfeng();
-        let ron = |tile, menfeng| Rong {
-            pai: tile,
+        let rong = |pai, menfeng| Rong {
+            pai,
             from: own.relative_to(menfeng).expect("他家"),
         };
         match message {
             Message::Dapai(dapai) if dapai.menfeng != own => {
-                let ron = ron(dapai.dapai.pai, dapai.menfeng);
+                let rong = rong(dapai.dapai.pai, dapai.menfeng);
                 Some(if self.model.paishu().is_empty() {
-                    Win::Houtei(ron)
+                    Win::Houtei(rong)
                 } else {
-                    Win::Rong(ron)
+                    Win::Rong(rong)
                 })
             }
             Message::Gang(gang) if gang.menfeng != own => match gang.m {
-                Kan::Kakan(kakan) => Some(Win::Qianggang(ron(kakan.added(), gang.menfeng))),
+                Kan::Kakan(kakan) => Some(Win::Qianggang(rong(kakan.added(), gang.menfeng))),
                 Kan::Ankan(_) => None,
             },
             _ => None,
@@ -220,28 +220,28 @@ impl Player {
     }
 
     /// 上家の打牌 `tile` をチーする候補。
-    pub fn get_chi_mianzi(&self, shoupai: &Shoupai, tile: Pai, from: Relative) -> Option<Vec<Chi>> {
-        choice::get_chi_mianzi(&self.rule, shoupai, tile, from, self.model.paishu())
+    pub fn get_chi_mianzi(&self, shoupai: &Shoupai, pai: Pai, from: Relative) -> Option<Vec<Chi>> {
+        choice::get_chi_mianzi(&self.rule, shoupai, pai, from, self.model.paishu())
     }
 
     /// 他家の打牌 `tile` をポンする候補。
     pub fn get_peng_mianzi(
         &self,
         shoupai: &Shoupai,
-        tile: Pai,
+        pai: Pai,
         from: Relative,
     ) -> Option<Vec<Peng>> {
-        choice::get_peng_mianzi(shoupai, tile, from, self.model.paishu())
+        choice::get_peng_mianzi(shoupai, pai, from, self.model.paishu())
     }
 
     /// 他家の打牌 `tile` を大明槓する候補。
     pub fn get_daiminkan_mianzi(
         &self,
         shoupai: &Shoupai,
-        tile: Pai,
+        pai: Pai,
         from: Relative,
     ) -> Option<Vec<Daiminkan>> {
-        choice::get_daiminkan_mianzi(shoupai, tile, from, self.model.paishu(), self.n_gang)
+        choice::get_daiminkan_mianzi(shoupai, pai, from, self.model.paishu(), self.n_gang)
     }
 
     /// ツモ牌のあとの加槓・暗槓の候補。
@@ -255,11 +255,11 @@ impl Player {
     }
 
     /// 打牌 `discard` でリーチを宣言できるか。`discard` が手牌に合わなければ panic する。
-    pub fn allow_lizhi_with(&self, shoupai: &Shoupai, discard: Discard) -> bool {
+    pub fn allow_lizhi_with(&self, shoupai: &Shoupai, dapai: Discard) -> bool {
         choice::allow_lizhi_with(
             &self.rule,
             shoupai,
-            discard,
+            dapai,
             self.model.paishu(),
             self.defen(),
         )
@@ -558,7 +558,7 @@ mod tests {
         assert_eq!(player(0, "m135p246s789z1234").hulepai(), []);
     }
 
-    fn ron(s: &str) -> Win {
+    fn rong(s: &str) -> Win {
         Win::Rong(Rong {
             pai: pai(s),
             from: Relative::Across,
@@ -568,7 +568,7 @@ mod tests {
     #[test]
     fn a_furiten_player_cannot_win_by_ron() {
         let clean = player(0, "m123p46s789z11122");
-        assert!(clean.allow_hule(clean.shoupai(), ron("p5")));
+        assert!(clean.allow_hule(clean.shoupai(), rong("p5")));
 
         let mut furiten = player(0, "m123p46s789z11122");
         feed(
@@ -579,7 +579,7 @@ mod tests {
             ],
         );
         assert_eq!(furiten.neng_rong(), NengRong::Furiten);
-        assert!(!furiten.allow_hule(furiten.shoupai(), ron("p5")));
+        assert!(!furiten.allow_hule(furiten.shoupai(), rong("p5")));
     }
 
     #[test]

@@ -32,7 +32,7 @@ impl Xiangting {
     }
 
     fn lowered_by(self, steps: u8) -> Xiangting {
-        (0..steps).fold(self, |shanten, _| shanten.lowered())
+        (0..steps).fold(self, |xiangting, _| xiangting.lowered())
     }
 }
 
@@ -72,8 +72,8 @@ struct Split {
     b: Groups,
 }
 
-fn formula(mut m: u8, mut d: u8, mut g: u8, has_pair: bool) -> Xiangting {
-    let n = if has_pair { 4 } else { 5 };
+fn formula(mut m: u8, mut d: u8, mut g: u8, has_jiangpai: bool) -> Xiangting {
+    let n = if has_jiangpai { 4 } else { 5 };
     if m > 4 {
         d += m - 4;
         m = 4;
@@ -85,30 +85,30 @@ fn formula(mut m: u8, mut d: u8, mut g: u8, has_pair: bool) -> Xiangting {
     if m + d + g > n {
         g = n - m - d;
     }
-    if has_pair {
+    if has_jiangpai {
         d += 1;
     }
     Xiangting::THIRTEEN.lowered_by(m * 3 + d * 2 + g)
 }
 
 fn dazi(suit: &[u8; SUIT_LEN]) -> Split {
-    let mut tiles = 0;
-    let mut pairs = 0;
-    let mut singles = 0;
+    let mut pai = 0;
+    let mut dazi = 0;
+    let mut guli = 0;
     for n in 0..SUIT_LEN {
-        tiles += suit[n];
+        pai += suit[n];
         if n + 2 < SUIT_LEN && suit[n + 1] == 0 && suit[n + 2] == 0 {
-            pairs += tiles >> 1;
-            singles += tiles % 2;
-            tiles = 0;
+            dazi += pai >> 1;
+            guli += pai % 2;
+            pai = 0;
         }
     }
-    pairs += tiles >> 1;
-    singles += tiles % 2;
+    dazi += pai >> 1;
+    guli += pai % 2;
     let x = Groups {
         sets: 0,
-        dazi: pairs,
-        guli: singles,
+        dazi,
+        guli,
     };
     Split { a: x, b: x }
 }
@@ -153,15 +153,15 @@ fn split_suit(suit: &mut [u8; SUIT_LEN], n: usize) -> Split {
     max
 }
 
-fn all_groups(counts: &PaiCounts, n_fulou: NFulou, has_pair: bool) -> Xiangting {
+fn all_groups(counts: &PaiCounts, n_fulou: NFulou, has_jiangpai: bool) -> Xiangting {
     let mut splits = [Split::default(); 3];
     for (split, suit) in splits.iter_mut().zip(Suit::ALL) {
         *split = split_suit(&mut counts.suit_counts(suit), 0);
     }
 
     let mut z = Groups::default();
-    for honor in Zipai::ALL {
-        match counts[PaiKind::Zipai(honor)].get() {
+    for zipai in Zipai::ALL {
+        match counts[PaiKind::Zipai(zipai)].get() {
             3.. => z.sets += 1,
             2 => z.dazi += 1,
             1 => z.guli += 1,
@@ -178,7 +178,7 @@ fn all_groups(counts: &PaiCounts, n_fulou: NFulou, has_pair: bool) -> Xiangting 
                     ..Groups::default()
                 };
                 let x = after_fulou + m + p + s + z;
-                min = min.min(formula(x.sets, x.dazi, x.guli, has_pair));
+                min = min.min(formula(x.sets, x.dazi, x.guli, has_jiangpai));
             }
         }
     }
@@ -202,35 +202,35 @@ fn yiban(counts: &PaiCounts, n_fulou: NFulou, drawn_from_fulou: bool) -> Xiangti
 
 fn guoshi(counts: &PaiCounts) -> Xiangting {
     let mut kinds = 0;
-    let mut has_pair = false;
+    let mut has_jiangpai = false;
     for (kind, c) in counts.iter() {
         if kind.is_yaojiu() {
             if c >= NPai::ONE {
                 kinds += 1;
             }
             if c >= NPai::TWO {
-                has_pair = true;
+                has_jiangpai = true;
             }
         }
     }
-    Xiangting::THIRTEEN.lowered_by(kinds + u8::from(has_pair))
+    Xiangting::THIRTEEN.lowered_by(kinds + u8::from(has_jiangpai))
 }
 
 fn qidui(counts: &PaiCounts) -> Xiangting {
-    let mut pairs = 0;
-    let mut singles = 0;
+    let mut duizi = 0;
+    let mut guli = 0;
     for (_, c) in counts.iter() {
         if c >= NPai::TWO {
-            pairs += 1;
+            duizi += 1;
         } else if c == NPai::ONE {
-            singles += 1;
+            guli += 1;
         }
     }
-    pairs = pairs.min(7);
-    if pairs + singles > 7 {
-        singles = 7 - pairs;
+    duizi = duizi.min(7);
+    if duizi + guli > 7 {
+        guli = 7 - duizi;
     }
-    Xiangting::THIRTEEN.lowered_by(pairs * 2 + singles)
+    Xiangting::THIRTEEN.lowered_by(duizi * 2 + guli)
 }
 
 /// 面子と雀頭で作る一般形の向聴数を返す。

@@ -170,19 +170,19 @@ pub(crate) const N_KIND: usize = 34;
 
 impl PaiKind {
     pub(crate) fn all() -> impl Iterator<Item = PaiKind> {
-        let numbers = Suit::ALL.into_iter().flat_map(|suit| {
+        let shupai = Suit::ALL.into_iter().flat_map(|suit| {
             Rank::ALL
                 .into_iter()
                 .map(move |rank| PaiKind::Shupai(suit, rank))
         });
-        numbers.chain(Zipai::ALL.into_iter().map(PaiKind::Zipai))
+        shupai.chain(Zipai::ALL.into_iter().map(PaiKind::Zipai))
     }
 
     /// ドラ表示牌 `indicator` が指す、ドラの牌種。数牌は次の数字（9の次は1）、風牌は東南西北の順、三元牌は白發中の順。
     pub fn zhenbaopai(indicator: PaiKind) -> PaiKind {
         match indicator {
             PaiKind::Shupai(suit, rank) => PaiKind::Shupai(suit, rank.next_wrapping()),
-            PaiKind::Zipai(honor) => PaiKind::Zipai(match honor {
+            PaiKind::Zipai(zipai) => PaiKind::Zipai(match zipai {
                 Zipai::East => Zipai::South,
                 Zipai::South => Zipai::West,
                 Zipai::West => Zipai::North,
@@ -252,10 +252,10 @@ pub struct Pai {
 
 impl Pai {
     /// 牌を作る。5の数牌以外を赤にしようとすると `ParseError::InvalidPai`。
-    pub fn new(kind: PaiKind, red: bool) -> Result<Pai, ParseError> {
+    pub fn new(kind: PaiKind, hongpai: bool) -> Result<Pai, ParseError> {
         match kind {
-            PaiKind::Shupai(_, rank) if rank.get() == 5 => Ok(Pai { kind, hongpai: red }),
-            _ if !red => Ok(Pai { kind, hongpai: red }),
+            PaiKind::Shupai(_, rank) if rank.get() == 5 => Ok(Pai { kind, hongpai }),
+            _ if !hongpai => Ok(Pai { kind, hongpai }),
             _ => Err(ParseError::InvalidPai),
         }
     }
@@ -297,8 +297,8 @@ impl Pai {
 
     pub(crate) fn from_chars(suit: char, digit: char) -> Result<Pai, ParseError> {
         if suit == ZIPAI_LETTER {
-            let honor = Zipai::from_digit(digit).ok_or(ParseError::InvalidPai)?;
-            return Ok(Pai::plain(PaiKind::Zipai(honor)));
+            let zipai = Zipai::from_digit(digit).ok_or(ParseError::InvalidPai)?;
+            return Ok(Pai::plain(PaiKind::Zipai(zipai)));
         }
         let suit = Suit::from_letter(suit).ok_or(ParseError::InvalidPai)?;
         if digit == HONGPAI_DIGIT {
@@ -312,7 +312,7 @@ impl Pai {
         match self.kind {
             PaiKind::Shupai(_, _) if self.hongpai => HONGPAI_DIGIT,
             PaiKind::Shupai(_, rank) => rank.digit(),
-            PaiKind::Zipai(honor) => honor.digit(),
+            PaiKind::Zipai(zipai) => zipai.digit(),
         }
     }
 }
@@ -380,9 +380,9 @@ mod tests {
         assert_eq!(Pai::parse("z0"), Err(ParseError::InvalidPai));
         let three = Pai::parse("m3").unwrap();
         assert_eq!(Pai::new(three.kind(), true), Err(ParseError::InvalidPai));
-        let red = Pai::parse("p0").unwrap();
-        assert!(red.is_hongpai());
-        assert_eq!(red.to_string(), "p0");
+        let hongpai = Pai::parse("p0").unwrap();
+        assert!(hongpai.is_hongpai());
+        assert_eq!(hongpai.to_string(), "p0");
         assert_eq!(Pai::parse("z7").unwrap().to_string(), "z7");
         assert_eq!(Pai::parse("s5").unwrap().to_string(), "s5");
         assert_eq!(Pai::parse("m55"), Err(ParseError::InvalidPai));
@@ -390,10 +390,10 @@ mod tests {
 
     #[test]
     fn numeric_tiles_convert_to_and_from_tiles() {
-        let red = Pai::parse("s0").unwrap();
-        let n = Shupai::try_from(red).unwrap();
+        let hongpai = Pai::parse("s0").unwrap();
+        let n = Shupai::try_from(hongpai).unwrap();
         assert_eq!((n.suit(), n.rank().get()), (Suit::Sou, 5));
-        assert_eq!(Pai::from(n), red);
+        assert_eq!(Pai::from(n), hongpai);
         assert_eq!(
             Shupai::try_from(Pai::parse("z1").unwrap()),
             Err(ParseError::InvalidPai)
@@ -403,8 +403,8 @@ mod tests {
     #[test]
     fn digits_roundtrip_through_notation() {
         for kind in PaiKind::all() {
-            let tile = Pai::plain(kind);
-            assert_eq!(Pai::parse(&tile.to_string()), Ok(tile));
+            let pai = Pai::plain(kind);
+            assert_eq!(Pai::parse(&pai.to_string()), Ok(pai));
         }
         assert_eq!(Rank::ALL.map(Rank::get), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
         assert!(Rank::new(0).is_none());
@@ -424,7 +424,7 @@ mod tests {
     /// 一萬 → 二萬 / 九萬 → 一萬 / 赤五萬 → 六萬 / 東 → 南 / 北 → 東 / 白 → 發 / 中 → 白（筒子・索子も同じ）
     #[test]
     fn zhenbaopai_of_the_indicator() {
-        for (indicator, dora) in [
+        for (indicator, baopai) in [
             ("m1", "m2"),
             ("m9", "m1"),
             ("m0", "m6"),
@@ -440,8 +440,8 @@ mod tests {
             ("z7", "z5"),
         ] {
             let indicator = Pai::parse(indicator).unwrap().kind();
-            let dora = Pai::parse(dora).unwrap().kind();
-            assert_eq!(PaiKind::zhenbaopai(indicator), dora);
+            let baopai = Pai::parse(baopai).unwrap().kind();
+            assert_eq!(PaiKind::zhenbaopai(indicator), baopai);
         }
     }
 

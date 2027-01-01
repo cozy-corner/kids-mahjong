@@ -4,7 +4,7 @@ use super::ju::Ju;
 use super::last;
 use super::{Shared, Status};
 use crate::fulou::Kakan;
-use crate::hule::{HuleParam, Lizhi, Win, hule};
+use crate::hule::{HuleParam, Lizhi, Win};
 use crate::message::{self, Message, Reply};
 use crate::pai::Pai;
 use crate::rule::{GameLength, Lianzhuang};
@@ -34,30 +34,30 @@ pub(super) fn start(
     mut ju: Ju,
     lunban: Wind,
     cause: Cause,
-    winners: VecDeque<Wind>,
+    hule: VecDeque<Wind>,
     shared: &mut Shared,
 ) -> Status {
     ju.shan.close();
-    announce(ju, lunban, cause, winners, false, shared)
+    announce(ju, lunban, cause, hule, false, shared)
 }
 
 fn announce(
     ju: Ju,
     lunban: Wind,
     cause: Cause,
-    mut winners: VecDeque<Wind>,
+    mut hule: VecDeque<Wind>,
     lianzhuang: bool,
     shared: &mut Shared,
 ) -> Status {
-    let menfeng = winners.pop_front().unwrap_or(lunban);
+    let menfeng = hule.pop_front().unwrap_or(lunban);
     let win = ju.win_for(menfeng, lunban, cause);
     let shoupai = ju.shoupai[menfeng].clone();
-    let ura_dora = ju.shan.fubaopai().map(<[Pai]>::to_vec);
-    let fubaopai = ju.lizhi[menfeng].and(ura_dora.clone());
+    let shan_fubaopai = ju.shan.fubaopai().map(<[Pai]>::to_vec);
+    let fubaopai = ju.lizhi[menfeng].and(shan_fubaopai.clone());
     let lizhi = ju.lizhi[menfeng].map(|kind| Lizhi {
         kind,
         yifa: ju.yifa[menfeng],
-        fubaopai: ura_dora.unwrap_or_default(),
+        fubaopai: shan_fubaopai.unwrap_or_default(),
     });
     let param = HuleParam::new(
         shared.rule.clone(),
@@ -68,14 +68,14 @@ fn announce(
         shared.round.jicun,
     )
     .expect("場の条件がルールに合う");
-    let result = hule(&shoupai, win, &param)
+    let result = crate::hule::hule(&shoupai, win, &param)
         .expect("和了の種類と場の条件が手牌に合う")
         .expect("和了の検査を通した手牌に役がある");
     let (shoupai, baojia) = match (shoupai, win) {
         (
             Shoupai::WaitingZimo(shoupai),
-            Win::Rong(ron) | Win::Qianggang(ron) | Win::Houtei(ron),
-        ) => (shoupai.zimo(ron.pai), Some(lunban)),
+            Win::Rong(rong) | Win::Qianggang(rong) | Win::Houtei(rong),
+        ) => (shoupai.zimo(rong.pai), Some(lunban)),
         (Shoupai::AfterZimo(shoupai), _) => (shoupai, None),
         _ => panic!("和了の種類が手牌に合う"),
     };
@@ -96,7 +96,7 @@ fn announce(
         lunban,
         cause,
         fenpei,
-        hule: winners,
+        hule,
         lianzhuang: lianzhuang || dealer_stays,
     });
     shared.call_players(&status, messages);
@@ -114,14 +114,14 @@ impl Hule {
             lunban,
             cause,
             fenpei,
-            hule: winners,
+            hule,
             lianzhuang,
         } = self;
         shared.pay(&ju.seating, fenpei);
         shared.round.jicun.changbang = 0;
         shared.round.jicun.lizhibang = 0;
-        if !winners.is_empty() {
-            return announce(ju, lunban, cause, winners, lianzhuang, shared);
+        if !hule.is_empty() {
+            return announce(ju, lunban, cause, hule, lianzhuang, shared);
         }
         if lianzhuang {
             shared.round.jicun.changbang = ju.changbang + 1;

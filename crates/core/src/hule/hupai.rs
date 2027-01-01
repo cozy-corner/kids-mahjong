@@ -36,32 +36,29 @@ pub(super) fn pre_hupai(param: &HuleParam, win: Win) -> FanshuList {
     yaku
 }
 
-fn count<'a>(tiles: impl Iterator<Item = &'a Pai>) -> Option<Fanshu> {
-    sum_fanshu(tiles.map(|_| ONE))
+fn count<'a>(pai: impl Iterator<Item = &'a Pai>) -> Option<Fanshu> {
+    sum_fanshu(pai.map(|_| ONE))
 }
 
-fn count_baopai(tiles: &[Pai], indicators: &[Pai]) -> Option<Fanshu> {
+fn count_baopai(pai: &[Pai], indicators: &[Pai]) -> Option<Fanshu> {
     count(
         indicators
             .iter()
             .map(|i| PaiKind::zhenbaopai(i.kind()))
-            .flat_map(|dora| tiles.iter().filter(move |t| t.kind() == dora)),
+            .flat_map(|baopai| pai.iter().filter(move |t| t.kind() == baopai)),
     )
 }
 
-pub(super) fn post_hupai(tiles: &[Pai], param: &HuleParam) -> FanshuList {
+pub(super) fn post_hupai(pai: &[Pai], param: &HuleParam) -> FanshuList {
     let counts = [
-        (Yaku::Baopai, count_baopai(tiles, &param.baopai)),
-        (
-            Yaku::Hongpai,
-            count(tiles.iter().filter(|t| t.is_hongpai())),
-        ),
+        (Yaku::Baopai, count_baopai(pai, &param.baopai)),
+        (Yaku::Hongpai, count(pai.iter().filter(|t| t.is_hongpai()))),
         (
             Yaku::Fubaopai,
             param
                 .lizhi
                 .as_ref()
-                .and_then(|r| count_baopai(tiles, &r.fubaopai)),
+                .and_then(|r| count_baopai(pai, &r.fubaopai)),
         ),
     ];
     counts
@@ -74,7 +71,7 @@ fn is_green(kind: PaiKind) -> bool {
     match kind {
         PaiKind::Shupai(Suit::Sou, rank) => matches!(rank.get(), 2 | 3 | 4 | 6 | 8),
         PaiKind::Shupai(..) => false,
-        PaiKind::Zipai(honor) => honor == Zipai::Green,
+        PaiKind::Zipai(zipai) => zipai == Zipai::Green,
     }
 }
 
@@ -87,7 +84,7 @@ pub(super) struct PaiSet {
 }
 
 impl PaiSet {
-    pub(super) fn new(tiles: &[Pai]) -> PaiSet {
+    pub(super) fn new(pai: &[Pai]) -> PaiSet {
         let mut set = PaiSet {
             suits: BTreeSet::new(),
             zipai: false,
@@ -95,7 +92,7 @@ impl PaiSet {
             all_simple: true,
             all_green: true,
         };
-        for kind in tiles.iter().map(|t| t.kind()) {
+        for kind in pai.iter().map(|t| t.kind()) {
             match kind {
                 PaiKind::Shupai(suit, _) => {
                     set.suits.insert(suit);
@@ -150,8 +147,8 @@ pub(super) fn kezi(groups: &[Group]) -> impl Iterator<Item = PaiKind> + '_ {
     groups.iter().filter_map(|g| g.shape.kezi())
 }
 
-fn has_kezi(groups: &[Group], honor: Zipai) -> bool {
-    kezi(groups).any(|k| k == PaiKind::Zipai(honor))
+fn has_kezi(groups: &[Group], zipai: Zipai) -> bool {
+    kezi(groups).any(|k| k == PaiKind::Zipai(zipai))
 }
 
 fn has_shunzi(groups: &[Group], suit: Suit, low: Rank) -> bool {
@@ -169,8 +166,8 @@ pub(super) fn n_gangzi(groups: &[Group]) -> usize {
         .count()
 }
 
-fn when(holds: bool, yaku: Yaku, han: Fanshu) -> Option<(Yaku, Fanshu)> {
-    holds.then_some((yaku, han))
+fn when(holds: bool, yaku: Yaku, fanshu: Fanshu) -> Option<(Yaku, Fanshu)> {
+    holds.then_some((yaku, fanshu))
 }
 
 fn beikou(groups: &[Group]) -> usize {
@@ -206,7 +203,7 @@ fn fanpai(groups: &[Group], param: &HuleParam) -> FanshuList {
 pub(super) fn yiban_hupai(
     groups: &[Group],
     hudi: Hudi,
-    tiles: &PaiSet,
+    pai: &PaiSet,
     completion: Completion,
     param: &HuleParam,
 ) -> FanshuList {
@@ -216,15 +213,15 @@ pub(super) fn yiban_hupai(
     let n_zipai = groups.iter().filter(|g| g.shape.zipai().is_some()).count();
     let all_yaojiu = groups.iter().all(|g| g.shape.has_yaojiu());
     let beikou = if menqian { beikou(groups) } else { 0 };
-    let dragon_kezi = kezi(groups)
+    let sanyuanpai_kezi = kezi(groups)
         .filter(|k| matches!(k, PaiKind::Zipai(h) if h.is_sanyuanpai()))
         .count();
-    let dragon_pair = groups
+    let sanyuanpai_jiangpai = groups
         .iter()
         .any(|g| matches!(g.shape, Shape::Jiangpai(PaiKind::Zipai(h)) if h.is_sanyuanpai()));
 
-    let tsumo = completion == Completion::Zimo;
-    let mut yaku: FanshuList = when(menqian && tsumo, Yaku::Menqianqing, ONE)
+    let zimo = completion == Completion::Zimo;
+    let mut yaku: FanshuList = when(menqian && zimo, Yaku::Menqianqing, ONE)
         .into_iter()
         .collect();
     yaku.extend(fanpai(groups, param));
@@ -232,7 +229,7 @@ pub(super) fn yiban_hupai(
         [
             when(hudi.pinghu, Yaku::Pinghu, ONE),
             when(
-                tiles.all_simple && (param.rule.open_duanyao || menqian),
+                pai.all_simple && (param.rule.open_duanyao || menqian),
                 Yaku::Duanyaojiu,
                 ONE,
             ),
@@ -273,16 +270,20 @@ pub(super) fn yiban_hupai(
                 Yaku::Sansetongke,
                 TWO,
             ),
-            when(tiles.hunlaotou(), Yaku::Hunlaotou, TWO),
-            when(dragon_kezi == 2 && dragon_pair, Yaku::Xiaosanyuan, TWO),
-            when(tiles.hunyise(), Yaku::Hunyise, by_menqian(THREE, TWO)),
+            when(pai.hunlaotou(), Yaku::Hunlaotou, TWO),
+            when(
+                sanyuanpai_kezi == 2 && sanyuanpai_jiangpai,
+                Yaku::Xiaosanyuan,
+                TWO,
+            ),
+            when(pai.hunyise(), Yaku::Hunyise, by_menqian(THREE, TWO)),
             when(
                 all_yaojiu && n_shunzi > 0 && n_zipai == 0,
                 Yaku::Chunquandaiyaojiu,
                 by_menqian(THREE, TWO),
             ),
             when(beikou == 2, Yaku::Erbeikou, THREE),
-            when(tiles.qingyise(), Yaku::Qingyise, by_menqian(SIX, FIVE)),
+            when(pai.qingyise(), Yaku::Qingyise, by_menqian(SIX, FIVE)),
         ]
         .into_iter()
         .flatten(),
@@ -290,14 +291,14 @@ pub(super) fn yiban_hupai(
     yaku
 }
 
-pub(super) fn qidui_hupai(tiles: &PaiSet, completion: Completion) -> FanshuList {
+pub(super) fn qidui_hupai(pai: &PaiSet, completion: Completion) -> FanshuList {
     [
         when(completion == Completion::Zimo, Yaku::Menqianqing, ONE),
-        when(tiles.all_simple, Yaku::Duanyaojiu, ONE),
+        when(pai.all_simple, Yaku::Duanyaojiu, ONE),
         Some((Yaku::Qiduizi, TWO)),
-        when(tiles.hunlaotou(), Yaku::Hunlaotou, TWO),
-        when(tiles.hunyise(), Yaku::Hunyise, THREE),
-        when(tiles.qingyise(), Yaku::Qingyise, SIX),
+        when(pai.hunlaotou(), Yaku::Hunlaotou, TWO),
+        when(pai.hunyise(), Yaku::Hunyise, THREE),
+        when(pai.qingyise(), Yaku::Qingyise, SIX),
     ]
     .into_iter()
     .flatten()
@@ -316,8 +317,8 @@ mod tests {
     use crate::shoupai::ShoupaiView;
     use crate::yaku::Value;
 
-    fn win(ron: Option<&str>) -> Win {
-        match ron {
+    fn win(rong: Option<&str>) -> Win {
+        match rong {
             None => Win::Zimo,
             Some(s) => Win::Rong(Rong {
                 pai: Pai::parse(&s[..2]).unwrap(),
@@ -330,7 +331,7 @@ mod tests {
         }
     }
 
-    fn yaku_of(shoupai: &str, ron: Option<&str>) -> Option<Vec<(Yaku, Value)>> {
+    fn yaku_of(shoupai: &str, rong: Option<&str>) -> Option<Vec<(Yaku, Value)>> {
         let param = HuleParam::new(
             Rule::default(),
             Wind::East,
@@ -340,7 +341,7 @@ mod tests {
             Jicun::default(),
         )
         .unwrap();
-        let r = hule(&Shoupai::from_notation(shoupai).unwrap(), win(ron), &param).unwrap()?;
+        let r = hule(&Shoupai::from_notation(shoupai).unwrap(), win(rong), &param).unwrap()?;
         Some(
             r.yaku
                 .into_iter()
@@ -349,7 +350,7 @@ mod tests {
         )
     }
 
-    fn han(list: &[(Yaku, u8)]) -> Option<Vec<(Yaku, Value)>> {
+    fn fanshu(list: &[(Yaku, u8)]) -> Option<Vec<(Yaku, Value)>> {
         Some(
             list.iter()
                 .map(|&(y, n)| (y, Value::Fanshu(Fanshu::new(n.into()).unwrap())))
@@ -424,8 +425,8 @@ mod tests {
             ("m1113456677778", Some("m9="), &[(Yaku::Qingyise, 6)]),
             ("p2344555,p12-3,p7-89", Some("p1="), &[(Yaku::Qingyise, 5)]),
         ];
-        for &(shoupai, ron, expected) in cases {
-            assert_eq!(yaku_of(shoupai, ron), han(expected), "{shoupai}");
+        for &(shoupai, rong, expected) in cases {
+            assert_eq!(yaku_of(shoupai, rong), fanshu(expected), "{shoupai}");
         }
     }
 
@@ -459,16 +460,16 @@ mod tests {
                 &[(Yaku::Menqianqing, 1), (Yaku::Qiduizi, 2)],
             ),
         ];
-        for &(shoupai, ron, expected) in cases {
-            assert_eq!(yaku_of(shoupai, ron), han(expected), "{shoupai}");
+        for &(shoupai, rong, expected) in cases {
+            assert_eq!(yaku_of(shoupai, rong), fanshu(expected), "{shoupai}");
         }
     }
 
     #[test]
     fn half_flush_needs_one_suit_and_honors() {
         let set = |s: &str| {
-            let tiles: Vec<Pai> = Shoupai::from_notation(s).unwrap().concealed_tiles();
-            PaiSet::new(&tiles)
+            let pai: Vec<Pai> = Shoupai::from_notation(s).unwrap().concealed_tiles();
+            PaiSet::new(&pai)
         };
         assert!(set("s11224488z22557z7").hunyise());
         assert!(!set("z11223344556677").hunyise());

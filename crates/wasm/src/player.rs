@@ -34,8 +34,8 @@ fn action_zimo(player: &Player, gangzimo: bool) -> Vec<Reply> {
             .get_gang_mianzi(shoupai)
             .unwrap_or_default()
             .into_iter()
-            .map(|kan| Reply::Gang {
-                gang: notation::mianzi(kan),
+            .map(|gang| Reply::Gang {
+                gang: notation::mianzi(gang),
             }),
     );
     let drawn = player.get_dapai(shoupai).unwrap_or_default();
@@ -43,19 +43,19 @@ fn action_zimo(player: &Player, gangzimo: bool) -> Vec<Reply> {
         replies.extend(
             drawn
                 .last()
-                .map(|&discard| dapai_reply(discard, DiscardKind::Normal)),
+                .map(|&dapai| dapai_reply(dapai, DiscardKind::Normal)),
         );
     } else {
         replies.extend(
             drawn
                 .into_iter()
-                .map(|discard| dapai_reply(discard, DiscardKind::Normal)),
+                .map(|dapai| dapai_reply(dapai, DiscardKind::Normal)),
         );
         replies.extend(
             player
                 .allow_lizhi(shoupai)
                 .into_iter()
-                .map(|discard| dapai_reply(discard, DiscardKind::Lizhi)),
+                .map(|dapai| dapai_reply(dapai, DiscardKind::Lizhi)),
         );
     }
     replies
@@ -65,17 +65,17 @@ fn action_dapai(player: &Player, message: &Message, dapai: &Dapai) -> Vec<Reply>
     let shoupai = player.shoupai();
     let mut replies = Vec::new();
     if let Some(from) = player.menfeng().relative_to(dapai.menfeng) {
-        let tile = dapai.dapai.pai;
+        let pai = dapai.dapai.pai;
         replies.extend(rong(player, message));
         replies.extend(fulou(
-            player.get_daiminkan_mianzi(shoupai, tile, from),
+            player.get_daiminkan_mianzi(shoupai, pai, from),
             Call::Daiminkan,
         ));
         replies.extend(fulou(
-            player.get_peng_mianzi(shoupai, tile, from),
+            player.get_peng_mianzi(shoupai, pai, from),
             Call::Peng,
         ));
-        replies.extend(fulou(player.get_chi_mianzi(shoupai, tile, from), Call::Chi));
+        replies.extend(fulou(player.get_chi_mianzi(shoupai, pai, from), Call::Chi));
     }
     if player.allow_no_daopai(shoupai) {
         replies.push(DAOPAI);
@@ -92,7 +92,7 @@ fn action_fulou(player: &Player, message: &FulouMessage) -> Vec<Reply> {
         .get_dapai(player.shoupai())
         .unwrap_or_default()
         .into_iter()
-        .map(|discard| dapai_reply(discard, DiscardKind::Normal))
+        .map(|dapai| dapai_reply(dapai, DiscardKind::Normal))
         .collect()
 }
 
@@ -107,18 +107,18 @@ fn rong(player: &Player, message: &Message) -> Option<Reply> {
         .then_some(HULE)
 }
 
-fn fulou<M>(mianzi: Option<Vec<M>>, call: fn(M) -> Call) -> impl Iterator<Item = Reply> {
+fn fulou<M>(mianzi: Option<Vec<M>>, fulou: fn(M) -> Call) -> impl Iterator<Item = Reply> {
     mianzi
         .unwrap_or_default()
         .into_iter()
         .map(move |m| Reply::Fulou {
-            fulou: notation::mianzi(call(m)),
+            fulou: notation::mianzi(fulou(m)),
         })
 }
 
-fn dapai_reply(discard: Discard, kind: DiscardKind) -> Reply {
+fn dapai_reply(dapai: Discard, kind: DiscardKind) -> Reply {
     Reply::Dapai {
-        dapai: notation::discard(discard, kind),
+        dapai: notation::discard(dapai, kind),
     }
 }
 
@@ -131,7 +131,7 @@ mod tests {
         DiscardFrom, Jicun, Jushu, Kaiju, Pai, PlayerId, Qipai, Round, Seats, Shoupai, Wind, Zimo,
     };
 
-    fn tile(s: &str) -> Pai {
+    fn pai(s: &str) -> Pai {
         Pai::parse(s).unwrap()
     }
 
@@ -152,7 +152,7 @@ mod tests {
                 jicun: Jicun::default(),
             },
             defen: Seats::from([25000; 4]),
-            baopai: tile("m1"),
+            baopai: pai("m1"),
             shoupai,
         }));
         player
@@ -165,14 +165,14 @@ mod tests {
     fn zimo(menfeng: Wind, drawn: Option<&str>) -> Message {
         Message::Zimo(Zimo {
             menfeng,
-            pai: drawn.map(tile),
+            pai: drawn.map(pai),
         })
     }
 
     fn discard(menfeng: Wind, s: &str, from: DiscardFrom, kind: DiscardKind) -> Message {
         Message::Dapai(Dapai {
             menfeng,
-            dapai: Discard { pai: tile(s), from },
+            dapai: Discard { pai: pai(s), from },
             kind,
         })
     }
@@ -202,7 +202,7 @@ mod tests {
         player.on_message(&zimo(menfeng, None));
     }
 
-    fn discards(s: &[&str]) -> Vec<Reply> {
+    fn dapai_replies(s: &[&str]) -> Vec<Reply> {
         s.iter()
             .map(|p| Reply::Dapai {
                 dapai: p.to_string(),
@@ -235,7 +235,7 @@ mod tests {
             discard(Wind::East, "s1", DiscardFrom::Drawn, DiscardKind::Lizhi),
         );
         let seen = act(&mut player, zimo(Wind::East, Some("p9")));
-        assert_eq!(seen, discards(&["p9_"]));
+        assert_eq!(seen, dapai_replies(&["p9_"]));
     }
 
     #[test]

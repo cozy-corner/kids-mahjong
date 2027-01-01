@@ -118,12 +118,12 @@ fn wind(n: usize) -> Wind {
     Wind::ALL[n]
 }
 
-fn tiles(v: &[String]) -> Vec<Pai> {
+fn pai(v: &[String]) -> Vec<Pai> {
     v.iter().map(|s| Pai::parse(s).unwrap()).collect()
 }
 
-fn ron(s: &str) -> Rong {
-    let (tile, from) = s.split_at(2);
+fn rong(s: &str) -> Rong {
+    let (pai, from) = s.split_at(2);
     let from = match from {
         "+" => Relative::Next,
         "=" => Relative::Across,
@@ -131,7 +131,7 @@ fn ron(s: &str) -> Rong {
         _ => panic!("{s}"),
     };
     Rong {
-        pai: Pai::parse(tile).unwrap(),
+        pai: Pai::parse(pai).unwrap(),
         from,
     }
 }
@@ -144,15 +144,15 @@ fn yaku(name: &str) -> Option<Yaku> {
         ("北", Wind::North),
     ];
     if let Some((kind, w)) = name.split_once(' ') {
-        let dragon = |h| Some(Yaku::Fanpai(FanpaiKind::Sanyuanpai(h)));
+        let sanyuanpai = |h| Some(Yaku::Fanpai(FanpaiKind::Sanyuanpai(h)));
         let wind = winds.iter().find(|(n, _)| *n == w).map(|(_, w)| *w);
         return match kind {
             "場風" => Some(Yaku::Fanpai(FanpaiKind::Zhuangfeng(wind?))),
             "自風" => Some(Yaku::Fanpai(FanpaiKind::Menfeng(wind?))),
             "翻牌" => match w {
-                "白" => dragon(Sanyuanpai::White),
-                "發" => dragon(Sanyuanpai::Green),
-                "中" => dragon(Sanyuanpai::Red),
+                "白" => sanyuanpai(Sanyuanpai::White),
+                "發" => sanyuanpai(Sanyuanpai::Green),
+                "中" => sanyuanpai(Sanyuanpai::Red),
                 _ => None,
             },
             _ => None,
@@ -206,13 +206,13 @@ fn yaku(name: &str) -> Option<Yaku> {
     })
 }
 
-fn han(n: u64) -> Fanshu {
+fn fanshu(n: u64) -> Fanshu {
     Fanshu::new(u32::try_from(n).unwrap()).unwrap()
 }
 
-fn value(fanshu: &serde_json::Value) -> Value {
-    match fanshu {
-        serde_json::Value::Number(n) => Value::Fanshu(han(n.as_u64().unwrap())),
+fn value(json: &serde_json::Value) -> Value {
+    match json {
+        serde_json::Value::Number(n) => Value::Fanshu(fanshu(n.as_u64().unwrap())),
         serde_json::Value::String(s) => Value::Damanguan(match s.as_str() {
             "*" => DamanguanMultiple::Single,
             "**" => DamanguanMultiple::Double,
@@ -223,7 +223,7 @@ fn value(fanshu: &serde_json::Value) -> Value {
 }
 
 fn win(rongpai: Option<&str>, h: &RawHupaiFlags) -> Win {
-    match (rongpai.map(ron), h.lingshang, h.qianggang, h.haidi) {
+    match (rongpai.map(rong), h.lingshang, h.qianggang, h.haidi) {
         (None, false, false, 0) => match h.tianhu {
             0 => Win::Zimo,
             1 => Win::Tianhu(Tianhu::Tenhou),
@@ -251,7 +251,7 @@ fn param(raw: &RawHuleParam) -> HuleParam {
         Some(kind) => Some(Lizhi {
             kind,
             yifa: h.yifa,
-            fubaopai: tiles(&raw.fubaopai),
+            fubaopai: pai(&raw.fubaopai),
         }),
         None => {
             assert!(!h.yifa && raw.fubaopai.is_empty());
@@ -262,7 +262,7 @@ fn param(raw: &RawHuleParam) -> HuleParam {
         Rule::default(),
         wind(raw.zhuangfeng),
         wind(raw.menfeng),
-        tiles(&raw.baopai),
+        pai(&raw.baopai),
         lizhi,
         Jicun {
             changbang: raw.jicun.changbang,
@@ -285,7 +285,7 @@ fn expected(raw: RawHuleOutput) -> HuleExpected {
         value: match (raw.fanshu, raw.fu, raw.damanguan) {
             (None, None, Some(n)) => HuleValue::Damanguan(Damanguan::new(n).unwrap()),
             (Some(n), Some(fu), None) => HuleValue::Fanshu {
-                fanshu: han(n.into()),
+                fanshu: fanshu(n.into()),
                 fu: Fu::new(fu).unwrap(),
             },
             other => panic!("value {other:?}"),
@@ -299,8 +299,8 @@ fn shoupai(shoupai: &str, lizhi: bool) -> Shoupai {
     if !lizhi {
         return Shoupai::from_notation(shoupai).unwrap();
     }
-    let (concealed, melds) = shoupai.split_at(shoupai.find(',').unwrap_or(shoupai.len()));
-    Shoupai::from_notation(&format!("{concealed}*{melds}")).unwrap()
+    let (bingpai, melds) = shoupai.split_at(shoupai.find(',').unwrap_or(shoupai.len()));
+    Shoupai::from_notation(&format!("{bingpai}*{melds}")).unwrap()
 }
 
 #[allow(dead_code)]

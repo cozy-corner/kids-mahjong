@@ -7,14 +7,14 @@ use crate::yaku::{Damanguan, DamanguanMultiple, Fanshu};
 
 const MANGAN: i32 = 2000;
 
-fn base_points(han: Fanshu, fu: Fu, rule: &Rule) -> i32 {
-    match han.get() {
+fn base_points(fanshu: Fanshu, fu: Fu, rule: &Rule) -> i32 {
+    match fanshu.get() {
         13.. if rule.counted_damanguan => MANGAN * 4,
         11.. => MANGAN * 3,
         8.. => MANGAN * 2,
         6.. => MANGAN * 3 / 2,
         _ => {
-            let points = i32::from(fu.get()) << (2 + han.get());
+            let points = i32::from(fu.get()) << (2 + fanshu.get());
             if rule.round_up_mangan && points == 1920 {
                 MANGAN
             } else {
@@ -58,7 +58,7 @@ fn damanguan_base(count: Damanguan) -> i32 {
 pub(super) fn get_defen(
     base: Base,
     rule: &Rule,
-    ron: Option<Relative>,
+    rong: Option<Relative>,
     menfeng: Wind,
     jicun: Jicun,
 ) -> Defen {
@@ -67,31 +67,31 @@ pub(super) fn get_defen(
     let dealer = menfeng == Wind::East;
     let rate = if dealer { 6 } else { 4 };
     let mut fenpei = Seats::default();
-    let mut score = 0;
-    let (rest, pao_pays_all) = match base {
-        Base::Fanshu { fanshu: han, fu } => (base_points(han, fu, rule), None),
+    let mut defen = 0;
+    let (rest, baojia_pays_all) = match base {
+        Base::Fanshu { fanshu, fu } => (base_points(fanshu, fu, rule), None),
         Base::Damanguan {
             total,
             baojia: None,
         } => (damanguan_base(total), None),
         Base::Damanguan {
             total,
-            baojia: Some(pao),
+            baojia: Some(baojia),
         } => {
-            let liable = Damanguan::from(pao.count).min(total);
-            let share = damanguan_base(liable) / if ron.is_some() { 2 } else { 1 };
-            score += share * rate;
+            let liable = Damanguan::from(baojia.count).min(total);
+            let share = damanguan_base(liable) / if rong.is_some() { 2 } else { 1 };
+            defen += share * rate;
             fenpei[menfeng] += share * rate;
-            fenpei[pao.seat] -= share * rate;
-            let all = ron.is_none() && liable == total;
-            (damanguan_base(total) - share, all.then_some(pao.seat))
+            fenpei[baojia.seat] -= share * rate;
+            let all = rong.is_none() && liable == total;
+            (damanguan_base(total) - share, all.then_some(baojia.seat))
         }
     };
-    let payer = ron.map(|from| menfeng.shift(from)).or(pao_pays_all);
+    let payer = rong.map(|from| menfeng.shift(from)).or(baojia_pays_all);
     match payer {
         Some(payer) => {
             let points = round_up(rest * rate);
-            score += points;
+            defen += points;
             fenpei[menfeng] += points + changbang * 300 + sticks * 1000;
             fenpei[payer] -= points + changbang * 300;
         }
@@ -108,14 +108,11 @@ pub(super) fn get_defen(
                 points += share;
                 fenpei[wind] -= share + changbang * 100;
             }
-            score += points;
+            defen += points;
             fenpei[menfeng] += points + changbang * 300 + sticks * 1000;
         }
     }
-    Defen {
-        defen: score,
-        fenpei,
-    }
+    Defen { defen, fenpei }
 }
 
 #[cfg(test)]
@@ -129,7 +126,7 @@ mod tests {
         }
     }
 
-    fn han(n: u8) -> Fanshu {
+    fn fanshu(n: u8) -> Fanshu {
         Fanshu::new(n.into()).unwrap()
     }
 
@@ -140,27 +137,27 @@ mod tests {
     #[test]
     fn base_points_follow_han_and_fu() {
         let rule = Rule::default();
-        assert_eq!(base_points(han(1), fu(30), &rule), 240);
-        assert_eq!(base_points(han(4), fu(30), &rule), 1920);
-        assert_eq!(base_points(han(3), fu(70), &rule), 2000);
-        assert_eq!(base_points(han(6), fu(20), &rule), 3000);
-        assert_eq!(base_points(han(8), fu(20), &rule), 4000);
-        assert_eq!(base_points(han(11), fu(20), &rule), 6000);
-        assert_eq!(base_points(han(13), fu(20), &rule), 8000);
+        assert_eq!(base_points(fanshu(1), fu(30), &rule), 240);
+        assert_eq!(base_points(fanshu(4), fu(30), &rule), 1920);
+        assert_eq!(base_points(fanshu(3), fu(70), &rule), 2000);
+        assert_eq!(base_points(fanshu(6), fu(20), &rule), 3000);
+        assert_eq!(base_points(fanshu(8), fu(20), &rule), 4000);
+        assert_eq!(base_points(fanshu(11), fu(20), &rule), 6000);
+        assert_eq!(base_points(fanshu(13), fu(20), &rule), 8000);
         let rule = Rule {
             counted_damanguan: false,
             round_up_mangan: true,
             ..Rule::default()
         };
-        assert_eq!(base_points(han(4), fu(30), &rule), 2000);
-        assert_eq!(base_points(han(13), fu(20), &rule), 6000);
+        assert_eq!(base_points(fanshu(4), fu(30), &rule), 2000);
+        assert_eq!(base_points(fanshu(13), fu(20), &rule), 6000);
     }
 
     #[test]
     fn ron_payment() {
         let d = get_defen(
             Base::Fanshu {
-                fanshu: han(1),
+                fanshu: fanshu(1),
                 fu: fu(30),
             },
             &Rule::default(),
@@ -172,16 +169,16 @@ mod tests {
         assert_eq!(d.fenpei, Seats::from([0, 3300, 0, -1300]));
     }
 
-    fn yakuman(total: u8, pao: Option<(Wind, DamanguanMultiple)>) -> Base {
+    fn damanguan(total: u8, baojia: Option<(Wind, DamanguanMultiple)>) -> Base {
         Base::Damanguan {
             total: Damanguan::new(total).unwrap(),
-            baojia: pao.map(|(seat, count)| Pao { seat, count }),
+            baojia: baojia.map(|(seat, count)| Pao { seat, count }),
         }
     }
 
     #[test]
     fn pao_pays_for_its_yakuman() {
-        let base = yakuman(1, Some((Wind::North, DamanguanMultiple::Single)));
+        let base = damanguan(1, Some((Wind::North, DamanguanMultiple::Single)));
         let d = get_defen(base, &Rule::default(), None, Wind::East, jicun(1, 1));
         assert_eq!(d.defen, 48000);
         assert_eq!(d.fenpei, Seats::from([49300, 0, 0, -48300]));
@@ -206,7 +203,7 @@ mod tests {
 
     #[test]
     fn pao_pays_only_for_its_own_yakuman() {
-        let base = yakuman(3, Some((Wind::West, DamanguanMultiple::Double)));
+        let base = damanguan(3, Some((Wind::West, DamanguanMultiple::Double)));
         let d = get_defen(base, &Rule::default(), None, Wind::South, jicun(1, 1));
         assert_eq!(d.defen, 96000);
         assert_eq!(d.fenpei, Seats::from([-16100, 97300, -72100, -8100]));
@@ -230,7 +227,7 @@ mod tests {
 
     #[test]
     fn pao_never_pays_more_than_the_total() {
-        let base = yakuman(1, Some((Wind::West, DamanguanMultiple::Double)));
+        let base = damanguan(1, Some((Wind::West, DamanguanMultiple::Double)));
         let d = get_defen(base, &Rule::default(), None, Wind::South, jicun(1, 1));
         assert_eq!(d.defen, 32000);
         assert_eq!(d.fenpei, Seats::from([0, 33300, -32300, 0]));
@@ -240,7 +237,7 @@ mod tests {
     fn tsumo_payments() {
         let d = get_defen(
             Base::Fanshu {
-                fanshu: han(1),
+                fanshu: fanshu(1),
                 fu: fu(40),
             },
             &Rule::default(),
@@ -252,7 +249,7 @@ mod tests {
         assert_eq!(d.fenpei, Seats::from([-800, -500, 1800, -500]));
         let d = get_defen(
             Base::Fanshu {
-                fanshu: han(1),
+                fanshu: fanshu(1),
                 fu: fu(40),
             },
             &Rule::default(),

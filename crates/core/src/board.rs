@@ -70,21 +70,21 @@ impl OpenHand {
         self.lizhi |= kind == DiscardKind::Lizhi;
     }
 
-    fn fulou(&mut self, call: Call) {
-        self.conceal_less(match call {
+    fn fulou(&mut self, fulou: Call) {
+        self.conceal_less(match fulou {
             Call::Chi(_) | Call::Peng(_) => 2,
             Call::Daiminkan(_) => 3,
         });
-        self.melds.push(call.into());
+        self.melds.push(fulou.into());
         self.zimo = false;
     }
 
-    fn gang(&mut self, kan: Kan) {
+    fn gang(&mut self, gang: Kan) {
         self.zimo = false;
-        match kan {
+        match gang {
             Kan::Ankan(_) => {
                 self.conceal_less(4);
-                self.melds.push(kan.into());
+                self.melds.push(gang.into());
             }
             Kan::Kakan(kakan) => {
                 self.conceal_less(1);
@@ -93,7 +93,7 @@ impl OpenHand {
                     .iter()
                     .position(|m| *m == Fulou::Peng(kakan.peng()))
                     .expect("元のポンがない");
-                self.melds[index] = kan.into();
+                self.melds[index] = gang.into();
             }
         }
     }
@@ -292,8 +292,8 @@ impl Board {
             zimo.menfeng == own,
             "自席のツモ牌だけが見える"
         );
-        if let Some(tile) = zimo.pai {
-            deal.shoupai = Board::zimo_shoupai(deal.shoupai.clone(), tile);
+        if let Some(pai) = zimo.pai {
+            deal.shoupai = Board::zimo_shoupai(deal.shoupai.clone(), pai);
         }
     }
 
@@ -352,25 +352,25 @@ impl Board {
         shoupai.moqie()
     }
 
-    fn zimo_shoupai(shoupai: Shoupai, tile: Pai) -> Shoupai {
+    fn zimo_shoupai(shoupai: Shoupai, pai: Pai) -> Shoupai {
         let Shoupai::WaitingZimo(shoupai) = shoupai else {
             panic!("ツモ牌か副露直後の牌がある");
         };
-        shoupai.zimo(tile).into()
+        shoupai.zimo(pai).into()
     }
 
-    fn fulou_shoupai(shoupai: Shoupai, call: Call) -> Shoupai {
+    fn fulou_shoupai(shoupai: Shoupai, fulou: Call) -> Shoupai {
         let Shoupai::WaitingZimo(shoupai) = shoupai else {
             panic!("ツモ牌か副露直後の牌がある");
         };
-        fulou_shoupai(shoupai, call)
+        fulou_shoupai(shoupai, fulou)
     }
 
-    fn gang_shoupai(shoupai: Shoupai, kan: Kan) -> Shoupai {
+    fn gang_shoupai(shoupai: Shoupai, gang: Kan) -> Shoupai {
         let Shoupai::AfterZimo(shoupai) = shoupai else {
             panic!("ツモ牌がない、または副露の直後");
         };
-        gang_shoupai(shoupai, kan).into()
+        gang_shoupai(shoupai, gang).into()
     }
 
     fn hule(&mut self, hule: &Hule) {
@@ -457,7 +457,7 @@ mod tests {
         PlayerId::new(n).unwrap()
     }
 
-    fn tile(s: &str) -> Pai {
+    fn pai(s: &str) -> Pai {
         Pai::parse(s).unwrap()
     }
 
@@ -483,7 +483,7 @@ mod tests {
     }
 
     fn discard(s: &str, from: DiscardFrom) -> Discard {
-        Discard { pai: tile(s), from }
+        Discard { pai: pai(s), from }
     }
 
     #[test]
@@ -528,7 +528,7 @@ mod tests {
         Qipai {
             round: round(),
             defen: Seats::from([10000, 20000, 30000, 36000]),
-            baopai: tile("m1"),
+            baopai: pai("m1"),
             shoupai: waiting_zimo(own_shoupai),
         }
     }
@@ -540,8 +540,8 @@ mod tests {
     }
 
     fn zimo(board: &mut Board, menfeng: Wind, t: &str) {
-        let tile = (menfeng == OWN).then(|| tile(t));
-        board.apply(&Message::Zimo(Zimo { menfeng, pai: tile }));
+        let pai = (menfeng == OWN).then(|| pai(t));
+        board.apply(&Message::Zimo(Zimo { menfeng, pai }));
     }
 
     fn dapai(board: &mut Board, menfeng: Wind, t: &str, from: DiscardFrom, kind: DiscardKind) {
@@ -615,7 +615,7 @@ mod tests {
         assert_eq!(board.round().jushu.get(), 2);
         assert_eq!(jicun(&board).changbang, 3);
         assert_eq!(jicun(&board).lizhibang, 4);
-        assert_eq!(board.baopai(), [tile("m1")]);
+        assert_eq!(board.baopai(), [pai("m1")]);
         assert_eq!(defen(&board), [20000, 30000, 36000, 10000]);
         assert_eq!(board.shoupai(), &shoupai(OWN_SHOUPAI));
         assert_eq!(board.paishu().get(), 70);
@@ -669,7 +669,7 @@ mod tests {
         let mut board = init_board();
         board.apply(&Message::Gangzimo(Zimo {
             menfeng: OWN,
-            pai: Some(tile("m1")),
+            pai: Some(pai("m1")),
         }));
         assert_eq!(board.paishu().get(), 69);
         assert_eq!(board.open_hand(OWN).bingpai(), 14);
@@ -867,8 +867,8 @@ mod tests {
         let mut board = init_board();
         zimo(&mut board, OWN, "m1");
         gang(&mut board, OWN, "m1111");
-        board.apply(&Message::Kaigang(Kaigang { baopai: tile("s9") }));
-        assert_eq!(board.baopai(), [tile("m1"), tile("s9")]);
+        board.apply(&Message::Kaigang(Kaigang { baopai: pai("s9") }));
+        assert_eq!(board.baopai(), [pai("m1"), pai("s9")]);
     }
 
     /// hule(hule)
@@ -880,11 +880,11 @@ mod tests {
             menfeng: OWN,
             shoupai: after_zimo("m123p456s789z1122z2*"),
             baojia: None,
-            fubaopai: Some(vec![tile("s9")]),
+            fubaopai: Some(vec![pai("s9")]),
             result: result([0; 4]),
         }));
         assert_eq!(board.revealed(OWN), Some(&shoupai("m123p456s789z1122z2*")));
-        assert_eq!(board.fubaopai(), Some([tile("s9")].as_slice()));
+        assert_eq!(board.fubaopai(), Some([pai("s9")].as_slice()));
     }
 
     #[test]

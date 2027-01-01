@@ -80,28 +80,28 @@ pub fn get_dapai(rule: &Rule, shoupai: &Shoupai) -> Option<Vec<Discard>> {
 pub fn get_chi_mianzi(
     rule: &Rule,
     shoupai: &Shoupai,
-    tile: Pai,
+    pai: Pai,
     from: Relative,
     paishu: Paishu,
 ) -> Option<Vec<Chi>> {
     let Shoupai::WaitingZimo(shoupai) = shoupai else {
         return None;
     };
-    let chis = shoupai.get_chi_mianzi(tile, from, rule.kuikae);
+    let chis = shoupai.get_chi_mianzi(pai, from, rule.kuikae);
     Some(if paishu.is_empty() { Vec::new() } else { chis })
 }
 
 /// 他家の打牌 `tile` をポンする候補。ツモ牌か副露直後の牌があれば `None`。山が尽きていれば、候補はない。
 pub fn get_peng_mianzi(
     shoupai: &Shoupai,
-    tile: Pai,
+    pai: Pai,
     from: Relative,
     paishu: Paishu,
 ) -> Option<Vec<Peng>> {
     let Shoupai::WaitingZimo(shoupai) = shoupai else {
         return None;
     };
-    let pengs = shoupai.get_peng_mianzi(tile, from);
+    let pengs = shoupai.get_peng_mianzi(pai, from);
     Some(if paishu.is_empty() { Vec::new() } else { pengs })
 }
 
@@ -109,7 +109,7 @@ pub fn get_peng_mianzi(
 /// 山が尽きているか、槓が上限に達していれば、候補はない。
 pub fn get_daiminkan_mianzi(
     shoupai: &Shoupai,
-    tile: Pai,
+    pai: Pai,
     from: Relative,
     paishu: Paishu,
     n_gang: NGang,
@@ -117,11 +117,11 @@ pub fn get_daiminkan_mianzi(
     let Shoupai::WaitingZimo(shoupai) = shoupai else {
         return None;
     };
-    let kans = shoupai.get_daiminkan_mianzi(tile, from);
+    let mianzi = shoupai.get_daiminkan_mianzi(pai, from);
     Some(if paishu.is_empty() || n_gang.is_max() {
         Vec::new()
     } else {
-        kans
+        mianzi
     })
 }
 
@@ -136,9 +136,9 @@ pub fn get_gang_mianzi(
     let Shoupai::AfterZimo(shoupai) = shoupai else {
         return None;
     };
-    let kans = shoupai.get_gang_mianzi();
-    let Some(&first) = kans.first() else {
-        return Some(kans);
+    let mianzi = shoupai.get_gang_mianzi();
+    let Some(&first) = mianzi.first() else {
+        return Some(mianzi);
     };
     if shoupai.is_lizhi() && !allows_lizhi_ankan(rule, shoupai, first) {
         return Some(Vec::new());
@@ -146,19 +146,19 @@ pub fn get_gang_mianzi(
     Some(if paishu.is_empty() || n_gang.is_max() {
         Vec::new()
     } else {
-        kans
+        mianzi
     })
 }
 
-fn allows_lizhi_ankan(rule: &Rule, shoupai: &AfterZimo, kan: Kan) -> bool {
+fn allows_lizhi_ankan(rule: &Rule, shoupai: &AfterZimo, gang: Kan) -> bool {
     match rule.lizhi_ankan {
         LizhiAnkan::Forbidden => false,
         LizhiAnkan::KeepShape => {
             hule_mianzi_total(&after_discarding_drawn(shoupai))
-                <= hule_mianzi_total(&after_gang(shoupai, kan))
+                <= hule_mianzi_total(&after_gang(shoupai, gang))
         }
         LizhiAnkan::KeepWaits => {
-            let after_gang = after_gang(shoupai, kan);
+            let after_gang = after_gang(shoupai, gang);
             if xiangting(&after_gang).get() > 0 {
                 return false;
             }
@@ -171,14 +171,14 @@ fn after_discarding_drawn(shoupai: &AfterZimo) -> WaitingZimo {
     shoupai.clone().moqie()
 }
 
-fn after_gang(shoupai: &AfterZimo, kan: Kan) -> WaitingZimo {
-    gang_shoupai(shoupai.clone(), kan)
+fn after_gang(shoupai: &AfterZimo, gang: Kan) -> WaitingZimo {
+    gang_shoupai(shoupai.clone(), gang)
 }
 
 fn hule_mianzi_total(shoupai: &WaitingZimo) -> usize {
     tingpai(shoupai)
         .iter()
-        .map(|tile| n_hule_mianzi(shoupai, tile.kind()))
+        .map(|pai| n_hule_mianzi(shoupai, pai.kind()))
         .sum()
 }
 
@@ -186,17 +186,17 @@ pub(crate) fn is_tingpai(shoupai: &WaitingZimo) -> bool {
     xiangting(shoupai).get() == 0 && !tingpai(shoupai).is_empty()
 }
 
-fn after_dapai(shoupai: &Shoupai, discard: Discard) -> Option<WaitingZimo> {
+fn after_dapai(shoupai: &Shoupai, dapai: Discard) -> Option<WaitingZimo> {
     match shoupai {
         Shoupai::AfterZimo(_) | Shoupai::AfterFulou(_) => {
-            Some(dapai_shoupai(shoupai.clone(), discard, DiscardKind::Normal))
+            Some(dapai_shoupai(shoupai.clone(), dapai, DiscardKind::Normal))
         }
         Shoupai::WaitingZimo(_) => None,
     }
 }
 
-fn is_tingpai_after(shoupai: &Shoupai, discard: Discard) -> bool {
-    after_dapai(shoupai, discard).is_some_and(|after| is_tingpai(&after))
+fn is_tingpai_after(shoupai: &Shoupai, dapai: Discard) -> bool {
+    after_dapai(shoupai, dapai).is_some_and(|after| is_tingpai(&after))
 }
 
 fn can_declare_lizhi(rule: &Rule, shoupai: &Shoupai, paishu: Paishu, defen: i32) -> bool {
@@ -217,7 +217,7 @@ pub fn allow_lizhi(rule: &Rule, shoupai: &Shoupai, paishu: Paishu, defen: i32) -
     get_dapai(rule, shoupai)
         .into_iter()
         .flatten()
-        .filter(|&discard| is_tingpai_after(shoupai, discard))
+        .filter(|&dapai| is_tingpai_after(shoupai, dapai))
         .collect()
 }
 
@@ -225,11 +225,11 @@ pub fn allow_lizhi(rule: &Rule, shoupai: &Shoupai, paishu: Paishu, defen: i32) -
 pub fn allow_lizhi_with(
     rule: &Rule,
     shoupai: &Shoupai,
-    discard: Discard,
+    dapai: Discard,
     paishu: Paishu,
     defen: i32,
 ) -> bool {
-    can_declare_lizhi(rule, shoupai, paishu, defen) && is_tingpai_after(shoupai, discard)
+    can_declare_lizhi(rule, shoupai, paishu, defen) && is_tingpai_after(shoupai, dapai)
 }
 
 /// 役の有無を調べるための、ドラ表示牌。役はドラに左右されないが、`HuleParam` が1枚以上を求める。
@@ -247,13 +247,13 @@ pub fn allow_hule(
     menfeng: Wind,
     neng_rong: NengRong,
 ) -> bool {
-    let ron = win.rong();
-    if ron.is_some() && neng_rong == NengRong::Furiten {
+    let rong = win.rong();
+    if rong.is_some() && neng_rong == NengRong::Furiten {
         return false;
     }
-    let complete = match (shoupai, ron) {
-        (Shoupai::WaitingZimo(shoupai), Some(Rong { pai: tile, .. })) => {
-            Shoupai::from(shoupai.clone().zimo(tile))
+    let complete = match (shoupai, rong) {
+        (Shoupai::WaitingZimo(shoupai), Some(Rong { pai, .. })) => {
+            Shoupai::from(shoupai.clone().zimo(pai))
         }
         (_, Some(_)) => panic!("ロンはツモ待ちの手牌でする"),
         (shoupai, None) => shoupai.clone(),
@@ -322,7 +322,7 @@ mod tests {
         Shoupai::from_notation(s).unwrap()
     }
 
-    fn tile(s: &str) -> Pai {
+    fn pai(s: &str) -> Pai {
         Pai::parse(s).unwrap()
     }
 
@@ -341,13 +341,13 @@ mod tests {
 
     fn discard(s: &str) -> Discard {
         Discard {
-            pai: tile(s),
+            pai: pai(s),
             from: DiscardFrom::Hand,
         }
     }
 
-    fn names(discards: &[Discard]) -> Vec<String> {
-        discards
+    fn names(dapai: &[Discard]) -> Vec<String> {
+        dapai
             .iter()
             .map(|d| match d.from {
                 DiscardFrom::Hand => d.pai.to_string(),
@@ -413,7 +413,7 @@ mod tests {
         ] {
             let rule = kuikae(level);
             let chis = |h: &Shoupai| {
-                melds(&get_chi_mianzi(&rule, h, tile("m1"), Relative::Prev, paishu(1)).unwrap())
+                melds(&get_chi_mianzi(&rule, h, pai("m1"), Relative::Prev, paishu(1)).unwrap())
             };
             assert_eq!(chis(&shoupai1), expected1, "{level:?}");
             assert_eq!(chis(&shoupai2), expected2, "{level:?}");
@@ -425,7 +425,7 @@ mod tests {
     fn get_chi_mianzi_needs_tiles_left() {
         let h = shoupai("m1234,p456-,z111=,s789-");
         let rule = kuikae(Kuikae::SujiAndGenbutsu);
-        let chis = get_chi_mianzi(&rule, &h, tile("m1"), Relative::Prev, paishu(0));
+        let chis = get_chi_mianzi(&rule, &h, pai("m1"), Relative::Prev, paishu(0));
         assert_eq!(chis, Some(Vec::new()));
     }
 
@@ -433,7 +433,7 @@ mod tests {
     #[test]
     fn get_chi_mianzi_needs_no_drawn_tile() {
         let h = shoupai("m123p456s12789z123");
-        let chis = get_chi_mianzi(&Rule::default(), &h, tile("s3"), Relative::Prev, paishu(1));
+        let chis = get_chi_mianzi(&Rule::default(), &h, pai("s3"), Relative::Prev, paishu(1));
         assert_eq!(chis, None);
     }
 
@@ -441,7 +441,7 @@ mod tests {
     #[test]
     fn get_peng_mianzi_ignores_kuikae() {
         let h = shoupai("m1112,p456-,z111=,s789-");
-        let pengs = get_peng_mianzi(&h, tile("m1"), Relative::Next, paishu(1)).unwrap();
+        let pengs = get_peng_mianzi(&h, pai("m1"), Relative::Next, paishu(1)).unwrap();
         assert_eq!(melds(&pengs), ["m111+"]);
     }
 
@@ -449,7 +449,7 @@ mod tests {
     #[test]
     fn get_peng_mianzi_needs_tiles_left() {
         let h = shoupai("m1112,p456-,z111=,s789-");
-        let pengs = get_peng_mianzi(&h, tile("m1"), Relative::Next, paishu(0));
+        let pengs = get_peng_mianzi(&h, pai("m1"), Relative::Next, paishu(0));
         assert_eq!(pengs, Some(Vec::new()));
     }
 
@@ -458,7 +458,7 @@ mod tests {
     fn get_peng_mianzi_needs_no_drawn_tile() {
         let h = shoupai("m123p456s11789z123");
         assert_eq!(
-            get_peng_mianzi(&h, tile("s1"), Relative::Prev, paishu(1)),
+            get_peng_mianzi(&h, pai("s1"), Relative::Prev, paishu(1)),
             None
         );
     }
@@ -507,7 +507,7 @@ mod tests {
         );
         let other = shoupai("m1112p456s789z111");
         assert_eq!(
-            get_daiminkan_mianzi(&other, tile("z1"), Relative::Across, paishu(0), n_gang(0)),
+            get_daiminkan_mianzi(&other, pai("z1"), Relative::Across, paishu(0), n_gang(0)),
             Some(Vec::new())
         );
     }
@@ -527,7 +527,7 @@ mod tests {
         );
         let other = shoupai("m1112p456s789z111");
         let daiminkan =
-            |n| get_daiminkan_mianzi(&other, tile("z1"), Relative::Across, paishu(1), n_gang(n));
+            |n| get_daiminkan_mianzi(&other, pai("z1"), Relative::Across, paishu(1), n_gang(n));
         assert_eq!(melds(&daiminkan(3).unwrap()), ["z1111="]);
         assert_eq!(daiminkan(4), Some(Vec::new()));
     }
@@ -564,7 +564,7 @@ mod tests {
     fn allow_lizhi_needs_a_draw_left() {
         let h = shoupai("m123p456s789z11223");
         let z3 = Discard {
-            pai: tile("z3"),
+            pai: pai("z3"),
             from: DiscardFrom::Drawn,
         };
         assert!(!allow_lizhi_with(
@@ -583,7 +583,7 @@ mod tests {
     fn allow_lizhi_needs_points_when_bust_ends_the_game() {
         let h = shoupai("m123p456s789z11223");
         let z3 = Discard {
-            pai: tile("z3"),
+            pai: pai("z3"),
             from: DiscardFrom::Drawn,
         };
         assert!(!allow_lizhi_with(&Rule::default(), &h, z3, paishu(4), 900));
@@ -606,7 +606,7 @@ mod tests {
             &rule,
             &h,
             Discard {
-                pai: tile("z2"),
+                pai: pai("z2"),
                 from: DiscardFrom::Drawn
             },
             paishu(70),
@@ -635,8 +635,8 @@ mod tests {
         assert!(lizhi(&Rule::default(), "m11112344449999", 70, 25000).is_empty());
     }
 
-    fn ron(s: &str, from: Relative) -> Win {
-        Win::Rong(Rong { pai: tile(s), from })
+    fn rong(s: &str, from: Relative) -> Win {
+        Win::Rong(Rong { pai: pai(s), from })
     }
 
     fn hule_allowed(
@@ -664,7 +664,7 @@ mod tests {
         hule_allowed(
             &Rule::default(),
             "m123p456s789z11222",
-            ron("z2", Relative::Next),
+            rong("z2", Relative::Next),
             Wind::East,
             NengRong::Yes,
         );
@@ -672,7 +672,7 @@ mod tests {
 
     #[test]
     fn allow_hule_rejects_ron_when_furiten() {
-        let win = ron("z1", Relative::Across);
+        let win = rong("z1", Relative::Across);
         assert!(!hule_allowed(
             &Rule::default(),
             "m123p456z1122,s789-",
@@ -697,7 +697,7 @@ mod tests {
     /// 役あり和了形の場合、和了できる / 役なし和了形の場合、和了できない
     #[test]
     fn allow_hule_needs_a_yaku() {
-        let win = ron("z3", Relative::Next);
+        let win = rong("z3", Relative::Next);
         let rule = Rule::default();
         assert!(hule_allowed(
             &rule,
@@ -718,7 +718,7 @@ mod tests {
     /// クイタンなしの場合、クイタンでは和了できない
     #[test]
     fn allow_hule_follows_open_tanyao() {
-        let win = ron("s6", Relative::Across);
+        let win = rong("s6", Relative::Across);
         let rule = rule_with(|r| r.open_duanyao = false);
         assert!(!hule_allowed(
             &rule,
@@ -744,7 +744,7 @@ mod tests {
     /// ロン和了
     #[test]
     fn allow_hule_by_ron() {
-        let win = ron("z1", Relative::Across);
+        let win = rong("z1", Relative::Across);
         assert!(hule_allowed(
             &Rule::default(),
             "m123p456z1122,s789-",
@@ -758,7 +758,7 @@ mod tests {
     #[test]
     fn allow_hule_by_ron_on_the_last_discard() {
         let win = Win::Houtei(Rong {
-            pai: tile("z1"),
+            pai: pai("z1"),
             from: Relative::Across,
         });
         assert!(hule_allowed(
@@ -784,9 +784,9 @@ mod tests {
     /// リーチの役だけで和了できる（ダブルリーチ・裏ドラなしのルールでも）
     #[test]
     fn allow_hule_by_lizhi() {
-        let win = ron("z3", Relative::Next);
-        let no_ura_dora = rule_with(|r| r.fubaopai = false);
-        for rule in [Rule::default(), no_ura_dora] {
+        let win = rong("z3", Relative::Next);
+        let no_fubaopai = rule_with(|r| r.fubaopai = false);
+        for rule in [Rule::default(), no_fubaopai] {
             assert!(lizhi_hule_allowed(&rule, "m123p456s789z3377*", win));
         }
     }
@@ -800,7 +800,7 @@ mod tests {
             (
                 "m123p456z1122,s789-",
                 Win::Qianggang(Rong {
-                    pai: tile("z1"),
+                    pai: pai("z1"),
                     from: Relative::Across,
                 }),
                 Wind::South,

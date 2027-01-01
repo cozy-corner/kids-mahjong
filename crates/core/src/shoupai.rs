@@ -36,11 +36,11 @@ pub(crate) enum ZimoDapai {
 
 impl ZimoDapai {
     /// 打牌を通知の値から読む。ツモ牌でない牌のツモ切りは panic する。
-    fn from_dapai(discard: Discard, zimo: Pai) -> ZimoDapai {
-        match discard.from {
-            DiscardFrom::Hand => ZimoDapai::Shouqie(discard.pai),
+    fn from_dapai(dapai: Discard, zimo: Pai) -> ZimoDapai {
+        match dapai.from {
+            DiscardFrom::Hand => ZimoDapai::Shouqie(dapai.pai),
             DiscardFrom::Drawn => {
-                assert_eq!(discard.pai, zimo, "ツモ牌でない牌はツモ切りできない");
+                assert_eq!(dapai.pai, zimo, "ツモ牌でない牌はツモ切りできない");
                 ZimoDapai::Moqie
             }
         }
@@ -49,12 +49,12 @@ impl ZimoDapai {
     /// 打つ牌。1枚しかないツモ牌の手出しは panic する。
     fn pai(self, bingpai: &Bingpai, zimo: Pai) -> Pai {
         match self {
-            ZimoDapai::Shouqie(tile) => {
+            ZimoDapai::Shouqie(paistr) => {
                 assert!(
-                    tile != zimo || bingpai.pai().iter().filter(|&&t| t == tile).count() > 1,
+                    paistr != zimo || bingpai.pai().iter().filter(|&&t| t == paistr).count() > 1,
                     "ツモ牌は手出しできない"
                 );
-                tile
+                paistr
             }
             ZimoDapai::Moqie => zimo,
         }
@@ -86,9 +86,9 @@ impl PaiCounts {
         };
         match kind {
             PaiKind::Shupai(suit, rank) => suit_start(suit) + usize::from(rank.get()) - 1,
-            PaiKind::Zipai(honor) => {
+            PaiKind::Zipai(zipai) => {
                 Rank::ALL.len() * Suit::ALL.len()
-                    + match honor {
+                    + match zipai {
                         Zipai::East => 0,
                         Zipai::South => 1,
                         Zipai::West => 2,
@@ -263,24 +263,24 @@ fn capacity(n_fulou: NFulou) -> usize {
 }
 
 fn parse_pai(s: &str) -> Result<Vec<Pai>, ParseError> {
-    let mut tiles = Vec::new();
+    let mut pai = Vec::new();
     let mut suit: Option<char> = None;
-    let mut run_has_tile = true;
+    let mut run_has_pai = true;
     for c in s.chars() {
         if c == ZIPAI_LETTER || Suit::from_letter(c).is_some() {
-            if !run_has_tile {
+            if !run_has_pai {
                 return Err(ParseError::InvalidPai);
             }
             suit = Some(c);
-            run_has_tile = false;
+            run_has_pai = false;
         } else {
             let suit = suit.ok_or(ParseError::InvalidPai)?;
-            tiles.push(Pai::from_chars(suit, c)?);
-            run_has_tile = true;
+            pai.push(Pai::from_chars(suit, c)?);
+            run_has_pai = true;
         }
     }
-    if run_has_tile {
-        Ok(tiles)
+    if run_has_pai {
+        Ok(pai)
     } else {
         Err(ParseError::InvalidPai)
     }
@@ -295,50 +295,50 @@ impl Bingpai {
     }
 
     fn pai(&self) -> Vec<Pai> {
-        let mut tiles = Vec::new();
-        let mut reds = self.hongpai;
+        let mut pai = Vec::new();
+        let mut hongpai = self.hongpai;
         for (kind, n) in self.counts.iter() {
-            tiles.extend((0..n.get()).map(|_| match kind {
-                PaiKind::Shupai(suit, rank) if rank.get() == 5 && reds.take(suit) => {
+            pai.extend((0..n.get()).map(|_| match kind {
+                PaiKind::Shupai(suit, rank) if rank.get() == 5 && hongpai.take(suit) => {
                     Pai::hongpai(suit)
                 }
                 _ => Pai::plain(kind),
             }));
         }
-        tiles
+        pai
     }
 
     fn get_dapai(&self, drawn: Option<Pai>, forbidden: &[PaiKind]) -> Vec<Discard> {
-        let mut tiles = self.pai();
+        let mut pai = self.pai();
         if let Some(drawn) = drawn
-            && let Some(pos) = tiles.iter().position(|t| *t == drawn)
+            && let Some(pos) = pai.iter().position(|t| *t == drawn)
         {
-            tiles.remove(pos);
+            pai.remove(pos);
         }
-        tiles.dedup();
-        let mut discards: Vec<Discard> = tiles
+        pai.dedup();
+        let mut dapai: Vec<Discard> = pai
             .into_iter()
             .filter(|t| !forbidden.contains(&t.kind()))
-            .map(|tile| Discard {
-                pai: tile,
+            .map(|pai| Discard {
+                pai,
                 from: DiscardFrom::Hand,
             })
             .collect();
-        discards.extend(drawn.map(|tile| Discard {
-            pai: tile,
+        dapai.extend(drawn.map(|pai| Discard {
+            pai,
             from: DiscardFrom::Drawn,
         }));
-        discards
+        dapai
     }
 
     fn get_chi_mianzi(
         &self,
         meld_len: usize,
-        tile: Pai,
+        pai: Pai,
         from: Relative,
         kuikae: Kuikae,
     ) -> Vec<Chi> {
-        let Ok(called) = Shupai::try_from(tile) else {
+        let Ok(called) = Shupai::try_from(pai) else {
             return Vec::new();
         };
         let Some(after) = NFulou::new(meld_len + 1) else {
@@ -379,8 +379,8 @@ impl Bingpai {
         chis
     }
 
-    fn get_peng_mianzi(&self, tile: Pai, from: Relative) -> Vec<Peng> {
-        let kind = tile.kind();
+    fn get_peng_mianzi(&self, pai: Pai, from: Relative) -> Vec<Peng> {
+        let kind = pai.kind();
         let count = self.counts[kind].get();
         if count < 2 {
             return Vec::new();
@@ -388,15 +388,15 @@ impl Bingpai {
         let plain = Pai::plain(kind);
         let pairs = match kind {
             PaiKind::Shupai(suit, rank) if rank.get() == 5 => {
-                let red = Pai::hongpai(suit);
-                let reds = self.hongpai[suit].get();
-                let plains = count.saturating_sub(reds);
+                let hongpai = Pai::hongpai(suit);
+                let n_hongpai = self.hongpai[suit].get();
+                let plains = count.saturating_sub(n_hongpai);
                 let mut pairs = Vec::new();
-                if reds >= 2 {
-                    pairs.push([red, red]);
+                if n_hongpai >= 2 {
+                    pairs.push([hongpai, hongpai]);
                 }
-                if reds >= 1 && plains >= 1 {
-                    pairs.push([plain, red]);
+                if n_hongpai >= 1 && plains >= 1 {
+                    pairs.push([plain, hongpai]);
                 }
                 if plains >= 2 {
                     pairs.push([plain, plain]);
@@ -407,25 +407,25 @@ impl Bingpai {
         };
         pairs
             .into_iter()
-            .filter_map(|own| Peng::new(own, tile, from).ok())
+            .filter_map(|own| Peng::new(own, pai, from).ok())
             .collect()
     }
 
-    fn get_daiminkan_mianzi(&self, tile: Pai, from: Relative) -> Vec<Daiminkan> {
-        let kind = tile.kind();
+    fn get_daiminkan_mianzi(&self, pai: Pai, from: Relative) -> Vec<Daiminkan> {
+        let kind = pai.kind();
         if self.counts[kind].get() != 3 {
             return Vec::new();
         }
-        let kan = <[Pai; 3]>::try_from(self.pai_of(kind))
+        let gang = <[Pai; 3]>::try_from(self.pai_of(kind))
             .ok()
-            .and_then(|own| Daiminkan::new(own, tile, from).ok());
-        kan.into_iter().collect()
+            .and_then(|own| Daiminkan::new(own, pai, from).ok());
+        gang.into_iter().collect()
     }
 
     fn ankan_of(&self, kind: PaiKind) -> Option<Ankan> {
         <[Pai; 4]>::try_from(self.pai_of(kind))
             .ok()
-            .and_then(|tiles| Ankan::new(tiles).ok())
+            .and_then(|pai| Ankan::new(pai).ok())
     }
 
     fn kakan_of(&self, melds: &[Fulou], kind: PaiKind) -> Vec<Kan> {
@@ -449,15 +449,15 @@ impl Bingpai {
     }
 
     fn get_gang_mianzi(&self, melds: &[Fulou]) -> Vec<Kan> {
-        let mut kans = Vec::new();
+        let mut mianzi = Vec::new();
         for kind in PaiKind::all() {
             if self.counts[kind].get() == 4 {
-                kans.extend(self.ankan_of(kind).map(Kan::from));
+                mianzi.extend(self.ankan_of(kind).map(Kan::from));
             } else {
-                kans.extend(self.kakan_of(melds, kind));
+                mianzi.extend(self.kakan_of(melds, kind));
             }
         }
-        kans
+        mianzi
     }
 
     fn count_of(&self, suit: Suit, rank: u8) -> usize {
@@ -482,41 +482,41 @@ impl Bingpai {
             return Vec::new();
         };
         let total = self.counts[PaiKind::Shupai(suit, rank)].get();
-        let reds = if rank.get() == 5 {
+        let n_hongpai = if rank.get() == 5 {
             self.hongpai[suit].get()
         } else {
             0
         };
-        let mut tiles = Vec::new();
-        if reds > 0 {
-            tiles.extend(Shupai::try_from(Pai::hongpai(suit)).ok());
+        let mut pai = Vec::new();
+        if n_hongpai > 0 {
+            pai.extend(Shupai::try_from(Pai::hongpai(suit)).ok());
         }
-        if total > reds {
+        if total > n_hongpai {
             let plain = Pai::plain(PaiKind::Shupai(suit, rank));
-            tiles.extend(Shupai::try_from(plain).ok());
+            pai.extend(Shupai::try_from(plain).ok());
         }
-        tiles
+        pai
     }
 
-    fn increase(&mut self, tile: Pai) {
-        let kind = tile.kind();
+    fn increase(&mut self, pai: Pai) {
+        let kind = pai.kind();
         let count = self.counts[kind]
             .checked_add(NPai::ONE)
             .expect("同じ牌は手の内に4枚まで");
-        if let (true, PaiKind::Shupai(suit, _)) = (tile.is_hongpai(), kind) {
+        if let (true, PaiKind::Shupai(suit, _)) = (pai.is_hongpai(), kind) {
             self.hongpai.add(suit).expect("赤牌は手の内に4枚まで");
         }
         self.counts[kind] = count;
     }
 
     /// 手の内から1枚取り除く。手の内になければ、手牌を変えず false を返す。
-    fn decrease(&mut self, tile: Pai) -> bool {
-        let kind = tile.kind();
+    fn decrease(&mut self, pai: Pai) -> bool {
+        let kind = pai.kind();
         let Some(rest) = self.counts[kind].checked_sub(NPai::ONE) else {
             return false;
         };
         if let PaiKind::Shupai(suit, rank) = kind {
-            if tile.is_hongpai() {
+            if pai.is_hongpai() {
                 if !self.hongpai.take(suit) {
                     return false;
                 }
@@ -529,10 +529,10 @@ impl Bingpai {
     }
 
     /// 全部を手の内から取り除く。1枚でも手の内になければ、手牌を変えず false を返す。
-    fn decrease_all(&mut self, tiles: &[Pai]) -> bool {
+    fn decrease_all(&mut self, pai: &[Pai]) -> bool {
         let saved = (self.counts, self.hongpai);
-        for &tile in tiles {
-            if !self.decrease(tile) {
+        for &pai in pai {
+            if !self.decrease(pai) {
                 (self.counts, self.hongpai) = saved;
                 return false;
             }
@@ -643,7 +643,7 @@ impl Shoupai {
             Some(rest) => (rest, true),
             None => (bingpai, false),
         };
-        let tiles = parse_pai(bingpai)?;
+        let pai_list = parse_pai(bingpai)?;
 
         let mut melds = Vec::new();
         let mut drawn_fulou = false;
@@ -669,12 +669,12 @@ impl Shoupai {
 
         let n_fulou = NFulou::new(melds.len()).ok_or(ParseError::TooMany)?;
         let capacity = capacity(n_fulou);
-        if tiles.len() > capacity {
+        if pai_list.len() > capacity {
             return Err(ParseError::TooMany);
         }
 
         let mut bingpai = Bingpai::new();
-        for t in &tiles {
+        for t in &pai_list {
             bingpai.counts[t.kind()] = bingpai.counts[t.kind()]
                 .checked_add(NPai::ONE)
                 .ok_or(ParseError::TooMany)?;
@@ -692,7 +692,7 @@ impl Shoupai {
         }
 
         if drawn_fulou {
-            if tiles.len() != capacity {
+            if pai_list.len() != capacity {
                 return Err(ParseError::InvalidFulou);
             }
             let called = match melds.pop() {
@@ -715,13 +715,11 @@ impl Shoupai {
                 melds: open_melds(melds),
             }),
         };
-        Ok(match tiles.last() {
-            Some(&tile) if tiles.len() == capacity => Shoupai::AfterZimo(match waiting {
-                WaitingZimo::Menqian(shoupai) => {
-                    AfterZimo::Menqian(ZimoShoupai { shoupai, pai: tile })
-                }
-                WaitingZimo::Fulou(shoupai) => AfterZimo::Fulou(ZimoShoupai { shoupai, pai: tile }),
-                WaitingZimo::Lizhi(shoupai) => AfterZimo::Lizhi(ZimoShoupai { shoupai, pai: tile }),
+        Ok(match pai_list.last() {
+            Some(&pai) if pai_list.len() == capacity => Shoupai::AfterZimo(match waiting {
+                WaitingZimo::Menqian(shoupai) => AfterZimo::Menqian(ZimoShoupai { shoupai, pai }),
+                WaitingZimo::Fulou(shoupai) => AfterZimo::Fulou(ZimoShoupai { shoupai, pai }),
+                WaitingZimo::Lizhi(shoupai) => AfterZimo::Lizhi(ZimoShoupai { shoupai, pai }),
             }),
             _ => Shoupai::WaitingZimo(waiting),
         })
@@ -730,10 +728,10 @@ impl Shoupai {
 
 impl WaitingZimo {
     /// 配牌の13枚から、副露のないツモ待ちの手牌を作る。同じ牌が5枚以上なら panic する。
-    pub fn new(tiles: [Pai; 13]) -> WaitingZimo {
+    pub fn new(pai: [Pai; 13]) -> WaitingZimo {
         let mut bingpai = Bingpai::new();
-        for tile in tiles {
-            bingpai.increase(tile);
+        for pai in pai {
+            bingpai.increase(pai);
         }
         WaitingZimo::Menqian(MenqianShoupai {
             bingpai,
@@ -742,11 +740,11 @@ impl WaitingZimo {
     }
 
     /// 牌をツモる。同じ牌が手の内に4枚ある場合は panic する。
-    pub fn zimo(self, tile: Pai) -> AfterZimo {
+    pub fn zimo(self, pai: Pai) -> AfterZimo {
         match self {
-            WaitingZimo::Menqian(shoupai) => shoupai.zimo(tile).into(),
-            WaitingZimo::Fulou(shoupai) => shoupai.zimo(tile).into(),
-            WaitingZimo::Lizhi(shoupai) => shoupai.zimo(tile).into(),
+            WaitingZimo::Menqian(shoupai) => shoupai.zimo(pai).into(),
+            WaitingZimo::Fulou(shoupai) => shoupai.zimo(pai).into(),
+            WaitingZimo::Lizhi(shoupai) => shoupai.zimo(pai).into(),
         }
     }
 
@@ -761,22 +759,22 @@ impl WaitingZimo {
 
     /// 上家の打牌 `tile` をチーする候補。
     /// 赤5を使う候補と使わない候補は別に返す。`kuikae` で、チーの後に打てる牌がなくなる候補を除く。
-    pub fn get_chi_mianzi(&self, tile: Pai, from: Relative, kuikae: Kuikae) -> Vec<Chi> {
+    pub fn get_chi_mianzi(&self, pai: Pai, from: Relative, kuikae: Kuikae) -> Vec<Chi> {
         self.openable().map_or_else(Vec::new, |(bingpai, len)| {
-            bingpai.get_chi_mianzi(len, tile, from, kuikae)
+            bingpai.get_chi_mianzi(len, pai, from, kuikae)
         })
     }
 
     /// 他家の打牌 `tile` をポンする候補。赤5を使う候補と使わない候補は別に返す。
-    pub fn get_peng_mianzi(&self, tile: Pai, from: Relative) -> Vec<Peng> {
+    pub fn get_peng_mianzi(&self, pai: Pai, from: Relative) -> Vec<Peng> {
         self.openable()
-            .map_or_else(Vec::new, |(bingpai, _)| bingpai.get_peng_mianzi(tile, from))
+            .map_or_else(Vec::new, |(bingpai, _)| bingpai.get_peng_mianzi(pai, from))
     }
 
     /// 他家の打牌 `tile` を大明槓する候補。リーチ中は候補がない。
-    pub fn get_daiminkan_mianzi(&self, tile: Pai, from: Relative) -> Vec<Daiminkan> {
+    pub fn get_daiminkan_mianzi(&self, pai: Pai, from: Relative) -> Vec<Daiminkan> {
         self.openable().map_or_else(Vec::new, |(bingpai, _)| {
-            bingpai.get_daiminkan_mianzi(tile, from)
+            bingpai.get_daiminkan_mianzi(pai, from)
         })
     }
 }
@@ -824,13 +822,13 @@ impl AfterZimo {
 }
 
 /// 鳴いて副露する。チー・ポンは副露直後、大明槓はツモ待ちになる。手の内にない牌を使う場合は panic する。
-fn open(mut bingpai: Bingpai, mut melds: Vec<Fulou>, call: Call) -> Shoupai {
-    let called = match call {
+fn open(mut bingpai: Bingpai, mut melds: Vec<Fulou>, fulou: Call) -> Shoupai {
+    let called = match fulou {
         Call::Chi(chi) => ChiOrPeng::Chi(chi),
         Call::Peng(peng) => ChiOrPeng::Peng(peng),
-        Call::Daiminkan(kan) => {
-            assert!(bingpai.decrease_all(&kan.own()), "手の内にない牌");
-            melds.push(call.into());
+        Call::Daiminkan(gang) => {
+            assert!(bingpai.decrease_all(&gang.own()), "手の内にない牌");
+            melds.push(fulou.into());
             return Shoupai::WaitingZimo(WaitingZimo::Fulou(FulouShoupai {
                 bingpai,
                 melds: open_melds(melds),
@@ -847,44 +845,35 @@ fn open(mut bingpai: Bingpai, mut melds: Vec<Fulou>, call: Call) -> Shoupai {
 
 impl MenqianShoupai {
     /// 牌をツモる。同じ牌が手の内に4枚ある場合は panic する。
-    pub fn zimo(mut self, tile: Pai) -> ZimoShoupai<MenqianShoupai> {
-        self.bingpai.increase(tile);
-        ZimoShoupai {
-            shoupai: self,
-            pai: tile,
-        }
+    pub fn zimo(mut self, pai: Pai) -> ZimoShoupai<MenqianShoupai> {
+        self.bingpai.increase(pai);
+        ZimoShoupai { shoupai: self, pai }
     }
 
     /// チー・ポン・大明槓で副露する。手の内にない牌を使う場合は panic する。
-    pub fn fulou(self, call: Call) -> Shoupai {
-        open(self.bingpai, ankan_melds(&self.ankans), call)
+    pub fn fulou(self, fulou: Call) -> Shoupai {
+        open(self.bingpai, ankan_melds(&self.ankans), fulou)
     }
 }
 
 impl FulouShoupai {
     /// 牌をツモる。同じ牌が手の内に4枚ある場合は panic する。
-    pub fn zimo(mut self, tile: Pai) -> ZimoShoupai<FulouShoupai> {
-        self.bingpai.increase(tile);
-        ZimoShoupai {
-            shoupai: self,
-            pai: tile,
-        }
+    pub fn zimo(mut self, pai: Pai) -> ZimoShoupai<FulouShoupai> {
+        self.bingpai.increase(pai);
+        ZimoShoupai { shoupai: self, pai }
     }
 
     /// チー・ポン・大明槓で副露する。手の内にない牌を使う場合は panic する。
-    pub fn fulou(self, call: Call) -> Shoupai {
-        open(self.bingpai, self.melds.0, call)
+    pub fn fulou(self, fulou: Call) -> Shoupai {
+        open(self.bingpai, self.melds.0, fulou)
     }
 }
 
 impl LizhiShoupai {
     /// 牌をツモる。同じ牌が手の内に4枚ある場合は panic する。
-    pub fn zimo(mut self, tile: Pai) -> ZimoShoupai<LizhiShoupai> {
-        self.bingpai.increase(tile);
-        ZimoShoupai {
-            shoupai: self,
-            pai: tile,
-        }
+    pub fn zimo(mut self, pai: Pai) -> ZimoShoupai<LizhiShoupai> {
+        self.bingpai.increase(pai);
+        ZimoShoupai { shoupai: self, pai }
     }
 }
 
@@ -896,8 +885,8 @@ impl ZimoShoupai<MenqianShoupai> {
             mut bingpai,
             ankans,
         } = self.shoupai;
-        let tile = dapai.pai(&bingpai, zimo);
-        assert!(bingpai.decrease(tile), "手の内にない牌");
+        let pai = dapai.pai(&bingpai, zimo);
+        assert!(bingpai.decrease(pai), "手の内にない牌");
         match kind {
             DiscardKind::Normal => WaitingZimo::Menqian(MenqianShoupai { bingpai, ankans }),
             DiscardKind::Lizhi => WaitingZimo::Lizhi(LizhiShoupai { bingpai, ankans }),
@@ -918,18 +907,18 @@ impl ZimoShoupai<FulouShoupai> {
     pub(crate) fn dapai(self, dapai: ZimoDapai) -> FulouShoupai {
         let zimo = self.pai;
         let mut shoupai = self.shoupai;
-        let tile = dapai.pai(&shoupai.bingpai, zimo);
-        assert!(shoupai.bingpai.decrease(tile), "手の内にない牌");
+        let pai = dapai.pai(&shoupai.bingpai, zimo);
+        assert!(shoupai.bingpai.decrease(pai), "手の内にない牌");
         shoupai
     }
 
     /// 加槓・暗槓でカンする。元のポンがない加槓、または手の内にない牌を使う場合は panic する。
-    pub fn gang(self, kan: Kan) -> FulouShoupai {
+    pub fn gang(self, gang: Kan) -> FulouShoupai {
         let mut shoupai = self.shoupai;
-        match kan {
+        match gang {
             Kan::Ankan(ankan) => {
                 assert!(shoupai.bingpai.decrease_all(&ankan.pai()), "手の内にない牌");
-                shoupai.melds.0.push(kan.into());
+                shoupai.melds.0.push(gang.into());
             }
             Kan::Kakan(kakan) => {
                 let index = shoupai
@@ -939,7 +928,7 @@ impl ZimoShoupai<FulouShoupai> {
                     .position(|m| *m == Fulou::Peng(kakan.peng()))
                     .expect("元のポンがない");
                 assert!(shoupai.bingpai.decrease(kakan.added()), "手の内にない牌");
-                shoupai.melds.0[index] = kan.into();
+                shoupai.melds.0[index] = gang.into();
             }
         }
         shoupai
@@ -976,9 +965,9 @@ impl ZimoShoupai<LizhiShoupai> {
 
 impl AfterFulou {
     /// 牌を打つ。手の内にない牌なら panic する。
-    pub(crate) fn dapai(self, tile: Pai) -> FulouShoupai {
+    pub(crate) fn dapai(self, pai: Pai) -> FulouShoupai {
         let mut bingpai = self.bingpai;
-        assert!(bingpai.decrease(tile), "手の内にない牌");
+        assert!(bingpai.decrease(pai), "手の内にない牌");
         let mut melds = self.melds;
         melds.push(self.called.fulou());
         FulouShoupai {
@@ -994,60 +983,56 @@ impl AfterFulou {
 }
 
 /// 打牌の値で手牌を進める。その手牌の型にない打牌（打牌待ちでない手、鳴いた手のリーチ、リーチ中の手出し、ツモ牌と合わない手出し・ツモ切り）は panic する。
-pub(crate) fn dapai_shoupai(shoupai: Shoupai, discard: Discard, kind: DiscardKind) -> WaitingZimo {
+pub(crate) fn dapai_shoupai(shoupai: Shoupai, dapai: Discard, kind: DiscardKind) -> WaitingZimo {
     let normal = || assert_eq!(kind, DiscardKind::Normal, "この手牌はリーチを宣言できない");
     match shoupai {
         Shoupai::AfterZimo(AfterZimo::Menqian(shoupai)) => {
-            let dapai = ZimoDapai::from_dapai(discard, shoupai.pai);
+            let dapai = ZimoDapai::from_dapai(dapai, shoupai.pai);
             shoupai.dapai(dapai, kind)
         }
         Shoupai::AfterZimo(AfterZimo::Fulou(shoupai)) => {
             normal();
-            let dapai = ZimoDapai::from_dapai(discard, shoupai.pai);
+            let dapai = ZimoDapai::from_dapai(dapai, shoupai.pai);
             shoupai.dapai(dapai).into()
         }
         Shoupai::AfterZimo(AfterZimo::Lizhi(shoupai)) => {
             normal();
-            assert_eq!(discard, shoupai.tsumogiri(), "リーチ中はツモ切り");
+            assert_eq!(dapai, shoupai.tsumogiri(), "リーチ中はツモ切り");
             shoupai.dapai().into()
         }
         Shoupai::AfterFulou(shoupai) => {
             normal();
-            assert_eq!(
-                discard.from,
-                DiscardFrom::Hand,
-                "副露直後はツモ切りできない"
-            );
-            shoupai.dapai(discard.pai).into()
+            assert_eq!(dapai.from, DiscardFrom::Hand, "副露直後はツモ切りできない");
+            shoupai.dapai(dapai.pai).into()
         }
         Shoupai::WaitingZimo(_) => panic!("ツモ牌か副露直後の牌がない"),
     }
 }
 
 /// 副露の値で手牌を進める。リーチ中の手牌は panic する。
-pub(crate) fn fulou_shoupai(shoupai: WaitingZimo, call: Call) -> Shoupai {
+pub(crate) fn fulou_shoupai(shoupai: WaitingZimo, fulou: Call) -> Shoupai {
     match shoupai {
-        WaitingZimo::Menqian(shoupai) => shoupai.fulou(call),
-        WaitingZimo::Fulou(shoupai) => shoupai.fulou(call),
+        WaitingZimo::Menqian(shoupai) => shoupai.fulou(fulou),
+        WaitingZimo::Fulou(shoupai) => shoupai.fulou(fulou),
         WaitingZimo::Lizhi(_) => panic!("リーチ中は副露できない"),
     }
 }
 
 /// カンの値で手牌を進める。その手牌の型にないカンは panic する。
-pub(crate) fn gang_shoupai(shoupai: AfterZimo, kan: Kan) -> WaitingZimo {
+pub(crate) fn gang_shoupai(shoupai: AfterZimo, gang: Kan) -> WaitingZimo {
     match shoupai {
-        AfterZimo::Menqian(shoupai) => match kan {
+        AfterZimo::Menqian(shoupai) => match gang {
             Kan::Ankan(ankan) => shoupai.gang(ankan).into(),
             Kan::Kakan(_) => panic!("元のポンがない"),
         },
-        AfterZimo::Fulou(shoupai) => shoupai.gang(kan).into(),
+        AfterZimo::Fulou(shoupai) => shoupai.gang(gang).into(),
         AfterZimo::Lizhi(shoupai) => {
             let ankan = shoupai
                 .shoupai
                 .bingpai
                 .ankan_of(shoupai.pai.kind())
                 .map(Kan::from);
-            assert_eq!(Some(kan), ankan, "リーチ中はツモ牌の暗槓だけ");
+            assert_eq!(Some(gang), ankan, "リーチ中はツモ牌の暗槓だけ");
             shoupai.gang().into()
         }
     }
@@ -1075,7 +1060,7 @@ pub trait ShoupaiView: Sealed {
     /// ツモった牌。ツモ牌がない手牌と、副露直後の手牌は `None`。
     fn drawn_tile(&self) -> Option<Pai> {
         match self.drawn() {
-            Some(Drawn::Pai(tile)) => Some(tile),
+            Some(Drawn::Pai(pai)) => Some(pai),
             _ => None,
         }
     }
@@ -1087,18 +1072,18 @@ pub trait ShoupaiView: Sealed {
 
     /// 手牌を表記に書き出す。`from_notation` で読み直すと同じ手牌になる。
     fn to_notation(&self) -> String {
-        let mut tiles = self.bingpai().pai();
+        let mut pai = self.bingpai().pai();
         let mut separate = None;
         if let Some(Drawn::Pai(drawn)) = self.drawn()
-            && tiles.last() != Some(&drawn)
-            && let Some(pos) = tiles.iter().position(|t| *t == drawn)
+            && pai.last() != Some(&drawn)
+            && let Some(pos) = pai.iter().position(|t| *t == drawn)
         {
-            separate = Some(tiles.remove(pos));
+            separate = Some(pai.remove(pos));
         }
 
         let mut out = String::new();
         let mut current = None;
-        for t in &tiles {
+        for t in &pai {
             let letter = t.kind().suit_letter();
             if current != Some(letter) {
                 out.push(letter);
@@ -1503,17 +1488,17 @@ mod tests {
 
     #[test]
     fn red_counts_are_kept_per_suit() {
-        let mut reds = HongpaiCounts::default();
-        assert!(!reds.take(Suit::Man));
-        assert_eq!(reds.add(Suit::Pin), Ok(()));
-        assert_eq!(reds[Suit::Pin], NPai::ONE);
-        assert_eq!(reds[Suit::Man], NPai::ZERO);
-        assert!(reds.take(Suit::Pin));
-        assert!(!reds.take(Suit::Pin));
+        let mut hongpai = HongpaiCounts::default();
+        assert!(!hongpai.take(Suit::Man));
+        assert_eq!(hongpai.add(Suit::Pin), Ok(()));
+        assert_eq!(hongpai[Suit::Pin], NPai::ONE);
+        assert_eq!(hongpai[Suit::Man], NPai::ZERO);
+        assert!(hongpai.take(Suit::Pin));
+        assert!(!hongpai.take(Suit::Pin));
         for _ in 0..4 {
-            assert_eq!(reds.add(Suit::Sou), Ok(()));
+            assert_eq!(hongpai.add(Suit::Sou), Ok(()));
         }
-        assert_eq!(reds.add(Suit::Sou), Err(ParseError::TooMany));
+        assert_eq!(hongpai.add(Suit::Sou), Err(ParseError::TooMany));
     }
 
     fn roundtrip(s: &str) {
@@ -1651,41 +1636,41 @@ mod tests {
     /// 状態ごとの型の操作を、`Shoupai` 1つに対する操作として書くための、テスト用の窓口。
     /// 状態に合わない操作は panic し、候補は `None` にする。
     trait StateOps {
-        fn zimo(&mut self, tile: Pai);
-        fn dapai(&mut self, discard: Discard, kind: DiscardKind);
-        fn fulou(&mut self, call: Call);
-        fn gang(&mut self, kan: Kan);
+        fn zimo(&mut self, pai: Pai);
+        fn dapai(&mut self, dapai: Discard, kind: DiscardKind);
+        fn fulou(&mut self, fulou: Call);
+        fn gang(&mut self, gang: Kan);
         fn get_dapai(&self, kuikae: Kuikae) -> Option<Vec<Discard>>;
-        fn get_chi_mianzi(&self, tile: Pai, from: Relative, kuikae: Kuikae) -> Option<Vec<Chi>>;
-        fn get_peng_mianzi(&self, tile: Pai, from: Relative) -> Option<Vec<Peng>>;
-        fn get_daiminkan_mianzi(&self, tile: Pai, from: Relative) -> Option<Vec<Daiminkan>>;
+        fn get_chi_mianzi(&self, pai: Pai, from: Relative, kuikae: Kuikae) -> Option<Vec<Chi>>;
+        fn get_peng_mianzi(&self, pai: Pai, from: Relative) -> Option<Vec<Peng>>;
+        fn get_daiminkan_mianzi(&self, pai: Pai, from: Relative) -> Option<Vec<Daiminkan>>;
         fn get_gang_mianzi(&self) -> Option<Vec<Kan>>;
     }
 
     impl StateOps for Shoupai {
-        fn zimo(&mut self, tile: Pai) {
+        fn zimo(&mut self, pai: Pai) {
             let Shoupai::WaitingZimo(shoupai) = self.clone() else {
                 panic!("ツモ待ちではない");
             };
-            *self = shoupai.zimo(tile).into();
+            *self = shoupai.zimo(pai).into();
         }
 
-        fn dapai(&mut self, discard: Discard, kind: DiscardKind) {
-            *self = dapai_shoupai(self.clone(), discard, kind).into();
+        fn dapai(&mut self, dapai: Discard, kind: DiscardKind) {
+            *self = dapai_shoupai(self.clone(), dapai, kind).into();
         }
 
-        fn fulou(&mut self, call: Call) {
+        fn fulou(&mut self, fulou: Call) {
             let Shoupai::WaitingZimo(shoupai) = self.clone() else {
                 panic!("ツモ待ちではない");
             };
-            *self = fulou_shoupai(shoupai, call);
+            *self = fulou_shoupai(shoupai, fulou);
         }
 
-        fn gang(&mut self, kan: Kan) {
+        fn gang(&mut self, gang: Kan) {
             let Shoupai::AfterZimo(shoupai) = self.clone() else {
                 panic!("ツモ後ではない");
             };
-            *self = gang_shoupai(shoupai, kan).into();
+            *self = gang_shoupai(shoupai, gang).into();
         }
 
         fn get_dapai(&self, kuikae: Kuikae) -> Option<Vec<Discard>> {
@@ -1696,23 +1681,23 @@ mod tests {
             }
         }
 
-        fn get_chi_mianzi(&self, tile: Pai, from: Relative, kuikae: Kuikae) -> Option<Vec<Chi>> {
+        fn get_chi_mianzi(&self, pai: Pai, from: Relative, kuikae: Kuikae) -> Option<Vec<Chi>> {
             match self {
-                Shoupai::WaitingZimo(shoupai) => Some(shoupai.get_chi_mianzi(tile, from, kuikae)),
+                Shoupai::WaitingZimo(shoupai) => Some(shoupai.get_chi_mianzi(pai, from, kuikae)),
                 _ => None,
             }
         }
 
-        fn get_peng_mianzi(&self, tile: Pai, from: Relative) -> Option<Vec<Peng>> {
+        fn get_peng_mianzi(&self, pai: Pai, from: Relative) -> Option<Vec<Peng>> {
             match self {
-                Shoupai::WaitingZimo(shoupai) => Some(shoupai.get_peng_mianzi(tile, from)),
+                Shoupai::WaitingZimo(shoupai) => Some(shoupai.get_peng_mianzi(pai, from)),
                 _ => None,
             }
         }
 
-        fn get_daiminkan_mianzi(&self, tile: Pai, from: Relative) -> Option<Vec<Daiminkan>> {
+        fn get_daiminkan_mianzi(&self, pai: Pai, from: Relative) -> Option<Vec<Daiminkan>> {
             match self {
-                Shoupai::WaitingZimo(shoupai) => Some(shoupai.get_daiminkan_mianzi(tile, from)),
+                Shoupai::WaitingZimo(shoupai) => Some(shoupai.get_daiminkan_mianzi(pai, from)),
                 _ => None,
             }
         }
@@ -1729,7 +1714,7 @@ mod tests {
         Shoupai::from_notation(s).unwrap()
     }
 
-    fn tile(s: &str) -> Pai {
+    fn pai(s: &str) -> Pai {
         Pai::parse(s).unwrap()
     }
 
@@ -1756,14 +1741,14 @@ mod tests {
 
     fn discard(s: &str) -> Discard {
         Discard {
-            pai: tile(s),
+            pai: pai(s),
             from: DiscardFrom::Hand,
         }
     }
 
     fn tsumogiri(s: &str) -> Discard {
         Discard {
-            pai: tile(s),
+            pai: pai(s),
             from: DiscardFrom::Drawn,
         }
     }
@@ -1803,7 +1788,7 @@ mod tests {
     }
 
     fn chi(start: &str, called: &str, kuikae: Kuikae) -> Option<Vec<String>> {
-        shown(shoupai(start).get_chi_mianzi(tile(called), Relative::Prev, kuikae))
+        shown(shoupai(start).get_chi_mianzi(pai(called), Relative::Prev, kuikae))
     }
 
     /// 萬子・筒子・索子・字牌・赤牌をツモれること
@@ -1816,7 +1801,7 @@ mod tests {
             ("z1", "m123p456s789z4567z1"),
             ("m0", "m123p456s789z4567m0"),
         ] {
-            let h = after("m123p456s789z4567", |h| h.zimo(tile(drawn)));
+            let h = after("m123p456s789z4567", |h| h.zimo(pai(drawn)));
             assert_eq!(h, shoupai(expected), "{drawn}");
             assert_eq!(h.to_notation(), expected, "{drawn}");
         }
@@ -1826,7 +1811,7 @@ mod tests {
     #[test]
     fn zimo_rejects_the_fifth_tile() {
         for (s, drawn) in [("m123p456s789z1111", "z1"), ("m455556s789z1111", "m0")] {
-            assert!(panics(s, |h| h.zimo(tile(drawn))), "{s}");
+            assert!(panics(s, |h| h.zimo(pai(drawn))), "{s}");
         }
     }
 
@@ -2090,7 +2075,7 @@ mod tests {
     #[test]
     fn get_dapai_lists_red_and_plain_five_once_each() {
         let mut h = shoupai("m055");
-        h.zimo(tile("m5"));
+        h.zimo(pai("m5"));
         assert_eq!(
             dapai_list(&h, Kuikae::Forbidden),
             strs(&["m0", "m5", "m5_"])
@@ -2236,7 +2221,7 @@ mod tests {
         for from in [Relative::Next, Relative::Across] {
             assert_eq!(
                 shown(shoupai("m123p456s789z1234").get_chi_mianzi(
-                    tile("m1"),
+                    pai("m1"),
                     from,
                     Kuikae::Forbidden
                 )),
@@ -2288,7 +2273,7 @@ mod tests {
     }
 
     fn peng(start: &str, called: &str, from: Relative) -> Option<Vec<String>> {
-        shown(shoupai(start).get_peng_mianzi(tile(called), from))
+        shown(shoupai(start).get_peng_mianzi(pai(called), from))
     }
 
     /// ポンできるメンツがない場合 / 下家からポンできること / 対面からポンできること / 上家からポンできること
@@ -2340,14 +2325,14 @@ mod tests {
     }
 
     fn daiminkan(start: &str, called: &str, from: Relative) -> Option<Vec<String>> {
-        shown(shoupai(start).get_daiminkan_mianzi(tile(called), from))
+        shown(shoupai(start).get_daiminkan_mianzi(pai(called), from))
     }
 
     fn own_gang(start: &str) -> Option<Vec<String>> {
         shown(
             shoupai(start)
                 .get_gang_mianzi()
-                .map(|kans| kans.into_iter().map(Fulou::from).collect::<Vec<_>>()),
+                .map(|mianzi| mianzi.into_iter().map(Fulou::from).collect::<Vec<_>>()),
         )
     }
 
@@ -2464,13 +2449,13 @@ mod tests {
     #[test]
     fn candidates_can_be_applied() {
         let mut h = shoupai("m23p456s789z34567");
-        let chi = h.get_chi_mianzi(tile("m1"), Relative::Prev, Kuikae::Forbidden);
+        let chi = h.get_chi_mianzi(pai("m1"), Relative::Prev, Kuikae::Forbidden);
         h.fulou(chi.unwrap()[0].into());
         assert_eq!(h, shoupai("p456s789z34567,m1-23,"));
 
         let mut h = shoupai("m1111p456s789z4567");
-        let kan = h.get_gang_mianzi().unwrap()[0];
-        h.gang(kan);
+        let gang = h.get_gang_mianzi().unwrap()[0];
+        h.gang(gang);
         assert_eq!(h, shoupai("p456s789z4567,m1111"));
     }
 
@@ -2488,15 +2473,12 @@ mod tests {
             shoupai("m123p456z11222,s7-89,"),
             Shoupai::AfterFulou(_)
         ));
-        assert_eq!(
-            testing::after_zimo("m123p456s789z1122z2").zimo(),
-            tile("z2")
-        );
+        assert_eq!(testing::after_zimo("m123p456s789z1122z2").zimo(), pai("z2"));
     }
 
     #[test]
     fn operations_move_the_shoupai_between_states() {
-        let after_zimo = testing::waiting_zimo("m123p456s789z1122").zimo(tile("z3"));
+        let after_zimo = testing::waiting_zimo("m123p456s789z1122").zimo(pai("z3"));
         assert_eq!(after_zimo.to_notation(), "m123p456s789z11223");
         let waiting_zimo = dapai_shoupai(after_zimo.into(), tsumogiri("z3"), DiscardKind::Normal);
         assert_eq!(waiting_zimo.to_notation(), "m123p456s789z1122");
@@ -2507,7 +2489,7 @@ mod tests {
             panic!()
         };
         assert_eq!(after_fulou.to_notation(), "m123p456s789z22,z111=,");
-        let waiting_zimo = after_fulou.dapai(tile("z2"));
+        let waiting_zimo = after_fulou.dapai(pai("z2"));
         assert_eq!(waiting_zimo.to_notation(), "m123p456s789z2,z111=");
 
         let Shoupai::WaitingZimo(waiting_zimo) =
@@ -2517,7 +2499,7 @@ mod tests {
         };
         assert_eq!(waiting_zimo.to_notation(), "m123p456s789,z1111=");
 
-        let waiting_zimo = testing::after_fulou("m123p456z11222,s7-89,").dapai(tile("z2"));
+        let waiting_zimo = testing::after_fulou("m123p456z11222,s7-89,").dapai(pai("z2"));
         assert_eq!(waiting_zimo.to_notation(), "m123p456z1122,s7-89");
 
         let after_zimo = testing::after_zimo("m123p456s789z1111z2");
@@ -2529,10 +2511,10 @@ mod tests {
     #[test]
     #[should_panic(expected = "同じ牌は手の内に4枚まで")]
     fn a_deal_with_a_fifth_tile_panics() {
-        let tiles = [
+        let paistr = [
             "m1", "m1", "m1", "m1", "m1", "p1", "p2", "p3", "s1", "s2", "s3", "z1", "z1",
         ];
-        WaitingZimo::new(tiles.map(tile));
+        WaitingZimo::new(paistr.map(pai));
     }
 
     /// 副露なしの場合にインスタンスが生成できること

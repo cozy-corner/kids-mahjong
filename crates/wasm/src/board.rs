@@ -103,7 +103,7 @@ mod tests {
         PlayerId, Qipai, Round, Seats, Shoupai as CoreShoupai, Zimo,
     };
 
-    fn tile(s: &str) -> Pai {
+    fn pai(s: &str) -> Pai {
         Pai::parse(s).unwrap()
     }
 
@@ -126,7 +126,7 @@ mod tests {
                 jicun: Jicun::default(),
             },
             defen: Seats::from([25000; 4]),
-            baopai: tile("m1"),
+            baopai: pai("m1"),
             shoupai,
         }));
         core
@@ -135,7 +135,7 @@ mod tests {
     fn zimo(menfeng: Wind, drawn: Option<&str>) -> Message {
         Message::Zimo(Zimo {
             menfeng,
-            pai: drawn.map(tile),
+            pai: drawn.map(pai),
         })
     }
 
@@ -143,7 +143,7 @@ mod tests {
         Message::Dapai(Dapai {
             menfeng,
             dapai: Discard {
-                pai: tile(s),
+                pai: pai(s),
                 from: DiscardFrom::Drawn,
             },
             kind: DiscardKind::Normal,
@@ -203,7 +203,7 @@ mod tests {
         core.apply(&Message::Dapai(Dapai {
             menfeng: Wind::East,
             dapai: Discard {
-                pai: tile("z5"),
+                pai: pai("z5"),
                 from: DiscardFrom::Hand,
             },
             kind: DiscardKind::Normal,
@@ -239,16 +239,16 @@ mod tests {
         let mut core = dealt();
         core.apply(&zimo(Wind::East, Some("m2")));
         core.apply(&dapai(Wind::East, "m2"));
-        let kan = daiminkan("m2222-");
+        let gang = daiminkan("m2222-");
         core.apply(&Message::Fulou(FulouMessage {
             menfeng: Wind::South,
-            m: kan.into(),
+            m: gang.into(),
         }));
         core.apply(&Message::Gangzimo(Zimo {
             menfeng: Wind::South,
             pai: None,
         }));
-        core.apply(&Message::Kaigang(Kaigang { baopai: tile("p1") }));
+        core.apply(&Message::Kaigang(Kaigang { baopai: pai("p1") }));
         let seen = board(&core);
         assert_eq!(seen.shoupai[1].bingpai, vec!["_"; 10]);
         assert_eq!(seen.shoupai[1].zimo.as_deref(), Some("_"));
@@ -265,7 +265,7 @@ mod tests {
             let mut core = dealt();
             core.apply(&Message::Hule(Hule {
                 menfeng: Wind::South,
-                shoupai: shoupai.zimo(tile("z2")),
+                shoupai: shoupai.zimo(pai("z2")),
                 baojia,
                 fubaopai: None,
                 result: HuleResult {

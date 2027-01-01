@@ -26,21 +26,21 @@ impl SuanPai {
     /// `player` の卓の情報から作る。配牌の前は panic する。
     pub fn new(player: &Player) -> SuanPai {
         let model = player.model();
-        let red_tiles = player.rule().hongpai;
+        let hongpai = player.rule().hongpai;
         let mut suanpai = SuanPai::from_hongpai(HongpaiCounts::new(
-            red_tiles.man(),
-            red_tiles.pin(),
-            red_tiles.sou(),
+            hongpai.man(),
+            hongpai.pin(),
+            hongpai.sou(),
         ));
         suanpai.zhuangfeng = model.round().zhuangfeng;
         suanpai.menfeng = player.menfeng();
-        suanpai.baopai = model.baopai().iter().map(|tile| tile.kind()).collect();
+        suanpai.baopai = model.baopai().iter().map(|pai| pai.kind()).collect();
 
-        for &tile in model.baopai() {
-            suanpai.decrease(tile);
+        for &pai in model.baopai() {
+            suanpai.decrease(pai);
         }
-        for tile in player.shoupai().concealed_tiles() {
-            suanpai.decrease(tile);
+        for pai in player.shoupai().concealed_tiles() {
+            suanpai.decrease(pai);
         }
         for menfeng in Wind::ALL {
             let melds = if menfeng == suanpai.menfeng {
@@ -49,8 +49,8 @@ impl SuanPai {
                 model.open_hand(menfeng).melds().to_vec()
             };
             for fulou in melds {
-                for &tile in fulou.pai().as_slice() {
-                    suanpai.decrease(tile);
+                for &pai in fulou.pai().as_slice() {
+                    suanpai.decrease(pai);
                 }
             }
             // 鳴かれた牌は、副露のほうで数える。
@@ -96,12 +96,12 @@ impl SuanPai {
         }
     }
 
-    fn decrease(&mut self, tile: Pai) {
-        let kind = tile.kind();
+    fn decrease(&mut self, pai: Pai) {
+        let kind = pai.kind();
         self.paishu[kind] = self.paishu[kind]
             .checked_sub(NPai::ONE)
             .expect("見えた牌は4枚まで");
-        if let (true, PaiKind::Shupai(suit, _)) = (tile.is_hongpai(), kind) {
+        if let (true, PaiKind::Shupai(suit, _)) = (pai.is_hongpai(), kind) {
             assert!(self.hongpai.take(suit), "見えた赤牌は牌山の枚数まで");
         }
     }
@@ -128,28 +128,28 @@ impl SuanPai {
     }
 
     /// 牌 `tile` の価値。待ちになりやすい牌ほど大きく、ドラや役牌に関わる牌ほど大きい。
-    pub fn paijia(&self, tile: Pai) -> u32 {
-        let kind = tile.kind();
+    pub fn paijia(&self, pai: Pai) -> u32 {
+        let kind = pai.kind();
         let value = match kind {
-            PaiKind::Zipai(honor) => {
+            PaiKind::Zipai(zipai) => {
                 let mut value = u32::from(self.paishu(kind)) * self.weight(Some(kind));
-                if honor == self.zhuangfeng.zipai() {
+                if zipai == self.zhuangfeng.zipai() {
                     value *= 2;
                 }
-                if honor == self.menfeng.zipai() {
+                if zipai == self.menfeng.zipai() {
                     value *= 2;
                 }
-                if honor.is_sanyuanpai() {
+                if zipai.is_sanyuanpai() {
                     value *= 2;
                 }
                 value
             }
-            PaiKind::Shupai(suit, rank) => self.shupai_paijia(tile, suit, i32::from(rank.get())),
+            PaiKind::Shupai(suit, rank) => self.shupai_paijia(pai, suit, i32::from(rank.get())),
         };
         value * self.weight(Some(kind))
     }
 
-    fn shupai_paijia(&self, tile: Pai, suit: Suit, n: i32) -> u32 {
+    fn shupai_paijia(&self, pai: Pai, suit: Suit, n: i32) -> u32 {
         let count = |i: i32| self.remaining(suit, i);
         let left = count(n - 2).min(count(n - 1));
         let center = count(n - 1).min(count(n + 1));
@@ -157,19 +157,19 @@ impl SuanPai {
         let n_pai = [left, left.max(center), count(n), center.max(right), right];
         let weight = |i: i32| self.weight(shupai(suit, i));
         let mut value: u32 = (0..5).map(|i| n_pai[i] * weight(n - 2 + i as i32)).sum();
-        let red = u32::from(self.hongpai[suit].get());
+        let n_hongpai = u32::from(self.hongpai[suit].get());
         if (3..=7).contains(&n) {
-            value += red.min(n_pai[(7 - n) as usize]) * weight(5);
+            value += n_hongpai.min(n_pai[(7 - n) as usize]) * weight(5);
         }
-        if tile.is_hongpai() {
+        if pai.is_hongpai() {
             value *= 2;
         }
         value
     }
 
     /// 席 `menfeng` の打牌に対する、牌 `tile` の危険度。現物は0。
-    pub fn suan_weixian(&self, tile: Pai, menfeng: Wind) -> u32 {
-        let kind = tile.kind();
+    pub fn suan_weixian(&self, pai: Pai, menfeng: Wind) -> u32 {
+        let kind = pai.kind();
         let discarded = |kind: Option<PaiKind>| {
             kind.is_some_and(|kind| self.dapai[menfeng][PaiCounts::slot(kind)])
         };
@@ -208,7 +208,7 @@ mod tests {
     use crate::rule::Rule;
     use crate::shoupai::{DiscardFrom, DiscardKind};
 
-    fn reds(m: u8, p: u8, s: u8) -> Rule {
+    fn hongpai(m: u8, p: u8, s: u8) -> Rule {
         let count = |n| NPai::new(n).unwrap();
         Rule {
             hongpai: Hongpai::new(count(m), count(p), count(s)),
@@ -233,7 +233,7 @@ mod tests {
         counts
     }
 
-    fn honors(suanpai: &SuanPai) -> [u8; 8] {
+    fn zipai(suanpai: &SuanPai) -> [u8; 8] {
         let mut counts = [0; 8];
         for n in 1..=7u8 {
             counts[usize::from(n)] = suanpai.paishu(pai(&format!("z{n}")).kind());
@@ -286,12 +286,12 @@ mod tests {
         assert_eq!(counts(&suanpai, 'm'), [1, 4, 4, 4, 4, 4, 4, 4, 4, 4]);
         assert_eq!(counts(&suanpai, 'p'), [2, 4, 4, 4, 4, 4, 4, 4, 4, 4]);
         assert_eq!(counts(&suanpai, 's'), [3, 4, 4, 4, 4, 4, 4, 4, 4, 4]);
-        assert_eq!(honors(&suanpai), [0, 4, 4, 4, 4, 4, 4, 4]);
+        assert_eq!(zipai(&suanpai), [0, 4, 4, 4, 4, 4, 4, 4]);
     }
 
     #[test]
     fn the_red_fives_follow_the_rule() {
-        let table = Table::deal(reds(1, 2, 3), Wind::East, 0, "z1", "z3555566667777");
+        let table = Table::deal(hongpai(1, 2, 3), Wind::East, 0, "z1", "z3555566667777");
         let suanpai = table.suanpai();
         assert_eq!(counts(&suanpai, 'm')[0], 1);
         assert_eq!(counts(&suanpai, 'p')[0], 2);
@@ -308,7 +308,7 @@ mod tests {
         assert_eq!(counts(&suanpai, 'm'), [1, 2, 3, 3, 4, 4, 4, 4, 4, 4]);
         assert_eq!(counts(&suanpai, 'p'), [0, 4, 4, 4, 3, 3, 3, 4, 4, 4]);
         assert_eq!(counts(&suanpai, 's'), [1, 4, 4, 4, 4, 4, 4, 3, 3, 3]);
-        assert_eq!(honors(&suanpai), [0, 2, 2, 4, 4, 4, 4, 4]);
+        assert_eq!(zipai(&suanpai), [0, 2, 2, 4, 4, 4, 4, 4]);
     }
 
     #[test]
@@ -318,7 +318,7 @@ mod tests {
         assert_eq!(counts(&suanpai, 'm'), [1, 2, 3, 3, 4, 4, 4, 4, 4, 4]);
         assert_eq!(counts(&suanpai, 'p'), [0, 4, 4, 4, 3, 3, 3, 4, 4, 4]);
         assert_eq!(counts(&suanpai, 's'), [1, 4, 4, 4, 4, 4, 4, 3, 3, 3]);
-        assert_eq!(honors(&suanpai), [0, 2, 2, 4, 4, 4, 4, 4]);
+        assert_eq!(zipai(&suanpai), [0, 2, 2, 4, 4, 4, 4, 4]);
     }
 
     #[test]
@@ -545,15 +545,15 @@ mod tests {
     #[test]
     fn a_number_with_suji_is_safer() {
         let mut table = table();
-        for (discard, checks) in [
+        for (p, checks) in [
             ("m4", vec![("m1", 3)]),
             ("m6", vec![("m9", 3)]),
             ("m5", vec![("m2", 4), ("m8", 4)]),
             ("m6", vec![("m3", 5), ("m7", 5)]),
         ] {
-            table.feed(&dapai(OTHER, discard, DiscardKind::Normal));
+            table.feed(&dapai(OTHER, p, DiscardKind::Normal));
             for (s, expected) in checks {
-                assert_eq!(danger(&table, s), expected, "{s} after {discard}");
+                assert_eq!(danger(&table, s), expected, "{s} after {p}");
             }
         }
     }
@@ -561,7 +561,7 @@ mod tests {
     #[test]
     fn the_middle_numbers_count_the_suji_on_both_sides() {
         let mut table = table();
-        for (discard, s, expected) in [
+        for (p, s, expected) in [
             ("p1", "p4", 8),
             ("p2", "p5", 8),
             ("p3", "p6", 8),
@@ -569,8 +569,8 @@ mod tests {
             ("p8", "p0", 4),
             ("p9", "p6", 4),
         ] {
-            table.feed(&dapai(OTHER, discard, DiscardKind::Normal));
-            assert_eq!(danger(&table, s), expected, "{s} after {discard}");
+            table.feed(&dapai(OTHER, p, DiscardKind::Normal));
+            assert_eq!(danger(&table, s), expected, "{s} after {p}");
         }
     }
 

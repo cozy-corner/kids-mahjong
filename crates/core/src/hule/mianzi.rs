@@ -92,8 +92,8 @@ impl Group {
     }
 
     pub(super) fn is_ankezi(&self, completion: Completion) -> bool {
-        let completed_by_ron = self.wait.is_some() && completion == Completion::Rong;
-        self.shape.kezi().is_some() && self.exposure == Exposure::Concealed && !completed_by_ron
+        let completed_by_rong = self.wait.is_some() && completion == Completion::Rong;
+        self.shape.kezi().is_some() && self.exposure == Exposure::Concealed && !completed_by_rong
     }
 }
 
@@ -138,8 +138,8 @@ fn concealed_sets(counts: &PaiCounts) -> Vec<Vec<Shape>> {
             })
             .collect();
     }
-    for honor in Zipai::ALL {
-        let kind = PaiKind::Zipai(honor);
+    for zipai in Zipai::ALL {
+        let kind = PaiKind::Zipai(zipai);
         match counts[kind].get() {
             0 => {}
             3 => all.iter_mut().for_each(|sets| sets.push(Shape::Kezi(kind))),
@@ -189,9 +189,9 @@ pub(super) fn hule_mianzi_yiban(
         let Some(rest) = counts[kind].checked_sub(NPai::TWO) else {
             continue;
         };
-        let mut without_pair = counts;
-        without_pair[kind] = rest;
-        for sets in concealed_sets(&without_pair) {
+        let mut without_jiangpai = counts;
+        without_jiangpai[kind] = rest;
+        for sets in concealed_sets(&without_jiangpai) {
             let groups: Vec<Group> = std::iter::once(Group::concealed(Shape::Jiangpai(kind)))
                 .chain(sets.into_iter().map(Group::concealed))
                 .chain(melds.iter().copied())
@@ -262,8 +262,8 @@ mod tests {
                 &shoupai.melds(),
                 shoupai.drawn_tile().unwrap().kind(),
             );
-            let pairs = r.iter().filter(|r| matches!(r, Reading::Qidui)).count();
-            (r.len() - pairs, pairs)
+            let qidui = r.iter().filter(|r| matches!(r, Reading::Qidui)).count();
+            (r.len() - qidui, qidui)
         };
         assert_eq!(count("m223344p556677s88"), (1, 1));
         assert_eq!(count("m2255p88s1166z1155"), (0, 1));

@@ -37,20 +37,20 @@ pub(super) struct Hudi {
 
 /// 雀頭の符の項目。1項目は2符。
 fn jiangpai_fu(kind: PaiKind, zhuangfeng: Wind, menfeng: Wind, rule: &Rule) -> Vec<HudiItem> {
-    let PaiKind::Zipai(honor) = kind else {
+    let PaiKind::Zipai(zipai) = kind else {
         return Vec::new();
     };
     let mut items = Vec::new();
-    if honor == zhuangfeng.zipai() {
+    if zipai == zhuangfeng.zipai() {
         items.push(HudiItem::Zhuangfeng);
     }
-    if honor == menfeng.zipai() {
+    if zipai == menfeng.zipai() {
         items.push(HudiItem::Menfeng);
     }
-    if honor.is_sanyuanpai() {
+    if zipai.is_sanyuanpai() {
         items.push(HudiItem::Jiangpai);
     }
-    let double_wind = honor == zhuangfeng.zipai() && honor == menfeng.zipai();
+    let double_wind = zipai == zhuangfeng.zipai() && zipai == menfeng.zipai();
     if rule.double_wind_jiangpai_two_fu && double_wind {
         return vec![HudiItem::Jiangpai];
     }
@@ -248,8 +248,8 @@ pub(super) fn get_hudi(
         parts.insert(1, part(item, fu, None));
     }
     // 鳴いて符がないロンは、20符ではなく30符にする。
-    let open_ron_without_fu = completion == Completion::Rong && !menqian && sum(&parts) == 20;
-    let fu = if open_ron_without_fu {
+    let open_rong_without_fu = completion == Completion::Rong && !menqian && sum(&parts) == 20;
+    let fu = if open_rong_without_fu {
         30
     } else {
         sum(&parts).div_ceil(10) * 10
@@ -283,7 +283,7 @@ fn concealed_group(shape: Shape, pool: &mut Vec<Pai>, mut win: Option<Pai>) -> V
         kinds.remove(at);
         at
     });
-    let mut tiles: Vec<Pai> = kinds
+    let mut pai: Vec<Pai> = kinds
         .into_iter()
         .map(|kind| {
             let at = pool.iter().position(|t| t.kind() == kind);
@@ -291,9 +291,9 @@ fn concealed_group(shape: Shape, pool: &mut Vec<Pai>, mut win: Option<Pai>) -> V
         })
         .collect();
     if let (Some(at), Some(w)) = (win_at, win.take()) {
-        tiles.insert(at, w);
+        pai.insert(at, w);
     }
-    tiles
+    pai
 }
 
 /// `parts` に、手牌の実際の牌を割り当てる。`groups` の末尾は `shoupai` の副露と同じ順。
@@ -302,12 +302,12 @@ pub(super) fn hudi_list(
     parts: &[Part],
     groups: &[Group],
     shoupai: &impl ShoupaiView,
-    win_tile: Pai,
+    hulepai: Pai,
     completion: Completion,
 ) -> HudiList {
     let mut pool = shoupai.concealed_tiles();
     if completion == Completion::Zimo {
-        let at = pool.iter().position(|&t| t == win_tile);
+        let at = pool.iter().position(|&t| t == hulepai);
         pool.remove(at.expect("the hand holds the drawn tile"));
     }
     let first_fulou = groups.len() - shoupai.melds().len();
@@ -326,13 +326,13 @@ pub(super) fn hudi_list(
                 };
             };
             let group = groups[i];
-            let win = group.wait.map(|_| win_tile);
-            let tiles = taken[i]
+            let win = group.wait.map(|_| hulepai);
+            let pai = taken[i]
                 .get_or_insert_with(|| match i.checked_sub(first_fulou) {
                     Some(m) => {
-                        let mut tiles: Vec<Pai> = shoupai.melds()[m].pai().into_iter().collect();
-                        tiles.sort_by_key(|t| (t.kind(), !t.is_hongpai()));
-                        tiles
+                        let mut pai: Vec<Pai> = shoupai.melds()[m].pai().into_iter().collect();
+                        pai.sort_by_key(|t| (t.kind(), !t.is_hongpai()));
+                        pai
                     }
                     None => concealed_group(group.shape, &mut pool, win),
                 })
@@ -342,15 +342,14 @@ pub(super) fn hudi_list(
                 HudiItem::Kanzhang | HudiItem::Bianzhang | HudiItem::Danqi | HudiItem::RongKezi
             );
             let hulepai = win.filter(|_| marked).map(|w| {
-                tiles
-                    .iter()
+                pai.iter()
                     .rposition(|&t| t == w)
                     .expect("the waiting group holds the hulepai tile")
             });
             HudiRow {
                 item: p.item,
                 fu: p.fu,
-                pai: tiles,
+                pai,
                 hulepai,
                 fulou: i.checked_sub(first_fulou).map(|m| shoupai.melds()[m]),
                 yaojiu: matches!(group.shape, Shape::Kezi(_) | Shape::Gangzi(_))
@@ -407,8 +406,8 @@ mod tests {
         let shoupai = Shoupai::from_notation("m2366p234456s789m4").unwrap();
         let win = Pai::parse("m4").unwrap().kind();
         let g = &hule_mianzi_yiban(shoupai.kind_counts(), &shoupai.melds(), win)[0];
-        let (ron, _) = get_hudi(g, Completion::Rong, Wind::East, Wind::South, &rule);
-        assert_eq!((ron.fu.get(), ron.pinghu), (30, true));
+        let (rong, _) = get_hudi(g, Completion::Rong, Wind::East, Wind::South, &rule);
+        assert_eq!((rong.fu.get(), rong.pinghu), (30, true));
     }
 
     #[test]
