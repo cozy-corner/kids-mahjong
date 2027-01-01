@@ -87,7 +87,7 @@ pub fn board(board: &mahjong_core::Board) -> Board {
             })
             .into(),
         he: Wind::ALL
-            .map(|wind| board.he(wind).iter().map(notation::discarded).collect())
+            .map(|wind| board.he(wind).iter().map(notation::he_dapai).collect())
             .into(),
     }
 }

@@ -54,9 +54,9 @@ impl SuanPai {
                 }
             }
             // 鳴かれた牌は、副露のほうで数える。
-            for discarded in model.he(menfeng) {
-                if discarded.called_from.is_none() {
-                    suanpai.decrease(discarded.dapai.pai);
+            for he_dapai in model.he(menfeng) {
+                if he_dapai.called_from.is_none() {
+                    suanpai.decrease(he_dapai.dapai.pai);
                 }
             }
         }
@@ -75,8 +75,8 @@ impl SuanPai {
     }
 
     fn add_dapai<'a>(&mut self, menfeng: Wind, he: impl IntoIterator<Item = &'a HeDapai>) {
-        for discarded in he {
-            let slot = PaiCounts::slot(discarded.dapai.pai.kind());
+        for he_dapai in he {
+            let slot = PaiCounts::slot(he_dapai.dapai.pai.kind());
             self.dapai[menfeng][slot] = true;
         }
     }
@@ -170,17 +170,17 @@ impl SuanPai {
     /// 席 `menfeng` の打牌に対する、牌 `tile` の危険度。現物は0。
     pub fn suan_weixian(&self, pai: Pai, menfeng: Wind) -> u32 {
         let kind = pai.kind();
-        let discarded = |kind: Option<PaiKind>| {
+        let is_dapai = |kind: Option<PaiKind>| {
             kind.is_some_and(|kind| self.dapai[menfeng][PaiCounts::slot(kind)])
         };
-        if discarded(Some(kind)) {
+        if is_dapai(Some(kind)) {
             return 0;
         }
         let PaiKind::Shupai(suit, rank) = kind else {
             return u32::from(self.paishu(kind).min(3));
         };
         let n = i32::from(rank.get());
-        let suji = |m: i32| discarded(shupai(suit, m));
+        let suji = |m: i32| is_dapai(shupai(suit, m));
         match n {
             1 => 6 - 3 * u32::from(suji(4)),
             2 => 8 - 4 * u32::from(suji(5)),

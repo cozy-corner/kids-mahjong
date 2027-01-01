@@ -1989,7 +1989,7 @@ mod tests {
         assert_invalid(&mut game, Wind::South, Reply::Daopai);
     }
 
-    /// 4席が `discards` を順にツモ切りして、4人目の打牌が見送られた後。
+    /// 4席が `dapai` を順にツモ切りして、4人目の打牌が見送られた後。
     fn after_diyizimo(mut game: Game, dapai: [&str; 4]) -> Step {
         next(&mut game);
         let mut step = None;
@@ -2111,7 +2111,7 @@ mod tests {
     /// m1・m4 を待つ聴牌。
     const TINGPAI_M1_M4: &str = "m23p456s789z11122";
 
-    /// 東家が `discard` をし、南家が m4 をツモ切りした局面。東家はまだ返答していない。
+    /// 東家が `dapai` をし、南家が m4 をツモ切りした局面。東家はまだ返答していない。
     fn before_rong_on_m4(mut game: Game, dapai: Reply) -> Game {
         next(&mut game);
         reply_from(&mut game, Wind::East, dapai);

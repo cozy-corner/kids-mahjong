@@ -154,7 +154,7 @@ fn allows_lizhi_ankan(rule: &Rule, shoupai: &AfterZimo, gang: Gang) -> bool {
     match rule.lizhi_ankan {
         LizhiAnkan::Forbidden => false,
         LizhiAnkan::KeepShape => {
-            hule_mianzi_total(&after_discarding_drawn(shoupai))
+            hule_mianzi_total(&after_dapai_zimo(shoupai))
                 <= hule_mianzi_total(&after_gang(shoupai, gang))
         }
         LizhiAnkan::KeepWaits => {
@@ -162,12 +162,12 @@ fn allows_lizhi_ankan(rule: &Rule, shoupai: &AfterZimo, gang: Gang) -> bool {
             if xiangting(&after_gang).get() > 0 {
                 return false;
             }
-            tingpai(&after_discarding_drawn(shoupai)).len() <= tingpai(&after_gang).len()
+            tingpai(&after_dapai_zimo(shoupai)).len() <= tingpai(&after_gang).len()
         }
     }
 }
 
-fn after_discarding_drawn(shoupai: &AfterZimo) -> WaitingZimo {
+fn after_dapai_zimo(shoupai: &AfterZimo) -> WaitingZimo {
     shoupai.clone().moqie()
 }
 
@@ -221,7 +221,7 @@ pub fn allow_lizhi(rule: &Rule, shoupai: &Shoupai, paishu: Paishu, defen: i32) -
         .collect()
 }
 
-/// 打牌 `discard` でリーチを宣言できるか。`discard` が手牌に合わなければ panic する。
+/// 打牌 `dapai` でリーチを宣言できるか。`dapai` が手牌に合わなければ panic する。
 pub fn allow_lizhi_with(
     rule: &Rule,
     shoupai: &Shoupai,

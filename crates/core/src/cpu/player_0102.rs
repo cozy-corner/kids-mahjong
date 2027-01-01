@@ -152,7 +152,7 @@ mod tests {
             self.feed(&zimo(OWN, Some(drawn)));
         }
 
-        fn discard(&mut self, menfeng: Wind, s: &str, kind: DapaiKind) {
+        fn dapai(&mut self, menfeng: Wind, s: &str, kind: DapaiKind) {
             self.feed(&testing::dapai(menfeng, s, DapaiFrom::Hand, kind));
         }
     }
@@ -213,7 +213,7 @@ mod tests {
     #[test]
     fn select_fulou_never_calls() {
         let mut table = Table::new("m11233z55566677");
-        table.discard(Wind::South, "z7", DapaiKind::Normal);
+        table.dapai(Wind::South, "z7", DapaiKind::Normal);
         let fulou = table
             .cpu
             .select_fulou(&table.player, pai("z7"), Relative::Next);
@@ -235,7 +235,7 @@ mod tests {
     #[test]
     fn select_gang_against_a_lizhi_even_when_not_tenpai() {
         let mut table = Table::new("m123p456s578z1222");
-        table.discard(Wind::West, "z1", DapaiKind::Lizhi);
+        table.dapai(Wind::West, "z1", DapaiKind::Lizhi);
         table.draw("z2");
         assert_eq!(table.cpu.select_gang(&table.player), Some(gang_of("z2222")));
     }
@@ -257,7 +257,7 @@ mod tests {
     #[test]
     fn select_dapai_folds_against_a_lizhi_when_two_shanten_or_more() {
         let mut table = Table::new("m23p456s578z11223");
-        table.discard(Wind::North, "p5", DapaiKind::Lizhi);
+        table.dapai(Wind::North, "p5", DapaiKind::Lizhi);
         table.draw("z4");
         assert_eq!(selected(&table), from_hand("p5"));
     }
@@ -265,7 +265,7 @@ mod tests {
     #[test]
     fn select_dapai_pushes_a_safe_enough_tile_when_one_shanten() {
         let mut table = Table::new("m123p456s578z1122");
-        table.discard(Wind::North, "p5", DapaiKind::Lizhi);
+        table.dapai(Wind::North, "p5", DapaiKind::Lizhi);
         table.draw("z4");
         assert_eq!(
             selected(&table),
@@ -276,7 +276,7 @@ mod tests {
     #[test]
     fn select_dapai_does_not_push_a_dangerous_tile_when_one_shanten() {
         let mut table = Table::new("m1123p456s578z112");
-        table.discard(Wind::North, "p5", DapaiKind::Lizhi);
+        table.dapai(Wind::North, "p5", DapaiKind::Lizhi);
         table.draw("z2");
         assert_eq!(selected(&table), from_hand("p5"));
     }
@@ -284,7 +284,7 @@ mod tests {
     #[test]
     fn select_dapai_declares_lizhi_when_tenpai_against_a_lizhi() {
         let mut table = Table::new("m123p456s5789z112");
-        table.discard(Wind::North, "p5", DapaiKind::Lizhi);
+        table.dapai(Wind::North, "p5", DapaiKind::Lizhi);
         table.draw("z2");
         assert_eq!(
             selected(&table),
@@ -320,7 +320,7 @@ mod tests {
     #[test]
     fn select_dapai_after_a_call() {
         let mut table = Table::new("m123p456s789z1123");
-        table.discard(Wind::South, "z1", DapaiKind::Normal);
+        table.dapai(Wind::South, "z1", DapaiKind::Normal);
         table.feed(&testing::fulou(OWN, "z111+"));
         assert_eq!(selected(&table), from_hand("z3"));
     }
