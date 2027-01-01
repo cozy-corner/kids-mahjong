@@ -266,15 +266,15 @@ impl Board {
             he_len_at_lizhi: Seats::from_fn(|| None),
             fenpei: None,
             lianzhuang: false,
-            changbang: qipai.round.deposits.honba,
-            lizhibang: qipai.round.deposits.lizhibang,
+            changbang: qipai.round.jicun.changbang,
+            lizhibang: qipai.round.jicun.lizhibang,
         });
     }
 
     fn lizhi(&mut self) {
         let deal = self.deal_mut();
         if let Some(wind) = deal.lizhi.take() {
-            deal.round.deposits.lizhibang += 1;
+            deal.round.jicun.lizhibang += 1;
             let id = deal.seating.player_id(wind);
             self.defen[id] -= 1000;
         }
@@ -383,8 +383,8 @@ impl Board {
         let previous = self.deal_mut().fenpei.take();
         if let Some(fenpei) = previous {
             let deal = self.deal_mut();
-            deal.round.deposits.honba = 0;
-            deal.round.deposits.lizhibang = 0;
+            deal.round.jicun.changbang = 0;
+            deal.round.jicun.lizhibang = 0;
             self.pay(&fenpei);
         }
         let deal = self.deal_mut();
@@ -407,7 +407,7 @@ impl Board {
         }
         let deal = self.deal_mut();
         deal.fenpei = Some(pingju.fenpei);
-        deal.lizhibang = deal.round.deposits.lizhibang;
+        deal.lizhibang = deal.round.jicun.lizhibang;
         deal.lianzhuang = true;
     }
 
@@ -424,12 +424,12 @@ impl Board {
             return;
         };
         let deal = self.deal_mut();
-        deal.round.deposits.honba = if deal.lianzhuang {
+        deal.round.jicun.changbang = if deal.lianzhuang {
             deal.changbang + 1
         } else {
             0
         };
-        deal.round.deposits.lizhibang = deal.lizhibang;
+        deal.round.jicun.lizhibang = deal.lizhibang;
         self.pay(&fenpei);
     }
 
@@ -445,7 +445,7 @@ impl Board {
 mod tests {
     use super::*;
     use crate::Fulou;
-    use crate::hule::{Deposits, HuleDetail, HuleResult};
+    use crate::hule::{HuleDetail, HuleResult, Jicun};
     use crate::message::Placing;
     use crate::rule::{RankPoint, Rule};
     use crate::shoupai::ShoupaiView;
@@ -520,8 +520,8 @@ mod tests {
         Round {
             zhuangfeng: Wind::South,
             jushu: Jushu::new(2).unwrap(),
-            deposits: Deposits {
-                honba: 3,
+            jicun: Jicun {
+                changbang: 3,
                 lizhibang: 4,
             },
         }
@@ -597,8 +597,8 @@ mod tests {
         PlayerId::ALL.map(|i| board.defen()[i])
     }
 
-    fn deposits(board: &Board) -> Deposits {
-        board.round().deposits
+    fn jicun(board: &Board) -> Jicun {
+        board.round().jicun
     }
 
     /// constructor(kaiju)
@@ -616,8 +616,8 @@ mod tests {
         let board = init_board();
         assert_eq!(board.round().zhuangfeng, Wind::South);
         assert_eq!(board.round().jushu.get(), 2);
-        assert_eq!(deposits(&board).honba, 3);
-        assert_eq!(deposits(&board).lizhibang, 4);
+        assert_eq!(jicun(&board).changbang, 3);
+        assert_eq!(jicun(&board).lizhibang, 4);
         assert_eq!(board.baopai(), [tile("m1")]);
         assert_eq!(defen(&board), [20000, 30000, 36000, 10000]);
         assert_eq!(board.shoupai(), &shoupai(OWN_SHOUPAI));
@@ -692,7 +692,7 @@ mod tests {
         assert_eq!(defen(&board), [20000, 30000, 36000, 10000]);
         zimo(&mut board, Wind::South, "");
         assert_eq!(defen(&board), [20000, 30000, 36000, 9000]);
-        assert_eq!(deposits(&board).lizhibang, 5);
+        assert_eq!(jicun(&board).lizhibang, 5);
     }
 
     /// dapai(dapai)
@@ -819,7 +819,7 @@ mod tests {
         );
         fulou(&mut board, Wind::West, "m111=");
         assert_eq!(defen(&board), [20000, 30000, 36000, 9000]);
-        assert_eq!(deposits(&board).lizhibang, 5);
+        assert_eq!(jicun(&board).lizhibang, 5);
     }
 
     /// gang(gang)
@@ -914,7 +914,7 @@ mod tests {
     }
 
     #[test]
-    fn double_ron_applies_the_first_payments_and_clears_deposits() {
+    fn double_ron_applies_the_first_payments_and_clears_jicun() {
         let mut board = init_board();
         zimo(&mut board, Wind::South, "");
         dapai(
@@ -936,7 +936,7 @@ mod tests {
             Some(Wind::South),
             [0, -2900, 2900, 0],
         ));
-        assert_eq!(deposits(&board), Deposits::default());
+        assert_eq!(jicun(&board), Jicun::default());
         assert_eq!(defen(&board), [17100, 36900, 36000, 10000]);
     }
 
@@ -973,7 +973,7 @@ mod tests {
             [0; 4],
         ));
         assert_eq!(defen(&board), [20000, 30000, 36000, 9000]);
-        assert_eq!(deposits(&board).lizhibang, 5);
+        assert_eq!(jicun(&board).lizhibang, 5);
     }
 
     #[test]
@@ -993,7 +993,7 @@ mod tests {
             [0; 4],
         ));
         assert_eq!(defen(&board), [20000, 30000, 36000, 10000]);
-        assert_eq!(deposits(&board).lizhibang, 4);
+        assert_eq!(jicun(&board).lizhibang, 4);
     }
 
     /// last()
@@ -1012,7 +1012,7 @@ mod tests {
     }
 
     #[test]
-    fn last_resets_honba_after_a_non_dealer_win() {
+    fn last_resets_changbang_after_a_non_dealer_win() {
         let mut board = init_board();
         zimo(&mut board, Wind::West, "");
         dapai(
@@ -1029,11 +1029,11 @@ mod tests {
             [0, 6900, -2900, 0],
         ));
         board.last();
-        assert_eq!(deposits(&board), Deposits::default());
+        assert_eq!(jicun(&board), Jicun::default());
     }
 
     #[test]
-    fn last_adds_honba_after_a_dealer_win() {
+    fn last_adds_changbang_after_a_dealer_win() {
         let mut board = init_board();
         zimo(&mut board, Wind::West, "");
         dapai(
@@ -1050,8 +1050,8 @@ mod tests {
             [7200, 0, -3200, 0],
         ));
         board.last();
-        assert_eq!(deposits(&board).honba, 4);
-        assert_eq!(deposits(&board).lizhibang, 0);
+        assert_eq!(jicun(&board).changbang, 4);
+        assert_eq!(jicun(&board).lizhibang, 0);
     }
 
     #[test]
@@ -1079,7 +1079,7 @@ mod tests {
         ));
         board.last();
         assert_eq!(defen(&board), [15100, 36900, 38000, 10000]);
-        assert_eq!(deposits(&board), Deposits::default());
+        assert_eq!(jicun(&board), Jicun::default());
     }
 
     #[test]
@@ -1107,8 +1107,8 @@ mod tests {
         ));
         board.last();
         assert_eq!(defen(&board), [14200, 36900, 36000, 12900]);
-        assert_eq!(deposits(&board).honba, 4);
-        assert_eq!(deposits(&board).lizhibang, 0);
+        assert_eq!(jicun(&board).changbang, 4);
+        assert_eq!(jicun(&board).lizhibang, 0);
     }
 
     #[test]
@@ -1121,8 +1121,8 @@ mod tests {
         ));
         board.last();
         assert_eq!(defen(&board), [21500, 28500, 34500, 11500]);
-        assert_eq!(deposits(&board).honba, 4);
-        assert_eq!(deposits(&board).lizhibang, 4);
+        assert_eq!(jicun(&board).changbang, 4);
+        assert_eq!(jicun(&board).lizhibang, 4);
     }
 
     #[test]
@@ -1130,7 +1130,7 @@ mod tests {
         let mut board = init_board();
         board.last();
         assert_eq!(defen(&board), [20000, 30000, 36000, 10000]);
-        assert_eq!(deposits(&board), round().deposits);
+        assert_eq!(jicun(&board), round().jicun);
     }
 
     #[test]

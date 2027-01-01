@@ -128,8 +128,7 @@ mod tests {
     use crate::testing::{chi, kakan, peng};
     use mahjong_core::rule::Rule;
     use mahjong_core::{
-        Deposits, DiscardFrom, Jushu, Kaiju, PlayerId, Qipai, Round, Seats, Shoupai, Tile, Wind,
-        Zimo,
+        DiscardFrom, Jicun, Jushu, Kaiju, PlayerId, Qipai, Round, Seats, Shoupai, Tile, Wind, Zimo,
     };
 
     fn tile(s: &str) -> Tile {
@@ -150,7 +149,7 @@ mod tests {
             round: Round {
                 zhuangfeng: Wind::East,
                 jushu: Jushu::new(0).unwrap(),
-                deposits: Deposits::default(),
+                jicun: Jicun::default(),
             },
             defen: Seats::from([25000; 4]),
             baopai: tile("m1"),

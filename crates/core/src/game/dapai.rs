@@ -135,7 +135,7 @@ impl Dapai {
         }
         if kind == DiscardKind::Lizhi {
             shared.defen[ju.seating.player_id(lunban)] -= 1000;
-            shared.round.deposits.lizhibang += 1;
+            shared.round.jicun.lizhibang += 1;
             if shared.rule.abortive_draws && Wind::ALL.iter().all(|&wind| ju.lizhi[wind].is_some())
             {
                 let shoupai = Seats::from(Wind::ALL.map(|wind| Some(ju.shoupai[wind].clone())));

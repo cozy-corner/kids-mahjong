@@ -80,9 +80,9 @@ pub struct Lizhi {
 
 /// 場に積まれた点棒。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct Deposits {
+pub struct Jicun {
     /// 積み棒（本場）の数。
-    pub honba: u16,
+    pub changbang: u16,
     /// 供託のリーチ棒の数。
     pub lizhibang: u16,
 }
@@ -118,7 +118,7 @@ pub struct HuleParam {
     pub(super) menfeng: Wind,
     pub(super) dora: Vec<Tile>,
     pub(super) lizhi: Option<Lizhi>,
-    pub(super) deposits: Deposits,
+    pub(super) jicun: Jicun,
 }
 
 impl HuleParam {
@@ -130,7 +130,7 @@ impl HuleParam {
         menfeng: Wind,
         dora: Vec<Tile>,
         lizhi: Option<Lizhi>,
-        deposits: Deposits,
+        jicun: Jicun,
     ) -> Result<HuleParam, HuleParamError> {
         let max_dora = if rule.kan_dora { MAX_DORA } else { 1 };
         if !(1..=max_dora).contains(&dora.len()) {
@@ -155,7 +155,7 @@ impl HuleParam {
             menfeng,
             dora,
             lizhi,
-            deposits,
+            jicun,
         })
     }
 }
@@ -183,7 +183,7 @@ mod tests {
             Wind::South,
             tiles(dora),
             lizhi,
-            Deposits::default(),
+            Jicun::default(),
         )
     }
 

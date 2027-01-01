@@ -166,7 +166,7 @@ impl Pingju {
 
     pub(super) fn next(self, shared: &mut Shared) -> Phase {
         shared.pay(&self.ju.seating, self.fenpei);
-        shared.round.deposits.honba += 1;
+        shared.round.jicun.changbang += 1;
         last::last(shared, self.lianzhuang, self.no_game)
     }
 }

@@ -14,7 +14,7 @@ mod zimo;
 use std::fmt;
 use std::mem;
 
-use crate::hule::Deposits;
+use crate::hule::Jicun;
 use crate::message::{Message, Reply};
 use crate::rng::{Rng, Seed};
 use crate::rule::Rule;
@@ -230,7 +230,7 @@ impl Game {
                 round: Round {
                     zhuangfeng: Wind::East,
                     jushu: Jushu::ALL[0],
-                    deposits: Deposits::default(),
+                    jicun: Jicun::default(),
                 },
                 reply: Players::from([Reply::None; 4]),
                 waiting: Vec::new(),
@@ -276,7 +276,7 @@ mod tests {
     use crate::choice::{Diyizimo, NGang, NengRong};
     use crate::fulou::{Call, Kan, Relative};
     use crate::game::{Player, Response, State, Step, StepError, Utterance};
-    use crate::hule::Deposits;
+    use crate::hule::Jicun;
     use crate::message::testing::{call, kan};
     use crate::message::{Hule, PingjuKind, Zimo as ZimoMessage};
     use crate::rng::Seed;
@@ -585,7 +585,7 @@ mod tests {
         let wins = hules(&delivered);
         assert_eq!(wins.len(), 1);
         assert_eq!(wins[0].menfeng, Wind::South);
-        assert_eq!(game.shared.round.deposits.lizhibang, 0);
+        assert_eq!(game.shared.round.jicun.lizhibang, 0);
         let fenpei = wins[0].result.fenpei;
         assert_eq!(game.shared.defen[EAST], 25000 + fenpei[Wind::East]);
     }
@@ -860,7 +860,7 @@ mod tests {
             [3000, -1000, -1000, -1000]
         );
         assert_eq!(game.shared.defen[EAST], 28000);
-        assert_eq!(game.shared.round.deposits.honba, 1);
+        assert_eq!(game.shared.round.jicun.changbang, 1);
     }
 
     /// ノーテン宣言ありでは、最後の打牌をした席も、倒牌を宣言できる。
@@ -907,9 +907,9 @@ mod tests {
         wall(["", WAITS_P1_P4, "m123456p23s11z666", ""], &[(52, "p4")])
     }
 
-    fn with_deposits(mut game: Game) -> Game {
-        game.shared.round.deposits = Deposits {
-            honba: 1,
+    fn with_jicun(mut game: Game) -> Game {
+        game.shared.round.jicun = Jicun {
+            changbang: 1,
             lizhibang: 1,
         };
         game
@@ -917,8 +917,8 @@ mod tests {
 
     /// ダブロン: 2人が和了し、積み棒と供託は1人目だけが受け取る。
     #[test]
-    fn a_double_ron_gives_the_deposits_to_the_first_winner_only() {
-        let mut game = with_deposits(game(
+    fn a_double_ron_gives_the_jicun_to_the_first_winner_only() {
+        let mut game = with_jicun(game(
             two_winners_wall(),
             [cpu(), wins_on_dapai(), wins_on_dapai(), cpu()],
         ));
@@ -941,7 +941,7 @@ mod tests {
         let first = wins[0].result.fenpei[Wind::South];
         let second = wins[1].result.fenpei[Wind::West];
         assert_eq!(first - second, 1000 + 300);
-        assert_eq!(game.shared.round.deposits.lizhibang, 0);
+        assert_eq!(game.shared.round.jicun.lizhibang, 0);
     }
 
     /// ダブロンの発声は、1人目の和了の通知と同じ `step` で、全員ぶん返る。
@@ -1025,7 +1025,7 @@ mod tests {
         let yaku: Vec<_> = wins[0].result.yaku.iter().map(|(y, _)| *y).collect();
         assert!(yaku.contains(&Yaku::DoubleLizhi), "{yaku:?}");
         assert!(yaku.contains(&Yaku::Yifa), "{yaku:?}");
-        assert_eq!(game.shared.round.deposits.lizhibang, 0);
+        assert_eq!(game.shared.round.jicun.lizhibang, 0);
     }
 
     /// リーチ後の見逃しは、自分の打牌をはさんでも、フリテンのまま。
@@ -1206,7 +1206,7 @@ mod tests {
         assert_eq!(pingju.kind, PingjuKind::KyuushuKyuuhai);
         assert_eq!(shown_seats(&pingju), [Wind::East]);
         assert_eq!(Wind::ALL.map(|w| pingju.fenpei[w]), [0; 4]);
-        assert_eq!(game.shared.round.deposits.honba, 1);
+        assert_eq!(game.shared.round.jicun.changbang, 1);
     }
 
     /// 幺九牌が8種類以下では、九種九牌を宣言できない。
@@ -1246,7 +1246,7 @@ mod tests {
         let pingju = pingju_in(&run(&mut game).delivered);
         assert_eq!(pingju.kind, PingjuKind::FourWinds);
         assert!(shown_seats(&pingju).is_empty());
-        assert_eq!(game.shared.round.deposits.honba, 1);
+        assert_eq!(game.shared.round.jicun.changbang, 1);
     }
 
     /// 途中流局なしでは、4人が同じ風牌を捨てても、四風連打にならない。
@@ -1319,7 +1319,7 @@ mod tests {
         let pingju = pingju_in(&run(&mut game).delivered);
         assert_eq!(pingju.kind, PingjuKind::FourLizhi);
         assert_eq!(shown_seats(&pingju), Wind::ALL);
-        assert_eq!(game.shared.round.deposits.lizhibang, 4);
+        assert_eq!(game.shared.round.jicun.lizhibang, 4);
         assert_eq!(game.shared.defen[EAST], 24000);
     }
 
@@ -1446,7 +1446,7 @@ mod tests {
         assert_eq!(pingju.kind, PingjuKind::TripleRon);
         assert_eq!(shown_seats(&pingju), [Wind::South, Wind::West, Wind::North]);
         assert_eq!(game.shared.defen[EAST], 25000);
-        assert_eq!(game.shared.round.deposits.honba, 1);
+        assert_eq!(game.shared.round.jicun.changbang, 1);
     }
 
     /// 三家和は、途中流局なしでも、ダブロンまでのルールなら流局になる。
@@ -1598,7 +1598,7 @@ mod tests {
         /// ツモ順の位置と牌。
         placed: &'static [(usize, &'static str)],
         defen: Option<[i32; 4]>,
-        jicun: Deposits,
+        jicun: Jicun,
     }
 
     /// 起家が席0で、配牌の返答を待っている対局。全席が返答を保留する。
@@ -1620,7 +1620,7 @@ mod tests {
             wall(["", "", "", ""], &placed),
             [silent(), silent(), silent(), silent()],
         );
-        game.shared.round.deposits = param.jicun;
+        game.shared.round.jicun = param.jicun;
         game.step(None).unwrap();
         next(&mut game);
         if let Some(defen) = param.defen {
@@ -2173,7 +2173,7 @@ mod tests {
     fn jushu_changbang(game: &Game) -> (u8, u16) {
         assert!(matches!(game.phase, Phase::Qipai(_)));
         let round = game.shared.round;
-        (round.jushu.get(), round.deposits.honba)
+        (round.jushu.get(), round.jicun.changbang)
     }
 
     fn after_dealer_zimo(rule: Rule) -> Game {
@@ -2224,8 +2224,8 @@ mod tests {
         PlayerId::ALL.map(|id| game.shared.defen[id])
     }
 
-    const ONE_JICUN_EACH: Deposits = Deposits {
-        honba: 1,
+    const ONE_JICUN_EACH: Jicun = Jicun {
+        changbang: 1,
         lizhibang: 1,
     };
 
@@ -2249,16 +2249,16 @@ mod tests {
         );
         next(&mut game);
         assert_eq!(defen_of(&game), [25000, 23400, 27600, 24000]);
-        assert_eq!(game.shared.round.deposits, Deposits::default());
+        assert_eq!(game.shared.round.jicun, Jicun::default());
         next(&mut game);
         assert_eq!(defen_of(&game), [28900, 19500, 27600, 24000]);
         assert_eq!(jushu_changbang(&game), (0, 2));
-        assert_eq!(game.shared.round.deposits.lizhibang, 0);
+        assert_eq!(game.shared.round.jicun.lizhibang, 0);
     }
 
     /// 親のツモ和了
     #[test]
-    fn the_dealers_tsumo_moves_the_points_and_deposits() {
+    fn the_dealers_tsumo_moves_the_points_and_jicun() {
         let mut game = init_game(Param {
             shoupai: ["m345567p111s3368", "", "", ""],
             zimo: &["s7"],
@@ -2273,12 +2273,12 @@ mod tests {
         next(&mut game);
         assert_eq!(defen_of(&game), [28400, 24200, 24200, 23200]);
         assert_eq!(jushu_changbang(&game), (0, 2));
-        assert_eq!(game.shared.round.deposits.lizhibang, 0);
+        assert_eq!(game.shared.round.jicun.lizhibang, 0);
     }
 
     /// 子のロン和了
     #[test]
-    fn a_non_dealers_ron_moves_the_points_and_deposits() {
+    fn a_non_dealers_ron_moves_the_points_and_jicun() {
         let mut game = init_game(Param {
             shoupai: ["", "m345567p111s66z11", "", ""],
             zimo: &["s7"],
@@ -2293,7 +2293,7 @@ mod tests {
         next(&mut game);
         assert_eq!(defen_of(&game), [23100, 27900, 25000, 24000]);
         assert_eq!(jushu_changbang(&game), (1, 0));
-        assert_eq!(game.shared.round.deposits.lizhibang, 0);
+        assert_eq!(game.shared.round.jicun.lizhibang, 0);
     }
 
     /// 最後の打牌を東家がして、`daopai` の席が倒牌を宣言し、荒牌平局になる。流局の通知と、次の局の局数を返す。

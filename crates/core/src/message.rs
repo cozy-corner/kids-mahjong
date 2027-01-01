@@ -243,7 +243,7 @@ pub enum Reply {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hule::Deposits;
+    use crate::hule::Jicun;
     use crate::seating::Jushu;
     use crate::shoupai::testing::waiting_zimo;
 
@@ -257,7 +257,7 @@ mod tests {
             round: Round {
                 zhuangfeng: Wind::East,
                 jushu: Jushu::new(0).unwrap(),
-                deposits: Deposits::default(),
+                jicun: Jicun::default(),
             },
             defen: Seats::from([25000; 4]),
             baopai: tile("m1"),
@@ -302,7 +302,7 @@ pub(crate) mod testing {
     use super::*;
     use crate::FulouMessage;
     use crate::fulou::Fulou;
-    use crate::hule::Deposits;
+    use crate::hule::Jicun;
     use crate::seating::{Jushu, Round};
     use crate::shoupai::testing::waiting_zimo;
     use crate::shoupai::{Discard, DiscardFrom, DiscardKind};
@@ -342,7 +342,7 @@ pub(crate) mod testing {
             round: Round {
                 zhuangfeng,
                 jushu: Jushu::new(jushu).unwrap(),
-                deposits: Deposits::default(),
+                jicun: Jicun::default(),
             },
             defen: Seats::from([25000; 4]),
             baopai: tile(baopai),

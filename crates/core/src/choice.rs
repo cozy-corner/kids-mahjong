@@ -5,7 +5,7 @@ mod dapai;
 pub(crate) use dapai::{DapaiResult, try_dapai};
 
 use crate::fulou::{Chi, Daiminkan, Kan, Peng, Relative};
-use crate::hule::{Deposits, HuleParam, Lizhi, LizhiKind, Ron, Win, hule, n_hule_mianzi};
+use crate::hule::{HuleParam, Jicun, Lizhi, LizhiKind, Ron, Win, hule, n_hule_mianzi};
 use crate::rule::{LizhiAnkan, Rule};
 use crate::seat::Wind;
 use crate::shan::TilesLeft;
@@ -276,7 +276,7 @@ pub fn allow_hule(
         menfeng,
         vec![placeholder_indicator()],
         lizhi,
-        Deposits::default(),
+        Jicun::default(),
     )
     .expect("ドラ表示牌と裏ドラ表示牌の枚数がルールに合う");
     hule(shoupai, win, &param)

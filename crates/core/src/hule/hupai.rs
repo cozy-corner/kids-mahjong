@@ -308,7 +308,7 @@ pub(super) fn seven_pairs_yaku(tiles: &TileSet, completion: Completion) -> HanLi
 #[cfg(test)]
 mod tests {
     use super::super::tests::HanTable;
-    use super::super::{Deposits, Ron, hule};
+    use super::super::{Jicun, Ron, hule};
     use super::*;
     use crate::fulou::Relative;
     use crate::rule::Rule;
@@ -338,7 +338,7 @@ mod tests {
             Wind::South,
             vec![Tile::parse("z1").unwrap()],
             None,
-            Deposits::default(),
+            Jicun::default(),
         )
         .unwrap();
         let r = hule(&Shoupai::from_notation(shoupai).unwrap(), win(ron), &param).unwrap()?;
