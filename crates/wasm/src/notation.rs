@@ -2,7 +2,7 @@
 
 use mahjong_core::rule::{
     DealerContinuation, Extension, GameLength, Hongpai as CoreRedTiles, Kuikae, LizhiAnkan,
-    RankPoint, RankPoints, Rule as CoreRule, SimultaneousWins, StartingPoints,
+    RankPoint, RankPoints, Rule as CoreRule, SimultaneousWins, StartingDefen,
 };
 use mahjong_core::tile::NPai;
 use mahjong_core::{
@@ -384,7 +384,7 @@ pub fn msg(message: &Message, own: Wind) -> Msg {
                 fu,
                 fanshu,
                 damanguan,
-                defen: hule.result.score,
+                defen: hule.result.defen,
                 hupai: hule.result.yaku.iter().map(hupai).collect(),
                 fenpei: Wind::ALL.map(|wind| hule.result.fenpei[wind]),
                 hudi,
@@ -623,7 +623,7 @@ pub struct Cpus {
 #[serde(default)]
 pub struct Rule {
     #[serde(rename = "配給原点", skip_serializing_if = "Option::is_none")]
-    pub starting_points: Option<u32>,
+    pub starting_defen: Option<u32>,
     #[serde(rename = "順位点", skip_serializing_if = "Option::is_none")]
     pub rank_points: Option<[String; 4]>,
     #[serde(rename = "連風牌は2符", skip_serializing_if = "Option::is_none")]
@@ -754,11 +754,11 @@ fn hongpai(red: Hongpai) -> Option<CoreRedTiles> {
 pub fn rule(rule: &Rule) -> Result<CoreRule, RuleError> {
     let default = CoreRule::default();
     Ok(CoreRule {
-        starting_points: item(
+        starting_defen: item(
             "配給原点",
-            rule.starting_points,
-            default.starting_points,
-            StartingPoints::new,
+            rule.starting_defen,
+            default.starting_defen,
+            StartingDefen::new,
         )?,
         rank_points: item(
             "順位点",
@@ -865,7 +865,7 @@ mod tests {
     use crate::testing::{ankan, chi, peng};
     use mahjong_core::rule::{
         DealerContinuation, Extension, GameLength, Hongpai, Kuikae, LizhiAnkan, RankPoints, Rule,
-        SimultaneousWins, StartingPoints,
+        SimultaneousWins, StartingDefen,
     };
     use mahjong_core::tile::NPai;
     use mahjong_core::{
@@ -1169,7 +1169,7 @@ mod tests {
         }));
         let count = |n| NPai::new(n).unwrap();
         let want = Rule {
-            starting_points: StartingPoints::new(30000).unwrap(),
+            starting_defen: StartingDefen::new(30000).unwrap(),
             rank_points: RankPoints::new(
                 RankPoint::Whole(12),
                 RankPoint::Whole(4),

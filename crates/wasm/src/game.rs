@@ -148,7 +148,7 @@ impl Table {
 mod tests {
     use super::*;
     use crate::notation::{Dash, Empty};
-    use mahjong_core::rule::StartingPoints;
+    use mahjong_core::rule::StartingDefen;
 
     /// 何もしない。できなければ、リーチせずに最後の打牌をする。
     fn pass(replies: &[Reply]) -> Reply {
@@ -226,7 +226,7 @@ mod tests {
     #[test]
     fn a_match_follows_the_rule() {
         let rule = Rule {
-            starting_points: StartingPoints::new(30000).unwrap(),
+            starting_defen: StartingDefen::new(30000).unwrap(),
             ..Rule::default()
         };
         let output = Table::new(rule, Seed(0), Cpus::default())

@@ -131,7 +131,7 @@ pub struct Board {
 impl Board {
     /// 対局の開始から卓の情報を作る。配牌の前は、持ち点だけを持つ。
     pub fn new(kaiju: &Kaiju) -> Board {
-        let starting = kaiju.rule.starting_points.to_i32();
+        let starting = kaiju.rule.starting_defen.to_i32();
         Board {
             id: kaiju.id,
             qijia: kaiju.qijia,
@@ -570,7 +570,7 @@ mod tests {
         HuleResult {
             yaku: Vec::new(),
             detail: HuleDetail::Yakuman(YakumanCount::from(YakumanMultiple::Single)),
-            score: 2000,
+            defen: 2000,
             fenpei: Seats::from(fenpei),
         }
     }

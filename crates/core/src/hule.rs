@@ -95,7 +95,7 @@ pub struct HuleResult {
     /// 翻と符の内訳、または役満の倍数。
     pub detail: HuleDetail,
     /// 和了者が受け取る基本の点数。積み棒・供託を含まない。
-    pub score: i32,
+    pub defen: i32,
     /// 席ごとの点数の増減。和了者は受け取り（積み棒・供託を含む）、支払う席は負の値になる。
     pub fenpei: Seats<i32>,
 }
@@ -241,7 +241,7 @@ pub fn hule(
     for result in results {
         if best
             .as_ref()
-            .is_none_or(|b| outranks((result.score, result.value()), (b.score, b.value())))
+            .is_none_or(|b| outranks((result.defen, result.value()), (b.defen, b.value())))
         {
             best = Some(result);
         }
@@ -304,7 +304,7 @@ fn regular_result(
             fanshu: total,
             hudi,
         },
-        score: defen.score,
+        defen: defen.defen,
         fenpei: defen.fenpei,
     })
 }
@@ -356,7 +356,7 @@ fn yakuman_result(yakuman: Yakuman, melds: &[Fulou], win: Win, param: &HuleParam
             .map(|(y, n)| (y, Value::Yakuman(n)))
             .collect(),
         detail: HuleDetail::Yakuman(total),
-        score: defen.score,
+        defen: defen.defen,
         fenpei: defen.fenpei,
     }
 }
@@ -679,7 +679,7 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(r.yaku, [(Yaku::Lizhi, han(1))]);
-        assert_eq!((r.value(), r.score), (total(1, 40), 1300));
+        assert_eq!((r.value(), r.defen), (total(1, 40), 1300));
     }
 
     #[test]
@@ -867,7 +867,7 @@ mod tests {
                 (Yaku::Yibeikou, han(1))
             ]
         );
-        assert_eq!((r.value(), r.score), (total(3, 30), 3900));
+        assert_eq!((r.value(), r.defen), (total(3, 30), 3900));
         assert_eq!(r.fenpei, Seats::from([-3900, 3900, 0, 0]));
     }
 
@@ -931,7 +931,7 @@ mod tests {
             let sum = yaku.iter().map(|(_, n)| n).sum();
             let yaku: Vec<_> = yaku.iter().map(|&(y, n)| (y, han(n))).collect();
             assert_eq!(r.yaku, yaku, "{h}");
-            assert_eq!((r.value(), r.score), (total(sum, fu), score), "{h}");
+            assert_eq!((r.value(), r.defen), (total(sum, fu), score), "{h}");
             assert_eq!(r.fenpei, Seats::from([0, score, 0, -score]), "{h}");
         }
     }
@@ -943,11 +943,11 @@ mod tests {
         let r = hule(&shoupai("m115599p2233s8z22"), win, &p)
             .unwrap()
             .unwrap();
-        assert_eq!((r.value(), r.score), (total(2, 25), 1600));
+        assert_eq!((r.value(), r.defen), (total(2, 25), 1600));
         let r = hule(&shoupai("m2255p88s1166z3355"), Win::Zimo, &p)
             .unwrap()
             .unwrap();
-        assert_eq!((r.value(), r.score), (total(3, 25), 3200));
+        assert_eq!((r.value(), r.defen), (total(3, 25), 3200));
     }
 
     #[test]
@@ -1027,7 +1027,7 @@ mod tests {
         let r = hule(&shoupai(h), win, param).unwrap().unwrap();
         let yaku: Vec<_> = yaku.iter().map(|&(y, n)| (y, han(n))).collect();
         assert_eq!(r.yaku, yaku);
-        assert_eq!((r.value(), r.score), (total(value.0, value.1), score));
+        assert_eq!((r.value(), r.defen), (total(value.0, value.1), score));
         assert_eq!(r.fenpei, Seats::from(fenpei));
     }
 
