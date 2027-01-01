@@ -633,7 +633,7 @@ pub enum Shoupai {
 
 impl Shoupai {
     /// 表記から手牌を読む。副露は `,` 区切りで、手牌の末尾の `*` がリーチ。
-    /// 牌が不正なら `ParseError::InvalidTile`。副露が不正なとき、リーチなのに暗槓以外の副露があるとき、
+    /// 牌が不正なら `ParseError::InvalidPai`。副露が不正なとき、リーチなのに暗槓以外の副露があるとき、
     /// 副露直後なのにリーチ中か、最後の副露がチーでもポンでもないときは `ParseError::InvalidFulou`。
     /// 手の内の枚数が副露の数に対して多すぎるとき、または同じ牌が5枚以上のときは `ParseError::TooMany`。
     pub fn from_notation(s: &str) -> Result<Shoupai, ParseError> {

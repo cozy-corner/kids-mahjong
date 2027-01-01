@@ -251,7 +251,7 @@ pub struct Pai {
 }
 
 impl Pai {
-    /// 牌を作る。5の数牌以外を赤にしようとすると `ParseError::InvalidTile`。
+    /// 牌を作る。5の数牌以外を赤にしようとすると `ParseError::InvalidPai`。
     pub fn new(kind: PaiKind, red: bool) -> Result<Pai, ParseError> {
         match kind {
             PaiKind::Shupai(_, rank) if rank.get() == 5 => Ok(Pai { kind, hongpai: red }),
@@ -286,7 +286,7 @@ impl Pai {
     }
 
     /// `m1`・`z7` のような2文字の表記から牌を読む。赤5は `m0`・`p0`・`s0`。
-    /// 表記が不正なら `ParseError::InvalidTile`。
+    /// 表記が不正なら `ParseError::InvalidPai`。
     pub fn parse(s: &str) -> Result<Pai, ParseError> {
         let mut chars = s.chars();
         match (chars.next(), chars.next(), chars.next()) {

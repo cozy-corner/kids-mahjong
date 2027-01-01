@@ -115,7 +115,7 @@ impl HudiRow {
         &self.pai
     }
 
-    /// 待ちの行と `RongKezi` の行で、和了牌が `tiles` の何番目か。
+    /// 待ちの行と `RongKezi` の行で、和了牌が `pai` の何番目か。
     pub fn hulepai(&self) -> Option<usize> {
         self.hulepai
     }
