@@ -343,8 +343,8 @@ fn damanguan_result(
         .filter(|_| rule.damanguan_baojia)
         .find_map(|&(y, n)| {
             let from = damanguan::baojia(melds, y)?;
-            Some(defen::Pao {
-                seat: param.menfeng.shift(from),
+            Some(defen::Baojia {
+                baojia: param.menfeng.shift(from),
                 count: n,
             })
         });
