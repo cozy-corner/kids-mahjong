@@ -720,7 +720,7 @@ mod tests {
         assert_eq!(r.yaku, [(Yaku::Duanyaojiu, han(1))]);
         let closed_only = HuleParam {
             rule: Rule {
-                open_tanyao: false,
+                open_duanyao: false,
                 ..Rule::default()
             },
             ..param()
@@ -1230,7 +1230,7 @@ mod tests {
             Win::Rong(ron("s6", Relative::Across)),
             &seats_param(
                 Rule {
-                    open_tanyao: false,
+                    open_duanyao: false,
                     ..Rule::default()
                 },
                 Wind::East,

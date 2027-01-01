@@ -80,7 +80,7 @@ fn xiangting_menqian(shape: &Shape) -> YakuShanten {
 }
 
 fn xiangting_duanyao(player: &Player, shape: &Shape) -> YakuShanten {
-    if !player.rule().open_tanyao && !shape.is_menqian() {
+    if !player.rule().open_duanyao && !shape.is_menqian() {
         return YakuShanten::Infinity;
     }
     if shape
@@ -674,7 +674,7 @@ mod tests {
     #[test]
     fn xiangting_without_open_tanyao() {
         let rule = Rule {
-            open_tanyao: false,
+            open_duanyao: false,
             ..Rule::default()
         };
         let table = Table::with(rule, "m123p456s789z1123", "m1");
