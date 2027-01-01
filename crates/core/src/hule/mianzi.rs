@@ -215,7 +215,7 @@ fn is_qidui(counts: &TileCounts, melds: &[Fulou]) -> bool {
         && counts.iter().filter(|&(_, n)| n == NPai::TWO).count() == 7
 }
 
-pub(super) fn readings(counts: &TileCounts, melds: &[Fulou], win: TileKind) -> Vec<Reading> {
+pub(super) fn hule_mianzi(counts: &TileCounts, melds: &[Fulou], win: TileKind) -> Vec<Reading> {
     let mut out: Vec<Reading> = hule_mianzi_yiban(counts, melds, win)
         .into_iter()
         .map(Reading::Yiban)
@@ -257,7 +257,7 @@ mod tests {
     fn qidui_need_seven_distinct_pairs() {
         let count = |shoupai: &str| {
             let shoupai = Shoupai::from_notation(shoupai).unwrap();
-            let r = readings(
+            let r = hule_mianzi(
                 shoupai.kind_counts(),
                 &shoupai.melds(),
                 shoupai.drawn_tile().unwrap().kind(),

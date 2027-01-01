@@ -215,7 +215,7 @@ pub fn hule(
     let tile_set = hupai::TileSet::new(&tiles);
 
     let melds = shoupai.melds();
-    let readings = mianzi::readings(&counts, &melds, win_tile.kind());
+    let readings = mianzi::hule_mianzi(&counts, &melds, win_tile.kind());
     let shape = yakuman::shape_yakuman(&counts, &melds, win_tile.kind());
     let results = readings
         .iter()
@@ -362,7 +362,7 @@ pub(crate) fn n_hule_mianzi(shoupai: &impl ShoupaiView, win: TileKind) -> usize 
     counts[win] = more;
     let melds = shoupai.melds();
     let shape = yakuman::shape_yakuman(&counts, &melds, win);
-    mianzi::readings(&counts, &melds, win).len() + usize::from(shape.is_some())
+    mianzi::hule_mianzi(&counts, &melds, win).len() + usize::from(shape.is_some())
 }
 
 #[cfg(test)]
