@@ -2,7 +2,7 @@ use std::collections::VecDeque;
 
 use super::Shared;
 use super::hule::Cause;
-use crate::choice::{Diyizimo, NGang, NengRong, allow_hule};
+use crate::choice::{DapaiResult, Diyizimo, NGang, NengRong, allow_hule, try_dapai};
 use crate::fulou::Relative;
 use crate::he::He;
 use crate::hule::{LizhiKind, Ron, Win};
@@ -10,7 +10,7 @@ use crate::message::{Kaigang, Message, Reply};
 use crate::seat::{PlayerId, Seats, Wind};
 use crate::seating::Seating;
 use crate::shan::Shan;
-use crate::shoupai::Shoupai;
+use crate::shoupai::{Discard, DiscardKind, Shoupai};
 use crate::tile::{Tile, TileKind};
 use crate::xiangting::xiangting;
 use crate::yaku::Heavenly;
@@ -81,6 +81,23 @@ impl Ju {
 
     pub(super) fn reply(&self, shared: &Shared, menfeng: Wind) -> Reply {
         shared.reply[self.seating.player_id(menfeng)]
+    }
+
+    pub(super) fn try_dapai(
+        &self,
+        shared: &Shared,
+        menfeng: Wind,
+        discard: Discard,
+        kind: DiscardKind,
+    ) -> Option<DapaiResult> {
+        try_dapai(
+            &shared.rule,
+            &self.shoupai[menfeng],
+            discard,
+            kind,
+            self.shan.paishu(),
+            shared.defen[self.seating.player_id(menfeng)],
+        )
     }
 
     pub(super) fn win_for(&self, menfeng: Wind, lunban: Wind, cause: Cause) -> Win {

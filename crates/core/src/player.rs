@@ -389,7 +389,13 @@ mod tests {
     #[test]
     fn a_discard_updates_the_shoupai() {
         let mut player = player(0, "m123p456s789z1234");
-        feed(&mut player, &[zimo(OWN, Some("z5")), discard(OWN, "z5")]);
+        feed(
+            &mut player,
+            &[
+                zimo(OWN, Some("z5")),
+                dapai(OWN, "z5", DiscardFrom::Drawn, DiscardKind::Normal),
+            ],
+        );
         assert_eq!(player.shoupai().to_notation(), "m123p456s789z1234");
     }
 
@@ -400,7 +406,13 @@ mod tests {
         assert_eq!(own, Wind::South);
         player.on_message(&discard(Wind::East, "z1"));
         assert_eq!(player.diyizimo(), Diyizimo::Yes);
-        feed(&mut player, &[zimo(own, Some("z5")), discard(own, "z5")]);
+        feed(
+            &mut player,
+            &[
+                zimo(own, Some("z5")),
+                dapai(own, "z5", DiscardFrom::Drawn, DiscardKind::Normal),
+            ],
+        );
         assert_eq!(player.diyizimo(), Diyizimo::No);
     }
 
@@ -580,7 +592,13 @@ mod tests {
         let mut player = player(0, "m19p19s19z1234567");
         player.on_message(&zimo(OWN, Some("m2")));
         assert!(player.allow_pingju(&player.shoupai().clone()));
-        feed(&mut player, &[discard(OWN, "m2"), zimo(OWN, Some("m3"))]);
+        feed(
+            &mut player,
+            &[
+                dapai(OWN, "m2", DiscardFrom::Drawn, DiscardKind::Normal),
+                zimo(OWN, Some("m3")),
+            ],
+        );
         assert!(!player.allow_pingju(&player.shoupai().clone()));
     }
 

@@ -362,7 +362,12 @@ mod tests {
     fn a_discard_is_counted_once_whoever_discards_it() {
         let mut own = table();
         own.feed(&zimo(OWN, Some("m0")));
-        own.feed(&dapai(OWN, "m0", DiscardKind::Normal));
+        own.feed(&testing::dapai(
+            OWN,
+            "m0",
+            DiscardFrom::Drawn,
+            DiscardKind::Normal,
+        ));
         assert_eq!(counts(&own.suanpai(), 'm'), [0, 4, 4, 4, 4, 3, 4, 4, 4, 4]);
 
         let mut other = table();

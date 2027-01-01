@@ -200,11 +200,18 @@ mod tests {
             menfeng: Wind::East,
             m: peng.into(),
         }));
-        core.apply(&dapai(Wind::East, "z5"));
+        core.apply(&Message::Dapai(Dapai {
+            menfeng: Wind::East,
+            discard: Discard {
+                tile: tile("z5"),
+                from: DiscardFrom::Hand,
+            },
+            kind: DiscardKind::Normal,
+        }));
         core.apply(&zimo(Wind::South, None));
         core.apply(&dapai(Wind::South, "p9"));
         let seen = board(&core);
-        assert_eq!(seen.he[0], ["m2_", "z5_"]);
+        assert_eq!(seen.he[0], ["m2_", "z5"]);
         assert_eq!(seen.he[1], ["z1_+", "p9_"]);
         assert_eq!(seen.shoupai[0].fulou, ["z111+"]);
         assert_eq!(seen.shoupai[1].zimo, None);

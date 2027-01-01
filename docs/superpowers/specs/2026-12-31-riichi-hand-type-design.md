@@ -41,14 +41,14 @@ MenqianShoupai::zimo(self, Tile) -> ZimoShoupai<MenqianShoupai>   // Fulou・Rii
 MenqianShoupai::fulou(self, Call) -> Hand   // チー・ポンは AfterFulou、大明槓は WaitingZimo::Fulou
 FulouShoupai::fulou(self, Call) -> Hand
 
-ZimoShoupai<MenqianShoupai>::dapai(self, Discard, DiscardKind) -> WaitingZimo  // Menqian か Riichi
+ZimoShoupai<MenqianShoupai>::dapai(self, ZimoDapai, DiscardKind) -> WaitingZimo  // Menqian か Riichi
 ZimoShoupai<MenqianShoupai>::gang(self, Ankan) -> MenqianShoupai
-ZimoShoupai<FulouShoupai>::dapai(self, Discard) -> FulouShoupai
+ZimoShoupai<FulouShoupai>::dapai(self, ZimoDapai) -> FulouShoupai
 ZimoShoupai<FulouShoupai>::gang(self, Kan) -> FulouShoupai
 ZimoShoupai<RiichiShoupai>::dapai(self) -> RiichiShoupai   // ツモ切り
 ZimoShoupai<RiichiShoupai>::gang(self) -> RiichiShoupai    // ツモ牌の暗槓
 
-AfterFulou::dapai(self, Discard) -> FulouShoupai
+AfterFulou::dapai(self, Tile) -> FulouShoupai
 ```
 
 外側の型に残るのは、`WaitingZimo::new`・`zimo`・`get_chi_mianzi`・`get_peng_mianzi`・`get_daiminkan_mianzi`、`AfterZimo::zimo`・`get_dapai`・`get_gang_mianzi`、`AfterFulou::get_dapai`。リーチ中の候補は今のまま。

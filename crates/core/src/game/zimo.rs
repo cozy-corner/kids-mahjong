@@ -2,7 +2,7 @@ use super::hule::{self, Cause};
 use super::ju::{Ju, zimo_shoupai};
 use super::pingju::no_shoupai;
 use super::{Phase, Shared, Utterance, dapai, gang, pingju};
-use crate::choice::{Diyizimo, allow_lizhi_with, allow_pingju, get_dapai, get_gang_mianzi};
+use crate::choice::{Diyizimo, allow_pingju, get_gang_mianzi};
 use crate::fulou::Fulou;
 use crate::message::{Message, PingjuKind, Reply, ZimoAll};
 use crate::seat::{PlayerId, Seats, Wind};
@@ -69,15 +69,7 @@ impl Zimo {
                     .is_some_and(|kans| kans.contains(&kan))
             }
             Reply::Dapai(discard, kind) => {
-                get_dapai(&shared.rule, shoupai).is_some_and(|d| d.contains(&discard))
-                    && (kind == DiscardKind::Normal
-                        || allow_lizhi_with(
-                            &shared.rule,
-                            shoupai,
-                            discard,
-                            self.ju.shan.paishu(),
-                            shared.defen[id],
-                        ))
+                self.ju.try_dapai(shared, menfeng, discard, kind).is_some()
             }
             Reply::Daopai => allow_pingju(&shared.rule, shoupai, self.ju.diyizimo),
             Reply::None | Reply::Fulou(_) => false,
@@ -96,10 +88,13 @@ impl Zimo {
                 gang::enter(ju, lunban, kan, shared)
             }
             Reply::Dapai(discard, kind) => {
+                let result = ju
+                    .try_dapai(shared, lunban, discard, kind)
+                    .expect("検査済みの返答");
                 if kind == DiscardKind::Lizhi {
                     shared.say(lunban, Utterance::Lizhi);
                 }
-                dapai::enter(ju, lunban, discard, kind, shared)
+                dapai::enter(ju, lunban, result, shared)
             }
             Reply::Daopai => {
                 let mut shoupai = no_shoupai();

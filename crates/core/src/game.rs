@@ -815,6 +815,15 @@ mod tests {
             game.step(Some((west, Reply::Dapai(absent, DiscardKind::Normal)))),
             Err(StepError::InvalidReply)
         );
+        assert_ne!(drawn, tile("m1"));
+        let not_drawn = Discard {
+            tile: tile("m1"),
+            from: DiscardFrom::Drawn,
+        };
+        assert_eq!(
+            game.step(Some((west, Reply::Dapai(not_drawn, DiscardKind::Normal)))),
+            Err(StepError::InvalidReply)
+        );
         let discard = Discard {
             tile: drawn,
             from: DiscardFrom::Drawn,
