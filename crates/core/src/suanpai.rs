@@ -127,7 +127,7 @@ impl SuanPai {
         shupai(suit, n).map_or(0, |kind| u32::from(self.paishu(kind)))
     }
 
-    /// 牌 `tile` の価値。待ちになりやすい牌ほど大きく、ドラや役牌に関わる牌ほど大きい。
+    /// 牌 `pai` の価値。待ちになりやすい牌ほど大きく、ドラや役牌に関わる牌ほど大きい。
     pub fn paijia(&self, pai: Pai) -> u32 {
         let kind = pai.kind();
         let value = match kind {
@@ -167,7 +167,7 @@ impl SuanPai {
         value
     }
 
-    /// 席 `menfeng` の打牌に対する、牌 `tile` の危険度。現物は0。
+    /// 席 `menfeng` の打牌に対する、牌 `pai` の危険度。現物は0。
     pub fn suan_weixian(&self, pai: Pai, menfeng: Wind) -> u32 {
         let kind = pai.kind();
         let is_dapai = |kind: Option<PaiKind>| {

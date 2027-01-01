@@ -76,7 +76,7 @@ pub fn get_dapai(rule: &Rule, shoupai: &Shoupai) -> Option<Vec<Dapai>> {
     }
 }
 
-/// 上家の打牌 `tile` をチーする候補。ツモ牌か副露直後の牌があれば `None`。山が尽きていれば、候補はない。
+/// 上家の打牌 `pai` をチーする候補。ツモ牌か副露直後の牌があれば `None`。山が尽きていれば、候補はない。
 pub fn get_chi_mianzi(
     rule: &Rule,
     shoupai: &Shoupai,
@@ -91,7 +91,7 @@ pub fn get_chi_mianzi(
     Some(if paishu.is_empty() { Vec::new() } else { chis })
 }
 
-/// 他家の打牌 `tile` をポンする候補。ツモ牌か副露直後の牌があれば `None`。山が尽きていれば、候補はない。
+/// 他家の打牌 `pai` をポンする候補。ツモ牌か副露直後の牌があれば `None`。山が尽きていれば、候補はない。
 pub fn get_peng_mianzi(
     shoupai: &Shoupai,
     pai: Pai,
@@ -105,7 +105,7 @@ pub fn get_peng_mianzi(
     Some(if paishu.is_empty() { Vec::new() } else { pengs })
 }
 
-/// 他家の打牌 `tile` を大明槓する候補。ツモ牌か副露直後の牌があれば `None`。
+/// 他家の打牌 `pai` を大明槓する候補。ツモ牌か副露直後の牌があれば `None`。
 /// 山が尽きているか、槓が上限に達していれば、候補はない。
 pub fn get_daiminkan_mianzi(
     shoupai: &Shoupai,

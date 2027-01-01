@@ -37,7 +37,7 @@ impl He {
     }
 
     /// 直前の捨て牌が鳴かれたことを記録する。河の長さは変わらない。
-    /// 河が空、または `call` で取られた牌の種類が直前の捨て牌と違えば panic する。
+    /// 河が空、または `fulou` で取られた牌の種類が直前の捨て牌と違えば panic する。
     pub fn fulou(&mut self, fulou: Call) {
         let (kind, from) = match fulou {
             Call::Chi(chi) => (Pai::from(chi.called()).kind(), Relative::Prev),
