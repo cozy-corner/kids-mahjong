@@ -116,13 +116,13 @@ impl Ju {
                     Tianhu::Chiihou
                 })
             }
-            Cause::Zimo if last => Win::Haitei,
+            Cause::Zimo if last => Win::Haidimoyue,
             Cause::Zimo => Win::Zimo,
             Cause::Lingshang => Win::Lingshang,
             Cause::Dapai(pai) => {
                 let rong = rong_on(pai);
                 if last {
-                    Win::Houtei(rong)
+                    Win::Hedilaoyu(rong)
                 } else {
                     Win::Rong(rong)
                 }

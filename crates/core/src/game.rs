@@ -1822,7 +1822,7 @@ mod tests {
         drain(&mut game, 2);
         let yaku = hupai_on_lingshang(game);
         assert!(yaku.contains(&Yaku::Lingshang), "{yaku:?}");
-        assert!(!yaku.contains(&Yaku::Haidi(Haidi::Haitei)), "{yaku:?}");
+        assert!(!yaku.contains(&Yaku::Haidi(Haidi::Haidimoyue)), "{yaku:?}");
     }
 
     /// 海底摸月
@@ -1836,7 +1836,7 @@ mod tests {
         drain(&mut game, 1);
         next(&mut game);
         let yaku = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
-        assert!(yaku.contains(&Yaku::Haidi(Haidi::Haitei)), "{yaku:?}");
+        assert!(yaku.contains(&Yaku::Haidi(Haidi::Haidimoyue)), "{yaku:?}");
     }
 
     /// 河底撈魚
@@ -1851,7 +1851,7 @@ mod tests {
         next(&mut game);
         reply_from(&mut game, Wind::East, tsumokiri("z2"));
         let yaku = hupai_of(&reply_from(&mut game, Wind::West, Reply::Hule));
-        assert!(yaku.contains(&Yaku::Haidi(Haidi::Houtei)), "{yaku:?}");
+        assert!(yaku.contains(&Yaku::Haidi(Haidi::Hedilaoyu)), "{yaku:?}");
     }
 
     /// 天和
@@ -2771,7 +2771,7 @@ mod tests {
 
     /// ハイテイ・ツモ
     #[test]
-    fn haitei_is_a_yaku_for_an_open_shoupai() {
+    fn haidimoyue_is_a_yaku_for_an_open_shoupai() {
         let mut game = init_game(Param {
             shoupai: ["m123p456s789z4,z333=", "", "", ""],
             placed: &[(121, "z4")],
