@@ -239,8 +239,8 @@ pub(super) fn get_hudi(
     parts.extend(waits);
     let pinghu = menqian && sum(&parts) == 20;
     let by_completion = match completion {
-        Completion::Tsumo if !pinghu => Some((HudiItem::Zimo, 2)),
-        Completion::Tsumo => None,
+        Completion::Zimo if !pinghu => Some((HudiItem::Zimo, 2)),
+        Completion::Zimo => None,
         Completion::Rong if menqian => Some((HudiItem::MenqianRong, 10)),
         Completion::Rong => None,
     };
@@ -306,7 +306,7 @@ pub(super) fn hudi_list(
     completion: Completion,
 ) -> HudiList {
     let mut pool = shoupai.concealed_tiles();
-    if completion == Completion::Tsumo {
+    if completion == Completion::Zimo {
         let at = pool.iter().position(|&t| t == win_tile);
         pool.remove(at.expect("the hand holds the drawn tile"));
     }
@@ -401,7 +401,7 @@ mod tests {
     fn pinghu_shape() {
         let rule = Rule::default();
         assert_eq!(
-            fu_list("m2366p234456s789m4", "m4", Completion::Tsumo, &rule),
+            fu_list("m2366p234456s789m4", "m4", Completion::Zimo, &rule),
             [20]
         );
         let shoupai = Shoupai::from_notation("m2366p234456s789m4").unwrap();
@@ -415,7 +415,7 @@ mod tests {
     fn waits_and_triplets() {
         let rule = Rule::default();
         assert_eq!(
-            fu_list("m1366p456s789z111m2", "m2", Completion::Tsumo, &rule),
+            fu_list("m1366p456s789z111m2", "m2", Completion::Zimo, &rule),
             [40]
         );
         assert_eq!(
@@ -432,12 +432,12 @@ mod tests {
     fn double_wind_pair() {
         let mut rule = Rule::default();
         assert_eq!(
-            fu_list("m222234p456s789z1z1", "z1", Completion::Tsumo, &rule),
+            fu_list("m222234p456s789z1z1", "z1", Completion::Zimo, &rule),
             [40]
         );
         rule.double_wind_pair_two_fu = true;
         assert_eq!(
-            fu_list("m222234p456s789z1z1", "z1", Completion::Tsumo, &rule),
+            fu_list("m222234p456s789z1z1", "z1", Completion::Zimo, &rule),
             [30]
         );
     }
@@ -450,7 +450,7 @@ mod tests {
             [30]
         );
         assert_eq!(
-            fu_list("m2366p456789m4,z1111+", "m4", Completion::Tsumo, &rule),
+            fu_list("m2366p456789m4,z1111+", "m4", Completion::Zimo, &rule),
             [40]
         );
     }

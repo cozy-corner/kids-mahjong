@@ -117,7 +117,7 @@ impl Ju {
                 })
             }
             Cause::Zimo if last => Win::Haitei,
-            Cause::Zimo => Win::Tsumo,
+            Cause::Zimo => Win::Zimo,
             Cause::Lingshang => Win::Lingshang,
             Cause::Dapai(tile) => {
                 let ron = ron_on(tile);

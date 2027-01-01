@@ -186,7 +186,7 @@ impl Player {
         } else if self.model.paishu().is_empty() {
             Win::Haitei
         } else {
-            Win::Tsumo
+            Win::Zimo
         }
     }
 

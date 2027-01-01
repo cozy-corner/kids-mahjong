@@ -21,7 +21,7 @@ pub struct Rong {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Win {
     /// ツモ和了。嶺上・海底・天和・地和に当たらないもの。
-    Tsumo,
+    Zimo,
     /// 天和・地和。最初のツモでの和了。
     Heavenly(Heavenly),
     /// 嶺上開花。カンの後の補充牌でのツモ和了。
@@ -38,7 +38,7 @@ pub enum Win {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Completion {
-    Tsumo,
+    Zimo,
     Rong,
 }
 
@@ -46,13 +46,13 @@ impl Win {
     pub(crate) fn completion(self) -> Completion {
         match self.rong() {
             Some(_) => Completion::Rong,
-            None => Completion::Tsumo,
+            None => Completion::Zimo,
         }
     }
 
     pub(crate) fn rong(self) -> Option<Rong> {
         match self {
-            Win::Tsumo | Win::Heavenly(_) | Win::Lingshang | Win::Haitei => None,
+            Win::Zimo | Win::Heavenly(_) | Win::Lingshang | Win::Haitei => None,
             Win::Rong(ron) | Win::Qianggang(ron) | Win::Houtei(ron) => Some(ron),
         }
     }

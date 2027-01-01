@@ -225,7 +225,7 @@ fn value(fanshu: &serde_json::Value) -> Value {
 fn win(rongpai: Option<&str>, h: &RawHupaiFlags) -> Win {
     match (rongpai.map(ron), h.lingshang, h.qianggang, h.haidi) {
         (None, false, false, 0) => match h.tianhu {
-            0 => Win::Tsumo,
+            0 => Win::Zimo,
             1 => Win::Heavenly(Heavenly::Tenhou),
             2 => Win::Heavenly(Heavenly::Chiihou),
             n => panic!("tianhu {n}"),

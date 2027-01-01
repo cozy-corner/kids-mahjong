@@ -31,7 +31,7 @@ pub(super) fn situational_yaku(param: &HuleParam, win: Win) -> HanList {
         Win::Houtei(_) => yaku.push((Yaku::Haidi(LastTile::Houtei), ONE)),
         Win::Lingshang => yaku.push((Yaku::Lingshang, ONE)),
         Win::Qianggang(_) => yaku.push((Yaku::Qianggang, ONE)),
-        Win::Tsumo | Win::Heavenly(_) | Win::Rong(_) => {}
+        Win::Zimo | Win::Heavenly(_) | Win::Rong(_) => {}
     }
     yaku
 }
@@ -220,7 +220,7 @@ pub(super) fn yiban_yaku(
         .iter()
         .any(|g| matches!(g.shape, Shape::Pair(TileKind::Honor(h)) if h.is_sanyuanpai()));
 
-    let tsumo = completion == Completion::Tsumo;
+    let tsumo = completion == Completion::Zimo;
     let mut yaku: HanList = when(menqian && tsumo, Yaku::Menqianqing, ONE)
         .into_iter()
         .collect();
@@ -289,7 +289,7 @@ pub(super) fn yiban_yaku(
 
 pub(super) fn qidui_yaku(tiles: &TileSet, completion: Completion) -> HanList {
     [
-        when(completion == Completion::Tsumo, Yaku::Menqianqing, ONE),
+        when(completion == Completion::Zimo, Yaku::Menqianqing, ONE),
         when(tiles.all_simple, Yaku::Duanyaojiu, ONE),
         Some((Yaku::Qiduizi, TWO)),
         when(tiles.hunlaotou(), Yaku::Hunlaotou, TWO),
@@ -315,7 +315,7 @@ mod tests {
 
     fn win(ron: Option<&str>) -> Win {
         match ron {
-            None => Win::Tsumo,
+            None => Win::Zimo,
             Some(s) => Win::Rong(Rong {
                 tile: Tile::parse(&s[..2]).unwrap(),
                 from: match &s[2..] {

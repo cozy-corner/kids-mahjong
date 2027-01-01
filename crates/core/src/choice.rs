@@ -691,7 +691,7 @@ mod tests {
         assert!(!hule_allowed(
             &Rule::default(),
             "m123p456z11223,s789-",
-            Win::Tsumo,
+            Win::Zimo,
             Wind::South,
             NengRong::Yes
         ));
@@ -738,7 +738,7 @@ mod tests {
         assert!(hule_allowed(
             &Rule::default(),
             "m123p456s789z33377",
-            Win::Tsumo,
+            Win::Zimo,
             Wind::South,
             NengRong::Furiten
         ));
