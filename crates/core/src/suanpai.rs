@@ -139,7 +139,7 @@ impl SuanPai {
                 if honor == self.menfeng.honor() {
                     value *= 2;
                 }
-                if honor.is_dragon() {
+                if honor.is_sanyuanpai() {
                     value *= 2;
                 }
                 value

@@ -47,7 +47,7 @@ fn pair_fu(kind: TileKind, zhuangfeng: Wind, menfeng: Wind, rule: &Rule) -> Vec<
     if honor == menfeng.honor() {
         items.push(HudiItem::Menfeng);
     }
-    if honor.is_dragon() {
+    if honor.is_sanyuanpai() {
         items.push(HudiItem::Jiangpai);
     }
     let double_wind = honor == zhuangfeng.honor() && honor == menfeng.honor();

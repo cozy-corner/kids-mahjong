@@ -105,7 +105,7 @@ impl Honor {
         }
     }
 
-    pub(crate) fn is_dragon(self) -> bool {
+    pub(crate) fn is_sanyuanpai(self) -> bool {
         match self {
             Honor::East | Honor::South | Honor::West | Honor::North => false,
             Honor::White | Honor::Green | Honor::Red => true,

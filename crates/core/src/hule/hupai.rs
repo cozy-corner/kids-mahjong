@@ -5,7 +5,7 @@ use super::mianzi::{Group, Shape};
 use super::param::{Completion, HuleParam, LizhiKind, Win};
 use super::sum_han;
 use crate::tile::{Honor, Rank, Suit, Tile, TileKind};
-use crate::yaku::{Dragon, FanpaiKind, Han, LastTile, Yaku};
+use crate::yaku::{FanpaiKind, Han, LastTile, Sanyuanpai, Yaku};
 
 const ONE: Han = Han::new(1).unwrap();
 const TWO: Han = Han::new(2).unwrap();
@@ -182,9 +182,9 @@ fn fanpai(groups: &[Group], param: &HuleParam) -> HanList {
     [
         FanpaiKind::Zhuangfeng(param.zhuangfeng),
         FanpaiKind::Menfeng(param.menfeng),
-        FanpaiKind::Dragon(Dragon::White),
-        FanpaiKind::Dragon(Dragon::Green),
-        FanpaiKind::Dragon(Dragon::Red),
+        FanpaiKind::Sanyuanpai(Sanyuanpai::White),
+        FanpaiKind::Sanyuanpai(Sanyuanpai::Green),
+        FanpaiKind::Sanyuanpai(Sanyuanpai::Red),
     ]
     .into_iter()
     .filter(|kind| {
@@ -192,7 +192,7 @@ fn fanpai(groups: &[Group], param: &HuleParam) -> HanList {
             groups,
             match kind {
                 FanpaiKind::Zhuangfeng(w) | FanpaiKind::Menfeng(w) => w.honor(),
-                FanpaiKind::Dragon(d) => d.honor(),
+                FanpaiKind::Sanyuanpai(d) => d.honor(),
             },
         )
     })
@@ -214,11 +214,11 @@ pub(super) fn yiban_yaku(
     let all_yaojiu = groups.iter().all(|g| g.shape.has_yaojiu());
     let beikou = if menqian { beikou(groups) } else { 0 };
     let dragon_kezi = kezi(groups)
-        .filter(|k| matches!(k, TileKind::Honor(h) if h.is_dragon()))
+        .filter(|k| matches!(k, TileKind::Honor(h) if h.is_sanyuanpai()))
         .count();
     let dragon_pair = groups
         .iter()
-        .any(|g| matches!(g.shape, Shape::Pair(TileKind::Honor(h)) if h.is_dragon()));
+        .any(|g| matches!(g.shape, Shape::Pair(TileKind::Honor(h)) if h.is_sanyuanpai()));
 
     let tsumo = completion == Completion::Tsumo;
     let mut yaku: HanList = when(menqian && tsumo, Yaku::Menqianqing, ONE)
@@ -356,8 +356,8 @@ mod tests {
 
     #[test]
     fn yiban_hand_yaku() {
-        const WHITE: Yaku = Yaku::Fanpai(FanpaiKind::Dragon(Dragon::White));
-        const GREEN: Yaku = Yaku::Fanpai(FanpaiKind::Dragon(Dragon::Green));
+        const WHITE: Yaku = Yaku::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::White));
+        const GREEN: Yaku = Yaku::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::Green));
         let cases: &[(&str, Option<&str>, HanTable)] = &[
             ("m33455p111s33789", Some("m4="), &[(Yaku::Yibeikou, 1)]),
             ("m567p567s2256799", Some("s9="), &[(Yaku::Sansetongshun, 2)]),

@@ -66,7 +66,7 @@ fn yiban_yakuman(groups: &[Group], completion: Completion) -> YakumanList {
             (Yaku::Sianke(SiankeWait::Shanpon), SINGLE)
         });
     }
-    if honor_kezi(groups, Honor::is_dragon) == 3 {
+    if honor_kezi(groups, Honor::is_sanyuanpai) == 3 {
         yaku.push((Yaku::Dasanyuan, SINGLE));
     }
     match honor_kezi(groups, Honor::is_wind) {
@@ -154,7 +154,7 @@ fn called_honor(fulou: &Fulou) -> Option<(Honor, Option<Relative>)> {
 
 pub(super) fn pao(melds: &[Fulou], yaku: Yaku) -> Option<Relative> {
     let (pick, needed): (fn(Honor) -> bool, usize) = match yaku {
-        Yaku::Dasanyuan => (Honor::is_dragon, 3),
+        Yaku::Dasanyuan => (Honor::is_sanyuanpai, 3),
         Yaku::Sixihu(FourWinds::Big) => (Honor::is_wind, 4),
         _ => return None,
     };
