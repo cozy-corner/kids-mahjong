@@ -468,7 +468,7 @@ mod tests {
     #[test]
     fn half_flush_needs_one_suit_and_honors() {
         let set = |s: &str| {
-            let pai: Vec<Pai> = Shoupai::from_notation(s).unwrap().concealed_tiles();
+            let pai: Vec<Pai> = Shoupai::from_notation(s).unwrap().bingpai_pai();
             PaiSet::new(&pai)
         };
         assert!(set("s11224488z22557z7").hunyise());

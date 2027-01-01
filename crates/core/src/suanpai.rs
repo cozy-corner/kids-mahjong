@@ -39,7 +39,7 @@ impl SuanPai {
         for &pai in model.baopai() {
             suanpai.decrease(pai);
         }
-        for pai in player.shoupai().concealed_tiles() {
+        for pai in player.shoupai().bingpai_pai() {
             suanpai.decrease(pai);
         }
         for menfeng in Wind::ALL {
