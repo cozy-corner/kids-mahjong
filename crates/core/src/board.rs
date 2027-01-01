@@ -55,7 +55,7 @@ impl OpenHand {
         self.lizhi
     }
 
-    fn conceal_less(&mut self, n: u8) {
+    fn decrease_bingpai(&mut self, n: u8) {
         self.bingpai = self.bingpai.checked_sub(n).expect("手の内の牌が足りない");
     }
 
@@ -65,13 +65,13 @@ impl OpenHand {
     }
 
     fn dapai(&mut self, kind: DapaiKind) {
-        self.conceal_less(1);
+        self.decrease_bingpai(1);
         self.zimo = false;
         self.lizhi |= kind == DapaiKind::Lizhi;
     }
 
     fn fulou(&mut self, fulou: Call) {
-        self.conceal_less(match fulou {
+        self.decrease_bingpai(match fulou {
             Call::Chi(_) | Call::Peng(_) => 2,
             Call::Daiminkan(_) => 3,
         });
@@ -83,11 +83,11 @@ impl OpenHand {
         self.zimo = false;
         match gang {
             Gang::Ankan(_) => {
-                self.conceal_less(4);
+                self.decrease_bingpai(4);
                 self.melds.push(gang.into());
             }
             Gang::Kakan(kakan) => {
-                self.conceal_less(1);
+                self.decrease_bingpai(1);
                 let index = self
                     .melds
                     .iter()
