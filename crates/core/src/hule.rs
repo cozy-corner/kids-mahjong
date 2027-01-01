@@ -268,13 +268,13 @@ fn regular_result(
                 param.menfeng,
                 &param.rule,
             );
-            let yaku = hupai::yiban_yaku(groups, hudi, tile_set, win.completion(), param);
+            let yaku = hupai::yiban_hupai(groups, hudi, tile_set, win.completion(), param);
             let list =
                 hudi::hudi_list(hudi.fu, &parts, groups, shoupai, win_tile, win.completion());
             (yaku, list)
         }
         Reading::Qidui => (
-            hupai::qidui_yaku(tile_set, win.completion()),
+            hupai::qidui_hupai(tile_set, win.completion()),
             HudiList::qiduizi(),
         ),
     };
