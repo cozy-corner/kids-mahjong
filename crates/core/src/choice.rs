@@ -802,7 +802,7 @@ mod tests {
             ("m123p456s789z77,z3333", Win::Rinshan, Wind::South),
             (
                 "m123p456z1122,s789-",
-                Win::Chankan(Ron {
+                Win::Qianggang(Ron {
                     tile: tile("z1"),
                     from: Relative::Across,
                 }),

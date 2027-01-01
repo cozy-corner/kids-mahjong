@@ -31,7 +31,7 @@ pub enum Win {
     /// ロン。搶槓・河底に当たらないもの。
     Ron(Ron),
     /// 搶槓。他家の槓の牌でのロン。槓の牌かどうかは検査しない。
-    Chankan(Ron),
+    Qianggang(Ron),
     /// 河底撈魚。最後の打牌でのロン。
     Houtei(Ron),
 }
@@ -53,7 +53,7 @@ impl Win {
     pub(crate) fn ron(self) -> Option<Ron> {
         match self {
             Win::Tsumo | Win::Heavenly(_) | Win::Rinshan | Win::Haitei => None,
-            Win::Ron(ron) | Win::Chankan(ron) | Win::Houtei(ron) => Some(ron),
+            Win::Ron(ron) | Win::Qianggang(ron) | Win::Houtei(ron) => Some(ron),
         }
     }
 }

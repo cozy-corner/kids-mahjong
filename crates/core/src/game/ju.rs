@@ -127,7 +127,7 @@ impl Ju {
                     Win::Ron(ron)
                 }
             }
-            Cause::Qianggang(kakan) => Win::Chankan(ron_on(kakan.added())),
+            Cause::Qianggang(kakan) => Win::Qianggang(ron_on(kakan.added())),
         }
     }
 

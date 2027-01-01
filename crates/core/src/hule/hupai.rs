@@ -30,7 +30,7 @@ pub(super) fn situational_yaku(param: &HuleParam, win: Win) -> HanList {
         Win::Haitei => yaku.push((Yaku::Haidi(LastTile::Haitei), ONE)),
         Win::Houtei(_) => yaku.push((Yaku::Haidi(LastTile::Houtei), ONE)),
         Win::Rinshan => yaku.push((Yaku::Lingshang, ONE)),
-        Win::Chankan(_) => yaku.push((Yaku::Qianggang, ONE)),
+        Win::Qianggang(_) => yaku.push((Yaku::Qianggang, ONE)),
         Win::Tsumo | Win::Heavenly(_) | Win::Ron(_) => {}
     }
     yaku
