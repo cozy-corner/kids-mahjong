@@ -1,8 +1,8 @@
 use mahjong_core::rule::Rule;
 use mahjong_core::{
-    FanpaiKind, FourWinds, Fu, GuoshiWait, Han, Heavenly, HuleParam, HuleValue, Jicun, JiulianWait,
-    LastTile, Lizhi, LizhiKind, Relative, Ron, Sanyuanpai, Seats, Shanten, Shoupai, SiankeWait,
-    Tile, Value, Win, Wind, Yaku, YakumanCount, YakumanMultiple,
+    FanpaiKind, Fu, GuoshiWait, Han, Heavenly, HuleParam, HuleValue, Jicun, JiulianWait, LastTile,
+    Lizhi, LizhiKind, Relative, Ron, Sanyuanpai, Seats, Shanten, Shoupai, SiankeWait, Sixihu, Tile,
+    Value, Win, Wind, Yaku, YakumanCount, YakumanMultiple,
 };
 use serde::Deserialize;
 
@@ -191,8 +191,8 @@ fn yaku(name: &str) -> Option<Yaku> {
         "四暗刻" => Yaku::Sianke(SiankeWait::Shanpon),
         "四暗刻単騎" => Yaku::Sianke(SiankeWait::Danqi),
         "大三元" => Yaku::Dasanyuan,
-        "小四喜" => Yaku::Sixihu(FourWinds::Little),
-        "大四喜" => Yaku::Sixihu(FourWinds::Big),
+        "小四喜" => Yaku::Sixihu(Sixihu::Little),
+        "大四喜" => Yaku::Sixihu(Sixihu::Big),
         "字一色" => Yaku::Ziyise,
         "緑一色" => Yaku::Lvyise,
         "清老頭" => Yaku::Qinglaotou,

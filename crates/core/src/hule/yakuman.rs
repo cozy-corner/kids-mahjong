@@ -4,7 +4,7 @@ use super::param::{Completion, Win};
 use crate::fulou::{Fulou, Relative};
 use crate::shoupai::TileCounts;
 use crate::tile::{Honor, TileKind};
-use crate::yaku::{FourWinds, GuoshiWait, JiulianWait, SiankeWait, Yaku, YakumanMultiple};
+use crate::yaku::{GuoshiWait, JiulianWait, SiankeWait, Sixihu, Yaku, YakumanMultiple};
 
 const SINGLE: YakumanMultiple = YakumanMultiple::Single;
 const DOUBLE: YakumanMultiple = YakumanMultiple::Double;
@@ -70,10 +70,8 @@ fn yiban_yakuman(groups: &[Group], completion: Completion) -> YakumanList {
         yaku.push((Yaku::Dasanyuan, SINGLE));
     }
     match honor_kezi(groups, Honor::is_wind) {
-        4 => yaku.push((Yaku::Sixihu(FourWinds::Big), DOUBLE)),
-        3 if pair_is(groups, Honor::is_wind) => {
-            yaku.push((Yaku::Sixihu(FourWinds::Little), SINGLE))
-        }
+        4 => yaku.push((Yaku::Sixihu(Sixihu::Big), DOUBLE)),
+        3 if pair_is(groups, Honor::is_wind) => yaku.push((Yaku::Sixihu(Sixihu::Little), SINGLE)),
         _ => {}
     }
     yaku
@@ -155,7 +153,7 @@ fn called_honor(fulou: &Fulou) -> Option<(Honor, Option<Relative>)> {
 pub(super) fn pao(melds: &[Fulou], yaku: Yaku) -> Option<Relative> {
     let (pick, needed): (fn(Honor) -> bool, usize) = match yaku {
         Yaku::Dasanyuan => (Honor::is_sanyuanpai, 3),
-        Yaku::Sixihu(FourWinds::Big) => (Honor::is_wind, 4),
+        Yaku::Sixihu(Sixihu::Big) => (Honor::is_wind, 4),
         _ => return None,
     };
     let called: Vec<Option<Relative>> = melds
@@ -254,13 +252,13 @@ mod tests {
             (
                 "m234z2244,z333+,z111-",
                 Some("z4"),
-                Yaku::Sixihu(FourWinds::Little),
+                Yaku::Sixihu(Sixihu::Little),
                 1,
             ),
             (
                 "m22z22244,z333+,z111-",
                 Some("z4"),
-                Yaku::Sixihu(FourWinds::Big),
+                Yaku::Sixihu(Sixihu::Big),
                 2,
             ),
             ("z1112277,z555=,z444+", Some("z7"), Yaku::Ziyise, 1),
@@ -287,7 +285,7 @@ mod tests {
     #[test]
     fn compound_yakuman() {
         let shoupai = "z77111z444,z222+,z333-";
-        let yaku = yakuman(&[(Yaku::Sixihu(FourWinds::Big), 2), (Yaku::Ziyise, 1)]);
+        let yaku = yakuman(&[(Yaku::Sixihu(Sixihu::Big), 2), (Yaku::Ziyise, 1)]);
         let r = hule_with(shoupai, None, Rule::default(), "z1");
         assert_eq!(r.yaku, yaku);
         assert_eq!((r.value(), r.score), (count(3), 96000));
@@ -317,7 +315,7 @@ mod tests {
         };
         let cases = [
             ("m111p333s777z111m3", "m3", Yaku::Sianke(SiankeWait::Danqi)),
-            ("m22z22244,z333+,z111-", "z4", Yaku::Sixihu(FourWinds::Big)),
+            ("m22z22244,z333+,z111-", "z4", Yaku::Sixihu(Sixihu::Big)),
         ];
         for (shoupai, ron, yaku) in cases {
             let r = hule_with(shoupai, Some(ron), rule.clone(), "z1");
@@ -507,7 +505,7 @@ mod tests {
             let melds = Shoupai::from_notation(shoupai).unwrap().melds().to_vec();
             assert_eq!(pao(&melds, Yaku::Dasanyuan), expected, "{shoupai}");
         }
-        let big = Yaku::Sixihu(FourWinds::Big);
+        let big = Yaku::Sixihu(Sixihu::Big);
         let sixihu = [
             ("m2,z222+,z4444,z333+,z111-", Some(Relative::Prev)),
             ("m2,z222+,z333+,z111-,z4444", None),
@@ -518,7 +516,7 @@ mod tests {
             assert_eq!(pao(&melds, big), expected, "{shoupai}");
         }
         let little = Shoupai::from_notation("m22z11,z222+,z333+,z444-").unwrap();
-        assert_eq!(pao(&little.melds(), Yaku::Sixihu(FourWinds::Little)), None);
+        assert_eq!(pao(&little.melds(), Yaku::Sixihu(Sixihu::Little)), None);
     }
 
     #[test]
@@ -540,7 +538,7 @@ mod tests {
         let r = pao_hule("z77,z111-,z2222,z333=3,z444+", None, single.clone());
         assert_eq!(
             r.yaku,
-            yakuman(&[(Yaku::Sixihu(FourWinds::Big), 2), (Yaku::Ziyise, 1)])
+            yakuman(&[(Yaku::Sixihu(Sixihu::Big), 2), (Yaku::Ziyise, 1)])
         );
         assert_eq!((r.value(), r.score), (count(1), 32000));
         assert_eq!(r.fenpei, Seats::from([0, 33300, -32300, 0]));
