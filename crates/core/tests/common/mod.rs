@@ -1,8 +1,8 @@
 use mahjong_core::rule::Rule;
 use mahjong_core::{
     FanpaiKind, Fanshu, Fu, GuoshiWait, Heavenly, HuleParam, HuleValue, Jicun, JiulianWait,
-    LastTile, Lizhi, LizhiKind, Relative, Rong, Sanyuanpai, Seats, Shanten, Shoupai, SiankeWait,
-    Sixihu, Tile, Value, Win, Wind, Yaku, YakumanCount, YakumanMultiple,
+    LastTile, Lizhi, LizhiKind, Relative, Rong, Sanyuanpai, Seats, Shoupai, SiankeWait, Sixihu,
+    Tile, Value, Win, Wind, Xiangting, Yaku, YakumanCount, YakumanMultiple,
 };
 use serde::Deserialize;
 
@@ -15,9 +15,9 @@ struct RawCase {
 #[allow(dead_code)]
 pub struct Case {
     pub shoupai: Shoupai,
-    pub yiban: Shanten,
-    pub guoshi: Option<Shanten>,
-    pub qidui: Option<Shanten>,
+    pub yiban: Xiangting,
+    pub guoshi: Option<Xiangting>,
+    pub qidui: Option<Xiangting>,
 }
 
 #[allow(dead_code)]
@@ -25,7 +25,7 @@ pub fn load_cases(json: &str) -> Vec<Case> {
     let raw: Vec<RawCase> = serde_json::from_str(json).unwrap();
     raw.into_iter()
         .map(|c| {
-            let [yiban, guoshi, qidui] = c.x.map(|n| Shanten::new(n).unwrap());
+            let [yiban, guoshi, qidui] = c.x.map(|n| Xiangting::new(n).unwrap());
             Case {
                 shoupai: Shoupai::from_notation(&c.q.concat()).unwrap(),
                 yiban,

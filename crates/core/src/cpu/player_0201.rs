@@ -9,17 +9,17 @@ use crate::shoupai::{
 };
 use crate::suanpai::SuanPai;
 use crate::tile::{NPai, Suit, Tile, TileKind, Zipai};
-use crate::xiangting::{Shanten, xiangting, xiangting_counts};
+use crate::xiangting::{Xiangting, xiangting, xiangting_counts};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-enum YakuShanten {
-    Finite(Shanten),
+enum YakuXiangting {
+    Finite(Xiangting),
     Infinity,
 }
 
-impl YakuShanten {
-    fn finite(n: i8) -> YakuShanten {
-        YakuShanten::Finite(Shanten::new(n).expect("向聴数の範囲"))
+impl YakuXiangting {
+    fn finite(n: i8) -> YakuXiangting {
+        YakuXiangting::Finite(Xiangting::new(n).expect("向聴数の範囲"))
     }
 }
 
@@ -46,7 +46,7 @@ impl Shape {
             .all(|fulou| matches!(fulou, Fulou::Ankan(_)))
     }
 
-    fn shanten(&self) -> Shanten {
+    fn xiangting(&self) -> Xiangting {
         xiangting_counts(&self.counts, self.n_fulou, self.drawn_from_fulou)
     }
 
@@ -71,40 +71,40 @@ fn n_tingpai(count: NPai) -> NPai {
         .expect("引く牌は手の内に4枚ない")
 }
 
-fn xiangting_menqian(shape: &Shape) -> YakuShanten {
+fn xiangting_menqian(shape: &Shape) -> YakuXiangting {
     if shape.is_menqian() {
-        YakuShanten::Finite(shape.shanten())
+        YakuXiangting::Finite(shape.xiangting())
     } else {
-        YakuShanten::Infinity
+        YakuXiangting::Infinity
     }
 }
 
-fn xiangting_duanyao(player: &Player, shape: &Shape) -> YakuShanten {
+fn xiangting_duanyao(player: &Player, shape: &Shape) -> YakuXiangting {
     if !player.rule().open_duanyao && !shape.is_menqian() {
-        return YakuShanten::Infinity;
+        return YakuXiangting::Infinity;
     }
     if shape
         .melds
         .iter()
         .any(|fulou| fulou_kinds(fulou).any(TileKind::is_yaojiu))
     {
-        return YakuShanten::Infinity;
+        return YakuXiangting::Infinity;
     }
     let tanyao = shape.with(|counts| {
         for kind in TileKind::all().filter(|kind| kind.is_yaojiu()) {
             counts[kind] = NPai::ZERO;
         }
     });
-    YakuShanten::Finite(tanyao.shanten())
+    YakuXiangting::Finite(tanyao.xiangting())
 }
 
-fn xiangting_duidui(shape: &Shape) -> YakuShanten {
+fn xiangting_duidui(shape: &Shape) -> YakuXiangting {
     if shape
         .melds
         .iter()
         .any(|fulou| matches!(fulou, Fulou::Chi(_)))
     {
-        return YakuShanten::Infinity;
+        return YakuXiangting::Infinity;
     }
     let mut n_kezi = i8::try_from(shape.melds.len()).expect("副露は4つまで");
     let mut n_duizi = 0;
@@ -118,10 +118,10 @@ fn xiangting_duidui(shape: &Shape) -> YakuShanten {
     if n_kezi + n_duizi > 5 {
         n_duizi = 5 - n_kezi;
     }
-    YakuShanten::finite(8 - n_kezi * 2 - n_duizi)
+    YakuXiangting::finite(8 - n_kezi * 2 - n_duizi)
 }
 
-fn xiangting_yise(shape: &Shape, suit: Suit) -> YakuShanten {
+fn xiangting_yise(shape: &Shape, suit: Suit) -> YakuXiangting {
     let in_suit = |kind: TileKind| match kind {
         TileKind::Shupai(s, _) => s == suit,
         TileKind::Zipai(_) => true,
@@ -131,14 +131,14 @@ fn xiangting_yise(shape: &Shape, suit: Suit) -> YakuShanten {
         .iter()
         .any(|fulou| !fulou_kinds(fulou).all(in_suit))
     {
-        return YakuShanten::Infinity;
+        return YakuXiangting::Infinity;
     }
     let yise = shape.with(|counts| {
         for kind in TileKind::all().filter(|&kind| !in_suit(kind)) {
             counts[kind] = NPai::ZERO;
         }
     });
-    YakuShanten::Finite(yise.shanten())
+    YakuXiangting::Finite(yise.xiangting())
 }
 
 fn xiangting_fanpai(
@@ -146,7 +146,7 @@ fn xiangting_fanpai(
     shape: &Shape,
     zhuangfeng: Wind,
     menfeng: Wind,
-) -> YakuShanten {
+) -> YakuXiangting {
     let mut n_fanpai = 0;
     let mut back = None;
     let fanpai = [
@@ -170,17 +170,17 @@ fn xiangting_fanpai(
             .count();
     }
     if n_fanpai > 0 {
-        return YakuShanten::Finite(shape.shanten());
+        return YakuXiangting::Finite(shape.xiangting());
     }
     match back {
         Some(kind) => {
             let triplet = shape.with(|counts| {
                 counts[kind] = NPai::new(3).expect("3枚");
             });
-            let n = triplet.shanten().get() + 1;
-            YakuShanten::finite(n)
+            let n = triplet.xiangting().get() + 1;
+            YakuXiangting::finite(n)
         }
-        None => YakuShanten::Infinity,
+        None => YakuXiangting::Infinity,
     }
 }
 
@@ -194,7 +194,7 @@ impl Player0201 {
         Player0201
     }
 
-    fn xiangting(&self, player: &Player, suanpai: &SuanPai, shape: &Shape) -> YakuShanten {
+    fn xiangting(&self, player: &Player, suanpai: &SuanPai, shape: &Shape) -> YakuXiangting {
         let zhuangfeng = player.model().round().zhuangfeng;
         let menfeng = player.menfeng();
         [
@@ -207,7 +207,7 @@ impl Player0201 {
             xiangting_yise(shape, Suit::Sou),
         ]
         .into_iter()
-        .fold(YakuShanten::Infinity, YakuShanten::min)
+        .fold(YakuXiangting::Infinity, YakuXiangting::min)
     }
 
     fn tingpai(&self, player: &Player, suanpai: &SuanPai, shoupai: &WaitingZimo) -> Vec<TileKind> {
@@ -243,7 +243,7 @@ impl Strategy for Player0201 {
         };
         let suanpai = SuanPai::new(player);
         let n = self.xiangting(player, &suanpai, &Shape::of(shoupai));
-        if !lizhi_seats(player).is_empty() && n > YakuShanten::finite(1) {
+        if !lizhi_seats(player).is_empty() && n > YakuXiangting::finite(1) {
             return None;
         }
 
@@ -262,7 +262,7 @@ impl Strategy for Player0201 {
             }
         }
 
-        if n == YakuShanten::finite(0) {
+        if n == YakuXiangting::finite(0) {
             return None;
         }
         let pengs = player
@@ -291,7 +291,7 @@ impl Strategy for Player0201 {
         };
         let suanpai = SuanPai::new(player);
         let n = self.xiangting(player, &suanpai, &Shape::of(shoupai));
-        if !lizhi_seats(player).is_empty() && n > YakuShanten::finite(0) {
+        if !lizhi_seats(player).is_empty() && n > YakuXiangting::finite(0) {
             return None;
         }
         player
@@ -347,8 +347,8 @@ impl Strategy for Player0201 {
         let mut dapai = dapai.expect("打牌の候補がある");
 
         if let Some(anquan) = anquan
-            && (n > YakuShanten::finite(1)
-                || n == YakuShanten::finite(1) && weixian(dapai.tile) > 5)
+            && (n > YakuXiangting::finite(1)
+                || n == YakuXiangting::finite(1) && weixian(dapai.tile) > 5)
         {
             dapai = anquan;
         }
@@ -417,7 +417,7 @@ mod tests {
             self.feed(&testing::dapai(menfeng, s, DiscardFrom::Hand, kind));
         }
 
-        fn xiangting(&self, notation: &str) -> YakuShanten {
+        fn xiangting(&self, notation: &str) -> YakuXiangting {
             let shoupai = Shoupai::from_notation(notation).unwrap();
             self.cpu.xiangting(
                 &self.player,
@@ -461,12 +461,12 @@ mod tests {
         }
     }
 
-    fn infinity() -> YakuShanten {
-        YakuShanten::Infinity
+    fn infinity() -> YakuXiangting {
+        YakuXiangting::Infinity
     }
 
-    fn finite(n: i8) -> YakuShanten {
-        YakuShanten::finite(n)
+    fn finite(n: i8) -> YakuXiangting {
+        YakuXiangting::finite(n)
     }
 
     #[test]
