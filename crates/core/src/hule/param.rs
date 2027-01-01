@@ -132,12 +132,12 @@ impl HuleParam {
         lizhi: Option<Lizhi>,
         jicun: Jicun,
     ) -> Result<HuleParam, HuleParamError> {
-        let max_baopai = if rule.kan_dora { MAX_BAOPAI } else { 1 };
+        let max_baopai = if rule.gang_baopai { MAX_BAOPAI } else { 1 };
         if !(1..=max_baopai).contains(&baopai.len()) {
             return Err(HuleParamError::BaopaiCount);
         }
         if let Some(r) = &lizhi {
-            let n_ura = match (rule.fubaopai, rule.kan_ura_dora) {
+            let n_ura = match (rule.fubaopai, rule.gang_fubaopai) {
                 (false, _) => 0,
                 (true, true) => baopai.len(),
                 (true, false) => 1,
@@ -200,12 +200,12 @@ mod tests {
             Err(HuleParamError::BaopaiCount)
         );
         assert!(new(rule.clone(), &six[..5], None).is_ok());
-        let no_kan_dora = Rule {
-            kan_dora: false,
+        let no_gang_baopai = Rule {
+            gang_baopai: false,
             ..rule
         };
         assert_eq!(
-            new(no_kan_dora, &six[..2], None),
+            new(no_gang_baopai, &six[..2], None),
             Err(HuleParamError::BaopaiCount)
         );
     }
@@ -219,11 +219,11 @@ mod tests {
             new(rule.clone(), &baopai, lizhi(&["p1"], false)),
             Err(HuleParamError::FubaopaiCount)
         );
-        let no_kan_ura = Rule {
-            kan_ura_dora: false,
+        let no_gang_fubaopai = Rule {
+            gang_fubaopai: false,
             ..rule.clone()
         };
-        assert!(new(no_kan_ura, &baopai, lizhi(&["p1"], false)).is_ok());
+        assert!(new(no_gang_fubaopai, &baopai, lizhi(&["p1"], false)).is_ok());
         let no_ura = Rule {
             fubaopai: false,
             ..rule

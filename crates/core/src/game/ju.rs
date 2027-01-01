@@ -150,7 +150,7 @@ impl Ju {
 
     pub(super) fn kaigang(&mut self, shared: &mut Shared) {
         self.gang = false;
-        if !shared.rule.kan_dora {
+        if !shared.rule.gang_baopai {
             return;
         }
         self.shan.kaigang();
