@@ -11,7 +11,7 @@ use crate::shoupai::{DiscardKind, Shoupai};
 pub(super) struct Fulou {
     ju: Ju,
     lunban: Wind,
-    call: Call,
+    fulou: Call,
 }
 
 pub(super) fn enter(
@@ -37,7 +37,7 @@ pub(super) fn enter(
     let phase = Phase::Fulou(Fulou {
         ju,
         lunban: menfeng,
-        call,
+        fulou: call,
     });
     shared.call_players(&phase, messages);
     phase
@@ -46,7 +46,7 @@ pub(super) fn enter(
 impl Fulou {
     pub(super) fn is_valid(&self, shared: &Shared, id: PlayerId, reply: Reply) -> bool {
         let menfeng = self.ju.seating.menfeng(id);
-        if matches!(self.call, Call::Daiminkan(_)) || menfeng != self.lunban {
+        if matches!(self.fulou, Call::Daiminkan(_)) || menfeng != self.lunban {
             return reply == Reply::None;
         }
         match reply {
@@ -59,7 +59,11 @@ impl Fulou {
     }
 
     pub(super) fn next(self, shared: &mut Shared) -> Phase {
-        let Fulou { ju, lunban, call } = self;
+        let Fulou {
+            ju,
+            lunban,
+            fulou: call,
+        } = self;
         if matches!(call, Call::Daiminkan(_)) {
             return zimo::gangzimo(ju, lunban, call.into(), shared);
         }
