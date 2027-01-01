@@ -249,7 +249,7 @@ pub struct Rule {
     /// 13翻以上を役満として数える（数え役満）か。
     pub counted_yakuman: bool,
     /// 役満の責任払い（パオ）を認めるか。
-    pub yakuman_pao: bool,
+    pub damanguan_baojia: bool,
     /// 切り上げ満貫（30符4翻・60符3翻を満貫にする）を認めるか。
     pub round_up_mangan: bool,
 }
@@ -288,7 +288,7 @@ impl Default for Rule {
             yakuman_compound: true,
             double_yakuman: true,
             counted_yakuman: true,
-            yakuman_pao: true,
+            damanguan_baojia: true,
             round_up_mangan: false,
         }
     }
@@ -336,7 +336,7 @@ mod tests {
         assert!(r.yakuman_compound);
         assert!(r.double_yakuman);
         assert!(r.counted_yakuman);
-        assert!(r.yakuman_pao);
+        assert!(r.damanguan_baojia);
         assert!(!r.round_up_mangan);
     }
 

@@ -152,7 +152,7 @@ fn called_zipai(fulou: &Fulou) -> Option<(Zipai, Option<Relative>)> {
     }
 }
 
-pub(super) fn pao(melds: &[Fulou], yaku: Yaku) -> Option<Relative> {
+pub(super) fn baojia(melds: &[Fulou], yaku: Yaku) -> Option<Relative> {
     let (pick, needed): (fn(Zipai) -> bool, usize) = match yaku {
         Yaku::Dasanyuan => (Zipai::is_sanyuanpai, 3),
         Yaku::Sixihu(Sixihu::Big) => (Zipai::is_wind, 4),
@@ -463,7 +463,7 @@ mod tests {
     #[test]
     fn the_last_called_fulou_makes_pao() {
         let no_pao = Rule {
-            yakuman_pao: false,
+            damanguan_baojia: false,
             ..Rule::default()
         };
         let cases = [
@@ -505,7 +505,7 @@ mod tests {
         ];
         for (shoupai, expected) in dasanyuan {
             let melds = Shoupai::from_notation(shoupai).unwrap().melds().to_vec();
-            assert_eq!(pao(&melds, Yaku::Dasanyuan), expected, "{shoupai}");
+            assert_eq!(baojia(&melds, Yaku::Dasanyuan), expected, "{shoupai}");
         }
         let big = Yaku::Sixihu(Sixihu::Big);
         let sixihu = [
@@ -515,10 +515,10 @@ mod tests {
         ];
         for (shoupai, expected) in sixihu {
             let melds = Shoupai::from_notation(shoupai).unwrap().melds().to_vec();
-            assert_eq!(pao(&melds, big), expected, "{shoupai}");
+            assert_eq!(baojia(&melds, big), expected, "{shoupai}");
         }
         let little = Shoupai::from_notation("m22z11,z222+,z333+,z444-").unwrap();
-        assert_eq!(pao(&little.melds(), Yaku::Sixihu(Sixihu::Little)), None);
+        assert_eq!(baojia(&little.melds(), Yaku::Sixihu(Sixihu::Little)), None);
     }
 
     #[test]
