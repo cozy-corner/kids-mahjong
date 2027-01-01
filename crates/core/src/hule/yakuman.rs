@@ -190,7 +190,7 @@ pub(super) fn shape_yakuman(
 #[cfg(test)]
 mod tests {
     use super::super::{
-        Deposits, HuleError, HuleParam, HuleResult, HuleValue, Lizhi, LizhiKind, Ron, Win, hule,
+        HuleError, HuleParam, HuleResult, HuleValue, Jicun, Lizhi, LizhiKind, Ron, Win, hule,
     };
     use super::*;
     use crate::rule::Rule;
@@ -207,7 +207,7 @@ mod tests {
             Wind::South,
             vec![Tile::parse(dora).unwrap()],
             None,
-            Deposits::default(),
+            Jicun::default(),
         )
         .unwrap();
         let win = match ron {
@@ -404,7 +404,7 @@ mod tests {
             Wind::South,
             vec![Tile::parse("z1").unwrap()],
             None,
-            Deposits::default(),
+            Jicun::default(),
         )
         .unwrap();
         let win = Win::Ron(Ron {
@@ -427,7 +427,7 @@ mod tests {
                 yifa: true,
                 ura_dora: vec![Tile::parse("m5").unwrap()],
             }),
-            Deposits::default(),
+            Jicun::default(),
         )
         .unwrap();
         let shoupai = Shoupai::from_notation("m11123457899996*").unwrap();
@@ -447,8 +447,8 @@ mod tests {
             Wind::South,
             vec![Tile::parse("m1").unwrap()],
             None,
-            Deposits {
-                honba: 1,
+            Jicun {
+                changbang: 1,
                 lizhibang: 1,
             },
         )
@@ -568,7 +568,7 @@ mod tests {
                 yifa: false,
                 ura_dora: dora.iter().map(|t| Tile::parse(t).unwrap()).collect(),
             }),
-            Deposits::default(),
+            Jicun::default(),
         )
         .unwrap()
     }

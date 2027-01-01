@@ -1,6 +1,6 @@
 //! 局ごとの席順。
 
-use crate::hule::Deposits;
+use crate::hule::Jicun;
 use crate::seat::{PlayerId, Wind};
 
 /// 局数（東一局なら0）。0〜3。
@@ -30,7 +30,7 @@ pub struct Round {
     /// 局数。
     pub jushu: Jushu,
     /// 積み棒と供託。
-    pub deposits: Deposits,
+    pub jicun: Jicun,
 }
 
 /// 起家と局数から決まる、固定の席（`PlayerId`）とその局の門風（`Wind`）の対応。

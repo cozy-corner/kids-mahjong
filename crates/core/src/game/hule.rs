@@ -65,7 +65,7 @@ fn announce(
         menfeng,
         ju.shan.baopai(),
         lizhi,
-        shared.round.deposits,
+        shared.round.jicun,
     )
     .expect("場の条件がルールに合う");
     let result = hule(&shoupai, win, &param)
@@ -117,13 +117,13 @@ impl Hule {
             lianzhuang,
         } = self;
         shared.pay(&ju.seating, fenpei);
-        shared.round.deposits.honba = 0;
-        shared.round.deposits.lizhibang = 0;
+        shared.round.jicun.changbang = 0;
+        shared.round.jicun.lizhibang = 0;
         if !winners.is_empty() {
             return announce(ju, lunban, cause, winners, lianzhuang, shared);
         }
         if lianzhuang {
-            shared.round.deposits.honba = ju.changbang + 1;
+            shared.round.jicun.changbang = ju.changbang + 1;
         }
         last::last(shared, lianzhuang, false)
     }

@@ -1,5 +1,5 @@
 use super::hudi::Fu;
-use super::param::Deposits;
+use super::param::Jicun;
 use crate::fulou::Relative;
 use crate::rule::Rule;
 use crate::seat::{Seats, Wind};
@@ -60,10 +60,10 @@ pub(super) fn get_defen(
     rule: &Rule,
     ron: Option<Relative>,
     menfeng: Wind,
-    deposits: Deposits,
+    jicun: Jicun,
 ) -> Defen {
-    let honba = i32::from(deposits.honba);
-    let sticks = i32::from(deposits.lizhibang);
+    let changbang = i32::from(jicun.changbang);
+    let sticks = i32::from(jicun.lizhibang);
     let dealer = menfeng == Wind::East;
     let rate = if dealer { 6 } else { 4 };
     let mut fenpei = Seats::default();
@@ -89,8 +89,8 @@ pub(super) fn get_defen(
         Some(payer) => {
             let points = round_up(rest * rate);
             score += points;
-            fenpei[menfeng] += points + honba * 300 + sticks * 1000;
-            fenpei[payer] -= points + honba * 300;
+            fenpei[menfeng] += points + changbang * 300 + sticks * 1000;
+            fenpei[payer] -= points + changbang * 300;
         }
         None => {
             let from_dealer = round_up(rest * 2);
@@ -103,10 +103,10 @@ pub(super) fn get_defen(
                     from_other
                 };
                 points += share;
-                fenpei[wind] -= share + honba * 100;
+                fenpei[wind] -= share + changbang * 100;
             }
             score += points;
-            fenpei[menfeng] += points + honba * 300 + sticks * 1000;
+            fenpei[menfeng] += points + changbang * 300 + sticks * 1000;
         }
     }
     Defen { score, fenpei }
@@ -116,8 +116,11 @@ pub(super) fn get_defen(
 mod tests {
     use super::*;
 
-    fn deposits(honba: u16, lizhibang: u16) -> Deposits {
-        Deposits { honba, lizhibang }
+    fn jicun(changbang: u16, lizhibang: u16) -> Jicun {
+        Jicun {
+            changbang,
+            lizhibang,
+        }
     }
 
     fn han(n: u8) -> Han {
@@ -157,7 +160,7 @@ mod tests {
             &Rule::default(),
             Some(Relative::Across),
             Wind::South,
-            deposits(1, 2),
+            jicun(1, 2),
         );
         assert_eq!(d.score, 1000);
         assert_eq!(d.fenpei, Seats::from([0, 3300, 0, -1300]));
@@ -173,7 +176,7 @@ mod tests {
     #[test]
     fn pao_pays_for_its_yakuman() {
         let base = yakuman(1, Some((Wind::North, YakumanMultiple::Single)));
-        let d = get_defen(base, &Rule::default(), None, Wind::East, deposits(1, 1));
+        let d = get_defen(base, &Rule::default(), None, Wind::East, jicun(1, 1));
         assert_eq!(d.score, 48000);
         assert_eq!(d.fenpei, Seats::from([49300, 0, 0, -48300]));
         let d = get_defen(
@@ -181,7 +184,7 @@ mod tests {
             &Rule::default(),
             Some(Relative::Across),
             Wind::East,
-            deposits(1, 1),
+            jicun(1, 1),
         );
         assert_eq!(d.score, 48000);
         assert_eq!(d.fenpei, Seats::from([49300, 0, -24300, -24000]));
@@ -190,7 +193,7 @@ mod tests {
             &Rule::default(),
             Some(Relative::Prev),
             Wind::East,
-            deposits(1, 1),
+            jicun(1, 1),
         );
         assert_eq!(d.fenpei, Seats::from([49300, 0, 0, -48300]));
     }
@@ -198,7 +201,7 @@ mod tests {
     #[test]
     fn pao_pays_only_for_its_own_yakuman() {
         let base = yakuman(3, Some((Wind::West, YakumanMultiple::Double)));
-        let d = get_defen(base, &Rule::default(), None, Wind::South, deposits(1, 1));
+        let d = get_defen(base, &Rule::default(), None, Wind::South, jicun(1, 1));
         assert_eq!(d.score, 96000);
         assert_eq!(d.fenpei, Seats::from([-16100, 97300, -72100, -8100]));
         let d = get_defen(
@@ -206,7 +209,7 @@ mod tests {
             &Rule::default(),
             Some(Relative::Prev),
             Wind::South,
-            deposits(1, 1),
+            jicun(1, 1),
         );
         assert_eq!(d.fenpei, Seats::from([-64300, 97300, -32000, 0]));
         let d = get_defen(
@@ -214,7 +217,7 @@ mod tests {
             &Rule::default(),
             Some(Relative::Next),
             Wind::South,
-            deposits(1, 1),
+            jicun(1, 1),
         );
         assert_eq!(d.fenpei, Seats::from([0, 97300, -96300, 0]));
     }
@@ -222,7 +225,7 @@ mod tests {
     #[test]
     fn pao_never_pays_more_than_the_total() {
         let base = yakuman(1, Some((Wind::West, YakumanMultiple::Double)));
-        let d = get_defen(base, &Rule::default(), None, Wind::South, deposits(1, 1));
+        let d = get_defen(base, &Rule::default(), None, Wind::South, jicun(1, 1));
         assert_eq!(d.score, 32000);
         assert_eq!(d.fenpei, Seats::from([0, 33300, -32300, 0]));
     }
@@ -237,7 +240,7 @@ mod tests {
             &Rule::default(),
             None,
             Wind::West,
-            deposits(1, 0),
+            jicun(1, 0),
         );
         assert_eq!(d.score, 1500);
         assert_eq!(d.fenpei, Seats::from([-800, -500, 1800, -500]));
@@ -249,7 +252,7 @@ mod tests {
             &Rule::default(),
             None,
             Wind::East,
-            deposits(0, 1),
+            jicun(0, 1),
         );
         assert_eq!(d.score, 2100);
         assert_eq!(d.fenpei, Seats::from([3100, -700, -700, -700]));

@@ -335,8 +335,8 @@ pub fn msg(message: &Message, own: Wind) -> Msg {
         Message::Qipai(qipai) => Msg::Qipai {
             zhuangfeng: l(qipai.round.zhuangfeng),
             jushu: qipai.round.jushu.get(),
-            changbang: qipai.round.deposits.honba,
-            lizhibang: qipai.round.deposits.lizhibang,
+            changbang: qipai.round.jicun.changbang,
+            lizhibang: qipai.round.jicun.lizhibang,
             defen: Wind::ALL.map(|wind| qipai.defen[wind]),
             baopai: qipai.baopai.to_string(),
             shoupai: Wind::ALL.map(|wind| (wind == own).then(|| shoupai(&qipai.shoupai))),
@@ -869,7 +869,7 @@ mod tests {
     };
     use mahjong_core::tile::NPai;
     use mahjong_core::{
-        Deposits, Gang, Hule, HuleParam, HuleResult, Jieju, Jushu, Kaigang, Kaiju, Pingju, Placing,
+        Gang, Hule, HuleParam, HuleResult, Jicun, Jieju, Jushu, Kaigang, Kaiju, Pingju, Placing,
         PlayerId, Players, QipaiAll, Relative, Ron, Round, Seats, Shoupai as CoreShoupai,
         WaitingZimo, Win, ZimoAll, hule,
     };
@@ -987,8 +987,8 @@ mod tests {
             round: Round {
                 zhuangfeng: Wind::South,
                 jushu: Jushu::new(2).unwrap(),
-                deposits: Deposits {
-                    honba: 1,
+                jicun: Jicun {
+                    changbang: 1,
                     lizhibang: 2,
                 },
             },
@@ -1055,7 +1055,7 @@ mod tests {
             Wind::West,
             vec![tile("z1")],
             None,
-            Deposits::default(),
+            Jicun::default(),
         )
         .unwrap();
         let win = Win::Ron(Ron {

@@ -98,7 +98,7 @@ fn jieju(shared: &mut Shared) -> Phase {
             .unwrap_or(paiming.len());
         paiming.insert(at, id);
     }
-    shared.defen[paiming[0]] += i32::from(shared.round.deposits.lizhibang) * 1000;
+    shared.defen[paiming[0]] += i32::from(shared.round.jicun.lizhibang) * 1000;
 
     let rank = rank_of(&paiming);
     let point = points_of(shared, &paiming);
@@ -459,9 +459,9 @@ mod tests {
     }
 
     #[test]
-    fn jieju_gives_the_deposits_to_the_winner() {
+    fn jieju_gives_the_jicun_to_the_winner() {
         let mut game = game_at(Rule::default(), [9000, 19000, 29000, 40000], Wind::South, 3);
-        game.shared.round.deposits.lizhibang = 3;
+        game.shared.round.jicun.lizhibang = 3;
         let result = jieju_of(&mut game);
         assert_eq!(result.defen, Players::from([9000, 19000, 29000, 43000]));
     }

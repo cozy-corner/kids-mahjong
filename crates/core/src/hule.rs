@@ -19,7 +19,7 @@ use crate::yaku::{Han, Heavenly, Value, Yaku, YakumanCount, YakumanMultiple};
 pub use hudi::{Fu, HudiItem, HudiList, HudiRow};
 use hupai::HanList;
 use mianzi::Reading;
-pub use param::{Deposits, HuleParam, HuleParamError, Lizhi, LizhiKind, Ron, Win};
+pub use param::{HuleParam, HuleParamError, Jicun, Lizhi, LizhiKind, Ron, Win};
 use yakuman::Yakuman;
 
 /// 和了の判定に渡した手牌・和了の種類・場の条件が、矛盾しているときの誤り。
@@ -291,7 +291,7 @@ fn regular_result(
         &param.rule,
         ron.map(|r| r.from),
         param.menfeng,
-        param.deposits,
+        param.jicun,
     );
     Some(HuleResult {
         yaku: yaku.into_iter().map(|(y, n)| (y, Value::Han(n))).collect(),
@@ -340,7 +340,7 @@ fn yakuman_result(yakuman: Yakuman, melds: &[Fulou], win: Win, param: &HuleParam
         rule,
         win.ron().map(|r| r.from),
         param.menfeng,
-        param.deposits,
+        param.jicun,
     );
     HuleResult {
         yaku: yaku
@@ -399,7 +399,7 @@ mod tests {
             Wind::South,
             tiles(dora),
             lizhi,
-            Deposits::default(),
+            Jicun::default(),
         )
         .unwrap()
     }
@@ -594,7 +594,7 @@ mod tests {
                 Wind::East,
                 tiles(&["z2"]),
                 None,
-                Deposits::default(),
+                Jicun::default(),
             )
             .unwrap();
             let result = hule(&shoupai("m123p456s789m45z11m6"), Win::Tsumo, &param)
@@ -997,7 +997,7 @@ mod tests {
     }
 
     fn seats_param(rule: Rule, round: Wind, seat: Wind, dora: &str) -> HuleParam {
-        HuleParam::new(rule, round, seat, tiles(&[dora]), None, Deposits::default()).unwrap()
+        HuleParam::new(rule, round, seat, tiles(&[dora]), None, Jicun::default()).unwrap()
     }
 
     fn assert_scored(

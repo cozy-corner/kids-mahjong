@@ -1,6 +1,6 @@
 use mahjong_core::rule::Rule;
 use mahjong_core::{
-    Deposits, Dragon, FanpaiKind, FourWinds, Fu, GuoshiWait, Han, Heavenly, HuleParam, HuleValue,
+    Dragon, FanpaiKind, FourWinds, Fu, GuoshiWait, Han, Heavenly, HuleParam, HuleValue, Jicun,
     JiulianWait, LastTile, Lizhi, LizhiKind, Relative, Ron, Seats, Shanten, Shoupai, SiankeWait,
     Tile, Value, Win, Wind, Yaku, YakumanCount, YakumanMultiple,
 };
@@ -264,8 +264,8 @@ fn param(raw: &RawHuleParam) -> HuleParam {
         wind(raw.menfeng),
         tiles(&raw.baopai),
         lizhi,
-        Deposits {
-            honba: raw.jicun.changbang,
+        Jicun {
+            changbang: raw.jicun.changbang,
             lizhibang: raw.jicun.lizhibang,
         },
     )

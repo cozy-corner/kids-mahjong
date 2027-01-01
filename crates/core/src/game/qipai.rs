@@ -35,7 +35,7 @@ pub(super) fn qipai(shared: &mut Shared) -> Phase {
         yifa: Seats::from([false; 4]),
         n_gang: NGang::ZERO,
         neng_rong: Seats::from([NengRong::Yes; 4]),
-        changbang: shared.round.deposits.honba,
+        changbang: shared.round.jicun.changbang,
     };
     let messages = ju.to_each(|wind| Message::Qipai(all.view_for(wind)));
     let phase = Phase::Qipai(ju);

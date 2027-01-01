@@ -69,8 +69,8 @@ pub fn board(board: &mahjong_core::Board) -> Board {
     Board {
         zhuangfeng: notation::l(round.zhuangfeng),
         jushu: round.jushu.get(),
-        changbang: round.deposits.honba,
-        lizhibang: round.deposits.lizhibang,
+        changbang: round.jicun.changbang,
+        lizhibang: round.jicun.lizhibang,
         defen,
         player_id,
         lunban: board.lunban().map_or(-1, |wind| notation::l(wind) as i8),
@@ -98,9 +98,9 @@ mod tests {
     use crate::testing::{daiminkan, peng};
     use mahjong_core::rule::Rule;
     use mahjong_core::{
-        Dapai, Deposits, Discard, DiscardFrom, DiscardKind, FulouMessage, Hule, HuleDetail,
-        HuleResult, Jushu, Kaigang, Kaiju, Message, Pingju, PingjuKind, PlayerId, Qipai, Round,
-        Seats, Shoupai as CoreShoupai, Tile, YakumanCount, YakumanMultiple, Zimo,
+        Dapai, Discard, DiscardFrom, DiscardKind, FulouMessage, Hule, HuleDetail, HuleResult,
+        Jicun, Jushu, Kaigang, Kaiju, Message, Pingju, PingjuKind, PlayerId, Qipai, Round, Seats,
+        Shoupai as CoreShoupai, Tile, YakumanCount, YakumanMultiple, Zimo,
     };
 
     fn tile(s: &str) -> Tile {
@@ -123,7 +123,7 @@ mod tests {
             round: Round {
                 zhuangfeng: Wind::East,
                 jushu: Jushu::new(0).unwrap(),
-                deposits: Deposits::default(),
+                jicun: Jicun::default(),
             },
             defen: Seats::from([25000; 4]),
             baopai: tile("m1"),
