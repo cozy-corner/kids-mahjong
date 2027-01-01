@@ -15,9 +15,9 @@ use crate::seat::{Seats, Wind};
 use crate::shoupai::TileCounts;
 use crate::shoupai::{ShoupaiCounts, ShoupaiView};
 use crate::tile::{NPai, Tile, TileKind};
-use crate::yaku::{Han, Heavenly, Value, Yaku, YakumanCount, YakumanMultiple};
+use crate::yaku::{Fanshu, Heavenly, Value, Yaku, YakumanCount, YakumanMultiple};
 pub use hudi::{Fu, HudiItem, HudiList, HudiRow};
-use hupai::HanList;
+use hupai::FanshuList;
 use mianzi::Reading;
 pub use param::{HuleParam, HuleParamError, Jicun, Lizhi, LizhiKind, Rong, Win};
 use yakuman::Yakuman;
@@ -63,9 +63,9 @@ impl std::error::Error for HuleError {}
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum HuleValue {
     /// 翻と符で決まる和了。
-    Han {
+    Fanshu {
         /// 合計の翻。
-        han: Han,
+        fanshu: Fanshu,
         /// 符。
         fu: Fu,
     },
@@ -77,9 +77,9 @@ pub enum HuleValue {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HuleDetail {
     /// 翻と符で決まる和了。
-    Han {
+    Fanshu {
         /// 合計の翻。
-        han: Han,
+        fanshu: Fanshu,
         /// 符の内訳。
         hudi: HudiList,
     },
@@ -104,8 +104,8 @@ impl HuleResult {
     /// 和了の価値（翻と符、または役満の倍数）。
     pub fn value(&self) -> HuleValue {
         match &self.detail {
-            HuleDetail::Han { han, hudi } => HuleValue::Han {
-                han: *han,
+            HuleDetail::Fanshu { fanshu: han, hudi } => HuleValue::Fanshu {
+                fanshu: *han,
                 fu: hudi.fu(),
             },
             HuleDetail::Yakuman(count) => HuleValue::Yakuman(*count),
@@ -118,26 +118,28 @@ fn outranks((score, value): (i32, HuleValue), (other_score, other): (i32, HuleVa
         Ordering::Greater => true,
         Ordering::Less => false,
         Ordering::Equal => match (value, other) {
-            (HuleValue::Yakuman(_), HuleValue::Han { .. }) => true,
-            (HuleValue::Han { .. }, HuleValue::Yakuman(_)) => false,
+            (HuleValue::Yakuman(_), HuleValue::Fanshu { .. }) => true,
+            (HuleValue::Fanshu { .. }, HuleValue::Yakuman(_)) => false,
             (HuleValue::Yakuman(_), HuleValue::Yakuman(_)) => true,
-            (HuleValue::Han { han: a, fu: f }, HuleValue::Han { han: b, fu: g }) => (a, f) > (b, g),
+            (HuleValue::Fanshu { fanshu: a, fu: f }, HuleValue::Fanshu { fanshu: b, fu: g }) => {
+                (a, f) > (b, g)
+            }
         },
     }
 }
 
 const YAKUMAN_BOUND: &str = "yakuman count is at most 20: 10 yakuman kinds, each at most double";
-const HAN_BOUND: &str = "han total fits in u32";
+const FANSHU_BOUND: &str = "han total fits in u32";
 
-fn add_han(total: Han, more: impl IntoIterator<Item = Han>) -> Han {
+fn add_fanshu(total: Fanshu, more: impl IntoIterator<Item = Fanshu>) -> Fanshu {
     more.into_iter()
-        .fold(total, |total, n| total.checked_add(n).expect(HAN_BOUND))
+        .fold(total, |total, n| total.checked_add(n).expect(FANSHU_BOUND))
 }
 
-fn sum_han(han: impl IntoIterator<Item = Han>) -> Option<Han> {
+fn sum_fanshu(han: impl IntoIterator<Item = Fanshu>) -> Option<Fanshu> {
     let mut han = han.into_iter();
     let first = han.next()?;
-    Some(add_han(first, han))
+    Some(add_fanshu(first, han))
 }
 
 fn is_kan(fulou: &Fulou) -> bool {
@@ -249,8 +251,8 @@ pub fn hule(
 
 fn regular_result(
     reading: &Reading,
-    situational: &HanList,
-    dora: &HanList,
+    situational: &FanshuList,
+    dora: &FanshuList,
     tile_set: &hupai::TileSet,
     (shoupai, win_tile): (&impl ShoupaiView, Tile),
     win: Win,
@@ -278,14 +280,14 @@ fn regular_result(
     };
     let mut yaku = situational.clone();
     yaku.extend(hand_yaku);
-    let total = add_han(
-        sum_han(yaku.iter().map(|&(_, n)| n))?,
+    let total = add_fanshu(
+        sum_fanshu(yaku.iter().map(|&(_, n)| n))?,
         dora.iter().map(|&(_, n)| n),
     );
     yaku.extend(dora.iter().copied());
     let defen = defen::get_defen(
-        defen::Base::Han {
-            han: total,
+        defen::Base::Fanshu {
+            fanshu: total,
             fu: hudi.fu(),
         },
         &param.rule,
@@ -294,8 +296,14 @@ fn regular_result(
         param.jicun,
     );
     Some(HuleResult {
-        yaku: yaku.into_iter().map(|(y, n)| (y, Value::Han(n))).collect(),
-        detail: HuleDetail::Han { han: total, hudi },
+        yaku: yaku
+            .into_iter()
+            .map(|(y, n)| (y, Value::Fanshu(n)))
+            .collect(),
+        detail: HuleDetail::Fanshu {
+            fanshu: total,
+            hudi,
+        },
         score: defen.score,
         fenpei: defen.fenpei,
     })
@@ -378,12 +386,12 @@ mod tests {
     pub(super) type HanTable = &'static [(Yaku, u8)];
 
     fn han(n: u8) -> Value {
-        Value::Han(Han::new(n.into()).unwrap())
+        Value::Fanshu(Fanshu::new(n.into()).unwrap())
     }
 
     fn total(han: u8, fu: u8) -> HuleValue {
-        HuleValue::Han {
-            han: Han::new(han.into()).unwrap(),
+        HuleValue::Fanshu {
+            fanshu: Fanshu::new(han.into()).unwrap(),
             fu: Fu::new(fu).unwrap(),
         }
     }
@@ -431,7 +439,7 @@ mod tests {
 
     fn rows(h: &str, win: Win) -> Vec<Row> {
         let result = hule(&shoupai(h), win, &param()).unwrap().unwrap();
-        let HuleDetail::Han { hudi, .. } = result.detail else {
+        let HuleDetail::Fanshu { hudi, .. } = result.detail else {
             panic!("役満");
         };
         let sum: u32 = hudi.rows().iter().map(|r| u32::from(r.fu())).sum();
@@ -600,7 +608,7 @@ mod tests {
             let result = hule(&shoupai("m123p456s789m45z11m6"), Win::Zimo, &param)
                 .unwrap()
                 .unwrap();
-            let HuleDetail::Han { hudi, .. } = result.detail else {
+            let HuleDetail::Fanshu { hudi, .. } = result.detail else {
                 panic!("役満");
             };
             let rows: Vec<_> = hudi.rows().iter().map(|r| (r.item(), r.fu())).collect();
@@ -726,7 +734,7 @@ mod tests {
         let result = hule(&shoupai("m23z55,p222=,z7777,s333-"), win, &param())
             .unwrap()
             .unwrap();
-        let HuleDetail::Han { hudi, .. } = result.detail else {
+        let HuleDetail::Fanshu { hudi, .. } = result.detail else {
             panic!("役満");
         };
         let melds: Vec<_> = hudi
@@ -751,7 +759,7 @@ mod tests {
         let result = hule(&shoupai("m34p456s678p88,m567-"), win, &param())
             .unwrap()
             .unwrap();
-        let HuleDetail::Han { hudi, .. } = result.detail else {
+        let HuleDetail::Fanshu { hudi, .. } = result.detail else {
             panic!("役満");
         };
         assert_eq!((hudi.total(), hudi.fu().get()), (20, 30));
@@ -763,7 +771,7 @@ mod tests {
         let result = hule(&shoupai("m234s678s33z66,p222="), win, &param())
             .unwrap()
             .unwrap();
-        let HuleDetail::Han { hudi, .. } = result.detail else {
+        let HuleDetail::Fanshu { hudi, .. } = result.detail else {
             panic!("役満");
         };
         let marks: Vec<_> = hudi.rows().iter().map(|r| (r.item(), r.yaojiu())).collect();

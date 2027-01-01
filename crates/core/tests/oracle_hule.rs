@@ -18,7 +18,7 @@ fn all_hule_cases() {
                 assert_eq!(a.value(), e.value, "value #{i} {n}");
                 assert_eq!(a.score, e.score, "score #{i} {n}");
                 assert_eq!(a.fenpei, e.fenpei, "fenpei #{i} {n}");
-                if let HuleDetail::Han { hudi, .. } = a.detail {
+                if let HuleDetail::Fanshu { hudi, .. } = a.detail {
                     let sum: u32 = hudi.rows().iter().map(|r| u32::from(r.fu())).sum();
                     assert_eq!(u32::from(hudi.total()), sum, "hudi total #{i} {n}");
                     // 七対子の25は切り上げず、鳴いて符がないロンは20を30にする。

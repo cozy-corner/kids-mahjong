@@ -366,11 +366,11 @@ pub fn msg(message: &Message, own: Wind) -> Msg {
         },
         Message::Hule(hule) => {
             let (fu, fanshu, damanguan) = match hule.result.value() {
-                HuleValue::Han { han, fu } => (Some(fu.get()), Some(han.get()), None),
+                HuleValue::Fanshu { fanshu: han, fu } => (Some(fu.get()), Some(han.get()), None),
                 HuleValue::Yakuman(count) => (None, None, Some(count.get())),
             };
             let (hudi, hudi_total) = match &hule.result.detail {
-                HuleDetail::Han { hudi, .. } => (
+                HuleDetail::Fanshu { hudi, .. } => (
                     hudi.rows().iter().map(hudi_row).collect(),
                     Some(hudi.total()),
                 ),
@@ -422,7 +422,7 @@ fn point(point: RankPoint) -> String {
 
 fn hupai(&(yaku, value): &(Yaku, Value)) -> Hupai {
     let (fanshu, damanguan) = match value {
-        Value::Han(han) => (Some(han.get()), None),
+        Value::Fanshu(han) => (Some(han.get()), None),
         Value::Yakuman(multiple) => (None, Some(YakumanCount::from(multiple).get())),
     };
     Hupai {

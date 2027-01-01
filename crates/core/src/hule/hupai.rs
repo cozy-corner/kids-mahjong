@@ -3,19 +3,19 @@ use std::collections::BTreeSet;
 use super::hudi::Hudi;
 use super::mianzi::{Group, Shape};
 use super::param::{Completion, HuleParam, LizhiKind, Win};
-use super::sum_han;
+use super::sum_fanshu;
 use crate::tile::{Honor, Rank, Suit, Tile, TileKind};
-use crate::yaku::{FanpaiKind, Han, LastTile, Sanyuanpai, Yaku};
+use crate::yaku::{FanpaiKind, Fanshu, LastTile, Sanyuanpai, Yaku};
 
-const ONE: Han = Han::new(1).unwrap();
-const TWO: Han = Han::new(2).unwrap();
-const THREE: Han = Han::new(3).unwrap();
-const FIVE: Han = Han::new(5).unwrap();
-const SIX: Han = Han::new(6).unwrap();
+const ONE: Fanshu = Fanshu::new(1).unwrap();
+const TWO: Fanshu = Fanshu::new(2).unwrap();
+const THREE: Fanshu = Fanshu::new(3).unwrap();
+const FIVE: Fanshu = Fanshu::new(5).unwrap();
+const SIX: Fanshu = Fanshu::new(6).unwrap();
 
-pub(super) type HanList = Vec<(Yaku, Han)>;
+pub(super) type FanshuList = Vec<(Yaku, Fanshu)>;
 
-pub(super) fn situational_yaku(param: &HuleParam, win: Win) -> HanList {
+pub(super) fn situational_yaku(param: &HuleParam, win: Win) -> FanshuList {
     let mut yaku = Vec::new();
     if let Some(lizhi) = &param.lizhi {
         yaku.push(match lizhi.kind {
@@ -36,11 +36,11 @@ pub(super) fn situational_yaku(param: &HuleParam, win: Win) -> HanList {
     yaku
 }
 
-fn count<'a>(tiles: impl Iterator<Item = &'a Tile>) -> Option<Han> {
-    sum_han(tiles.map(|_| ONE))
+fn count<'a>(tiles: impl Iterator<Item = &'a Tile>) -> Option<Fanshu> {
+    sum_fanshu(tiles.map(|_| ONE))
 }
 
-fn count_dora(tiles: &[Tile], indicators: &[Tile]) -> Option<Han> {
+fn count_dora(tiles: &[Tile], indicators: &[Tile]) -> Option<Fanshu> {
     count(
         indicators
             .iter()
@@ -49,7 +49,7 @@ fn count_dora(tiles: &[Tile], indicators: &[Tile]) -> Option<Han> {
     )
 }
 
-pub(super) fn dora_yaku(tiles: &[Tile], param: &HuleParam) -> HanList {
+pub(super) fn dora_yaku(tiles: &[Tile], param: &HuleParam) -> FanshuList {
     let counts = [
         (Yaku::Baopai, count_dora(tiles, &param.dora)),
         (Yaku::Hongpai, count(tiles.iter().filter(|t| t.is_red()))),
@@ -166,7 +166,7 @@ pub(super) fn n_gangzi(groups: &[Group]) -> usize {
         .count()
 }
 
-fn when(holds: bool, yaku: Yaku, han: Han) -> Option<(Yaku, Han)> {
+fn when(holds: bool, yaku: Yaku, han: Fanshu) -> Option<(Yaku, Fanshu)> {
     holds.then_some((yaku, han))
 }
 
@@ -178,7 +178,7 @@ fn beikou(groups: &[Group]) -> usize {
         .sum()
 }
 
-fn fanpai(groups: &[Group], param: &HuleParam) -> HanList {
+fn fanpai(groups: &[Group], param: &HuleParam) -> FanshuList {
     [
         FanpaiKind::Zhuangfeng(param.zhuangfeng),
         FanpaiKind::Menfeng(param.menfeng),
@@ -206,7 +206,7 @@ pub(super) fn yiban_yaku(
     tiles: &TileSet,
     completion: Completion,
     param: &HuleParam,
-) -> HanList {
+) -> FanshuList {
     let menqian = hudi.menqian;
     let by_menqian = |closed, open| if menqian { closed } else { open };
     let n_shunzi = shunzi(groups).count();
@@ -221,7 +221,7 @@ pub(super) fn yiban_yaku(
         .any(|g| matches!(g.shape, Shape::Pair(TileKind::Honor(h)) if h.is_sanyuanpai()));
 
     let tsumo = completion == Completion::Zimo;
-    let mut yaku: HanList = when(menqian && tsumo, Yaku::Menqianqing, ONE)
+    let mut yaku: FanshuList = when(menqian && tsumo, Yaku::Menqianqing, ONE)
         .into_iter()
         .collect();
     yaku.extend(fanpai(groups, param));
@@ -287,7 +287,7 @@ pub(super) fn yiban_yaku(
     yaku
 }
 
-pub(super) fn qidui_yaku(tiles: &TileSet, completion: Completion) -> HanList {
+pub(super) fn qidui_yaku(tiles: &TileSet, completion: Completion) -> FanshuList {
     [
         when(completion == Completion::Zimo, Yaku::Menqianqing, ONE),
         when(tiles.all_simple, Yaku::Duanyaojiu, ONE),
@@ -349,7 +349,7 @@ mod tests {
     fn han(list: &[(Yaku, u8)]) -> Option<Vec<(Yaku, Value)>> {
         Some(
             list.iter()
-                .map(|&(y, n)| (y, Value::Han(Han::new(n.into()).unwrap())))
+                .map(|&(y, n)| (y, Value::Fanshu(Fanshu::new(n.into()).unwrap())))
                 .collect(),
         )
     }
