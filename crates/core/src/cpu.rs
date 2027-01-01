@@ -163,7 +163,7 @@ fn after_dapai(shoupai: &Shoupai, dapai: Dapai) -> WaitingZimo {
 fn lizhi_seats(player: &player::Player) -> Vec<Wind> {
     Wind::ALL
         .into_iter()
-        .filter(|&seat| player.model().open_hand(seat).is_lizhi())
+        .filter(|&seat| player.model().open_shoupai(seat).is_lizhi())
         .collect()
 }
 

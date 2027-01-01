@@ -22,7 +22,7 @@ pub mod suanpai;
 pub mod xiangting;
 pub mod yaku;
 
-pub use board::{Board, OpenHand};
+pub use board::{Board, OpenShoupai};
 pub use choice::{Diyizimo, NGang, NengRong};
 pub use cpu::{Player0102, Player0201, Strategy};
 pub use fulou::{
