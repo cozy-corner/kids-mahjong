@@ -74,7 +74,7 @@ fn announce(
     let (shoupai, baojia) = match (shoupai, win) {
         (
             Shoupai::WaitingZimo(shoupai),
-            Win::Rong(rong) | Win::Qianggang(rong) | Win::Houtei(rong),
+            Win::Rong(rong) | Win::Qianggang(rong) | Win::Hedilaoyu(rong),
         ) => (shoupai.zimo(rong.pai), Some(lunban)),
         (Shoupai::AfterZimo(shoupai), _) => (shoupai, None),
         _ => panic!("和了の種類が手牌に合う"),

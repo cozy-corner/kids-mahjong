@@ -162,8 +162,8 @@ fn yaku(name: &str) -> Option<Yaku> {
         "立直" => Yaku::Lizhi,
         "ダブル立直" => Yaku::DoubleLizhi,
         "一発" => Yaku::Yifa,
-        "海底摸月" => Yaku::Haidi(Haidi::Haitei),
-        "河底撈魚" => Yaku::Haidi(Haidi::Houtei),
+        "海底摸月" => Yaku::Haidi(Haidi::Haidimoyue),
+        "河底撈魚" => Yaku::Haidi(Haidi::Hedilaoyu),
         "嶺上開花" => Yaku::Lingshang,
         "槍槓" => Yaku::Qianggang,
         "門前清自摸和" => Yaku::Menqianqing,
@@ -231,10 +231,10 @@ fn win(rongpai: Option<&str>, h: &RawHupaiFlags) -> Win {
             n => panic!("tianhu {n}"),
         },
         (None, true, false, 0) => Win::Lingshang,
-        (None, false, false, 1) => Win::Haitei,
+        (None, false, false, 1) => Win::Haidimoyue,
         (Some(r), false, false, 0) => Win::Rong(r),
         (Some(r), false, true, 0) => Win::Qianggang(r),
-        (Some(r), false, false, 2) => Win::Houtei(r),
+        (Some(r), false, false, 2) => Win::Hedilaoyu(r),
         _ => panic!("win situation {rongpai:?}"),
     }
 }

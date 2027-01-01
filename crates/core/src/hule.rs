@@ -849,8 +849,8 @@ mod tests {
             [(Yaku::Qianggang, fanshu(1))]
         );
         assert_eq!(
-            yaku_of("m23p456s789m11z333", Win::Houtei(m4), &p),
-            [(Yaku::Haidi(Haidi::Houtei), fanshu(1))]
+            yaku_of("m23p456s789m11z333", Win::Hedilaoyu(m4), &p),
+            [(Yaku::Haidi(Haidi::Hedilaoyu), fanshu(1))]
         );
         assert_eq!(
             hule(&shoupai("m23p456s789m11z333"), Win::Rong(m4), &p),
@@ -958,7 +958,7 @@ mod tests {
     #[test]
     fn situational_and_dora_yaku() {
         let p = param_with(&["z4", "m4"], lizhi(LizhiKind::Double, true, &["z7", "p1"]));
-        let r = hule(&shoupai("m055p456s789z111z5z5*"), Win::Haitei, &p)
+        let r = hule(&shoupai("m055p456s789z111z5z5*"), Win::Haidimoyue, &p)
             .unwrap()
             .unwrap();
         assert_eq!(
@@ -966,7 +966,7 @@ mod tests {
             [
                 (Yaku::DoubleLizhi, fanshu(2)),
                 (Yaku::Yifa, fanshu(1)),
-                (Yaku::Haidi(Haidi::Haitei), fanshu(1)),
+                (Yaku::Haidi(Haidi::Haidimoyue), fanshu(1)),
                 (Yaku::Menqianqing, fanshu(1)),
                 (Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::East)), fanshu(1)),
                 (Yaku::Baopai, fanshu(6)),

@@ -184,7 +184,7 @@ impl Player {
                 Tianhu::Chiihou
             })
         } else if self.model.paishu().is_empty() {
-            Win::Haitei
+            Win::Haidimoyue
         } else {
             Win::Zimo
         }
@@ -201,7 +201,7 @@ impl Player {
             Message::Dapai(dapai) if dapai.menfeng != own => {
                 let rong = rong(dapai.dapai.pai, dapai.menfeng);
                 Some(if self.model.paishu().is_empty() {
-                    Win::Houtei(rong)
+                    Win::Hedilaoyu(rong)
                 } else {
                     Win::Rong(rong)
                 })

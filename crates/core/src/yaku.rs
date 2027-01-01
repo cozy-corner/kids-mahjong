@@ -9,9 +9,9 @@ use crate::seat::Wind;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Haidi {
     /// 海底摸月。最後の牌のツモでの和了。
-    Haitei,
+    Haidimoyue,
     /// 河底撈魚。最後の打牌でのロン。
-    Houtei,
+    Hedilaoyu,
 }
 
 /// 役牌の種類。

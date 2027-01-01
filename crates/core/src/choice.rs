@@ -757,7 +757,7 @@ mod tests {
     /// 河底（山が尽きたあと）でも、ロン和了できる
     #[test]
     fn allow_hule_by_ron_on_the_last_discard() {
-        let win = Win::Houtei(Rong {
+        let win = Win::Hedilaoyu(Rong {
             pai: pai("z1"),
             from: Relative::Across,
         });

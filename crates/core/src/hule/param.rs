@@ -27,13 +27,13 @@ pub enum Win {
     /// 嶺上開花。カンの後の補充牌でのツモ和了。
     Lingshang,
     /// 海底摸月。最後の牌でのツモ和了。
-    Haitei,
+    Haidimoyue,
     /// ロン。搶槓・河底に当たらないもの。
     Rong(Rong),
     /// 搶槓。他家の槓の牌でのロン。槓の牌かどうかは検査しない。
     Qianggang(Rong),
     /// 河底撈魚。最後の打牌でのロン。
-    Houtei(Rong),
+    Hedilaoyu(Rong),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,8 +52,8 @@ impl Win {
 
     pub(crate) fn rong(self) -> Option<Rong> {
         match self {
-            Win::Zimo | Win::Tianhu(_) | Win::Lingshang | Win::Haitei => None,
-            Win::Rong(rong) | Win::Qianggang(rong) | Win::Houtei(rong) => Some(rong),
+            Win::Zimo | Win::Tianhu(_) | Win::Lingshang | Win::Haidimoyue => None,
+            Win::Rong(rong) | Win::Qianggang(rong) | Win::Hedilaoyu(rong) => Some(rong),
         }
     }
 }

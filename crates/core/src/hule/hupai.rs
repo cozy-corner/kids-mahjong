@@ -27,8 +27,8 @@ pub(super) fn pre_hupai(param: &HuleParam, win: Win) -> FanshuList {
         }
     }
     match win {
-        Win::Haitei => yaku.push((Yaku::Haidi(Haidi::Haitei), ONE)),
-        Win::Houtei(_) => yaku.push((Yaku::Haidi(Haidi::Houtei), ONE)),
+        Win::Haidimoyue => yaku.push((Yaku::Haidi(Haidi::Haidimoyue), ONE)),
+        Win::Hedilaoyu(_) => yaku.push((Yaku::Haidi(Haidi::Hedilaoyu), ONE)),
         Win::Lingshang => yaku.push((Yaku::Lingshang, ONE)),
         Win::Qianggang(_) => yaku.push((Yaku::Qianggang, ONE)),
         Win::Zimo | Win::Tianhu(_) | Win::Rong(_) => {}
