@@ -326,7 +326,7 @@ pub(super) fn hudi_list(
                 };
             };
             let m = mianzi[i];
-            let hulepai = m.wait.map(|_| hulepai);
+            let waiting_hulepai = m.wait.map(|_| hulepai);
             let pai = taken[i]
                 .get_or_insert_with(|| match i.checked_sub(first_fulou) {
                     Some(m) => {
@@ -334,14 +334,14 @@ pub(super) fn hudi_list(
                         pai.sort_by_key(|t| (t.kind(), !t.is_hongpai()));
                         pai
                     }
-                    None => concealed_mianzi(m.shape, &mut pool, hulepai),
+                    None => concealed_mianzi(m.shape, &mut pool, waiting_hulepai),
                 })
                 .clone();
             let marked = matches!(
                 p.item,
                 HudiItem::Kanzhang | HudiItem::Bianzhang | HudiItem::Danqi | HudiItem::RongKezi
             );
-            let hulepai = hulepai.filter(|_| marked).map(|w| {
+            let hulepai = waiting_hulepai.filter(|_| marked).map(|w| {
                 pai.iter()
                     .rposition(|&t| t == w)
                     .expect("the waiting mianzi holds the hulepai tile")
