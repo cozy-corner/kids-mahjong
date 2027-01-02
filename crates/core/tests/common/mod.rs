@@ -137,7 +137,7 @@ fn rong(s: &str) -> Rong {
 }
 
 fn hupai(name: &str) -> Option<HupaiName> {
-    let feng = [
+    let feng_list = [
         ("東", Feng::East),
         ("南", Feng::South),
         ("西", Feng::West),
@@ -145,7 +145,7 @@ fn hupai(name: &str) -> Option<HupaiName> {
     ];
     if let Some((kind, w)) = name.split_once(' ') {
         let sanyuanpai = |h| Some(HupaiName::Fanpai(FanpaiKind::Sanyuanpai(h)));
-        let feng = feng.iter().find(|(n, _)| *n == w).map(|(_, w)| *w);
+        let feng = feng_list.iter().find(|(n, _)| *n == w).map(|(_, w)| *w);
         return match kind {
             "場風" => Some(HupaiName::Fanpai(FanpaiKind::Zhuangfeng(feng?))),
             "自風" => Some(HupaiName::Fanpai(FanpaiKind::Menfeng(feng?))),
