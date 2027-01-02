@@ -132,10 +132,10 @@ mod tests {
         core
     }
 
-    fn zimo(menfeng: Wind, drawn: Option<&str>) -> Message {
+    fn zimo(menfeng: Wind, zimo: Option<&str>) -> Message {
         Message::Zimo(Zimo {
             menfeng,
-            pai: drawn.map(pai),
+            pai: zimo.map(pai),
         })
     }
 
@@ -166,7 +166,7 @@ mod tests {
     }
 
     #[test]
-    fn own_shoupai_is_sorted_and_keeps_the_drawn_tile_apart() {
+    fn own_shoupai_is_sorted_and_keeps_the_zimo_pai_apart() {
         let mut core = dealt();
         core.apply(&zimo(Wind::East, Some("m2")));
         let seen = board(&core);
@@ -185,7 +185,7 @@ mod tests {
     }
 
     #[test]
-    fn other_seats_show_a_drawn_tile_only_after_drawing() {
+    fn other_seats_show_a_zimo_pai_only_after_drawing() {
         let mut core = dealt();
         core.apply(&zimo(Wind::East, Some("m2")));
         core.apply(&dapai(Wind::East, "m2"));
@@ -218,7 +218,7 @@ mod tests {
     }
 
     #[test]
-    fn another_seat_has_no_drawn_tile_after_a_call() {
+    fn another_seat_has_no_zimo_pai_after_a_call() {
         let mut core = dealt();
         core.apply(&zimo(Wind::East, Some("m2")));
         core.apply(&dapai(Wind::East, "m2"));

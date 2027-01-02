@@ -262,7 +262,7 @@ mod tests {
             let r = hule_mianzi(
                 shoupai.kind_counts(),
                 &shoupai.fulou_list(),
-                shoupai.drawn_tile().unwrap().kind(),
+                shoupai.zimo_pai().unwrap().kind(),
             );
             let qidui = r.iter().filter(|r| matches!(r, Reading::Qidui)).count();
             (r.len() - qidui, qidui)

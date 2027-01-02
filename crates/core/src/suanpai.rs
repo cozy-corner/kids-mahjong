@@ -344,10 +344,10 @@ mod tests {
     #[test]
     fn a_lingshang_draw_is_counted_like_a_draw() {
         let mut table = table();
-        let Message::Zimo(drawn) = zimo(OWN, Some("m0")) else {
+        let Message::Zimo(zimo) = zimo(OWN, Some("m0")) else {
             unreachable!()
         };
-        table.feed(&Message::Gangzimo(drawn));
+        table.feed(&Message::Gangzimo(zimo));
         assert_eq!(
             counts(&table.suanpai(), 'm'),
             [0, 4, 4, 4, 4, 3, 4, 4, 4, 4]

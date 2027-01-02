@@ -374,10 +374,10 @@ mod tests {
         assert_eq!(player.shoupai().to_notation(), "m123p456s789z12345");
         assert_eq!(player.n_gang(), NGang::ZERO);
 
-        let Message::Zimo(drawn) = zimo(OTHER, None) else {
+        let Message::Zimo(zimo) = zimo(OTHER, None) else {
             unreachable!()
         };
-        player.on_message(&Message::Gangzimo(drawn));
+        player.on_message(&Message::Gangzimo(zimo));
         assert_eq!(player.n_gang().get(), 1);
     }
 

@@ -494,7 +494,7 @@ mod tests {
     }
 
     #[test]
-    fn open_shoupai_holds_a_drawn_tile_until_it_is_discarded() {
+    fn open_shoupai_holds_a_zimo_pai_until_it_is_discarded() {
         let mut shoupai = OpenShoupai::new();
         shoupai.zimo();
         assert!(shoupai.has_zimo());

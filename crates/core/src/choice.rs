@@ -200,7 +200,7 @@ fn is_tingpai_after(shoupai: &Shoupai, dapai: Dapai) -> bool {
 }
 
 fn can_declare_lizhi(rule: &Rule, shoupai: &Shoupai, paishu: Paishu, defen: i32) -> bool {
-    shoupai.has_drawn()
+    shoupai.has_zimo()
         && !shoupai.is_lizhi()
         && shoupai.is_menqian()
         && (rule.lizhi_without_draw || paishu.get() >= 4)
@@ -431,7 +431,7 @@ mod tests {
 
     /// ツモした状態でチーできない
     #[test]
-    fn get_chi_mianzi_needs_no_drawn_tile() {
+    fn get_chi_mianzi_needs_no_zimo_pai() {
         let h = shoupai("m123p456s12789z123");
         let chis = get_chi_mianzi(&Rule::default(), &h, pai("s3"), Relative::Prev, paishu(1));
         assert_eq!(chis, None);
@@ -455,7 +455,7 @@ mod tests {
 
     /// ツモした状態でポンできない
     #[test]
-    fn get_peng_mianzi_needs_no_drawn_tile() {
+    fn get_peng_mianzi_needs_no_zimo_pai() {
         let h = shoupai("m123p456s11789z123");
         assert_eq!(
             get_peng_mianzi(&h, pai("s1"), Relative::Prev, paishu(1)),
@@ -832,7 +832,7 @@ mod tests {
 
     /// ツモ後でない場合、九種九牌とならない
     #[test]
-    fn allow_pingju_needs_a_drawn_tile() {
+    fn allow_pingju_needs_a_zimo_pai() {
         assert!(!pingju(&Rule::default(), "m123459z1234567", Diyizimo::Yes));
     }
 

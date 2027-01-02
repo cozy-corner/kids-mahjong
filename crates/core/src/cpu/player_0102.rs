@@ -35,7 +35,7 @@ impl Strategy for Player0102 {
 
     fn select_gang(&self, player: &Player) -> Option<Gang> {
         let shoupai = player.shoupai();
-        let Shoupai::AfterZimo(drawn) = shoupai else {
+        let Shoupai::AfterZimo(zimo) = shoupai else {
             return None;
         };
         let n = xiangting(shoupai);
@@ -43,7 +43,7 @@ impl Strategy for Player0102 {
             .get_gang_mianzi(shoupai)
             .unwrap_or_default()
             .into_iter()
-            .find(|&gang| xiangting(&gang_shoupai(drawn.clone(), gang)) == n)
+            .find(|&gang| xiangting(&gang_shoupai(zimo.clone(), gang)) == n)
     }
 
     fn select_dapai(&self, player: &Player) -> (Dapai, DapaiKind) {
@@ -138,9 +138,9 @@ mod tests {
             table
         }
 
-        fn drawn(own_shoupai: &str, drawn: &str) -> Table {
+        fn after_zimo(own_shoupai: &str, zimo: &str) -> Table {
             let mut table = Table::new(own_shoupai);
-            table.draw(drawn);
+            table.draw(zimo);
             table
         }
 
@@ -148,8 +148,8 @@ mod tests {
             self.player.on_message(message);
         }
 
-        fn draw(&mut self, drawn: &str) {
-            self.feed(&zimo(OWN, Some(drawn)));
+        fn draw(&mut self, s: &str) {
+            self.feed(&zimo(OWN, Some(s)));
         }
 
         fn dapai(&mut self, menfeng: Wind, s: &str, kind: DapaiKind) {
@@ -175,13 +175,13 @@ mod tests {
 
     #[test]
     fn select_hule_by_tsumo() {
-        let table = Table::drawn("m123p456s789z1122", "z2");
+        let table = Table::after_zimo("m123p456s789z1122", "z2");
         assert!(table.cpu.select_hule(&table.player, Win::Zimo));
     }
 
     #[test]
     fn select_hule_by_lingshang() {
-        let table = Table::drawn("m123p456s789z1,z222=2", "z1");
+        let table = Table::after_zimo("m123p456s789z1,z222=2", "z1");
         assert!(table.cpu.select_hule(&table.player, Win::Lingshang));
     }
 
@@ -200,13 +200,13 @@ mod tests {
 
     #[test]
     fn select_pingju_with_nine_kinds() {
-        let table = Table::drawn("m19p234s56z123456", "z7");
+        let table = Table::after_zimo("m19p234s56z123456", "z7");
         assert!(table.cpu.select_pingju(&table.player));
     }
 
     #[test]
     fn select_pingju_not_with_ten_kinds() {
-        let table = Table::drawn("m19p134s56z123456", "z7");
+        let table = Table::after_zimo("m19p134s56z123456", "z7");
         assert!(!table.cpu.select_pingju(&table.player));
     }
 
@@ -222,13 +222,13 @@ mod tests {
 
     #[test]
     fn select_gang_when_the_shanten_stays() {
-        let table = Table::drawn("m123p456s789z1222", "z2");
+        let table = Table::after_zimo("m123p456s789z1222", "z2");
         assert_eq!(table.cpu.select_gang(&table.player), Some(gang_of("z2222")));
     }
 
     #[test]
     fn select_gang_not_when_the_shanten_goes_back() {
-        let table = Table::drawn("m122223p456s789z1", "z2");
+        let table = Table::after_zimo("m122223p456s789z1", "z2");
         assert_eq!(table.cpu.select_gang(&table.player), None);
     }
 
@@ -294,7 +294,7 @@ mod tests {
 
     #[test]
     fn select_dapai_always_declares_lizhi_when_it_can() {
-        let table = Table::drawn("m123p456s789z1223", "z3");
+        let table = Table::after_zimo("m123p456s789z1223", "z3");
         let (_, _, kind) = selected(&table);
         assert_eq!(kind, DapaiKind::Lizhi);
     }
@@ -312,7 +312,7 @@ mod tests {
     /// 打牌する
     #[test]
     fn select_dapai_after_a_draw() {
-        let table = Table::drawn("m26789p24s2449z57", "m4");
+        let table = Table::after_zimo("m26789p24s2449z57", "m4");
         assert_eq!(selected(&table), from_hand("z7"));
     }
 
