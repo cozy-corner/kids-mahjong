@@ -356,7 +356,7 @@ mod tests {
             .collect()
     }
 
-    fn melds<T: std::fmt::Display>(candidates: &[T]) -> Vec<String> {
+    fn mianzi<T: std::fmt::Display>(candidates: &[T]) -> Vec<String> {
         candidates.iter().map(T::to_string).collect()
     }
 
@@ -413,7 +413,7 @@ mod tests {
         ] {
             let rule = kuikae(level);
             let chis = |h: &Shoupai| {
-                melds(&get_chi_mianzi(&rule, h, pai("m1"), Relative::Prev, paishu(1)).unwrap())
+                mianzi(&get_chi_mianzi(&rule, h, pai("m1"), Relative::Prev, paishu(1)).unwrap())
             };
             assert_eq!(chis(&shoupai1), expected1, "{level:?}");
             assert_eq!(chis(&shoupai2), expected2, "{level:?}");
@@ -442,7 +442,7 @@ mod tests {
     fn get_peng_mianzi_ignores_kuikae() {
         let h = shoupai("m1112,p456-,z111=,s789-");
         let pengs = get_peng_mianzi(&h, pai("m1"), Relative::Next, paishu(1)).unwrap();
-        assert_eq!(melds(&pengs), ["m111+"]);
+        assert_eq!(mianzi(&pengs), ["m111+"]);
     }
 
     /// ハイテイは鳴けない
@@ -528,7 +528,7 @@ mod tests {
         let other = shoupai("m1112p456s789z111");
         let daminggang =
             |n| get_daminggang_mianzi(&other, pai("z1"), Relative::Across, paishu(1), n_gang(n));
-        assert_eq!(melds(&daminggang(3).unwrap()), ["z1111="]);
+        assert_eq!(mianzi(&daminggang(3).unwrap()), ["z1111="]);
         assert_eq!(daminggang(4), Some(Vec::new()));
     }
 

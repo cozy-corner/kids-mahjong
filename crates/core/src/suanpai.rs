@@ -43,13 +43,13 @@ impl SuanPai {
             suanpai.decrease(pai);
         }
         for menfeng in Wind::ALL {
-            let melds = if menfeng == suanpai.menfeng {
-                player.shoupai().melds()
+            let fulou = if menfeng == suanpai.menfeng {
+                player.shoupai().fulou_list()
             } else {
-                model.open_shoupai(menfeng).melds().to_vec()
+                model.open_shoupai(menfeng).fulou_list().to_vec()
             };
-            for fulou in melds {
-                for &pai in fulou.pai().as_slice() {
+            for m in fulou {
+                for &pai in m.pai().as_slice() {
                     suanpai.decrease(pai);
                 }
             }
@@ -308,7 +308,7 @@ mod tests {
     }
 
     #[test]
-    fn the_own_melds_are_counted() {
+    fn the_own_fulou_are_counted() {
         let table = Table::deal(Rule::default(), Wind::South, 2, "m1", "p406s789z1122,m12-3");
         let suanpai = table.suanpai();
         assert_eq!(counts(&suanpai, 'm'), [1, 2, 3, 3, 4, 4, 4, 4, 4, 4]);

@@ -25,7 +25,7 @@ impl HupaiXiangting {
 
 struct Shape {
     counts: PaiCounts,
-    melds: Vec<Fulou>,
+    fulou: Vec<Fulou>,
     n_fulou: NFulou,
     drawn_from_fulou: bool,
 }
@@ -34,14 +34,14 @@ impl Shape {
     fn of(shoupai: &impl ShoupaiView) -> Shape {
         Shape {
             counts: *shoupai.kind_counts(),
-            melds: shoupai.melds(),
+            fulou: shoupai.fulou_list(),
             n_fulou: shoupai.n_fulou(),
             drawn_from_fulou: shoupai.drawn_from_fulou(),
         }
     }
 
     fn is_menqian(&self) -> bool {
-        self.melds
+        self.fulou
             .iter()
             .all(|fulou| matches!(fulou, Fulou::Angang(_)))
     }
@@ -55,7 +55,7 @@ impl Shape {
         edit(&mut counts);
         Shape {
             counts,
-            melds: self.melds.clone(),
+            fulou: self.fulou.clone(),
             ..*self
         }
     }
@@ -84,7 +84,7 @@ fn xiangting_duanyao(player: &Player, shape: &Shape) -> HupaiXiangting {
         return HupaiXiangting::Infinity;
     }
     if shape
-        .melds
+        .fulou
         .iter()
         .any(|fulou| fulou_kinds(fulou).any(PaiKind::is_yaojiu))
     {
@@ -100,13 +100,13 @@ fn xiangting_duanyao(player: &Player, shape: &Shape) -> HupaiXiangting {
 
 fn xiangting_duidui(shape: &Shape) -> HupaiXiangting {
     if shape
-        .melds
+        .fulou
         .iter()
         .any(|fulou| matches!(fulou, Fulou::Chi(_)))
     {
         return HupaiXiangting::Infinity;
     }
-    let mut n_kezi = i8::try_from(shape.melds.len()).expect("副露は4つまで");
+    let mut n_kezi = i8::try_from(shape.fulou.len()).expect("副露は4つまで");
     let mut n_duizi = 0;
     for (_, count) in shape.counts.iter() {
         match count.get() {
@@ -127,7 +127,7 @@ fn xiangting_yise(shape: &Shape, suit: Suit) -> HupaiXiangting {
         PaiKind::Zipai(_) => true,
     };
     if shape
-        .melds
+        .fulou
         .iter()
         .any(|fulou| !fulou_kinds(fulou).all(in_suit))
     {
@@ -164,7 +164,7 @@ fn xiangting_fanpai(
             _ => {}
         }
         n_fanpai += shape
-            .melds
+            .fulou
             .iter()
             .filter(|fulou| fulou_kinds(fulou).next() == Some(kind))
             .count();

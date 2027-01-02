@@ -19,7 +19,7 @@ const SHOUPAI_SIZE: u8 = 13;
 /// 他席の手牌。副露と、伏せた牌の数と、リーチの有無だけが見える。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OpenShoupai {
-    melds: Vec<Fulou>,
+    fulou: Vec<Fulou>,
     bingpai: u8,
     zimo: bool,
     lizhi: bool,
@@ -28,7 +28,7 @@ pub struct OpenShoupai {
 impl OpenShoupai {
     fn new() -> OpenShoupai {
         OpenShoupai {
-            melds: Vec::new(),
+            fulou: Vec::new(),
             bingpai: SHOUPAI_SIZE,
             zimo: false,
             lizhi: false,
@@ -36,8 +36,8 @@ impl OpenShoupai {
     }
 
     /// 副露の列。
-    pub fn melds(&self) -> &[Fulou] {
-        &self.melds
+    pub fn fulou_list(&self) -> &[Fulou] {
+        &self.fulou
     }
 
     /// 伏せた牌の数。
@@ -75,7 +75,7 @@ impl OpenShoupai {
             FulouMianzi::Chi(_) | FulouMianzi::Peng(_) => 2,
             FulouMianzi::Daminggang(_) => 3,
         });
-        self.melds.push(fulou.into());
+        self.fulou.push(fulou.into());
         self.zimo = false;
     }
 
@@ -84,16 +84,16 @@ impl OpenShoupai {
         match gang {
             Gang::Angang(_) => {
                 self.decrease_bingpai(4);
-                self.melds.push(gang.into());
+                self.fulou.push(gang.into());
             }
             Gang::Jiagang(jiagang) => {
                 self.decrease_bingpai(1);
                 let index = self
-                    .melds
+                    .fulou
                     .iter()
                     .position(|m| *m == Fulou::Peng(jiagang.peng()))
                     .expect("元のポンがない");
-                self.melds[index] = gang.into();
+                self.fulou[index] = gang.into();
             }
         }
     }
@@ -626,7 +626,7 @@ mod tests {
         for wind in Wind::ALL {
             assert_eq!(board.he(wind).iter().count(), 0);
             assert_eq!(board.open_shoupai(wind).bingpai(), 13);
-            assert!(board.open_shoupai(wind).melds().is_empty());
+            assert!(board.open_shoupai(wind).fulou_list().is_empty());
         }
     }
 
@@ -755,7 +755,7 @@ mod tests {
         assert_eq!(he[0].called_from, Some(crate::Relative::Across));
         assert_eq!(board.lunban(), Some(Wind::West));
         assert_eq!(
-            board.open_shoupai(Wind::West).melds(),
+            board.open_shoupai(Wind::West).fulou_list(),
             [Fulou::parse("m111=").unwrap()]
         );
         assert_eq!(board.open_shoupai(Wind::West).bingpai(), 11);
@@ -794,7 +794,7 @@ mod tests {
         gang(&mut board, OWN, "m1111");
         assert_eq!(board.shoupai().to_notation(), "p456s789z1122,m1111");
         assert_eq!(
-            board.open_shoupai(OWN).melds(),
+            board.open_shoupai(OWN).fulou_list(),
             [Fulou::parse("m1111").unwrap()]
         );
         assert_eq!(board.open_shoupai(OWN).bingpai(), 10);
@@ -822,7 +822,7 @@ mod tests {
         zimo(&mut board, Wind::West, "");
         gang(&mut board, Wind::West, "p444-4");
         assert_eq!(
-            board.open_shoupai(Wind::West).melds(),
+            board.open_shoupai(Wind::West).fulou_list(),
             [Fulou::parse("p444-4").unwrap()]
         );
         assert_eq!(board.open_shoupai(Wind::West).bingpai(), 10);

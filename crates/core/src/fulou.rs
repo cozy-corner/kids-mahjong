@@ -493,7 +493,7 @@ mod tests {
     }
 
     #[test]
-    fn invalid_melds() {
+    fn invalid_fulou() {
         for s in [
             "m135-", "m1-2", "z1-23", "m123+", "m555", "m5=", "z888=", "", "m555=x", "m1-23x",
             "m5555+x", "m555=5x",

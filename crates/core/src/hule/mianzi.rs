@@ -181,10 +181,10 @@ fn add_hulepai(mianzi: &[Mianzi], win: PaiKind) -> Vec<Vec<Mianzi>> {
 
 pub(super) fn hule_mianzi_yiban(
     counts: &PaiCounts,
-    melds: &[Fulou],
+    fulou: &[Fulou],
     win: PaiKind,
 ) -> Vec<Vec<Mianzi>> {
-    let melds: Vec<Mianzi> = melds.iter().map(fulou_mianzi).collect();
+    let fulou: Vec<Mianzi> = fulou.iter().map(fulou_mianzi).collect();
     let counts = *counts;
     let mut out = Vec::new();
     for kind in PaiKind::all() {
@@ -196,7 +196,7 @@ pub(super) fn hule_mianzi_yiban(
         for mm in mianzi_all(&without_jiangpai) {
             let mianzi: Vec<Mianzi> = std::iter::once(Mianzi::concealed(Shape::Jiangpai(kind)))
                 .chain(mm.into_iter().map(Mianzi::concealed))
-                .chain(melds.iter().copied())
+                .chain(fulou.iter().copied())
                 .collect();
             out.extend(add_hulepai(&mianzi, win));
         }
@@ -209,20 +209,20 @@ pub(super) enum Reading {
     Qidui,
 }
 
-fn is_qidui(counts: &PaiCounts, melds: &[Fulou]) -> bool {
-    melds.is_empty()
+fn is_qidui(counts: &PaiCounts, fulou: &[Fulou]) -> bool {
+    fulou.is_empty()
         && counts
             .iter()
             .all(|(_, n)| n == NPai::ZERO || n == NPai::TWO)
         && counts.iter().filter(|&(_, n)| n == NPai::TWO).count() == 7
 }
 
-pub(super) fn hule_mianzi(counts: &PaiCounts, melds: &[Fulou], win: PaiKind) -> Vec<Reading> {
-    let mut out: Vec<Reading> = hule_mianzi_yiban(counts, melds, win)
+pub(super) fn hule_mianzi(counts: &PaiCounts, fulou: &[Fulou], win: PaiKind) -> Vec<Reading> {
+    let mut out: Vec<Reading> = hule_mianzi_yiban(counts, fulou, win)
         .into_iter()
         .map(Reading::Yiban)
         .collect();
-    if is_qidui(counts, melds) {
+    if is_qidui(counts, fulou) {
         out.push(Reading::Qidui);
     }
     out
@@ -238,7 +238,7 @@ mod tests {
     fn decompose(shoupai: &str, win: &str) -> Vec<Vec<Mianzi>> {
         let shoupai = Shoupai::from_notation(shoupai).unwrap();
         let win = Pai::parse(win).unwrap().kind();
-        hule_mianzi_yiban(shoupai.kind_counts(), &shoupai.melds(), win)
+        hule_mianzi_yiban(shoupai.kind_counts(), &shoupai.fulou_list(), win)
     }
 
     #[test]
@@ -261,7 +261,7 @@ mod tests {
             let shoupai = Shoupai::from_notation(shoupai).unwrap();
             let r = hule_mianzi(
                 shoupai.kind_counts(),
-                &shoupai.melds(),
+                &shoupai.fulou_list(),
                 shoupai.drawn_tile().unwrap().kind(),
             );
             let qidui = r.iter().filter(|r| matches!(r, Reading::Qidui)).count();

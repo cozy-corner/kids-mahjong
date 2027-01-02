@@ -152,13 +152,13 @@ fn called_zipai(fulou: &Fulou) -> Option<(Zipai, Option<Relative>)> {
     }
 }
 
-pub(super) fn baojia(melds: &[Fulou], hupai: HupaiName) -> Option<Relative> {
+pub(super) fn baojia(fulou: &[Fulou], hupai: HupaiName) -> Option<Relative> {
     let (pick, needed): (fn(Zipai) -> bool, usize) = match hupai {
         HupaiName::Dasanyuan => (Zipai::is_sanyuanpai, 3),
         HupaiName::Sixihu(Sixihu::Big) => (Zipai::is_wind, 4),
         _ => return None,
     };
-    let called: Vec<Option<Relative>> = melds
+    let called: Vec<Option<Relative>> = fulou
         .iter()
         .filter_map(called_zipai)
         .filter(|(zipai, _)| pick(*zipai))
@@ -173,10 +173,10 @@ pub(super) fn baojia(melds: &[Fulou], hupai: HupaiName) -> Option<Relative> {
 
 pub(super) fn shape_damanguan(
     counts: &PaiCounts,
-    melds: &[Fulou],
+    fulou: &[Fulou],
     win: PaiKind,
 ) -> Option<(HupaiName, DamanguanMultiple)> {
-    if !melds.is_empty() {
+    if !fulou.is_empty() {
         return None;
     }
     guoshiwushuang(counts, win).or_else(|| jiulianbaodeng(counts, win))
@@ -520,8 +520,11 @@ mod tests {
             ("m22z555,z666-,z777+", None),
         ];
         for (shoupai, expected) in dasanyuan {
-            let melds = Shoupai::from_notation(shoupai).unwrap().melds().to_vec();
-            assert_eq!(baojia(&melds, HupaiName::Dasanyuan), expected, "{shoupai}");
+            let fulou = Shoupai::from_notation(shoupai)
+                .unwrap()
+                .fulou_list()
+                .to_vec();
+            assert_eq!(baojia(&fulou, HupaiName::Dasanyuan), expected, "{shoupai}");
         }
         let big = HupaiName::Sixihu(Sixihu::Big);
         let sixihu = [
@@ -530,12 +533,15 @@ mod tests {
             ("m22z111,z222+,z333+,z444-", None),
         ];
         for (shoupai, expected) in sixihu {
-            let melds = Shoupai::from_notation(shoupai).unwrap().melds().to_vec();
-            assert_eq!(baojia(&melds, big), expected, "{shoupai}");
+            let fulou = Shoupai::from_notation(shoupai)
+                .unwrap()
+                .fulou_list()
+                .to_vec();
+            assert_eq!(baojia(&fulou, big), expected, "{shoupai}");
         }
         let little = Shoupai::from_notation("m22z11,z222+,z333+,z444-").unwrap();
         assert_eq!(
-            baojia(&little.melds(), HupaiName::Sixihu(Sixihu::Little)),
+            baojia(&little.fulou_list(), HupaiName::Sixihu(Sixihu::Little)),
             None
         );
     }
