@@ -21,10 +21,10 @@ pub(super) enum Wait {
 }
 
 impl Shape {
-    fn wait(self, win: PaiKind) -> Option<Wait> {
-        match (self, win) {
-            (Shape::Jiangpai(k), _) if k == win => Some(Wait::Danqi),
-            (Shape::Kezi(k), _) if k == win => Some(Wait::Shanpon),
+    fn wait(self, hulepai: PaiKind) -> Option<Wait> {
+        match (self, hulepai) {
+            (Shape::Jiangpai(k), _) if k == hulepai => Some(Wait::Danqi),
+            (Shape::Kezi(k), _) if k == hulepai => Some(Wait::Shanpon),
             (Shape::Shunzi(suit, low), PaiKind::Shupai(s, r)) if s == suit => {
                 match (low.get(), r.get().checked_sub(low.get())) {
                     (7, Some(0)) | (1, Some(2)) => Some(Wait::Bianzhang),
@@ -164,13 +164,13 @@ fn fulou_mianzi(fulou: &Fulou) -> Mianzi {
     }
 }
 
-fn add_hulepai(mianzi: &[Mianzi], win: PaiKind) -> Vec<Vec<Mianzi>> {
+fn add_hulepai(mianzi: &[Mianzi], hulepai: PaiKind) -> Vec<Vec<Mianzi>> {
     let mut out = Vec::new();
     for (i, g) in mianzi.iter().enumerate() {
         if g.exposure == Exposure::Open || (i > 0 && mianzi[i - 1] == *g) {
             continue;
         }
-        if let Some(wait) = g.shape.wait(win) {
+        if let Some(wait) = g.shape.wait(hulepai) {
             let mut won = mianzi.to_vec();
             won[i].wait = Some(wait);
             out.push(won);
@@ -182,7 +182,7 @@ fn add_hulepai(mianzi: &[Mianzi], win: PaiKind) -> Vec<Vec<Mianzi>> {
 pub(super) fn hule_mianzi_yiban(
     counts: &PaiCounts,
     fulou: &[Fulou],
-    win: PaiKind,
+    hulepai: PaiKind,
 ) -> Vec<Vec<Mianzi>> {
     let fulou: Vec<Mianzi> = fulou.iter().map(fulou_mianzi).collect();
     let counts = *counts;
@@ -198,7 +198,7 @@ pub(super) fn hule_mianzi_yiban(
                 .chain(mm.into_iter().map(Mianzi::concealed))
                 .chain(fulou.iter().copied())
                 .collect();
-            out.extend(add_hulepai(&mianzi, win));
+            out.extend(add_hulepai(&mianzi, hulepai));
         }
     }
     out
@@ -217,8 +217,8 @@ fn is_qidui(counts: &PaiCounts, fulou: &[Fulou]) -> bool {
         && counts.iter().filter(|&(_, n)| n == NPai::TWO).count() == 7
 }
 
-pub(super) fn hule_mianzi(counts: &PaiCounts, fulou: &[Fulou], win: PaiKind) -> Vec<Reading> {
-    let mut out: Vec<Reading> = hule_mianzi_yiban(counts, fulou, win)
+pub(super) fn hule_mianzi(counts: &PaiCounts, fulou: &[Fulou], hulepai: PaiKind) -> Vec<Reading> {
+    let mut out: Vec<Reading> = hule_mianzi_yiban(counts, fulou, hulepai)
         .into_iter()
         .map(Reading::Yiban)
         .collect();
@@ -235,20 +235,20 @@ mod tests {
     use crate::shoupai::Shoupai;
     use crate::shoupai::{ShoupaiCounts, ShoupaiView};
 
-    fn decompose(shoupai: &str, win: &str) -> Vec<Vec<Mianzi>> {
+    fn decompose(shoupai: &str, hulepai: &str) -> Vec<Vec<Mianzi>> {
         let shoupai = Shoupai::from_notation(shoupai).unwrap();
-        let win = Pai::parse(win).unwrap().kind();
-        hule_mianzi_yiban(shoupai.kind_counts(), &shoupai.fulou_list(), win)
+        let hulepai = Pai::parse(hulepai).unwrap().kind();
+        hule_mianzi_yiban(shoupai.kind_counts(), &shoupai.fulou_list(), hulepai)
     }
 
     #[test]
-    fn each_group_holding_the_winning_tile_is_a_reading() {
+    fn each_group_holding_the_hulepai_is_a_reading() {
         assert_eq!(decompose("m22234p456s789z11m2", "m2").len(), 2);
         assert_eq!(decompose("m11222333p789z11m1", "m1").len(), 2);
     }
 
     #[test]
-    fn quads_never_hold_the_winning_tile() {
+    fn quads_never_hold_the_hulepai() {
         assert!(decompose("m123p456s789z11,z2222", "z2").is_empty());
         let readings = decompose("m123p456s78z11s9,z2222", "s9");
         assert_eq!(readings.len(), 1);
