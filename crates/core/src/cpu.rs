@@ -269,13 +269,13 @@ mod tests {
     }
 
     #[test]
-    fn it_hule_by_tsumo() {
+    fn it_can_hule_by_tsumo() {
         let mut cpu = cpu("m123p456s789z1122");
         assert_eq!(act(&mut cpu, zimo(OWN, Some("z2"))), Reply::Hule);
     }
 
     #[test]
-    fn it_hule_by_lingshang() {
+    fn it_can_hule_by_lingshang() {
         let mut cpu = cpu("m123p456s789z1,z222=2");
         let lingshang = Message::Gangzimo(Zimo {
             menfeng: OWN,
@@ -321,7 +321,7 @@ mod tests {
     }
 
     #[test]
-    fn it_hule_by_ron() {
+    fn it_can_hule_by_ron() {
         let mut cpu = cpu("m123p456s789z1122");
         assert_eq!(act(&mut cpu, moqie_message(SOUTH, "z1")), Reply::Hule);
     }
@@ -410,7 +410,7 @@ mod tests {
     }
 
     #[test]
-    fn it_hule_by_qianggang() {
+    fn it_can_hule_by_qianggang() {
         let mut cpu = cpu("m13p456s789z12,z222=");
         act(&mut cpu, moqie_message(WEST, "m2"));
         act(&mut cpu, fulou(SOUTH, "m222+"));

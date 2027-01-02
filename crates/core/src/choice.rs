@@ -793,7 +793,7 @@ mod tests {
 
     /// 嶺上開花・搶槓・天和・地和でも、和了できる
     #[test]
-    fn allow_hule_by_special_hule() {
+    fn allow_hule_by_special_situations() {
         let rule = Rule::default();
         let cases = [
             ("m123p456s789z77,z3333", Hule::Lingshang, Feng::South),
