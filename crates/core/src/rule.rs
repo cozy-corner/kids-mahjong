@@ -91,7 +91,7 @@ pub enum GameLength {
 
 /// 1つの打牌に複数の和了があるときに、通す和了の数。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SimultaneousWins {
+pub enum SimultaneousHule {
     /// 頭ハネ。打牌した席に最も近い1人だけが和了する。
     HeadBump,
     /// ダブロン。2人まで和了できる。
@@ -210,7 +210,7 @@ pub struct Rule {
     pub kuikae: Kuikae,
     /// 対局の長さ。
     pub game_length: GameLength,
-    /// 途中流局（九種九牌・四風連打・四家立直・四開槓）を認めるか。三家和は `simultaneous_wins` で決まる。
+    /// 途中流局（九種九牌・四風連打・四家立直・四開槓）を認めるか。三家和は `simultaneous_hule` で決まる。
     pub abortive_draws: bool,
     /// 流し満貫を認めるか。
     pub nagashi_mangan: bool,
@@ -219,7 +219,7 @@ pub struct Rule {
     /// 流局時にノーテン罰符を支払うか。
     pub noten_penalty: bool,
     /// 同時に和了できる人数。
-    pub simultaneous_wins: SimultaneousWins,
+    pub simultaneous_hule: SimultaneousHule,
     /// 親の連荘の条件。
     pub lianzhuang: Lianzhuang,
     /// 持ち点が0未満になった人が出たら対局を終えるか（飛び終了）。
@@ -273,7 +273,7 @@ impl Default for Rule {
             nagashi_mangan: true,
             noten_declaration: false,
             noten_penalty: true,
-            simultaneous_wins: SimultaneousWins::Double,
+            simultaneous_hule: SimultaneousHule::Double,
             lianzhuang: Lianzhuang::Tingpai,
             end_on_bust: true,
             stop_at_last_round: true,
@@ -321,7 +321,7 @@ mod tests {
         assert!(r.nagashi_mangan);
         assert!(!r.noten_declaration);
         assert!(r.noten_penalty);
-        assert_eq!(r.simultaneous_wins, SimultaneousWins::Double);
+        assert_eq!(r.simultaneous_hule, SimultaneousHule::Double);
         assert_eq!(r.lianzhuang, Lianzhuang::Tingpai);
         assert!(r.end_on_bust);
         assert!(r.stop_at_last_round);

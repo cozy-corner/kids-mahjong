@@ -255,7 +255,7 @@ mod tests {
     }
 
     #[test]
-    fn a_winning_shoupai_is_shown_with_the_tile_only_on_zimo() {
+    fn a_hule_shoupai_is_shown_with_the_tile_only_on_zimo() {
         for (baojia, winning) in [(Some(Feng::East), None), (None, Some("z2"))] {
             let CoreShoupai::WaitingZimo(shoupai) =
                 CoreShoupai::from_notation("m123p456s789z1112").unwrap()

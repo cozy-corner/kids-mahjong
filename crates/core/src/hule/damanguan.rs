@@ -408,7 +408,7 @@ mod tests {
     }
 
     #[test]
-    fn incomplete_thirteen_orphans_is_no_win() {
+    fn incomplete_thirteen_orphans_is_no_hule() {
         let param = HuleParam::new(
             Rule::default(),
             Feng::East,
@@ -594,7 +594,7 @@ mod tests {
     }
 
     #[test]
-    fn heavenly_wins_are_yakuman() {
+    fn heavenly_hule_are_yakuman() {
         let tianhu = Hule::Tianhu(Tianhu::Tianhu);
         let dihu = Hule::Tianhu(Tianhu::Dihu);
         let shoupai = |s| Shoupai::from_notation(s).unwrap();
@@ -654,7 +654,7 @@ mod tests {
     }
 
     #[test]
-    fn heavenly_wins_need_the_first_uninterrupted_draw() {
+    fn heavenly_hule_need_the_first_uninterrupted_draw() {
         let tianhu = Hule::Tianhu(Tianhu::Tianhu);
         let dihu = Hule::Tianhu(Tianhu::Dihu);
         let shoupai = |s| Shoupai::from_notation(s).unwrap();

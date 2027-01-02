@@ -459,7 +459,7 @@ mod tests {
     }
 
     #[test]
-    fn jieju_gives_the_jicun_to_the_winner() {
+    fn jieju_gives_the_jicun_to_the_hule() {
         let mut game = game_at(Rule::default(), [9000, 19000, 29000, 40000], Feng::South, 3);
         game.shared.round.jicun.lizhibang = 3;
         let result = jieju_of(&mut game);

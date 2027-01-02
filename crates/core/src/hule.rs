@@ -680,7 +680,7 @@ mod tests {
     }
 
     #[test]
-    fn winning_without_hupai_is_no_win() {
+    fn hule_without_hupai_is_no_hule() {
         let hule_kind = Hule::Rong(rong("z3", Relative::Next));
         assert_eq!(
             hule(&shoupai("m123p456s789m11z33"), hule_kind, &param()),
@@ -695,7 +695,7 @@ mod tests {
     }
 
     #[test]
-    fn tile_count_must_fit_the_win() {
+    fn tile_count_must_fit_the_hule() {
         let p = param();
         let rong_p5 = Hule::Rong(rong("p5", Relative::Next));
         let cases = [
@@ -848,7 +848,7 @@ mod tests {
     }
 
     #[test]
-    fn win_situations_give_their_hupai() {
+    fn hule_situations_give_their_hupai() {
         let p = param();
         assert_eq!(
             hupai_of("m234p456s78z11s9,z3333", Hule::Lingshang, &p),
@@ -1313,7 +1313,7 @@ mod tests {
 
     /// 和了役: 喰い平和(役なし)
     #[test]
-    fn an_open_pinfu_is_no_win() {
+    fn an_open_pinfu_is_no_hule() {
         let param = seats_param(Rule::default(), Feng::East, Feng::South, "m6");
         let hule_kind = Hule::Rong(rong("p9", Relative::Across));
         assert_eq!(
@@ -1324,7 +1324,7 @@ mod tests {
 
     /// ドラ: ドラのみでの和了は不可
     #[test]
-    fn dora_alone_is_no_win() {
+    fn dora_alone_is_no_hule() {
         let param = seats_param(Rule::default(), Feng::East, Feng::South, "m2");
         let hule_kind = Hule::Rong(rong("s3", Relative::Across));
         assert_eq!(

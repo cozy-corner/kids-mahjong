@@ -10,7 +10,7 @@ use crate::fulou::Fulou;
 use crate::fulou::{FulouMianzi, Relative};
 use crate::hule::LizhiKind;
 use crate::message::{self, Message, PingjuKind, Reply};
-use crate::rule::SimultaneousWins;
+use crate::rule::SimultaneousHule;
 use crate::seat::{Feng, PlayerId, Seats};
 use crate::shoupai::{DapaiKind, Shoupai, ShoupaiView};
 use crate::xiangting::{tingpai, xiangting};
@@ -123,7 +123,7 @@ impl Dapai {
         for &feng in &hule {
             shared.say(feng, Utterance::Rong);
         }
-        if hule.len() == 3 && shared.rule.simultaneous_wins == SimultaneousWins::Double {
+        if hule.len() == 3 && shared.rule.simultaneous_hule == SimultaneousHule::Double {
             let mut shoupai = no_shoupai();
             for &feng in &hule {
                 shoupai[feng] = Some(ju.shoupai[feng].clone());

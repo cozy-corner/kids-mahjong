@@ -179,7 +179,7 @@ impl Ju {
         for relative in OTHERS {
             let menfeng = lunban.shift(relative);
             if self.reply(shared, menfeng) == Reply::Hule {
-                if shared.rule.simultaneous_wins == crate::rule::SimultaneousWins::HeadBump
+                if shared.rule.simultaneous_hule == crate::rule::SimultaneousHule::HeadBump
                     && !hule.is_empty()
                 {
                     continue;
