@@ -568,7 +568,7 @@ mod tests {
 
     fn result(fenpei: [i32; 4]) -> HuleResult {
         HuleResult {
-            yaku: Vec::new(),
+            hupai: Vec::new(),
             detail: HuleDetail::Damanguan(Damanguan::from(DamanguanMultiple::Single)),
             defen: 2000,
             fenpei: Seats::from(fenpei),

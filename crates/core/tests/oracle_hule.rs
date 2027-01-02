@@ -14,7 +14,7 @@ fn all_hule_cases() {
         match (&c.expected, actual) {
             (None, actual) => assert_eq!(actual, None, "#{i} {n}"),
             (Some(e), Some(a)) => {
-                assert_eq!(a.yaku, e.yaku, "yaku #{i} {n}");
+                assert_eq!(a.hupai, e.hupai, "hupai #{i} {n}");
                 assert_eq!(a.value(), e.value, "value #{i} {n}");
                 assert_eq!(a.defen, e.defen, "defen #{i} {n}");
                 assert_eq!(a.fenpei, e.fenpei, "fenpei #{i} {n}");

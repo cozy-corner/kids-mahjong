@@ -55,28 +55,28 @@ fn jiangpai_is(mianzi: &[Mianzi], pick: fn(Zipai) -> bool) -> bool {
 }
 
 fn yiban_damanguan(mianzi: &[Mianzi], completion: Completion) -> DamanguanList {
-    let mut yaku = Vec::new();
+    let mut hupai = Vec::new();
     if mianzi.iter().filter(|g| g.is_ankezi(completion)).count() == 4 {
         let danqi = mianzi
             .iter()
             .any(|g| matches!(g.shape, Shape::Jiangpai(_)) && g.wait.is_some());
-        yaku.push(if danqi {
+        hupai.push(if danqi {
             (HupaiName::Sianke(SiankeWait::Danqi), DOUBLE)
         } else {
             (HupaiName::Sianke(SiankeWait::Shanpon), SINGLE)
         });
     }
     if zipai_kezi(mianzi, Zipai::is_sanyuanpai) == 3 {
-        yaku.push((HupaiName::Dasanyuan, SINGLE));
+        hupai.push((HupaiName::Dasanyuan, SINGLE));
     }
     match zipai_kezi(mianzi, Zipai::is_wind) {
-        4 => yaku.push((HupaiName::Sixihu(Sixihu::Big), DOUBLE)),
+        4 => hupai.push((HupaiName::Sixihu(Sixihu::Big), DOUBLE)),
         3 if jiangpai_is(mianzi, Zipai::is_wind) => {
-            yaku.push((HupaiName::Sixihu(Sixihu::Little), SINGLE))
+            hupai.push((HupaiName::Sixihu(Sixihu::Little), SINGLE))
         }
         _ => {}
     }
-    yaku
+    hupai
 }
 
 fn tianhu(win: Win) -> Option<Entry> {
@@ -87,11 +87,11 @@ fn tianhu(win: Win) -> Option<Entry> {
 }
 
 pub(super) fn damanguan(reading: &Reading, pai: &PaiSet, win: Win) -> Option<Damanguan> {
-    let mut yaku: DamanguanList = tianhu(win).into_iter().collect();
+    let mut hupai: DamanguanList = tianhu(win).into_iter().collect();
     if let Reading::Yiban(mianzi) = reading {
-        yaku.extend(yiban_damanguan(mianzi, win.completion()));
+        hupai.extend(yiban_damanguan(mianzi, win.completion()));
     }
-    yaku.extend(
+    hupai.extend(
         [
             (HupaiName::Ziyise, pai.ziyise()),
             (HupaiName::Lvyise, pai.lvyise()),
@@ -104,9 +104,9 @@ pub(super) fn damanguan(reading: &Reading, pai: &PaiSet, win: Win) -> Option<Dam
     if let Reading::Yiban(mianzi) = reading
         && n_gangzi(mianzi) == 4
     {
-        yaku.push((HupaiName::Sigangzi, SINGLE));
+        hupai.push((HupaiName::Sigangzi, SINGLE));
     }
-    Damanguan::from_list(yaku)
+    Damanguan::from_list(hupai)
 }
 
 fn guoshiwushuang(counts: &PaiCounts, win: PaiKind) -> Option<(HupaiName, DamanguanMultiple)> {
@@ -152,8 +152,8 @@ fn called_zipai(fulou: &Fulou) -> Option<(Zipai, Option<Relative>)> {
     }
 }
 
-pub(super) fn baojia(melds: &[Fulou], yaku: HupaiName) -> Option<Relative> {
-    let (pick, needed): (fn(Zipai) -> bool, usize) = match yaku {
+pub(super) fn baojia(melds: &[Fulou], hupai: HupaiName) -> Option<Relative> {
+    let (pick, needed): (fn(Zipai) -> bool, usize) = match hupai {
         HupaiName::Dasanyuan => (Zipai::is_sanyuanpai, 3),
         HupaiName::Sixihu(Sixihu::Big) => (Zipai::is_wind, 4),
         _ => return None,
@@ -280,9 +280,9 @@ mod tests {
                 1,
             ),
         ];
-        for (shoupai, rong, yaku, n) in cases {
+        for (shoupai, rong, hupai, n) in cases {
             let r = hule_with(shoupai, rong, Rule::default(), "m2");
-            assert_eq!(r.yaku, damanguan(&[(yaku, n)]), "{shoupai}");
+            assert_eq!(r.hupai, damanguan(&[(hupai, n)]), "{shoupai}");
             assert_eq!(r.value(), count(n), "{shoupai}");
             let defen = 32000 * i32::from(n);
             assert_eq!(r.defen, defen, "{shoupai}");
@@ -292,9 +292,9 @@ mod tests {
     #[test]
     fn compound_yakuman() {
         let shoupai = "z77111z444,z222+,z333-";
-        let yaku = damanguan(&[(HupaiName::Sixihu(Sixihu::Big), 2), (HupaiName::Ziyise, 1)]);
+        let hupai = damanguan(&[(HupaiName::Sixihu(Sixihu::Big), 2), (HupaiName::Ziyise, 1)]);
         let r = hule_with(shoupai, None, Rule::default(), "z1");
-        assert_eq!(r.yaku, yaku);
+        assert_eq!(r.hupai, hupai);
         assert_eq!((r.value(), r.defen), (count(3), 96000));
         assert_eq!(r.fenpei, Seats::from([-48000, 96000, -24000, -24000]));
 
@@ -303,13 +303,13 @@ mod tests {
             ..Rule::default()
         };
         let r = hule_with(shoupai, None, single.clone(), "z1");
-        assert_eq!(r.yaku, yaku);
+        assert_eq!(r.hupai, hupai);
         assert_eq!((r.value(), r.defen), (count(1), 32000));
         assert_eq!(r.fenpei, Seats::from([-16000, 32000, -8000, -8000]));
 
         let r = hule_with("s22233344466s88s8", None, single, "z1");
         assert_eq!(
-            r.yaku,
+            r.hupai,
             damanguan(&[
                 (HupaiName::Sianke(SiankeWait::Shanpon), 1),
                 (HupaiName::Lvyise, 1)
@@ -335,9 +335,9 @@ mod tests {
                 HupaiName::Sixihu(Sixihu::Big),
             ),
         ];
-        for (shoupai, rong, yaku) in cases {
+        for (shoupai, rong, hupai) in cases {
             let r = hule_with(shoupai, Some(rong), rule.clone(), "z1");
-            assert_eq!(r.yaku, damanguan(&[(yaku, 1)]), "{shoupai}");
+            assert_eq!(r.hupai, damanguan(&[(hupai, 1)]), "{shoupai}");
             assert_eq!((r.value(), r.defen), (count(1), 32000), "{shoupai}");
             assert_eq!(r.fenpei, Seats::from([0, 32000, 0, -32000]), "{shoupai}");
         }
@@ -383,9 +383,9 @@ mod tests {
                 1,
             ),
         ];
-        for (shoupai, rong, yaku, n) in cases {
+        for (shoupai, rong, hupai, n) in cases {
             let r = hule_with(shoupai, rong, Rule::default(), "m9");
-            assert_eq!(r.yaku, damanguan(&[(yaku, n)]), "{shoupai}");
+            assert_eq!(r.hupai, damanguan(&[(hupai, n)]), "{shoupai}");
             assert_eq!(r.value(), count(n), "{shoupai}");
         }
     }
@@ -398,11 +398,11 @@ mod tests {
         };
         let r = hule_with("m19p19s19z1234567", Some("m1"), rule.clone(), "z1");
         let thirteen = HupaiName::Guoshiwushuang(GuoshiWait::Thirteen);
-        assert_eq!(r.yaku, damanguan(&[(thirteen, 1)]));
+        assert_eq!(r.hupai, damanguan(&[(thirteen, 1)]));
         assert_eq!((r.value(), r.defen), (count(1), 32000));
         let r = hule_with("m1112345678999", Some("m2"), rule, "z1");
         assert_eq!(
-            r.yaku,
+            r.hupai,
             damanguan(&[(HupaiName::Jiulianbaodeng(JiulianWait::Nine), 1)])
         );
     }
@@ -444,7 +444,7 @@ mod tests {
         let shoupai = Shoupai::from_notation("m11123457899996*").unwrap();
         let r = hule(&shoupai, Win::Zimo, &param).unwrap().unwrap();
         assert_eq!(
-            r.yaku,
+            r.hupai,
             damanguan(&[(HupaiName::Jiulianbaodeng(JiulianWait::Single), 1)])
         );
         assert_eq!((r.value(), r.defen), (count(1), 32000));
@@ -558,7 +558,7 @@ mod tests {
         };
         let r = baojia_hule("z77,z111-,z2222,z333=3,z444+", None, single.clone());
         assert_eq!(
-            r.yaku,
+            r.hupai,
             damanguan(&[(HupaiName::Sixihu(Sixihu::Big), 2), (HupaiName::Ziyise, 1)])
         );
         assert_eq!((r.value(), r.defen), (count(1), 32000));
@@ -597,12 +597,15 @@ mod tests {
         let south = tianhu_param(Wind::South, &["z1"], false);
 
         let r = hule(&plain, tianhu, &dealer).unwrap().unwrap();
-        assert_eq!(r.yaku, damanguan(&[(HupaiName::Tianhu(Tianhu::Tianhu), 1)]));
+        assert_eq!(
+            r.hupai,
+            damanguan(&[(HupaiName::Tianhu(Tianhu::Tianhu), 1)])
+        );
         assert_eq!((r.value(), r.defen), (count(1), 48000));
         assert_eq!(r.fenpei, Seats::from([48000, -16000, -16000, -16000]));
 
         let r = hule(&plain, dihu, &south).unwrap().unwrap();
-        assert_eq!(r.yaku, damanguan(&[(HupaiName::Tianhu(Tianhu::Dihu), 1)]));
+        assert_eq!(r.hupai, damanguan(&[(HupaiName::Tianhu(Tianhu::Dihu), 1)]));
         assert_eq!((r.value(), r.defen), (count(1), 32000));
 
         let r = hule(&shoupai("m19p19s19z1234567m1"), tianhu, &dealer)
@@ -610,7 +613,7 @@ mod tests {
             .unwrap();
         let thirteen = HupaiName::Guoshiwushuang(GuoshiWait::Thirteen);
         assert_eq!(
-            r.yaku,
+            r.hupai,
             damanguan(&[(HupaiName::Tianhu(Tianhu::Tianhu), 1), (thirteen, 2)])
         );
         assert_eq!((r.value(), r.defen), (count(3), 144000));
@@ -619,7 +622,7 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(
-            r.yaku,
+            r.hupai,
             damanguan(&[
                 (HupaiName::Tianhu(Tianhu::Dihu), 1),
                 (HupaiName::Sianke(SiankeWait::Shanpon), 1)
@@ -640,7 +643,7 @@ mod tests {
         let r = hule(&shoupai, Win::Tianhu(Tianhu::Dihu), &param)
             .unwrap()
             .unwrap();
-        assert_eq!(r.yaku, damanguan(&[(HupaiName::Tianhu(Tianhu::Dihu), 1)]));
+        assert_eq!(r.hupai, damanguan(&[(HupaiName::Tianhu(Tianhu::Dihu), 1)]));
         assert_eq!((r.value(), r.defen), (count(1), 32000));
     }
 

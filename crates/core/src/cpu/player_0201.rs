@@ -12,14 +12,14 @@ use crate::suanpai::SuanPai;
 use crate::xiangting::{Xiangting, xiangting, xiangting_counts};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-enum YakuXiangting {
+enum HupaiXiangting {
     Finite(Xiangting),
     Infinity,
 }
 
-impl YakuXiangting {
-    fn finite(n: i8) -> YakuXiangting {
-        YakuXiangting::Finite(Xiangting::new(n).expect("向聴数の範囲"))
+impl HupaiXiangting {
+    fn finite(n: i8) -> HupaiXiangting {
+        HupaiXiangting::Finite(Xiangting::new(n).expect("向聴数の範囲"))
     }
 }
 
@@ -71,40 +71,40 @@ fn n_tingpai(count: NPai) -> NPai {
         .expect("引く牌は手の内に4枚ない")
 }
 
-fn xiangting_menqian(shape: &Shape) -> YakuXiangting {
+fn xiangting_menqian(shape: &Shape) -> HupaiXiangting {
     if shape.is_menqian() {
-        YakuXiangting::Finite(shape.xiangting())
+        HupaiXiangting::Finite(shape.xiangting())
     } else {
-        YakuXiangting::Infinity
+        HupaiXiangting::Infinity
     }
 }
 
-fn xiangting_duanyao(player: &Player, shape: &Shape) -> YakuXiangting {
+fn xiangting_duanyao(player: &Player, shape: &Shape) -> HupaiXiangting {
     if !player.rule().open_duanyao && !shape.is_menqian() {
-        return YakuXiangting::Infinity;
+        return HupaiXiangting::Infinity;
     }
     if shape
         .melds
         .iter()
         .any(|fulou| fulou_kinds(fulou).any(PaiKind::is_yaojiu))
     {
-        return YakuXiangting::Infinity;
+        return HupaiXiangting::Infinity;
     }
     let tanyao = shape.with(|counts| {
         for kind in PaiKind::all().filter(|kind| kind.is_yaojiu()) {
             counts[kind] = NPai::ZERO;
         }
     });
-    YakuXiangting::Finite(tanyao.xiangting())
+    HupaiXiangting::Finite(tanyao.xiangting())
 }
 
-fn xiangting_duidui(shape: &Shape) -> YakuXiangting {
+fn xiangting_duidui(shape: &Shape) -> HupaiXiangting {
     if shape
         .melds
         .iter()
         .any(|fulou| matches!(fulou, Fulou::Chi(_)))
     {
-        return YakuXiangting::Infinity;
+        return HupaiXiangting::Infinity;
     }
     let mut n_kezi = i8::try_from(shape.melds.len()).expect("副露は4つまで");
     let mut n_duizi = 0;
@@ -118,10 +118,10 @@ fn xiangting_duidui(shape: &Shape) -> YakuXiangting {
     if n_kezi + n_duizi > 5 {
         n_duizi = 5 - n_kezi;
     }
-    YakuXiangting::finite(8 - n_kezi * 2 - n_duizi)
+    HupaiXiangting::finite(8 - n_kezi * 2 - n_duizi)
 }
 
-fn xiangting_yise(shape: &Shape, suit: Suit) -> YakuXiangting {
+fn xiangting_yise(shape: &Shape, suit: Suit) -> HupaiXiangting {
     let in_suit = |kind: PaiKind| match kind {
         PaiKind::Shupai(s, _) => s == suit,
         PaiKind::Zipai(_) => true,
@@ -131,14 +131,14 @@ fn xiangting_yise(shape: &Shape, suit: Suit) -> YakuXiangting {
         .iter()
         .any(|fulou| !fulou_kinds(fulou).all(in_suit))
     {
-        return YakuXiangting::Infinity;
+        return HupaiXiangting::Infinity;
     }
     let yise = shape.with(|counts| {
         for kind in PaiKind::all().filter(|&kind| !in_suit(kind)) {
             counts[kind] = NPai::ZERO;
         }
     });
-    YakuXiangting::Finite(yise.xiangting())
+    HupaiXiangting::Finite(yise.xiangting())
 }
 
 fn xiangting_fanpai(
@@ -146,7 +146,7 @@ fn xiangting_fanpai(
     shape: &Shape,
     zhuangfeng: Wind,
     menfeng: Wind,
-) -> YakuXiangting {
+) -> HupaiXiangting {
     let mut n_fanpai = 0;
     let mut back = None;
     let fanpai = [
@@ -170,7 +170,7 @@ fn xiangting_fanpai(
             .count();
     }
     if n_fanpai > 0 {
-        return YakuXiangting::Finite(shape.xiangting());
+        return HupaiXiangting::Finite(shape.xiangting());
     }
     match back {
         Some(kind) => {
@@ -178,9 +178,9 @@ fn xiangting_fanpai(
                 counts[kind] = NPai::new(3).expect("3枚");
             });
             let n = triplet.xiangting().get() + 1;
-            YakuXiangting::finite(n)
+            HupaiXiangting::finite(n)
         }
-        None => YakuXiangting::Infinity,
+        None => HupaiXiangting::Infinity,
     }
 }
 
@@ -194,7 +194,7 @@ impl Player0201 {
         Player0201
     }
 
-    fn xiangting(&self, player: &Player, suanpai: &SuanPai, shape: &Shape) -> YakuXiangting {
+    fn xiangting(&self, player: &Player, suanpai: &SuanPai, shape: &Shape) -> HupaiXiangting {
         let zhuangfeng = player.model().round().zhuangfeng;
         let menfeng = player.menfeng();
         [
@@ -207,7 +207,7 @@ impl Player0201 {
             xiangting_yise(shape, Suit::Sou),
         ]
         .into_iter()
-        .fold(YakuXiangting::Infinity, YakuXiangting::min)
+        .fold(HupaiXiangting::Infinity, HupaiXiangting::min)
     }
 
     fn tingpai(&self, player: &Player, suanpai: &SuanPai, shoupai: &WaitingZimo) -> Vec<PaiKind> {
@@ -243,7 +243,7 @@ impl Strategy for Player0201 {
         };
         let suanpai = SuanPai::new(player);
         let n = self.xiangting(player, &suanpai, &Shape::of(shoupai));
-        if !lizhi_seats(player).is_empty() && n > YakuXiangting::finite(1) {
+        if !lizhi_seats(player).is_empty() && n > HupaiXiangting::finite(1) {
             return None;
         }
 
@@ -262,7 +262,7 @@ impl Strategy for Player0201 {
             }
         }
 
-        if n == YakuXiangting::finite(0) {
+        if n == HupaiXiangting::finite(0) {
             return None;
         }
         let pengs = player
@@ -291,7 +291,7 @@ impl Strategy for Player0201 {
         };
         let suanpai = SuanPai::new(player);
         let n = self.xiangting(player, &suanpai, &Shape::of(shoupai));
-        if !lizhi_seats(player).is_empty() && n > YakuXiangting::finite(0) {
+        if !lizhi_seats(player).is_empty() && n > HupaiXiangting::finite(0) {
             return None;
         }
         player
@@ -347,8 +347,8 @@ impl Strategy for Player0201 {
         let mut dapai = dapai.expect("打牌の候補がある");
 
         if let Some(anquan) = anquan
-            && (n > YakuXiangting::finite(1)
-                || n == YakuXiangting::finite(1) && weixian(dapai.pai) > 5)
+            && (n > HupaiXiangting::finite(1)
+                || n == HupaiXiangting::finite(1) && weixian(dapai.pai) > 5)
         {
             dapai = anquan;
         }
@@ -417,7 +417,7 @@ mod tests {
             self.feed(&testing::dapai(menfeng, s, DapaiFrom::Hand, kind));
         }
 
-        fn xiangting(&self, notation: &str) -> YakuXiangting {
+        fn xiangting(&self, notation: &str) -> HupaiXiangting {
             let shoupai = Shoupai::from_notation(notation).unwrap();
             self.cpu.xiangting(
                 &self.player,
@@ -458,12 +458,12 @@ mod tests {
         Rong { pai: pai(s), from }
     }
 
-    fn infinity() -> YakuXiangting {
-        YakuXiangting::Infinity
+    fn infinity() -> HupaiXiangting {
+        HupaiXiangting::Infinity
     }
 
-    fn finite(n: i8) -> YakuXiangting {
-        YakuXiangting::finite(n)
+    fn finite(n: i8) -> HupaiXiangting {
+        HupaiXiangting::finite(n)
     }
 
     #[test]
@@ -505,14 +505,14 @@ mod tests {
     }
 
     #[test]
-    fn select_fulou_when_it_advances_with_a_yaku() {
+    fn select_fulou_when_it_advances_with_a_hupai() {
         let mut table = Table::new("m123p456s58z11234");
         table.dapai(Wind::West, "z1", DapaiKind::Normal);
         assert_eq!(table.select_fulou(Wind::West, "z1"), Some(call("z111=")));
     }
 
     #[test]
-    fn select_fulou_not_without_a_yaku() {
+    fn select_fulou_not_without_a_hupai() {
         let mut table = Table::new("m123p456s78z11223");
         table.dapai(Wind::West, "z2", DapaiKind::Normal);
         assert_eq!(table.select_fulou(Wind::West, "z2"), None);
@@ -526,7 +526,7 @@ mod tests {
     }
 
     #[test]
-    fn select_fulou_not_daiminkan_without_a_yaku() {
+    fn select_fulou_not_daiminkan_without_a_hupai() {
         let mut table = Table::new("m123p456s58z12223");
         table.dapai(Wind::West, "z2", DapaiKind::Normal);
         assert_eq!(table.select_fulou(Wind::West, "z2"), None);
@@ -639,7 +639,7 @@ mod tests {
     }
 
     #[test]
-    fn xiangting_is_infinity_for_an_open_shoupai_without_a_yaku() {
+    fn xiangting_is_infinity_for_an_open_shoupai_without_a_hupai() {
         let table = Table::new("m123p456s789z1123");
         assert_eq!(table.xiangting("s789z44333,m123-,p456-"), infinity());
     }
@@ -697,7 +697,7 @@ mod tests {
     }
 
     #[test]
-    fn tingpai_of_an_open_shoupai_without_a_yaku_is_empty() {
+    fn tingpai_of_an_open_shoupai_without_a_hupai_is_empty() {
         let table = Table::new("m123p456s789z1123");
         assert_eq!(table.tingpai("s789z4433,m123-,p456-"), []);
     }

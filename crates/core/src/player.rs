@@ -599,7 +599,7 @@ mod tests {
 
     /// 状況役ありの場合(ハイテイ)、真を返すこと
     #[test]
-    fn the_last_discard_is_a_yaku_for_ron() {
+    fn the_last_discard_is_a_hupai_for_ron() {
         let mut player = player(0, "m123p456s789z1122");
         let last = hand_dapai(OTHER, "z2");
         let allowed = |player: &Player| {
