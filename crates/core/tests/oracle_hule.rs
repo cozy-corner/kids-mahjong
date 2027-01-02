@@ -30,7 +30,7 @@ fn all_hule_cases() {
                     assert_eq!(rounded, u32::from(hudi.fu().get()), "hudi #{i} {n}");
                 }
             }
-            (Some(_), None) => panic!("no hule_kind #{i} {n}"),
+            (Some(_), None) => panic!("no hule #{i} {n}"),
         }
         checked += 1;
     }
