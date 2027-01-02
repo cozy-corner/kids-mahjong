@@ -11,11 +11,11 @@ use std::cmp::Ordering;
 use std::fmt;
 
 use crate::fulou::Fulou;
+use crate::hupai::{Damanguan, DamanguanMultiple, Fanshu, HupaiName, Tianhu, Value};
 use crate::pai::{NPai, Pai, PaiKind};
 use crate::seat::{Seats, Wind};
 use crate::shoupai::PaiCounts;
 use crate::shoupai::{ShoupaiCounts, ShoupaiView};
-use crate::yaku::{Damanguan, DamanguanMultiple, Fanshu, HupaiName, Tianhu, Value};
 pub use hudi::{Fu, HudiItem, HudiList, HudiRow};
 use hupai::FanshuList;
 use mianzi::Reading;
@@ -382,11 +382,11 @@ pub(crate) fn n_hule_mianzi(shoupai: &impl ShoupaiView, win: PaiKind) -> usize {
 mod tests {
     use super::*;
     use crate::fulou::Relative;
+    use crate::hupai::{FanpaiKind, Haidi, Sanyuanpai};
     use crate::rule::Rule;
     use crate::seat::Wind;
     use crate::shoupai::Shoupai;
     use crate::shoupai::ShoupaiCounts;
-    use crate::yaku::{FanpaiKind, Haidi, Sanyuanpai};
 
     pub(super) type HanTable = &'static [(HupaiName, u8)];
 
@@ -882,7 +882,7 @@ mod tests {
     #[test]
     fn higher_reading_wins_among_yaku() {
         const RED: HupaiName =
-            HupaiName::Fanpai(FanpaiKind::Sanyuanpai(crate::yaku::Sanyuanpai::Red));
+            HupaiName::Fanpai(FanpaiKind::Sanyuanpai(crate::hupai::Sanyuanpai::Red));
         let cases: [(&str, &str, HanTable, u8, i32); 6] = [
             (
                 "m223344p556677s8",

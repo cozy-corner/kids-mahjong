@@ -4,8 +4,8 @@ use super::hudi::Hudi;
 use super::mianzi::{Mianzi, Shape};
 use super::param::{Completion, HuleParam, LizhiKind, Win};
 use super::sum_fanshu;
+use crate::hupai::{FanpaiKind, Fanshu, Haidi, HupaiName, Sanyuanpai};
 use crate::pai::{Pai, PaiKind, Rank, Suit, Zipai};
-use crate::yaku::{FanpaiKind, Fanshu, Haidi, HupaiName, Sanyuanpai};
 
 const ONE: Fanshu = Fanshu::new(1).unwrap();
 const TWO: Fanshu = Fanshu::new(2).unwrap();
@@ -314,11 +314,11 @@ mod tests {
     use super::super::{Jicun, Rong, hule};
     use super::*;
     use crate::fulou::Relative;
+    use crate::hupai::Value;
     use crate::rule::Rule;
     use crate::seat::Wind;
     use crate::shoupai::Shoupai;
     use crate::shoupai::ShoupaiView;
-    use crate::yaku::Value;
 
     fn win(rong: Option<&str>) -> Win {
         match rong {

@@ -6,6 +6,7 @@ use crate::choice::{DapaiResult, Diyizimo, NGang, NengRong, allow_hule, try_dapa
 use crate::fulou::Relative;
 use crate::he::He;
 use crate::hule::{LizhiKind, Rong, Win};
+use crate::hupai::Tianhu;
 use crate::message::{Kaigang, Message, Reply};
 use crate::pai::{Pai, PaiKind};
 use crate::seat::{PlayerId, Seats, Wind};
@@ -13,7 +14,6 @@ use crate::seating::Seating;
 use crate::shan::Shan;
 use crate::shoupai::{Dapai, DapaiKind, Shoupai};
 use crate::xiangting::xiangting;
-use crate::yaku::Tianhu;
 
 pub(super) const OTHERS: [Relative; 3] = [Relative::Next, Relative::Across, Relative::Prev];
 

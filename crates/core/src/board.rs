@@ -446,12 +446,12 @@ mod tests {
     use super::*;
     use crate::Fulou;
     use crate::hule::{HuleDetail, HuleResult, Jicun};
+    use crate::hupai::{Damanguan, DamanguanMultiple};
     use crate::message::Placing;
     use crate::rule::{RankPoint, Rule};
     use crate::shoupai::ShoupaiView;
     use crate::shoupai::testing::{after_zimo, waiting_zimo};
     use crate::shoupai::{Dapai, DapaiFrom};
-    use crate::yaku::{Damanguan, DamanguanMultiple};
 
     fn id(n: u8) -> PlayerId {
         PlayerId::new(n).unwrap()

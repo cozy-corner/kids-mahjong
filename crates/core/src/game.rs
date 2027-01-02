@@ -278,6 +278,8 @@ mod tests {
     use crate::fulou::{Call, Gang, Relative};
     use crate::game::{Player, Response, State, Step, StepError, Utterance};
     use crate::hule::Jicun;
+    use crate::hupai::HupaiName;
+    use crate::hupai::{Haidi, Tianhu};
     use crate::message::testing::{call, gang_of};
     use crate::message::{Hule, PingjuKind, Zimo as ZimoMessage};
     use crate::pai::Pai;
@@ -289,8 +291,6 @@ mod tests {
     use crate::shoupai::DapaiFrom;
     use crate::shoupai::DapaiKind;
     use crate::shoupai::Shoupai;
-    use crate::yaku::HupaiName;
-    use crate::yaku::{Haidi, Tianhu};
 
     struct FnPlayer(Box<dyn FnMut(&Message) -> Response>);
 

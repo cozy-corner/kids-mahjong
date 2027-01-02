@@ -9,6 +9,7 @@ pub mod fulou;
 pub mod game;
 pub mod he;
 pub mod hule;
+pub mod hupai;
 pub mod message;
 pub mod pai;
 pub mod player;
@@ -20,7 +21,6 @@ pub mod shan;
 pub mod shoupai;
 pub mod suanpai;
 pub mod xiangting;
-pub mod yaku;
 
 pub use board::{Board, OpenShoupai};
 pub use choice::{Diyizimo, NGang, NengRong};
@@ -33,6 +33,10 @@ pub use he::{He, HeDapai};
 pub use hule::{
     Fu, HudiItem, HudiList, HudiRow, HuleDetail, HuleError, HuleParam, HuleParamError, HuleResult,
     HuleValue, Jicun, Lizhi, LizhiKind, Rong, Win, hule,
+};
+pub use hupai::{
+    Damanguan, DamanguanMultiple, FanpaiKind, Fanshu, GuoshiWait, Haidi, HupaiName, JiulianWait,
+    Sanyuanpai, SiankeWait, Sixihu, Tianhu, Value,
 };
 pub use message::{
     Dapai as DapaiMessage, Fulou as FulouMessage, Gang as GangMessage, Hule, Jieju, Kaigang, Kaiju,
@@ -50,8 +54,4 @@ pub use shoupai::{
 pub use suanpai::SuanPai;
 pub use xiangting::{
     Xiangting, tingpai, xiangting, xiangting_guoshi, xiangting_qidui, xiangting_yiban,
-};
-pub use yaku::{
-    Damanguan, DamanguanMultiple, FanpaiKind, Fanshu, GuoshiWait, Haidi, HupaiName, JiulianWait,
-    Sanyuanpai, SiankeWait, Sixihu, Tianhu, Value,
 };

@@ -5,13 +5,13 @@ use crate::choice::{self, Diyizimo, NGang, NengRong};
 use crate::fulou::{Chi, Daiminkan, Gang, Peng, Relative};
 use crate::he::He;
 use crate::hule::{Rong, Win};
+use crate::hupai::Tianhu;
 use crate::message::{Dapai as DapaiMessage, Gang as GangMessage, Kaiju, Message};
 use crate::pai::Pai;
 use crate::rule::Rule;
 use crate::seat::{PlayerId, Wind};
 use crate::shoupai::{Dapai, Shoupai, ShoupaiView};
 use crate::xiangting::tingpai;
-use crate::yaku::Tianhu;
 
 /// 席の判断に要る卓の情報。`Board` に、第一ツモか・卓の槓の数・ロンできるか（フリテン）を足す。
 #[derive(Debug, Clone)]

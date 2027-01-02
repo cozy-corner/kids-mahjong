@@ -312,11 +312,11 @@ pub fn allow_no_daopai(rule: &Rule, shoupai: &Shoupai, paishu: Paishu) -> bool {
 mod tests {
     use super::*;
     use crate::fulou::{Call, Fulou};
+    use crate::hupai::Tianhu;
     use crate::rule::Kuikae;
     use crate::shoupai::DapaiFrom;
     use crate::shoupai::fulou_shoupai;
     use crate::shoupai::testing::waiting_zimo;
-    use crate::yaku::Tianhu;
 
     fn shoupai(s: &str) -> Shoupai {
         Shoupai::from_notation(s).unwrap()
