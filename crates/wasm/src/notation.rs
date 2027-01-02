@@ -7,9 +7,9 @@ use mahjong_core::rule::{
 };
 use mahjong_core::{
     Call, Damanguan, Dapai, DapaiFrom, DapaiKind, FanpaiKind, Fulou, Gang, GuoshiWait, Haidi,
-    HeDapai, HudiItem as CoreHudiItem, HuleDetail, HuleValue, JiulianWait, Message, OpenShoupai,
-    Pai, ParseError, PingjuKind, PlayerId, Relative, Sanyuanpai, ShoupaiView, SiankeWait, Sixihu,
-    Tianhu, Value, Wind, Yaku,
+    HeDapai, HudiItem as CoreHudiItem, HuleDetail, HuleValue, HupaiName as CoreHupaiName,
+    JiulianWait, Message, OpenShoupai, Pai, ParseError, PingjuKind, PlayerId, Relative, Sanyuanpai,
+    ShoupaiView, SiankeWait, Sixihu, Tianhu, Value, Wind,
 };
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -420,7 +420,7 @@ fn point(point: RankPoint) -> String {
     }
 }
 
-fn hupai(&(yaku, value): &(Yaku, Value)) -> Hupai {
+fn hupai(&(yaku, value): &(CoreHupaiName, Value)) -> Hupai {
     let (fanshu, damanguan) = match value {
         Value::Fanshu(fanshu) => (Some(fanshu.get()), None),
         Value::Damanguan(multiple) => (None, Some(Damanguan::from(multiple).get())),
@@ -459,69 +459,69 @@ fn hudi_row(row: &mahjong_core::HudiRow) -> HudiRow {
     }
 }
 
-fn hupai_name(yaku: Yaku) -> HupaiName {
+fn hupai_name(yaku: CoreHupaiName) -> HupaiName {
     use HupaiName as Name;
     match yaku {
-        Yaku::Lizhi => Name::Lizhi,
-        Yaku::DoubleLizhi => Name::DoubleLizhi,
-        Yaku::Yifa => Name::Yifa,
-        Yaku::Haidi(Haidi::Haidimoyue) => Name::Haidimoyue,
-        Yaku::Haidi(Haidi::Hedilaoyu) => Name::Hedilaoyu,
-        Yaku::Lingshang => Name::Lingshang,
-        Yaku::Qianggang => Name::Qianggang,
-        Yaku::Menqianqing => Name::Menqianqing,
-        Yaku::Fanpai(FanpaiKind::Zhuangfeng(wind)) => match wind {
+        CoreHupaiName::Lizhi => Name::Lizhi,
+        CoreHupaiName::DoubleLizhi => Name::DoubleLizhi,
+        CoreHupaiName::Yifa => Name::Yifa,
+        CoreHupaiName::Haidi(Haidi::Haidimoyue) => Name::Haidimoyue,
+        CoreHupaiName::Haidi(Haidi::Hedilaoyu) => Name::Hedilaoyu,
+        CoreHupaiName::Lingshang => Name::Lingshang,
+        CoreHupaiName::Qianggang => Name::Qianggang,
+        CoreHupaiName::Menqianqing => Name::Menqianqing,
+        CoreHupaiName::Fanpai(FanpaiKind::Zhuangfeng(wind)) => match wind {
             Wind::East => Name::ZhuangfengEast,
             Wind::South => Name::ZhuangfengSouth,
             Wind::West => Name::ZhuangfengWest,
             Wind::North => Name::ZhuangfengNorth,
         },
-        Yaku::Fanpai(FanpaiKind::Menfeng(wind)) => match wind {
+        CoreHupaiName::Fanpai(FanpaiKind::Menfeng(wind)) => match wind {
             Wind::East => Name::MenfengEast,
             Wind::South => Name::MenfengSouth,
             Wind::West => Name::MenfengWest,
             Wind::North => Name::MenfengNorth,
         },
-        Yaku::Fanpai(FanpaiKind::Sanyuanpai(sanyuanpai)) => match sanyuanpai {
+        CoreHupaiName::Fanpai(FanpaiKind::Sanyuanpai(sanyuanpai)) => match sanyuanpai {
             Sanyuanpai::White => Name::FanpaiWhite,
             Sanyuanpai::Green => Name::FanpaiGreen,
             Sanyuanpai::Red => Name::FanpaiRed,
         },
-        Yaku::Pinghu => Name::Pinghu,
-        Yaku::Duanyaojiu => Name::Duanyaojiu,
-        Yaku::Yibeikou => Name::Yibeikou,
-        Yaku::Sansetongshun => Name::Sansetongshun,
-        Yaku::Yiqitongguan => Name::Yiqitongguan,
-        Yaku::Hunquandaiyaojiu => Name::Hunquandaiyaojiu,
-        Yaku::Qiduizi => Name::Qiduizi,
-        Yaku::Duiduihu => Name::Duiduihu,
-        Yaku::Sananke => Name::Sananke,
-        Yaku::Sangangzi => Name::Sangangzi,
-        Yaku::Sansetongke => Name::Sansetongke,
-        Yaku::Hunlaotou => Name::Hunlaotou,
-        Yaku::Xiaosanyuan => Name::Xiaosanyuan,
-        Yaku::Hunyise => Name::Hunyise,
-        Yaku::Chunquandaiyaojiu => Name::Chunquandaiyaojiu,
-        Yaku::Erbeikou => Name::Erbeikou,
-        Yaku::Qingyise => Name::Qingyise,
-        Yaku::Tianhu(Tianhu::Tianhu) => Name::Tianhu,
-        Yaku::Tianhu(Tianhu::Dihu) => Name::Dihu,
-        Yaku::Guoshiwushuang(GuoshiWait::Single) => Name::Guoshiwushuang,
-        Yaku::Guoshiwushuang(GuoshiWait::Thirteen) => Name::GuoshiwushuangThirteen,
-        Yaku::Sianke(SiankeWait::Shanpon) => Name::Sianke,
-        Yaku::Sianke(SiankeWait::Danqi) => Name::SiankeDanqi,
-        Yaku::Dasanyuan => Name::Dasanyuan,
-        Yaku::Sixihu(Sixihu::Little) => Name::Xiaosixi,
-        Yaku::Sixihu(Sixihu::Big) => Name::Dasixi,
-        Yaku::Ziyise => Name::Ziyise,
-        Yaku::Lvyise => Name::Lvyise,
-        Yaku::Qinglaotou => Name::Qinglaotou,
-        Yaku::Sigangzi => Name::Sigangzi,
-        Yaku::Jiulianbaodeng(JiulianWait::Single) => Name::Jiulianbaodeng,
-        Yaku::Jiulianbaodeng(JiulianWait::Nine) => Name::JiulianbaodengNine,
-        Yaku::Baopai => Name::Baopai,
-        Yaku::Hongpai => Name::Hongpai,
-        Yaku::Fubaopai => Name::Fubaopai,
+        CoreHupaiName::Pinghu => Name::Pinghu,
+        CoreHupaiName::Duanyaojiu => Name::Duanyaojiu,
+        CoreHupaiName::Yibeikou => Name::Yibeikou,
+        CoreHupaiName::Sansetongshun => Name::Sansetongshun,
+        CoreHupaiName::Yiqitongguan => Name::Yiqitongguan,
+        CoreHupaiName::Hunquandaiyaojiu => Name::Hunquandaiyaojiu,
+        CoreHupaiName::Qiduizi => Name::Qiduizi,
+        CoreHupaiName::Duiduihu => Name::Duiduihu,
+        CoreHupaiName::Sananke => Name::Sananke,
+        CoreHupaiName::Sangangzi => Name::Sangangzi,
+        CoreHupaiName::Sansetongke => Name::Sansetongke,
+        CoreHupaiName::Hunlaotou => Name::Hunlaotou,
+        CoreHupaiName::Xiaosanyuan => Name::Xiaosanyuan,
+        CoreHupaiName::Hunyise => Name::Hunyise,
+        CoreHupaiName::Chunquandaiyaojiu => Name::Chunquandaiyaojiu,
+        CoreHupaiName::Erbeikou => Name::Erbeikou,
+        CoreHupaiName::Qingyise => Name::Qingyise,
+        CoreHupaiName::Tianhu(Tianhu::Tianhu) => Name::Tianhu,
+        CoreHupaiName::Tianhu(Tianhu::Dihu) => Name::Dihu,
+        CoreHupaiName::Guoshiwushuang(GuoshiWait::Single) => Name::Guoshiwushuang,
+        CoreHupaiName::Guoshiwushuang(GuoshiWait::Thirteen) => Name::GuoshiwushuangThirteen,
+        CoreHupaiName::Sianke(SiankeWait::Shanpon) => Name::Sianke,
+        CoreHupaiName::Sianke(SiankeWait::Danqi) => Name::SiankeDanqi,
+        CoreHupaiName::Dasanyuan => Name::Dasanyuan,
+        CoreHupaiName::Sixihu(Sixihu::Little) => Name::Xiaosixi,
+        CoreHupaiName::Sixihu(Sixihu::Big) => Name::Dasixi,
+        CoreHupaiName::Ziyise => Name::Ziyise,
+        CoreHupaiName::Lvyise => Name::Lvyise,
+        CoreHupaiName::Qinglaotou => Name::Qinglaotou,
+        CoreHupaiName::Sigangzi => Name::Sigangzi,
+        CoreHupaiName::Jiulianbaodeng(JiulianWait::Single) => Name::Jiulianbaodeng,
+        CoreHupaiName::Jiulianbaodeng(JiulianWait::Nine) => Name::JiulianbaodengNine,
+        CoreHupaiName::Baopai => Name::Baopai,
+        CoreHupaiName::Hongpai => Name::Hongpai,
+        CoreHupaiName::Fubaopai => Name::Fubaopai,
     }
 }
 

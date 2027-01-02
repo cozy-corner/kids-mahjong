@@ -1,8 +1,8 @@
 use mahjong_core::rule::Rule;
 use mahjong_core::{
     Damanguan, DamanguanMultiple, FanpaiKind, Fanshu, Fu, GuoshiWait, Haidi, HuleParam, HuleValue,
-    Jicun, JiulianWait, Lizhi, LizhiKind, Pai, Relative, Rong, Sanyuanpai, Seats, Shoupai,
-    SiankeWait, Sixihu, Tianhu, Value, Win, Wind, Xiangting, Yaku,
+    HupaiName, Jicun, JiulianWait, Lizhi, LizhiKind, Pai, Relative, Rong, Sanyuanpai, Seats,
+    Shoupai, SiankeWait, Sixihu, Tianhu, Value, Win, Wind, Xiangting,
 };
 use serde::Deserialize;
 
@@ -100,7 +100,7 @@ struct RawHuleOutput {
 
 #[allow(dead_code)]
 pub struct HuleExpected {
-    pub yaku: Vec<(Yaku, Value)>,
+    pub yaku: Vec<(HupaiName, Value)>,
     pub value: HuleValue,
     pub defen: i32,
     pub fenpei: Seats<i32>,
@@ -136,7 +136,7 @@ fn rong(s: &str) -> Rong {
     }
 }
 
-fn yaku(name: &str) -> Option<Yaku> {
+fn yaku(name: &str) -> Option<HupaiName> {
     let winds = [
         ("東", Wind::East),
         ("南", Wind::South),
@@ -144,11 +144,11 @@ fn yaku(name: &str) -> Option<Yaku> {
         ("北", Wind::North),
     ];
     if let Some((kind, w)) = name.split_once(' ') {
-        let sanyuanpai = |h| Some(Yaku::Fanpai(FanpaiKind::Sanyuanpai(h)));
+        let sanyuanpai = |h| Some(HupaiName::Fanpai(FanpaiKind::Sanyuanpai(h)));
         let wind = winds.iter().find(|(n, _)| *n == w).map(|(_, w)| *w);
         return match kind {
-            "場風" => Some(Yaku::Fanpai(FanpaiKind::Zhuangfeng(wind?))),
-            "自風" => Some(Yaku::Fanpai(FanpaiKind::Menfeng(wind?))),
+            "場風" => Some(HupaiName::Fanpai(FanpaiKind::Zhuangfeng(wind?))),
+            "自風" => Some(HupaiName::Fanpai(FanpaiKind::Menfeng(wind?))),
             "翻牌" => match w {
                 "白" => sanyuanpai(Sanyuanpai::White),
                 "發" => sanyuanpai(Sanyuanpai::Green),
@@ -159,49 +159,49 @@ fn yaku(name: &str) -> Option<Yaku> {
         };
     }
     Some(match name {
-        "立直" => Yaku::Lizhi,
-        "ダブル立直" => Yaku::DoubleLizhi,
-        "一発" => Yaku::Yifa,
-        "海底摸月" => Yaku::Haidi(Haidi::Haidimoyue),
-        "河底撈魚" => Yaku::Haidi(Haidi::Hedilaoyu),
-        "嶺上開花" => Yaku::Lingshang,
-        "槍槓" => Yaku::Qianggang,
-        "門前清自摸和" => Yaku::Menqianqing,
-        "平和" => Yaku::Pinghu,
-        "断幺九" => Yaku::Duanyaojiu,
-        "一盃口" => Yaku::Yibeikou,
-        "三色同順" => Yaku::Sansetongshun,
-        "一気通貫" => Yaku::Yiqitongguan,
-        "混全帯幺九" => Yaku::Hunquandaiyaojiu,
-        "七対子" => Yaku::Qiduizi,
-        "対々和" => Yaku::Duiduihu,
-        "三暗刻" => Yaku::Sananke,
-        "三槓子" => Yaku::Sangangzi,
-        "三色同刻" => Yaku::Sansetongke,
-        "混老頭" => Yaku::Hunlaotou,
-        "小三元" => Yaku::Xiaosanyuan,
-        "混一色" => Yaku::Hunyise,
-        "純全帯幺九" => Yaku::Chunquandaiyaojiu,
-        "二盃口" => Yaku::Erbeikou,
-        "清一色" => Yaku::Qingyise,
-        "天和" => Yaku::Tianhu(Tianhu::Tianhu),
-        "地和" => Yaku::Tianhu(Tianhu::Dihu),
-        "国士無双" => Yaku::Guoshiwushuang(GuoshiWait::Single),
-        "国士無双十三面" => Yaku::Guoshiwushuang(GuoshiWait::Thirteen),
-        "四暗刻" => Yaku::Sianke(SiankeWait::Shanpon),
-        "四暗刻単騎" => Yaku::Sianke(SiankeWait::Danqi),
-        "大三元" => Yaku::Dasanyuan,
-        "小四喜" => Yaku::Sixihu(Sixihu::Little),
-        "大四喜" => Yaku::Sixihu(Sixihu::Big),
-        "字一色" => Yaku::Ziyise,
-        "緑一色" => Yaku::Lvyise,
-        "清老頭" => Yaku::Qinglaotou,
-        "四槓子" => Yaku::Sigangzi,
-        "九蓮宝燈" => Yaku::Jiulianbaodeng(JiulianWait::Single),
-        "純正九蓮宝燈" => Yaku::Jiulianbaodeng(JiulianWait::Nine),
-        "ドラ" => Yaku::Baopai,
-        "赤ドラ" => Yaku::Hongpai,
-        "裏ドラ" => Yaku::Fubaopai,
+        "立直" => HupaiName::Lizhi,
+        "ダブル立直" => HupaiName::DoubleLizhi,
+        "一発" => HupaiName::Yifa,
+        "海底摸月" => HupaiName::Haidi(Haidi::Haidimoyue),
+        "河底撈魚" => HupaiName::Haidi(Haidi::Hedilaoyu),
+        "嶺上開花" => HupaiName::Lingshang,
+        "槍槓" => HupaiName::Qianggang,
+        "門前清自摸和" => HupaiName::Menqianqing,
+        "平和" => HupaiName::Pinghu,
+        "断幺九" => HupaiName::Duanyaojiu,
+        "一盃口" => HupaiName::Yibeikou,
+        "三色同順" => HupaiName::Sansetongshun,
+        "一気通貫" => HupaiName::Yiqitongguan,
+        "混全帯幺九" => HupaiName::Hunquandaiyaojiu,
+        "七対子" => HupaiName::Qiduizi,
+        "対々和" => HupaiName::Duiduihu,
+        "三暗刻" => HupaiName::Sananke,
+        "三槓子" => HupaiName::Sangangzi,
+        "三色同刻" => HupaiName::Sansetongke,
+        "混老頭" => HupaiName::Hunlaotou,
+        "小三元" => HupaiName::Xiaosanyuan,
+        "混一色" => HupaiName::Hunyise,
+        "純全帯幺九" => HupaiName::Chunquandaiyaojiu,
+        "二盃口" => HupaiName::Erbeikou,
+        "清一色" => HupaiName::Qingyise,
+        "天和" => HupaiName::Tianhu(Tianhu::Tianhu),
+        "地和" => HupaiName::Tianhu(Tianhu::Dihu),
+        "国士無双" => HupaiName::Guoshiwushuang(GuoshiWait::Single),
+        "国士無双十三面" => HupaiName::Guoshiwushuang(GuoshiWait::Thirteen),
+        "四暗刻" => HupaiName::Sianke(SiankeWait::Shanpon),
+        "四暗刻単騎" => HupaiName::Sianke(SiankeWait::Danqi),
+        "大三元" => HupaiName::Dasanyuan,
+        "小四喜" => HupaiName::Sixihu(Sixihu::Little),
+        "大四喜" => HupaiName::Sixihu(Sixihu::Big),
+        "字一色" => HupaiName::Ziyise,
+        "緑一色" => HupaiName::Lvyise,
+        "清老頭" => HupaiName::Qinglaotou,
+        "四槓子" => HupaiName::Sigangzi,
+        "九蓮宝燈" => HupaiName::Jiulianbaodeng(JiulianWait::Single),
+        "純正九蓮宝燈" => HupaiName::Jiulianbaodeng(JiulianWait::Nine),
+        "ドラ" => HupaiName::Baopai,
+        "赤ドラ" => HupaiName::Hongpai,
+        "裏ドラ" => HupaiName::Fubaopai,
         _ => return None,
     })
 }

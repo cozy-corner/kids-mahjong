@@ -15,7 +15,7 @@ use crate::pai::{NPai, Pai, PaiKind};
 use crate::seat::{Seats, Wind};
 use crate::shoupai::PaiCounts;
 use crate::shoupai::{ShoupaiCounts, ShoupaiView};
-use crate::yaku::{Damanguan, DamanguanMultiple, Fanshu, Tianhu, Value, Yaku};
+use crate::yaku::{Damanguan, DamanguanMultiple, Fanshu, HupaiName, Tianhu, Value};
 pub use hudi::{Fu, HudiItem, HudiList, HudiRow};
 use hupai::FanshuList;
 use mianzi::Reading;
@@ -90,7 +90,7 @@ pub enum HuleDetail {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HuleResult {
     /// 成立した役と、それぞれの翻・役満の倍数。通常の和了ではドラ・赤ドラ・裏ドラも含み、役満の和了では役満の役だけを含む。
-    pub yaku: Vec<(Yaku, Value)>,
+    pub yaku: Vec<(HupaiName, Value)>,
     /// 翻と符の内訳、または役満の倍数。
     pub detail: HuleDetail,
     /// 和了者が受け取る基本の点数。積み棒・供託を含まない。
@@ -388,7 +388,7 @@ mod tests {
     use crate::shoupai::ShoupaiCounts;
     use crate::yaku::{FanpaiKind, Haidi, Sanyuanpai};
 
-    pub(super) type HanTable = &'static [(Yaku, u8)];
+    pub(super) type HanTable = &'static [(HupaiName, u8)];
 
     fn fanshu(n: u8) -> Value {
         Value::Fanshu(Fanshu::new(n.into()).unwrap())
@@ -668,7 +668,7 @@ mod tests {
         );
     }
 
-    fn yaku_of(h: &str, win: Win, param: &HuleParam) -> Vec<(Yaku, Value)> {
+    fn yaku_of(h: &str, win: Win, param: &HuleParam) -> Vec<(HupaiName, Value)> {
         hule(&shoupai(h), win, param).unwrap().unwrap().yaku
     }
 
@@ -683,7 +683,7 @@ mod tests {
         let r = hule(&shoupai("m123p456s789m11z33*"), win, &p)
             .unwrap()
             .unwrap();
-        assert_eq!(r.yaku, [(Yaku::Lizhi, fanshu(1))]);
+        assert_eq!(r.yaku, [(HupaiName::Lizhi, fanshu(1))]);
         assert_eq!((r.value(), r.defen), (total(1, 40), 1300));
     }
 
@@ -722,7 +722,7 @@ mod tests {
         let h = shoupai("m2366p345678,s2-34");
         let win = Win::Rong(rong("m4", Relative::Next));
         let r = hule(&h, win, &param()).unwrap().unwrap();
-        assert_eq!(r.yaku, [(Yaku::Duanyaojiu, fanshu(1))]);
+        assert_eq!(r.yaku, [(HupaiName::Duanyaojiu, fanshu(1))]);
         let closed_only = HuleParam {
             rule: Rule {
                 open_duanyao: false,
@@ -841,16 +841,19 @@ mod tests {
         let p = param();
         assert_eq!(
             yaku_of("m234p456s78z11s9,z3333", Win::Lingshang, &p),
-            [(Yaku::Lingshang, fanshu(1)), (Yaku::Menqianqing, fanshu(1))]
+            [
+                (HupaiName::Lingshang, fanshu(1)),
+                (HupaiName::Menqianqing, fanshu(1))
+            ]
         );
         let m4 = rong("m4", Relative::Next);
         assert_eq!(
             yaku_of("m23p456s789m11z333", Win::Qianggang(m4), &p),
-            [(Yaku::Qianggang, fanshu(1))]
+            [(HupaiName::Qianggang, fanshu(1))]
         );
         assert_eq!(
             yaku_of("m23p456s789m11z333", Win::Hedilaoyu(m4), &p),
-            [(Yaku::Haidi(Haidi::Hedilaoyu), fanshu(1))]
+            [(HupaiName::Haidi(Haidi::Hedilaoyu), fanshu(1))]
         );
         assert_eq!(
             hule(&shoupai("m23p456s789m11z333"), Win::Rong(m4), &p),
@@ -867,9 +870,9 @@ mod tests {
         assert_eq!(
             r.yaku,
             [
-                (Yaku::Pinghu, fanshu(1)),
-                (Yaku::Duanyaojiu, fanshu(1)),
-                (Yaku::Yibeikou, fanshu(1))
+                (HupaiName::Pinghu, fanshu(1)),
+                (HupaiName::Duanyaojiu, fanshu(1)),
+                (HupaiName::Yibeikou, fanshu(1))
             ]
         );
         assert_eq!((r.value(), r.defen), (total(3, 30), 3900));
@@ -878,12 +881,13 @@ mod tests {
 
     #[test]
     fn higher_reading_wins_among_yaku() {
-        const RED: Yaku = Yaku::Fanpai(FanpaiKind::Sanyuanpai(crate::yaku::Sanyuanpai::Red));
+        const RED: HupaiName =
+            HupaiName::Fanpai(FanpaiKind::Sanyuanpai(crate::yaku::Sanyuanpai::Red));
         let cases: [(&str, &str, HanTable, u8, i32); 6] = [
             (
                 "m223344p556677s8",
                 "s8",
-                &[(Yaku::Duanyaojiu, 1), (Yaku::Erbeikou, 3)],
+                &[(HupaiName::Duanyaojiu, 1), (HupaiName::Erbeikou, 3)],
                 40,
                 8000,
             ),
@@ -891,9 +895,9 @@ mod tests {
                 "m2234455p234s234",
                 "m3",
                 &[
-                    (Yaku::Duanyaojiu, 1),
-                    (Yaku::Yibeikou, 1),
-                    (Yaku::Sansetongshun, 2),
+                    (HupaiName::Duanyaojiu, 1),
+                    (HupaiName::Yibeikou, 1),
+                    (HupaiName::Sansetongshun, 2),
                 ],
                 40,
                 8000,
@@ -901,7 +905,7 @@ mod tests {
             (
                 "m111222333p8999",
                 "p7",
-                &[(Yaku::Yibeikou, 1), (Yaku::Chunquandaiyaojiu, 3)],
+                &[(HupaiName::Yibeikou, 1), (HupaiName::Chunquandaiyaojiu, 3)],
                 40,
                 8000,
             ),
@@ -910,9 +914,9 @@ mod tests {
                 "m111222333p7899",
                 "p9",
                 &[
-                    (Yaku::Pinghu, 1),
-                    (Yaku::Yibeikou, 1),
-                    (Yaku::Chunquandaiyaojiu, 3),
+                    (HupaiName::Pinghu, 1),
+                    (HupaiName::Yibeikou, 1),
+                    (HupaiName::Chunquandaiyaojiu, 3),
                 ],
                 30,
                 8000,
@@ -920,7 +924,7 @@ mod tests {
             (
                 "s1112223335578",
                 "s9",
-                &[(Yaku::Sananke, 2), (Yaku::Qingyise, 6)],
+                &[(HupaiName::Sananke, 2), (HupaiName::Qingyise, 6)],
                 50,
                 16000,
             ),
@@ -964,14 +968,17 @@ mod tests {
         assert_eq!(
             r.yaku,
             [
-                (Yaku::DoubleLizhi, fanshu(2)),
-                (Yaku::Yifa, fanshu(1)),
-                (Yaku::Haidi(Haidi::Haidimoyue), fanshu(1)),
-                (Yaku::Menqianqing, fanshu(1)),
-                (Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::East)), fanshu(1)),
-                (Yaku::Baopai, fanshu(6)),
-                (Yaku::Hongpai, fanshu(1)),
-                (Yaku::Fubaopai, fanshu(2)),
+                (HupaiName::DoubleLizhi, fanshu(2)),
+                (HupaiName::Yifa, fanshu(1)),
+                (HupaiName::Haidi(Haidi::Haidimoyue), fanshu(1)),
+                (HupaiName::Menqianqing, fanshu(1)),
+                (
+                    HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Wind::East)),
+                    fanshu(1)
+                ),
+                (HupaiName::Baopai, fanshu(6)),
+                (HupaiName::Hongpai, fanshu(1)),
+                (HupaiName::Fubaopai, fanshu(2)),
             ]
         );
         assert_eq!(r.value(), total(15, 40));
@@ -1024,7 +1031,7 @@ mod tests {
         h: &str,
         win: Win,
         param: &HuleParam,
-        yaku: &[(Yaku, u8)],
+        yaku: &[(HupaiName, u8)],
         value: (u8, u8),
         defen: i32,
         fenpei: [i32; 4],
@@ -1043,7 +1050,7 @@ mod tests {
             "m22s888p34,z222+2,z4444",
             Win::Rong(rong("p5", Relative::Across)),
             &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
-            &[(Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1)],
+            &[(HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1)],
             (1, 80),
             3900,
             [3900, 0, -3900, 0],
@@ -1058,8 +1065,8 @@ mod tests {
             Win::Rong(rong("p5", Relative::Prev)),
             &seats_param(Rule::default(), Wind::South, Wind::South, "m6"),
             &[
-                (Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1),
-                (Yaku::Fanpai(FanpaiKind::Menfeng(Wind::South)), 1),
+                (HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1),
+                (HupaiName::Fanpai(FanpaiKind::Menfeng(Wind::South)), 1),
             ],
             (2, 80),
             5200,
@@ -1075,9 +1082,9 @@ mod tests {
             Win::Zimo,
             &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
             &[
-                (Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1),
-                (Yaku::Fanpai(FanpaiKind::Menfeng(Wind::East)), 1),
-                (Yaku::Hunquandaiyaojiu, 1),
+                (HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1),
+                (HupaiName::Fanpai(FanpaiKind::Menfeng(Wind::East)), 1),
+                (HupaiName::Hunquandaiyaojiu, 1),
             ],
             (3, 80),
             12000,
@@ -1092,7 +1099,7 @@ mod tests {
             "p88m123s99,s6666,z2222",
             Win::Rong(rong("s9", Relative::Across)),
             &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
-            &[(Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1)],
+            &[(HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1)],
             (1, 90),
             4400,
             [4400, 0, -4400, 0],
@@ -1107,8 +1114,8 @@ mod tests {
             Win::Rong(rong("s9", Relative::Prev)),
             &seats_param(Rule::default(), Wind::South, Wind::South, "m6"),
             &[
-                (Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1),
-                (Yaku::Fanpai(FanpaiKind::Menfeng(Wind::South)), 1),
+                (HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1),
+                (HupaiName::Fanpai(FanpaiKind::Menfeng(Wind::South)), 1),
             ],
             (2, 90),
             5800,
@@ -1124,9 +1131,15 @@ mod tests {
             Win::Zimo,
             &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
             &[
-                (Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1),
-                (Yaku::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::White)), 1),
-                (Yaku::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::Green)), 1),
+                (HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1),
+                (
+                    HupaiName::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::White)),
+                    1,
+                ),
+                (
+                    HupaiName::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::Green)),
+                    1,
+                ),
             ],
             (3, 90),
             12000,
@@ -1141,7 +1154,7 @@ mod tests {
             "m22p345s67,z2222,s9999",
             Win::Rong(rong("s8", Relative::Across)),
             &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
-            &[(Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1)],
+            &[(HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1)],
             (1, 100),
             4800,
             [4800, 0, -4800, 0],
@@ -1156,8 +1169,8 @@ mod tests {
             Win::Rong(rong("s8", Relative::Prev)),
             &seats_param(Rule::default(), Wind::South, Wind::South, "m6"),
             &[
-                (Yaku::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1),
-                (Yaku::Fanpai(FanpaiKind::Menfeng(Wind::South)), 1),
+                (HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1),
+                (HupaiName::Fanpai(FanpaiKind::Menfeng(Wind::South)), 1),
             ],
             (2, 100),
             6400,
@@ -1172,7 +1185,7 @@ mod tests {
             "z11m999p243,s1111,s9999",
             Win::Zimo,
             &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
-            &[(Yaku::Menqianqing, 1), (Yaku::Sananke, 2)],
+            &[(HupaiName::Menqianqing, 1), (HupaiName::Sananke, 2)],
             (3, 100),
             12000,
             [12000, -4000, -4000, -4000],
@@ -1186,7 +1199,10 @@ mod tests {
             "m234z1177,p1111,s9999",
             Win::Rong(rong("z7", Relative::Across)),
             &seats_param(Rule::default(), Wind::East, Wind::East, "m6"),
-            &[(Yaku::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::Red)), 1)],
+            &[(
+                HupaiName::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::Red)),
+                1,
+            )],
             (1, 110),
             5300,
             [5300, 0, -5300, 0],
@@ -1201,8 +1217,14 @@ mod tests {
             Win::Rong(rong("z7", Relative::Prev)),
             &seats_param(Rule::default(), Wind::South, Wind::South, "m6"),
             &[
-                (Yaku::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::White)), 1),
-                (Yaku::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::Red)), 1),
+                (
+                    HupaiName::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::White)),
+                    1,
+                ),
+                (
+                    HupaiName::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::Red)),
+                    1,
+                ),
             ],
             (2, 110),
             7100,
@@ -1218,8 +1240,11 @@ mod tests {
             Win::Zimo,
             &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
             &[
-                (Yaku::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::White)), 1),
-                (Yaku::Sangangzi, 2),
+                (
+                    HupaiName::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::White)),
+                    1,
+                ),
+                (HupaiName::Sangangzi, 2),
             ],
             (3, 110),
             12000,
@@ -1242,7 +1267,7 @@ mod tests {
                 Wind::South,
                 "m6",
             ),
-            &[(Yaku::Duanyaojiu, 1)],
+            &[(HupaiName::Duanyaojiu, 1)],
             (1, 40),
             1300,
             [0, 1300, 0, -1300],
@@ -1265,9 +1290,9 @@ mod tests {
                 "m6",
             ),
             &[
-                (Yaku::Menqianqing, 1),
-                (Yaku::Fanpai(FanpaiKind::Menfeng(Wind::East)), 1),
-                (Yaku::Yibeikou, 1),
+                (HupaiName::Menqianqing, 1),
+                (HupaiName::Fanpai(FanpaiKind::Menfeng(Wind::East)), 1),
+                (HupaiName::Yibeikou, 1),
             ],
             (3, 30),
             6000,

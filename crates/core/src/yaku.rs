@@ -93,7 +93,7 @@ pub enum Sixihu {
 
 /// 役。役満の種類や、役の細かい成立の違いは、バリアントの値で区別する。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Yaku {
+pub enum HupaiName {
     /// 立直。
     Lizhi,
     /// ダブル立直。
