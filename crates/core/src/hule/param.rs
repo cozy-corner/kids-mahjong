@@ -1,10 +1,10 @@
 use std::fmt;
 
 use crate::fulou::Relative;
+use crate::hupai::Tianhu;
 use crate::pai::Pai;
 use crate::rule::Rule;
 use crate::seat::Wind;
-use crate::yaku::Tianhu;
 
 const MAX_BAOPAI: usize = 5;
 

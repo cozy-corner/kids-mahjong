@@ -1,9 +1,9 @@
 use super::hudi::Fu;
 use super::param::Jicun;
 use crate::fulou::Relative;
+use crate::hupai::{Damanguan, DamanguanMultiple, Fanshu};
 use crate::rule::Rule;
 use crate::seat::{Seats, Wind};
-use crate::yaku::{Damanguan, DamanguanMultiple, Fanshu};
 
 const MANGAN: i32 = 2000;
 

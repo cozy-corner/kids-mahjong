@@ -2,9 +2,9 @@ use super::hupai::{PaiSet, kezi, n_gangzi};
 use super::mianzi::{Mianzi, Reading, Shape};
 use super::param::{Completion, Win};
 use crate::fulou::{Fulou, Relative};
+use crate::hupai::{DamanguanMultiple, GuoshiWait, HupaiName, JiulianWait, SiankeWait, Sixihu};
 use crate::pai::{PaiKind, Zipai};
 use crate::shoupai::PaiCounts;
-use crate::yaku::{DamanguanMultiple, GuoshiWait, HupaiName, JiulianWait, SiankeWait, Sixihu};
 
 const SINGLE: DamanguanMultiple = DamanguanMultiple::Single;
 const DOUBLE: DamanguanMultiple = DamanguanMultiple::Double;
@@ -188,12 +188,12 @@ mod tests {
         HuleError, HuleParam, HuleResult, HuleValue, Jicun, Lizhi, LizhiKind, Rong, Win, hule,
     };
     use super::*;
+    use crate::hupai::{Damanguan, Tianhu, Value};
     use crate::pai::Pai;
     use crate::rule::Rule;
     use crate::seat::{Seats, Wind};
     use crate::shoupai::Shoupai;
     use crate::shoupai::ShoupaiView;
-    use crate::yaku::{Damanguan, Tianhu, Value};
 
     fn hule_with(shoupai: &str, rong: Option<&str>, rule: Rule, baopai: &str) -> HuleResult {
         let param = HuleParam::new(
