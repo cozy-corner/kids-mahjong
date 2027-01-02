@@ -10,7 +10,7 @@ fn all_hule_cases() {
     let mut checked = 0;
     for (i, c) in cases.iter().enumerate() {
         let n = c.shoupai.to_notation();
-        let actual = hule(&c.shoupai, c.win, &c.param).unwrap();
+        let actual = hule(&c.shoupai, c.hule_kind, &c.param).unwrap();
         match (&c.expected, actual) {
             (None, actual) => assert_eq!(actual, None, "#{i} {n}"),
             (Some(e), Some(a)) => {
@@ -30,7 +30,7 @@ fn all_hule_cases() {
                     assert_eq!(rounded, u32::from(hudi.fu().get()), "hudi #{i} {n}");
                 }
             }
-            (Some(_), None) => panic!("no win #{i} {n}"),
+            (Some(_), None) => panic!("no hule_kind #{i} {n}"),
         }
         checked += 1;
     }

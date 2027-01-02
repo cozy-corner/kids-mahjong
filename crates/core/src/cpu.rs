@@ -8,7 +8,7 @@ pub use player_0201::Player0201;
 
 use crate::fulou::{FulouMianzi, Gang, Relative};
 use crate::game::{self, Response};
-use crate::hule::Win;
+use crate::hule::Hule;
 use crate::message::{
     Dapai as DapaiMessage, Fulou as FulouMessage, Gang as GangMessage, Message, Reply, Zimo,
 };
@@ -19,8 +19,8 @@ use crate::shoupai::{Dapai, DapaiKind, Shoupai, WaitingZimo, dapai_shoupai};
 
 /// CPU の判断。
 pub trait Strategy {
-    /// 和了するか。`win` は和了の種類で、ツモもロンも含む。
-    fn select_hule(&self, player: &player::Player, win: Win) -> bool;
+    /// 和了するか。`hule_kind` は和了の種類で、ツモもロンも含む。
+    fn select_hule(&self, player: &player::Player, hule_kind: Hule) -> bool;
 
     /// 九種九牌で流局にするか。
     fn select_pingju(&self, player: &player::Player) -> bool;
@@ -87,7 +87,7 @@ fn action_zimo(
 ) -> Reply {
     if zimo.menfeng != player.menfeng() {
         Reply::None
-    } else if strategy.select_hule(player, player.zimo_win(gangzimo)) {
+    } else if strategy.select_hule(player, player.zimo_hule(gangzimo)) {
         Reply::Hule
     } else if strategy.select_pingju(player) {
         Reply::Daopai
@@ -153,8 +153,8 @@ fn declares_daopai(strategy: &impl Strategy, player: &player::Player) -> bool {
 
 fn wins_by_rong(strategy: &impl Strategy, player: &player::Player, msg: &Message) -> bool {
     player
-        .rong_win(msg)
-        .is_some_and(|win| strategy.select_hule(player, win))
+        .rong_hule(msg)
+        .is_some_and(|hule_kind| strategy.select_hule(player, hule_kind))
 }
 
 fn relative(own: Feng, other: Feng) -> Relative {

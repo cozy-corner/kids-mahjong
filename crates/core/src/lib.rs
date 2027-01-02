@@ -31,16 +31,16 @@ pub use fulou::{
 pub use game::{Game, Player, Response, State, Step, StepError, Utterance};
 pub use he::{He, HeDapai};
 pub use hule::{
-    Fu, HudiItem, HudiList, HudiRow, HuleDetail, HuleError, HuleParam, HuleParamError, HuleResult,
-    HuleValue, Jicun, Lizhi, LizhiKind, Rong, Win, hule,
+    Fu, HudiItem, HudiList, HudiRow, Hule, HuleDetail, HuleError, HuleParam, HuleParamError,
+    HuleResult, HuleValue, Jicun, Lizhi, LizhiKind, Rong, hule,
 };
 pub use hupai::{
     Damanguan, DamanguanMultiple, FanpaiKind, Fanshu, GuoshiWait, Haidi, HupaiName, JiulianWait,
     Sanyuanpai, SiankeWait, Sixihu, Tianhu, Value,
 };
 pub use message::{
-    Dapai as DapaiMessage, Fulou as FulouMessage, Gang as GangMessage, Hule, Jieju, Kaigang, Kaiju,
-    Message, Pingju, PingjuKind, Placing, Qipai, QipaiAll, Reply, Zimo, ZimoAll,
+    Dapai as DapaiMessage, Fulou as FulouMessage, Gang as GangMessage, Hule as HuleMessage, Jieju,
+    Kaigang, Kaiju, Message, Pingju, PingjuKind, Placing, Qipai, QipaiAll, Reply, Zimo, ZimoAll,
 };
 pub use pai::{Pai, PaiKind, ParseError, Rank, Shupai, Suit, Zipai};
 pub use rng::{Rng, Seed};

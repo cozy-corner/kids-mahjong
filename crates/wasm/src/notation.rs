@@ -881,9 +881,9 @@ mod tests {
         SimultaneousWins, StartingDefen,
     };
     use mahjong_core::{
-        GangMessage, Hule, HuleParam, HuleResult, Jicun, Jieju, Jushu, Kaigang, Kaiju, Pingju,
-        Placing, PlayerId, Players, QipaiAll, Relative, Rong, Round, Seats, Shoupai as CoreShoupai,
-        WaitingZimo, Win, ZimoAll, hule,
+        GangMessage, Hule, HuleMessage, HuleParam, HuleResult, Jicun, Jieju, Jushu, Kaigang, Kaiju,
+        Pingju, Placing, PlayerId, Players, QipaiAll, Relative, Rong, Round, Seats,
+        Shoupai as CoreShoupai, WaitingZimo, ZimoAll, hule,
     };
     use serde_json::{Value as Json, json};
 
@@ -1070,18 +1070,22 @@ mod tests {
             Jicun::default(),
         )
         .unwrap();
-        let win = Win::Rong(Rong {
+        let hule_kind = Hule::Rong(Rong {
             pai: pai(win),
             from: Relative::Across,
         });
-        hule(&CoreShoupai::from_notation(shoupai).unwrap(), win, &param)
-            .unwrap()
-            .unwrap()
+        hule(
+            &CoreShoupai::from_notation(shoupai).unwrap(),
+            hule_kind,
+            &param,
+        )
+        .unwrap()
+        .unwrap()
     }
 
     #[test]
     fn the_end_of_a_hand_is_written() {
-        let hule = Message::Hule(Hule {
+        let hule = Message::Hule(HuleMessage {
             menfeng: Feng::West,
             shoupai: waiting("m123p456s789z1112").zimo(pai("z2")),
             baojia: Some(Feng::East),

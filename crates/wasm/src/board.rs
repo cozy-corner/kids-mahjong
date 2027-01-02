@@ -99,7 +99,7 @@ mod tests {
     use mahjong_core::rule::Rule;
     use mahjong_core::{
         Damanguan, DamanguanMultiple, Dapai, DapaiFrom, DapaiKind, DapaiMessage, FulouMessage,
-        Hule, HuleDetail, HuleResult, Jicun, Jushu, Kaigang, Kaiju, Message, Pai, Pingju,
+        HuleDetail, HuleMessage, HuleResult, Jicun, Jushu, Kaigang, Kaiju, Message, Pai, Pingju,
         PingjuKind, PlayerId, Qipai, Round, Seats, Shoupai as CoreShoupai, Zimo,
     };
 
@@ -263,7 +263,7 @@ mod tests {
                 panic!("ツモ待ちでない");
             };
             let mut core = dealt();
-            core.apply(&Message::Hule(Hule {
+            core.apply(&Message::Hule(HuleMessage {
                 menfeng: Feng::South,
                 shoupai: shoupai.zimo(pai("z2")),
                 baojia,

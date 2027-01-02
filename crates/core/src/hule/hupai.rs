@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use super::hudi::Hudi;
 use super::mianzi::{Mianzi, Shape};
-use super::param::{Completion, HuleParam, LizhiKind, Win};
+use super::param::{Completion, Hule, HuleParam, LizhiKind};
 use super::sum_fanshu;
 use crate::hupai::{FanpaiKind, Fanshu, Haidi, HupaiName, Sanyuanpai};
 use crate::pai::{Pai, PaiKind, Rank, Suit, Zipai};
@@ -15,7 +15,7 @@ const SIX: Fanshu = Fanshu::new(6).unwrap();
 
 pub(super) type FanshuList = Vec<(HupaiName, Fanshu)>;
 
-pub(super) fn pre_hupai(param: &HuleParam, win: Win) -> FanshuList {
+pub(super) fn pre_hupai(param: &HuleParam, hule_kind: Hule) -> FanshuList {
     let mut hupai = Vec::new();
     if let Some(lizhi) = &param.lizhi {
         hupai.push(match lizhi.kind {
@@ -26,12 +26,12 @@ pub(super) fn pre_hupai(param: &HuleParam, win: Win) -> FanshuList {
             hupai.push((HupaiName::Yifa, ONE));
         }
     }
-    match win {
-        Win::Haidimoyue => hupai.push((HupaiName::Haidi(Haidi::Haidimoyue), ONE)),
-        Win::Hedilaoyu(_) => hupai.push((HupaiName::Haidi(Haidi::Hedilaoyu), ONE)),
-        Win::Lingshang => hupai.push((HupaiName::Lingshang, ONE)),
-        Win::Qianggang(_) => hupai.push((HupaiName::Qianggang, ONE)),
-        Win::Zimo | Win::Tianhu(_) | Win::Rong(_) => {}
+    match hule_kind {
+        Hule::Haidimoyue => hupai.push((HupaiName::Haidi(Haidi::Haidimoyue), ONE)),
+        Hule::Hedilaoyu(_) => hupai.push((HupaiName::Haidi(Haidi::Hedilaoyu), ONE)),
+        Hule::Lingshang => hupai.push((HupaiName::Lingshang, ONE)),
+        Hule::Qianggang(_) => hupai.push((HupaiName::Qianggang, ONE)),
+        Hule::Zimo | Hule::Tianhu(_) | Hule::Rong(_) => {}
     }
     hupai
 }
@@ -320,10 +320,10 @@ mod tests {
     use crate::shoupai::Shoupai;
     use crate::shoupai::ShoupaiView;
 
-    fn win(rong: Option<&str>) -> Win {
+    fn hule_kind(rong: Option<&str>) -> Hule {
         match rong {
-            None => Win::Zimo,
-            Some(s) => Win::Rong(Rong {
+            None => Hule::Zimo,
+            Some(s) => Hule::Rong(Rong {
                 pai: Pai::parse(&s[..2]).unwrap(),
                 from: match &s[2..] {
                     "+" => Relative::Next,
@@ -344,7 +344,12 @@ mod tests {
             Jicun::default(),
         )
         .unwrap();
-        let r = hule(&Shoupai::from_notation(shoupai).unwrap(), win(rong), &param).unwrap()?;
+        let r = hule(
+            &Shoupai::from_notation(shoupai).unwrap(),
+            hule_kind(rong),
+            &param,
+        )
+        .unwrap()?;
         Some(
             r.hupai
                 .into_iter()

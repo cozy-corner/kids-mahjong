@@ -4,7 +4,7 @@ use crate::board::Board;
 use crate::choice::{self, Diyizimo, NGang, NengRong};
 use crate::fulou::{Chi, Daminggang, Gang, Peng, Relative};
 use crate::he::He;
-use crate::hule::{Rong, Win};
+use crate::hule::{Hule, Rong};
 use crate::hupai::Tianhu;
 use crate::message::{Dapai as DapaiMessage, Gang as GangMessage, Kaiju, Message};
 use crate::pai::Pai;
@@ -174,24 +174,24 @@ impl Player {
     }
 
     /// 自席のツモでの和了の種類。`gangzimo` は、嶺上牌のツモか。
-    pub fn zimo_win(&self, gangzimo: bool) -> Win {
+    pub fn zimo_hule(&self, gangzimo: bool) -> Hule {
         if gangzimo {
-            Win::Lingshang
+            Hule::Lingshang
         } else if self.diyizimo == Diyizimo::Yes {
-            Win::Tianhu(if self.menfeng() == Feng::East {
+            Hule::Tianhu(if self.menfeng() == Feng::East {
                 Tianhu::Tianhu
             } else {
                 Tianhu::Dihu
             })
         } else if self.model.paishu().is_empty() {
-            Win::Haidimoyue
+            Hule::Haidimoyue
         } else {
-            Win::Zimo
+            Hule::Zimo
         }
     }
 
     /// 他家の打牌か加槓でのロンの種類。ロンできる通知でなければ `None`。
-    pub fn rong_win(&self, message: &Message) -> Option<Win> {
+    pub fn rong_hule(&self, message: &Message) -> Option<Hule> {
         let own = self.menfeng();
         let rong = |pai, menfeng| Rong {
             pai,
@@ -201,13 +201,15 @@ impl Player {
             Message::Dapai(dapai) if dapai.menfeng != own => {
                 let rong = rong(dapai.dapai.pai, dapai.menfeng);
                 Some(if self.model.paishu().is_empty() {
-                    Win::Hedilaoyu(rong)
+                    Hule::Hedilaoyu(rong)
                 } else {
-                    Win::Rong(rong)
+                    Hule::Rong(rong)
                 })
             }
             Message::Gang(gang) if gang.menfeng != own => match gang.m {
-                Gang::Jiagang(jiagang) => Some(Win::Qianggang(rong(jiagang.added(), gang.menfeng))),
+                Gang::Jiagang(jiagang) => {
+                    Some(Hule::Qianggang(rong(jiagang.added(), gang.menfeng)))
+                }
                 Gang::Angang(_) => None,
             },
             _ => None,
@@ -266,11 +268,11 @@ impl Player {
     }
 
     /// 和了できるか。ロンは、フリテンでないときだけ。
-    pub fn allow_hule(&self, shoupai: &Shoupai, win: Win) -> bool {
+    pub fn allow_hule(&self, shoupai: &Shoupai, hule_kind: Hule) -> bool {
         choice::allow_hule(
             &self.rule,
             shoupai,
-            win,
+            hule_kind,
             self.model.round().zhuangfeng,
             self.menfeng(),
             self.neng_rong,
@@ -558,8 +560,8 @@ mod tests {
         assert_eq!(player(0, "m135p246s789z1234").hulepai(), []);
     }
 
-    fn rong(s: &str) -> Win {
-        Win::Rong(Rong {
+    fn rong(s: &str) -> Hule {
+        Hule::Rong(Rong {
             pai: pai(s),
             from: Relative::Across,
         })
@@ -603,8 +605,8 @@ mod tests {
         let mut player = player(0, "m123p456s789z1122");
         let last = shouqie_dapai(OTHER, "z2");
         let allowed = |player: &Player| {
-            let win = player.rong_win(&last).unwrap();
-            player.allow_hule(player.shoupai(), win)
+            let hule_kind = player.rong_hule(&last).unwrap();
+            player.allow_hule(player.shoupai(), hule_kind)
         };
         assert!(!allowed(&player));
         for _ in 0..70 {
