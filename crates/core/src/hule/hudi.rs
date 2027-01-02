@@ -310,7 +310,7 @@ pub(super) fn hudi_list(
         let at = pool.iter().position(|&t| t == hulepai);
         pool.remove(at.expect("the hand holds the drawn tile"));
     }
-    let first_fulou = mianzi.len() - shoupai.melds().len();
+    let first_fulou = mianzi.len() - shoupai.fulou_list().len();
     let mut taken: Vec<Option<Vec<Pai>>> = vec![None; mianzi.len()];
     let rows = parts
         .iter()
@@ -330,7 +330,7 @@ pub(super) fn hudi_list(
             let pai = taken[i]
                 .get_or_insert_with(|| match i.checked_sub(first_fulou) {
                     Some(m) => {
-                        let mut pai: Vec<Pai> = shoupai.melds()[m].pai().into_iter().collect();
+                        let mut pai: Vec<Pai> = shoupai.fulou_list()[m].pai().into_iter().collect();
                         pai.sort_by_key(|t| (t.kind(), !t.is_hongpai()));
                         pai
                     }
@@ -351,7 +351,7 @@ pub(super) fn hudi_list(
                 fu: p.fu,
                 pai,
                 hulepai,
-                fulou: i.checked_sub(first_fulou).map(|m| shoupai.melds()[m]),
+                fulou: i.checked_sub(first_fulou).map(|m| shoupai.fulou_list()[m]),
                 yaojiu: matches!(m.shape, Shape::Kezi(_) | Shape::Gangzi(_))
                     && m.shape.has_yaojiu(),
             }
@@ -375,7 +375,7 @@ mod tests {
     fn fu_list(shoupai: &str, win: &str, completion: Completion, rule: &Rule) -> Vec<u8> {
         let shoupai = Shoupai::from_notation(shoupai).unwrap();
         let win = Pai::parse(win).unwrap().kind();
-        hule_mianzi_yiban(shoupai.kind_counts(), &shoupai.melds(), win)
+        hule_mianzi_yiban(shoupai.kind_counts(), &shoupai.fulou_list(), win)
             .iter()
             .map(|g| {
                 get_hudi(g, completion, Wind::East, Wind::East, rule)
@@ -405,7 +405,7 @@ mod tests {
         );
         let shoupai = Shoupai::from_notation("m2366p234456s789m4").unwrap();
         let win = Pai::parse("m4").unwrap().kind();
-        let g = &hule_mianzi_yiban(shoupai.kind_counts(), &shoupai.melds(), win)[0];
+        let g = &hule_mianzi_yiban(shoupai.kind_counts(), &shoupai.fulou_list(), win)[0];
         let (rong, _) = get_hudi(g, Completion::Rong, Wind::East, Wind::South, &rule);
         assert_eq!((rong.fu.get(), rong.pinghu), (30, true));
     }

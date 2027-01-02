@@ -301,7 +301,11 @@ pub(crate) fn shoupai(shoupai: &impl ShoupaiView) -> Shoupai {
     Shoupai {
         bingpai: pai(&bingpai),
         zimo: zimo.map(|t| t.to_string()),
-        fulou: shoupai.melds().iter().map(ToString::to_string).collect(),
+        fulou: shoupai
+            .fulou_list()
+            .iter()
+            .map(ToString::to_string)
+            .collect(),
         lizhi: shoupai.is_lizhi(),
     }
 }
@@ -313,7 +317,11 @@ pub(crate) fn hidden(shoupai: &OpenShoupai) -> Shoupai {
     Shoupai {
         bingpai: vec!["_".to_string(); bingpai],
         zimo: zimo.then(|| "_".to_string()),
-        fulou: shoupai.melds().iter().map(ToString::to_string).collect(),
+        fulou: shoupai
+            .fulou_list()
+            .iter()
+            .map(ToString::to_string)
+            .collect(),
         lizhi: shoupai.is_lizhi(),
     }
 }

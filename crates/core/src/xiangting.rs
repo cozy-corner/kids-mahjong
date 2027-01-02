@@ -245,7 +245,7 @@ pub fn xiangting_yiban(shoupai: &impl ShoupaiView) -> Xiangting {
 /// 国士無双の向聴数を返す。副露があれば `None`。
 pub fn xiangting_guoshi(shoupai: &impl ShoupaiView) -> Option<Xiangting> {
     shoupai
-        .melds()
+        .fulou_list()
         .is_empty()
         .then(|| guoshi(shoupai.kind_counts()))
 }
@@ -253,7 +253,7 @@ pub fn xiangting_guoshi(shoupai: &impl ShoupaiView) -> Option<Xiangting> {
 /// 七対子の向聴数を返す。副露があれば `None`。
 pub fn xiangting_qidui(shoupai: &impl ShoupaiView) -> Option<Xiangting> {
     shoupai
-        .melds()
+        .fulou_list()
         .is_empty()
         .then(|| qidui(shoupai.kind_counts()))
 }

@@ -299,8 +299,8 @@ fn shoupai(shoupai: &str, lizhi: bool) -> Shoupai {
     if !lizhi {
         return Shoupai::from_notation(shoupai).unwrap();
     }
-    let (bingpai, melds) = shoupai.split_at(shoupai.find(',').unwrap_or(shoupai.len()));
-    Shoupai::from_notation(&format!("{bingpai}*{melds}")).unwrap()
+    let (bingpai, fulou) = shoupai.split_at(shoupai.find(',').unwrap_or(shoupai.len()));
+    Shoupai::from_notation(&format!("{bingpai}*{fulou}")).unwrap()
 }
 
 #[allow(dead_code)]

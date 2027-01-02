@@ -72,7 +72,7 @@ pub(super) fn enter(mut ju: Ju, lunban: Wind, result: DapaiResult, shared: &mut 
 fn is_four_gang_draw(ju: &Ju) -> bool {
     let n_gang = |wind| {
         ju.shoupai[wind]
-            .melds()
+            .fulou_list()
             .iter()
             .filter(|fulou| !matches!(fulou, Fulou::Chi(_) | Fulou::Peng(_)))
             .count()

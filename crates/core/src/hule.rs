@@ -159,14 +159,14 @@ fn check_situation(
     if param.lizhi.as_ref().is_some_and(|r| r.yifa) && win == Win::Lingshang {
         return Err(HuleError::YifaOnLingshang);
     }
-    if win == Win::Lingshang && !shoupai.melds().iter().any(is_gang) {
+    if win == Win::Lingshang && !shoupai.fulou_list().iter().any(is_gang) {
         return Err(HuleError::LingshangWithoutGang);
     }
     if let Win::Tianhu(tianhu) = win {
         if (tianhu == Tianhu::Tianhu) != (param.menfeng == Wind::East) {
             return Err(HuleError::TianhuSeat);
         }
-        if param.lizhi.is_some() || !shoupai.melds().is_empty() || param.baopai.len() > 1 {
+        if param.lizhi.is_some() || !shoupai.fulou_list().is_empty() || param.baopai.len() > 1 {
             return Err(HuleError::TianhuInterrupted);
         }
     }
@@ -183,13 +183,13 @@ fn winning_counts(shoupai: &impl ShoupaiView, win: Win) -> Result<(PaiCounts, Pa
         return Err(HuleError::PaiCount);
     }
     let kind = pai.kind();
-    let in_melds = shoupai
-        .melds()
+    let in_fulou = shoupai
+        .fulou_list()
         .iter()
         .flat_map(|m| m.pai())
         .filter(|t| t.kind() == kind)
         .count();
-    if usize::from(counts[kind].get()) + in_melds >= 4 {
+    if usize::from(counts[kind].get()) + in_fulou >= 4 {
         return Err(HuleError::FifthPai);
     }
     counts[kind] = counts[kind]
@@ -209,20 +209,20 @@ pub fn hule(
     let (counts, hulepai) = winning_counts(shoupai, win)?;
     let rong = win.rong();
     let mut pai = shoupai.bingpai_pai();
-    pai.extend(shoupai.melds().iter().flat_map(|m| m.pai()));
+    pai.extend(shoupai.fulou_list().iter().flat_map(|m| m.pai()));
     pai.extend(rong.map(|r| r.pai));
     let situational = hupai::pre_hupai(param, win);
     let baopai = hupai::post_hupai(&pai, param);
     let pai_set = hupai::PaiSet::new(&pai);
 
-    let melds = shoupai.melds();
-    let readings = mianzi::hule_mianzi(&counts, &melds, hulepai.kind());
-    let shape = damanguan::shape_damanguan(&counts, &melds, hulepai.kind());
+    let fulou = shoupai.fulou_list();
+    let readings = mianzi::hule_mianzi(&counts, &fulou, hulepai.kind());
+    let shape = damanguan::shape_damanguan(&counts, &fulou, hulepai.kind());
     let results = readings
         .iter()
         .filter_map(
             |reading| match damanguan::damanguan(reading, &pai_set, win) {
-                Some(damanguan) => Some(damanguan_result(damanguan, &melds, win, param)),
+                Some(damanguan) => Some(damanguan_result(damanguan, &fulou, win, param)),
                 None => regular_result(
                     reading,
                     &situational,
@@ -236,7 +236,7 @@ pub fn hule(
         )
         .chain(shape.map(|shape| {
             let damanguan = damanguan::Damanguan::with_shape(win, shape);
-            damanguan_result(damanguan, &melds, win, param)
+            damanguan_result(damanguan, &fulou, win, param)
         }));
     let mut best: Option<HuleResult> = None;
     for result in results {
@@ -311,7 +311,7 @@ fn regular_result(
 
 fn damanguan_result(
     damanguan: damanguan::Damanguan,
-    melds: &[Fulou],
+    fulou: &[Fulou],
     win: Win,
     param: &HuleParam,
 ) -> HuleResult {
@@ -342,7 +342,7 @@ fn damanguan_result(
         .iter()
         .filter(|_| rule.damanguan_baojia)
         .find_map(|&(y, n)| {
-            let from = damanguan::baojia(melds, y)?;
+            let from = damanguan::baojia(fulou, y)?;
             Some(defen::Baojia {
                 baojia: param.menfeng.shift(from),
                 count: n,
@@ -373,9 +373,9 @@ pub(crate) fn n_hule_mianzi(shoupai: &impl ShoupaiView, win: PaiKind) -> usize {
         return 0;
     };
     counts[win] = more;
-    let melds = shoupai.melds();
-    let shape = damanguan::shape_damanguan(&counts, &melds, win);
-    mianzi::hule_mianzi(&counts, &melds, win).len() + usize::from(shape.is_some())
+    let fulou = shoupai.fulou_list();
+    let shape = damanguan::shape_damanguan(&counts, &fulou, win);
+    mianzi::hule_mianzi(&counts, &fulou, win).len() + usize::from(shape.is_some())
 }
 
 #[cfg(test)]
@@ -734,7 +734,7 @@ mod tests {
     }
 
     #[test]
-    fn only_the_rows_of_melds_carry_their_fulou() {
+    fn only_the_rows_of_fulou_carry_their_mianzi() {
         let win = Win::Rong(rong("m1", Relative::Across));
         let result = hule(&shoupai("m23z55,p222=,z7777,s333-"), win, &param())
             .unwrap()
@@ -742,14 +742,14 @@ mod tests {
         let HuleDetail::Fanshu { hudi, .. } = result.detail else {
             panic!("役満");
         };
-        let melds: Vec<_> = hudi
+        let fulou: Vec<_> = hudi
             .rows()
             .iter()
             .map(|r| (r.item(), r.fulou().map(|m| m.to_string())))
             .filter(|(_, m)| m.is_some())
             .collect();
         assert_eq!(
-            melds,
+            fulou,
             [
                 (HudiItem::FulouKezi, Some("p222=".to_string())),
                 (HudiItem::Ankezi, Some("z7777".to_string())),
@@ -1017,7 +1017,7 @@ mod tests {
         let mut counts = *shoupai.kind_counts();
         counts[win] = counts[win].checked_add(NPai::ONE).unwrap();
         assert_eq!(
-            mianzi::hule_mianzi_yiban(&counts, &shoupai.melds(), win).len(),
+            mianzi::hule_mianzi_yiban(&counts, &shoupai.fulou_list(), win).len(),
             1
         );
         assert_eq!(n_hule_mianzi(&shoupai, win), 2);

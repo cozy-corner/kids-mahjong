@@ -251,8 +251,8 @@ mod sealed {
 
     pub trait Sealed {
         fn bingpai(&self) -> &Bingpai;
-        fn meld_list(&self) -> Vec<Fulou>;
-        fn meld_len(&self) -> usize;
+        fn fulou_vec(&self) -> Vec<Fulou>;
+        fn fulou_len(&self) -> usize;
         fn drawn(&self) -> Option<Drawn>;
         fn lizhi(&self) -> bool;
     }
@@ -335,7 +335,7 @@ impl Bingpai {
 
     fn get_chi_mianzi(
         &self,
-        meld_len: usize,
+        fulou_len: usize,
         pai: Pai,
         from: Relative,
         kuikae: Kuikae,
@@ -343,7 +343,7 @@ impl Bingpai {
         let Ok(called) = Shupai::try_from(pai) else {
             return Vec::new();
         };
-        let Some(after) = NFulou::new(meld_len + 1) else {
+        let Some(after) = NFulou::new(fulou_len + 1) else {
             return Vec::new();
         };
         if from != Relative::Prev {
@@ -430,7 +430,7 @@ impl Bingpai {
             .and_then(|pai| Angang::new(pai).ok())
     }
 
-    fn jiagang_of(&self, melds: &[Fulou], kind: PaiKind) -> Vec<Gang> {
+    fn jiagang_of(&self, fulou: &[Fulou], kind: PaiKind) -> Vec<Gang> {
         if self.counts[kind].get() == 0 {
             return Vec::new();
         }
@@ -440,7 +440,7 @@ impl Bingpai {
             }
             _ => Pai::plain(kind),
         };
-        melds
+        fulou
             .iter()
             .filter_map(|fulou| match fulou {
                 Fulou::Peng(peng) if peng.pai()[0].kind() == kind => {
@@ -452,13 +452,13 @@ impl Bingpai {
             .collect()
     }
 
-    fn get_gang_mianzi(&self, melds: &[Fulou]) -> Vec<Gang> {
+    fn get_gang_mianzi(&self, fulou: &[Fulou]) -> Vec<Gang> {
         let mut mianzi = Vec::new();
         for kind in PaiKind::all() {
             if self.counts[kind].get() == 4 {
                 mianzi.extend(self.angang_of(kind).map(Gang::from));
             } else {
-                mianzi.extend(self.jiagang_of(melds, kind));
+                mianzi.extend(self.jiagang_of(fulou, kind));
             }
         }
         mianzi
@@ -547,22 +547,22 @@ impl Bingpai {
 
 /// 鳴いた面子を1つ以上含む副露の列。
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct OpenMelds(Vec<Fulou>);
+struct OpenFulou(Vec<Fulou>);
 
-impl OpenMelds {
-    fn new(melds: Vec<Fulou>) -> Option<OpenMelds> {
-        melds
+impl OpenFulou {
+    fn new(fulou: Vec<Fulou>) -> Option<OpenFulou> {
+        fulou
             .iter()
             .any(|m| !matches!(m, Fulou::Angang(_)))
-            .then_some(OpenMelds(melds))
+            .then_some(OpenFulou(fulou))
     }
 }
 
-fn open_melds(melds: Vec<Fulou>) -> OpenMelds {
-    OpenMelds::new(melds).expect("鳴いた面子がある")
+fn open_fulou(fulou: Vec<Fulou>) -> OpenFulou {
+    OpenFulou::new(fulou).expect("鳴いた面子がある")
 }
 
-fn angang_melds(angangs: &[Angang]) -> Vec<Fulou> {
+fn angang_fulou(angangs: &[Angang]) -> Vec<Fulou> {
     angangs
         .iter()
         .map(|&a| Fulou::from(Gang::from(a)))
@@ -573,21 +573,21 @@ fn angang_melds(angangs: &[Angang]) -> Vec<Fulou> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MenqianShoupai {
     bingpai: Bingpai,
-    angangs: Vec<Angang>,
+    fulou: Vec<Angang>,
 }
 
 /// リーチをかけた手牌。副露は暗槓だけで、他家の打牌を副露できない。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LizhiShoupai {
     bingpai: Bingpai,
-    angangs: Vec<Angang>,
+    fulou: Vec<Angang>,
 }
 
 /// 鳴いた手牌。リーチできない。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FulouShoupai {
     bingpai: Bingpai,
-    melds: OpenMelds,
+    fulou: OpenFulou,
 }
 
 /// ツモ後の手牌。打牌（`dapai`）か、カン（`gang`）をする。
@@ -623,7 +623,7 @@ pub enum AfterZimo {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AfterFulou {
     bingpai: Bingpai,
-    melds: Vec<Fulou>,
+    fulou: Vec<Fulou>,
     called: ChiOrPeng,
 }
 
@@ -652,18 +652,18 @@ impl Shoupai {
         };
         let pai_list = parse_pai(bingpai)?;
 
-        let mut melds = Vec::new();
+        let mut fulou = Vec::new();
         let mut drawn_fulou = false;
         let rest: Vec<&str> = parts.collect();
         for (i, part) in rest.iter().enumerate() {
             if part.is_empty() && i + 1 == rest.len() && i > 0 {
                 drawn_fulou = true;
             } else {
-                melds.push(Fulou::parse(part)?);
+                fulou.push(Fulou::parse(part)?);
             }
         }
 
-        let angangs: Option<Vec<Angang>> = melds
+        let angangs: Option<Vec<Angang>> = fulou
             .iter()
             .map(|m| match m {
                 Fulou::Angang(a) => Some(*a),
@@ -674,7 +674,7 @@ impl Shoupai {
             return Err(ParseError::InvalidFulou);
         }
 
-        let n_fulou = NFulou::new(melds.len()).ok_or(ParseError::TooMany)?;
+        let n_fulou = NFulou::new(fulou.len()).ok_or(ParseError::TooMany)?;
         let capacity = capacity(n_fulou);
         if pai_list.len() > capacity {
             return Err(ParseError::TooMany);
@@ -690,7 +690,7 @@ impl Shoupai {
             }
         }
         let mut total = bingpai.counts;
-        for m in &melds {
+        for m in &fulou {
             for t in m.pai() {
                 total[t.kind()] = total[t.kind()]
                     .checked_add(NPai::ONE)
@@ -702,24 +702,30 @@ impl Shoupai {
             if pai_list.len() != capacity {
                 return Err(ParseError::InvalidFulou);
             }
-            let called = match melds.pop() {
+            let called = match fulou.pop() {
                 Some(Fulou::Chi(chi)) => ChiOrPeng::Chi(chi),
                 Some(Fulou::Peng(peng)) => ChiOrPeng::Peng(peng),
                 _ => return Err(ParseError::InvalidFulou),
             };
             return Ok(Shoupai::AfterFulou(AfterFulou {
                 bingpai,
-                melds,
+                fulou,
                 called,
             }));
         }
 
         let waiting = match angangs {
-            Some(angangs) if lizhi => WaitingZimo::Lizhi(LizhiShoupai { bingpai, angangs }),
-            Some(angangs) => WaitingZimo::Menqian(MenqianShoupai { bingpai, angangs }),
+            Some(angangs) if lizhi => WaitingZimo::Lizhi(LizhiShoupai {
+                bingpai,
+                fulou: angangs,
+            }),
+            Some(angangs) => WaitingZimo::Menqian(MenqianShoupai {
+                bingpai,
+                fulou: angangs,
+            }),
             None => WaitingZimo::Fulou(FulouShoupai {
                 bingpai,
-                melds: open_melds(melds),
+                fulou: open_fulou(fulou),
             }),
         };
         Ok(match pai_list.last() {
@@ -742,7 +748,7 @@ impl WaitingZimo {
         }
         WaitingZimo::Menqian(MenqianShoupai {
             bingpai,
-            angangs: Vec::new(),
+            fulou: Vec::new(),
         })
     }
 
@@ -758,8 +764,8 @@ impl WaitingZimo {
     /// 副露できる手牌の、手の内の牌と副露の数。リーチ中は `None`。
     fn openable(&self) -> Option<(&Bingpai, usize)> {
         match self {
-            WaitingZimo::Menqian(shoupai) => Some((&shoupai.bingpai, shoupai.angangs.len())),
-            WaitingZimo::Fulou(shoupai) => Some((&shoupai.bingpai, shoupai.melds.0.len())),
+            WaitingZimo::Menqian(shoupai) => Some((&shoupai.bingpai, shoupai.fulou.len())),
+            WaitingZimo::Fulou(shoupai) => Some((&shoupai.bingpai, shoupai.fulou.0.len())),
             WaitingZimo::Lizhi(_) => None,
         }
     }
@@ -823,29 +829,29 @@ impl AfterZimo {
                 .map(Gang::from)
                 .into_iter()
                 .collect(),
-            _ => self.bingpai().get_gang_mianzi(&self.meld_list()),
+            _ => self.bingpai().get_gang_mianzi(&self.fulou_vec()),
         }
     }
 }
 
 /// 鳴いて副露する。チー・ポンは副露直後、大明槓はツモ待ちになる。手の内にない牌を使う場合は panic する。
-fn open(mut bingpai: Bingpai, mut melds: Vec<Fulou>, fulou: FulouMianzi) -> Shoupai {
-    let called = match fulou {
+fn fulou(mut bingpai: Bingpai, mut fulou: Vec<Fulou>, mianzi: FulouMianzi) -> Shoupai {
+    let called = match mianzi {
         FulouMianzi::Chi(chi) => ChiOrPeng::Chi(chi),
         FulouMianzi::Peng(peng) => ChiOrPeng::Peng(peng),
         FulouMianzi::Daminggang(gang) => {
             assert!(bingpai.decrease_all(&gang.own()), "手の内にない牌");
-            melds.push(fulou.into());
+            fulou.push(mianzi.into());
             return Shoupai::WaitingZimo(WaitingZimo::Fulou(FulouShoupai {
                 bingpai,
-                melds: open_melds(melds),
+                fulou: open_fulou(fulou),
             }));
         }
     };
     assert!(bingpai.decrease_all(&called.own()), "手の内にない牌");
     Shoupai::AfterFulou(AfterFulou {
         bingpai,
-        melds,
+        fulou,
         called,
     })
 }
@@ -858,8 +864,8 @@ impl MenqianShoupai {
     }
 
     /// チー・ポン・大明槓で副露する。手の内にない牌を使う場合は panic する。
-    pub fn fulou(self, fulou: FulouMianzi) -> Shoupai {
-        open(self.bingpai, angang_melds(&self.angangs), fulou)
+    pub fn fulou(self, mianzi: FulouMianzi) -> Shoupai {
+        fulou(self.bingpai, angang_fulou(&self.fulou), mianzi)
     }
 }
 
@@ -871,8 +877,8 @@ impl FulouShoupai {
     }
 
     /// チー・ポン・大明槓で副露する。手の内にない牌を使う場合は panic する。
-    pub fn fulou(self, fulou: FulouMianzi) -> Shoupai {
-        open(self.bingpai, self.melds.0, fulou)
+    pub fn fulou(self, mianzi: FulouMianzi) -> Shoupai {
+        fulou(self.bingpai, self.fulou.0, mianzi)
     }
 }
 
@@ -890,13 +896,19 @@ impl ZimoShoupai<MenqianShoupai> {
         let zimo = self.pai;
         let MenqianShoupai {
             mut bingpai,
-            angangs,
+            fulou: angangs,
         } = self.shoupai;
         let pai = dapai.pai(&bingpai, zimo);
         assert!(bingpai.decrease(pai), "手の内にない牌");
         match kind {
-            DapaiKind::Normal => WaitingZimo::Menqian(MenqianShoupai { bingpai, angangs }),
-            DapaiKind::Lizhi => WaitingZimo::Lizhi(LizhiShoupai { bingpai, angangs }),
+            DapaiKind::Normal => WaitingZimo::Menqian(MenqianShoupai {
+                bingpai,
+                fulou: angangs,
+            }),
+            DapaiKind::Lizhi => WaitingZimo::Lizhi(LizhiShoupai {
+                bingpai,
+                fulou: angangs,
+            }),
         }
     }
 
@@ -907,7 +919,7 @@ impl ZimoShoupai<MenqianShoupai> {
             shoupai.bingpai.decrease_all(&angang.pai()),
             "手の内にない牌"
         );
-        shoupai.angangs.push(angang);
+        shoupai.fulou.push(angang);
         shoupai
     }
 }
@@ -931,17 +943,17 @@ impl ZimoShoupai<FulouShoupai> {
                     shoupai.bingpai.decrease_all(&angang.pai()),
                     "手の内にない牌"
                 );
-                shoupai.melds.0.push(gang.into());
+                shoupai.fulou.0.push(gang.into());
             }
             Gang::Jiagang(jiagang) => {
                 let index = shoupai
-                    .melds
+                    .fulou
                     .0
                     .iter()
                     .position(|m| *m == Fulou::Peng(jiagang.peng()))
                     .expect("元のポンがない");
                 assert!(shoupai.bingpai.decrease(jiagang.added()), "手の内にない牌");
-                shoupai.melds.0[index] = gang.into();
+                shoupai.fulou.0[index] = gang.into();
             }
         }
         shoupai
@@ -974,7 +986,7 @@ impl ZimoShoupai<LizhiShoupai> {
             shoupai.bingpai.decrease_all(&angang.pai()),
             "手の内にない牌"
         );
-        shoupai.angangs.push(angang);
+        shoupai.fulou.push(angang);
         shoupai
     }
 }
@@ -984,11 +996,11 @@ impl AfterFulou {
     pub(crate) fn dapai(self, pai: Pai) -> FulouShoupai {
         let mut bingpai = self.bingpai;
         assert!(bingpai.decrease(pai), "手の内にない牌");
-        let mut melds = self.melds;
-        melds.push(self.called.fulou());
+        let mut fulou = self.fulou;
+        fulou.push(self.called.fulou());
         FulouShoupai {
             bingpai,
-            melds: open_melds(melds),
+            fulou: open_fulou(fulou),
         }
     }
 
@@ -1062,13 +1074,13 @@ pub trait ShoupaiView: Sealed {
     }
 
     /// 副露の列を、表記の順に返す。
-    fn melds(&self) -> Vec<Fulou> {
-        self.meld_list()
+    fn fulou_list(&self) -> Vec<Fulou> {
+        self.fulou_vec()
     }
 
     /// 門前か。副露がないか、暗槓だけなら true。
     fn is_menqian(&self) -> bool {
-        self.meld_list()
+        self.fulou_vec()
             .iter()
             .all(|m| matches!(m, Fulou::Angang(_)))
     }
@@ -1113,7 +1125,7 @@ pub trait ShoupaiView: Sealed {
         if self.lizhi() {
             out.push('*');
         }
-        for m in &self.meld_list() {
+        for m in &self.fulou_vec() {
             out.push(',');
             out.push_str(&m.to_string());
         }
@@ -1126,7 +1138,7 @@ pub trait ShoupaiView: Sealed {
 
 pub(crate) trait ShoupaiCounts: ShoupaiView {
     fn n_fulou(&self) -> NFulou {
-        NFulou::new(self.meld_len()).expect("副露は4つまで")
+        NFulou::new(self.fulou_len()).expect("副露は4つまで")
     }
 
     fn kind_counts(&self) -> &PaiCounts {
@@ -1153,12 +1165,12 @@ impl Sealed for MenqianShoupai {
         &self.bingpai
     }
 
-    fn meld_list(&self) -> Vec<Fulou> {
-        angang_melds(&self.angangs)
+    fn fulou_vec(&self) -> Vec<Fulou> {
+        angang_fulou(&self.fulou)
     }
 
-    fn meld_len(&self) -> usize {
-        self.angangs.len()
+    fn fulou_len(&self) -> usize {
+        self.fulou.len()
     }
 
     fn drawn(&self) -> Option<Drawn> {
@@ -1177,12 +1189,12 @@ impl Sealed for LizhiShoupai {
         &self.bingpai
     }
 
-    fn meld_list(&self) -> Vec<Fulou> {
-        angang_melds(&self.angangs)
+    fn fulou_vec(&self) -> Vec<Fulou> {
+        angang_fulou(&self.fulou)
     }
 
-    fn meld_len(&self) -> usize {
-        self.angangs.len()
+    fn fulou_len(&self) -> usize {
+        self.fulou.len()
     }
 
     fn drawn(&self) -> Option<Drawn> {
@@ -1201,12 +1213,12 @@ impl Sealed for FulouShoupai {
         &self.bingpai
     }
 
-    fn meld_list(&self) -> Vec<Fulou> {
-        self.melds.0.clone()
+    fn fulou_vec(&self) -> Vec<Fulou> {
+        self.fulou.0.clone()
     }
 
-    fn meld_len(&self) -> usize {
-        self.melds.0.len()
+    fn fulou_len(&self) -> usize {
+        self.fulou.0.len()
     }
 
     fn drawn(&self) -> Option<Drawn> {
@@ -1225,12 +1237,12 @@ impl<S: Sealed> Sealed for ZimoShoupai<S> {
         self.shoupai.bingpai()
     }
 
-    fn meld_list(&self) -> Vec<Fulou> {
-        self.shoupai.meld_list()
+    fn fulou_vec(&self) -> Vec<Fulou> {
+        self.shoupai.fulou_vec()
     }
 
-    fn meld_len(&self) -> usize {
-        self.shoupai.meld_len()
+    fn fulou_len(&self) -> usize {
+        self.shoupai.fulou_len()
     }
 
     fn drawn(&self) -> Option<Drawn> {
@@ -1249,14 +1261,14 @@ impl Sealed for AfterFulou {
         &self.bingpai
     }
 
-    fn meld_list(&self) -> Vec<Fulou> {
-        let mut melds = self.melds.clone();
-        melds.push(self.called.fulou());
-        melds
+    fn fulou_vec(&self) -> Vec<Fulou> {
+        let mut fulou = self.fulou.clone();
+        fulou.push(self.called.fulou());
+        fulou
     }
 
-    fn meld_len(&self) -> usize {
-        self.melds.len() + 1
+    fn fulou_len(&self) -> usize {
+        self.fulou.len() + 1
     }
 
     fn drawn(&self) -> Option<Drawn> {
@@ -1279,19 +1291,19 @@ impl Sealed for WaitingZimo {
         }
     }
 
-    fn meld_list(&self) -> Vec<Fulou> {
+    fn fulou_vec(&self) -> Vec<Fulou> {
         match self {
-            WaitingZimo::Menqian(shoupai) => shoupai.meld_list(),
-            WaitingZimo::Fulou(shoupai) => shoupai.meld_list(),
-            WaitingZimo::Lizhi(shoupai) => shoupai.meld_list(),
+            WaitingZimo::Menqian(shoupai) => shoupai.fulou_vec(),
+            WaitingZimo::Fulou(shoupai) => shoupai.fulou_vec(),
+            WaitingZimo::Lizhi(shoupai) => shoupai.fulou_vec(),
         }
     }
 
-    fn meld_len(&self) -> usize {
+    fn fulou_len(&self) -> usize {
         match self {
-            WaitingZimo::Menqian(shoupai) => shoupai.meld_len(),
-            WaitingZimo::Fulou(shoupai) => shoupai.meld_len(),
-            WaitingZimo::Lizhi(shoupai) => shoupai.meld_len(),
+            WaitingZimo::Menqian(shoupai) => shoupai.fulou_len(),
+            WaitingZimo::Fulou(shoupai) => shoupai.fulou_len(),
+            WaitingZimo::Lizhi(shoupai) => shoupai.fulou_len(),
         }
     }
 
@@ -1323,19 +1335,19 @@ impl Sealed for AfterZimo {
         }
     }
 
-    fn meld_list(&self) -> Vec<Fulou> {
+    fn fulou_vec(&self) -> Vec<Fulou> {
         match self {
-            AfterZimo::Menqian(shoupai) => shoupai.meld_list(),
-            AfterZimo::Fulou(shoupai) => shoupai.meld_list(),
-            AfterZimo::Lizhi(shoupai) => shoupai.meld_list(),
+            AfterZimo::Menqian(shoupai) => shoupai.fulou_vec(),
+            AfterZimo::Fulou(shoupai) => shoupai.fulou_vec(),
+            AfterZimo::Lizhi(shoupai) => shoupai.fulou_vec(),
         }
     }
 
-    fn meld_len(&self) -> usize {
+    fn fulou_len(&self) -> usize {
         match self {
-            AfterZimo::Menqian(shoupai) => shoupai.meld_len(),
-            AfterZimo::Fulou(shoupai) => shoupai.meld_len(),
-            AfterZimo::Lizhi(shoupai) => shoupai.meld_len(),
+            AfterZimo::Menqian(shoupai) => shoupai.fulou_len(),
+            AfterZimo::Fulou(shoupai) => shoupai.fulou_len(),
+            AfterZimo::Lizhi(shoupai) => shoupai.fulou_len(),
         }
     }
 
@@ -1367,19 +1379,19 @@ impl Sealed for Shoupai {
         }
     }
 
-    fn meld_list(&self) -> Vec<Fulou> {
+    fn fulou_vec(&self) -> Vec<Fulou> {
         match self {
-            Shoupai::WaitingZimo(shoupai) => shoupai.meld_list(),
-            Shoupai::AfterZimo(shoupai) => shoupai.meld_list(),
-            Shoupai::AfterFulou(shoupai) => shoupai.meld_list(),
+            Shoupai::WaitingZimo(shoupai) => shoupai.fulou_vec(),
+            Shoupai::AfterZimo(shoupai) => shoupai.fulou_vec(),
+            Shoupai::AfterFulou(shoupai) => shoupai.fulou_vec(),
         }
     }
 
-    fn meld_len(&self) -> usize {
+    fn fulou_len(&self) -> usize {
         match self {
-            Shoupai::WaitingZimo(shoupai) => shoupai.meld_len(),
-            Shoupai::AfterZimo(shoupai) => shoupai.meld_len(),
-            Shoupai::AfterFulou(shoupai) => shoupai.meld_len(),
+            Shoupai::WaitingZimo(shoupai) => shoupai.fulou_len(),
+            Shoupai::AfterZimo(shoupai) => shoupai.fulou_len(),
+            Shoupai::AfterFulou(shoupai) => shoupai.fulou_len(),
         }
     }
 
@@ -1592,7 +1604,7 @@ mod tests {
     }
 
     #[test]
-    fn invalid_melds() {
+    fn invalid_fulou() {
         for s in ["m123,m135-", "m123,z888=", "m123,,m555=", "m123,"] {
             assert_eq!(
                 Shoupai::from_notation(s),
