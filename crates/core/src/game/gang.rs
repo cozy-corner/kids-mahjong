@@ -2,20 +2,20 @@ use super::hule::{self, Cause};
 use super::ju::Ju;
 use super::{Shared, Status, Utterance, zimo};
 use crate::message::{self, Message, Reply};
-use crate::seat::{PlayerId, Wind};
+use crate::seat::{Feng, PlayerId};
 use crate::shoupai::Shoupai;
 use crate::shoupai::gang_shoupai;
 
 /// 槓を通知して、返答を待つ状態。
 pub(super) struct Gang {
     ju: Ju,
-    lunban: Wind,
+    lunban: Feng,
     gang: crate::fulou::Gang,
 }
 
 pub(super) fn enter(
     mut ju: Ju,
-    lunban: Wind,
+    lunban: Feng,
     gang: crate::fulou::Gang,
     shared: &mut Shared,
 ) -> Status {
@@ -64,8 +64,8 @@ impl Gang {
             return zimo::gangzimo(ju, lunban, gang.into(), shared);
         };
         let hule = ju.collect_rong(shared, lunban, jiagang.added());
-        for &wind in &hule {
-            shared.say(wind, Utterance::Rong);
+        for &feng in &hule {
+            shared.say(feng, Utterance::Rong);
         }
         if hule.is_empty() {
             zimo::gangzimo(ju, lunban, gang.into(), shared)

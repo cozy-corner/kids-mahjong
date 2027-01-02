@@ -4,7 +4,7 @@ use crate::fulou::Relative;
 use crate::hupai::Tianhu;
 use crate::pai::Pai;
 use crate::rule::Rule;
-use crate::seat::Wind;
+use crate::seat::Feng;
 
 const MAX_BAOPAI: usize = 5;
 
@@ -114,8 +114,8 @@ impl std::error::Error for HuleParamError {}
 #[derive(Debug, Clone, PartialEq)]
 pub struct HuleParam {
     pub(super) rule: Rule,
-    pub(super) zhuangfeng: Wind,
-    pub(super) menfeng: Wind,
+    pub(super) zhuangfeng: Feng,
+    pub(super) menfeng: Feng,
     pub(super) baopai: Vec<Pai>,
     pub(super) lizhi: Option<Lizhi>,
     pub(super) jicun: Jicun,
@@ -126,8 +126,8 @@ impl HuleParam {
     /// ドラ表示牌・裏ドラ表示牌の枚数がルールに合わなければ `BaopaiCount`・`FubaopaiCount`、ルールで一発がなしなのに一発があれば `YifaDisabled` を返す。
     pub fn new(
         rule: Rule,
-        zhuangfeng: Wind,
-        menfeng: Wind,
+        zhuangfeng: Feng,
+        menfeng: Feng,
         baopai: Vec<Pai>,
         lizhi: Option<Lizhi>,
         jicun: Jicun,
@@ -179,8 +179,8 @@ mod tests {
     fn new(rule: Rule, baopai: &[&str], lizhi: Option<Lizhi>) -> Result<HuleParam, HuleParamError> {
         HuleParam::new(
             rule,
-            Wind::East,
-            Wind::South,
+            Feng::East,
+            Feng::South,
             pai(baopai),
             lizhi,
             Jicun::default(),

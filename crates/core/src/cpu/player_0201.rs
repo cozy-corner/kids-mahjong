@@ -3,7 +3,7 @@ use crate::fulou::{Fulou, FulouMianzi, Gang, NFulou, Relative};
 use crate::hule::Win;
 use crate::pai::{NPai, Pai, PaiKind, Suit, Zipai};
 use crate::player::Player;
-use crate::seat::Wind;
+use crate::seat::Feng;
 use crate::shoupai::{
     Dapai, DapaiKind, PaiCounts, Shoupai, ShoupaiCounts, ShoupaiView, WaitingZimo, fulou_shoupai,
     gang_shoupai,
@@ -144,8 +144,8 @@ fn xiangting_yise(shape: &Shape, suit: Suit) -> HupaiXiangting {
 fn xiangting_fanpai(
     suanpai: &SuanPai,
     shape: &Shape,
-    zhuangfeng: Wind,
-    menfeng: Wind,
+    zhuangfeng: Feng,
+    menfeng: Feng,
 ) -> HupaiXiangting {
     let mut n_fanpai = 0;
     let mut back = None;
@@ -375,7 +375,7 @@ mod tests {
     use crate::rule::Rule;
     use crate::shoupai::DapaiFrom;
 
-    const OWN: Wind = Wind::East;
+    const OWN: Feng = Feng::East;
 
     struct Table {
         player: Player,
@@ -395,7 +395,7 @@ mod tests {
                 player: Player::new(&kaiju),
                 cpu: Player0201::new(),
             };
-            table.feed(&testing::qipai(Wind::East, 0, baopai, own_shoupai));
+            table.feed(&testing::qipai(Feng::East, 0, baopai, own_shoupai));
             table
         }
 
@@ -413,7 +413,7 @@ mod tests {
             self.feed(&zimo(OWN, Some(s)));
         }
 
-        fn dapai(&mut self, menfeng: Wind, s: &str, kind: DapaiKind) {
+        fn dapai(&mut self, menfeng: Feng, s: &str, kind: DapaiKind) {
             self.feed(&testing::dapai(menfeng, s, DapaiFrom::Shouqie, kind));
         }
 
@@ -434,7 +434,7 @@ mod tests {
                 .tingpai(&self.player, &SuanPai::new(&self.player), &shoupai)
         }
 
-        fn select_fulou(&self, menfeng: Wind, s: &str) -> Option<FulouMianzi> {
+        fn select_fulou(&self, menfeng: Feng, s: &str) -> Option<FulouMianzi> {
             let from = OWN.relative_to(menfeng).unwrap();
             self.cpu.select_fulou(&self.player, pai(s), from)
         }
@@ -507,9 +507,9 @@ mod tests {
     #[test]
     fn select_fulou_when_it_advances_with_a_hupai() {
         let mut table = Table::new("m123p456s58z11234");
-        table.dapai(Wind::West, "z1", DapaiKind::Normal);
+        table.dapai(Feng::West, "z1", DapaiKind::Normal);
         assert_eq!(
-            table.select_fulou(Wind::West, "z1"),
+            table.select_fulou(Feng::West, "z1"),
             Some(fulou_mianzi("z111="))
         );
     }
@@ -517,16 +517,16 @@ mod tests {
     #[test]
     fn select_fulou_not_without_a_hupai() {
         let mut table = Table::new("m123p456s78z11223");
-        table.dapai(Wind::West, "z2", DapaiKind::Normal);
-        assert_eq!(table.select_fulou(Wind::West, "z2"), None);
+        table.dapai(Feng::West, "z2", DapaiKind::Normal);
+        assert_eq!(table.select_fulou(Feng::West, "z2"), None);
     }
 
     #[test]
     fn select_fulou_daminggang_when_the_shanten_stays() {
         let mut table = Table::new("m123p456s58z11123");
-        table.dapai(Wind::West, "z1", DapaiKind::Normal);
+        table.dapai(Feng::West, "z1", DapaiKind::Normal);
         assert_eq!(
-            table.select_fulou(Wind::West, "z1"),
+            table.select_fulou(Feng::West, "z1"),
             Some(fulou_mianzi("z1111="))
         );
     }
@@ -534,15 +534,15 @@ mod tests {
     #[test]
     fn select_fulou_not_daminggang_without_a_hupai() {
         let mut table = Table::new("m123p456s58z12223");
-        table.dapai(Wind::West, "z2", DapaiKind::Normal);
-        assert_eq!(table.select_fulou(Wind::West, "z2"), None);
+        table.dapai(Feng::West, "z2", DapaiKind::Normal);
+        assert_eq!(table.select_fulou(Feng::West, "z2"), None);
     }
 
     #[test]
     fn select_fulou_not_against_a_lizhi_when_two_shanten_or_more() {
         let mut table = Table::new("m123p456s58z11234");
-        table.dapai(Wind::West, "z1", DapaiKind::Lizhi);
-        assert_eq!(table.select_fulou(Wind::West, "z1"), None);
+        table.dapai(Feng::West, "z1", DapaiKind::Lizhi);
+        assert_eq!(table.select_fulou(Feng::West, "z1"), None);
     }
 
     #[test]
@@ -560,7 +560,7 @@ mod tests {
     #[test]
     fn select_gang_not_against_a_lizhi_when_not_tenpai() {
         let mut table = Table::new("m123p456s578z1222");
-        table.dapai(Wind::West, "z1", DapaiKind::Lizhi);
+        table.dapai(Feng::West, "z1", DapaiKind::Lizhi);
         table.zimo("z2");
         assert_eq!(table.cpu.select_gang(&table.player), None);
     }
@@ -585,7 +585,7 @@ mod tests {
     #[test]
     fn select_dapai_folds_against_a_lizhi_when_two_shanten_or_more() {
         let mut table = Table::new("m23p456s578z11223");
-        table.dapai(Wind::North, "p5", DapaiKind::Lizhi);
+        table.dapai(Feng::North, "p5", DapaiKind::Lizhi);
         table.zimo("z4");
         assert_eq!(table.cpu.select_dapai(&table.player), shouqie_dapai("p5"));
     }
@@ -593,7 +593,7 @@ mod tests {
     #[test]
     fn select_dapai_pushes_a_safe_enough_tile_when_one_shanten() {
         let mut table = Table::new("m123p456s578z1122");
-        table.dapai(Wind::North, "p5", DapaiKind::Lizhi);
+        table.dapai(Feng::North, "p5", DapaiKind::Lizhi);
         table.zimo("z4");
         let (dapai, kind) = table.cpu.select_dapai(&table.player);
         assert_eq!(
@@ -605,7 +605,7 @@ mod tests {
     #[test]
     fn select_dapai_does_not_push_a_dangerous_tile_when_one_shanten() {
         let mut table = Table::new("m1123p456s578z112");
-        table.dapai(Wind::North, "p5", DapaiKind::Lizhi);
+        table.dapai(Feng::North, "p5", DapaiKind::Lizhi);
         table.zimo("z2");
         assert_eq!(table.cpu.select_dapai(&table.player), shouqie_dapai("p5"));
     }
@@ -613,7 +613,7 @@ mod tests {
     #[test]
     fn select_dapai_declares_lizhi_when_tenpai_against_a_lizhi() {
         let mut table = Table::new("m123p456s5789z112");
-        table.dapai(Wind::North, "p5", DapaiKind::Lizhi);
+        table.dapai(Feng::North, "p5", DapaiKind::Lizhi);
         table.zimo("z2");
         assert_eq!(
             table.cpu.select_dapai(&table.player),
@@ -639,7 +639,7 @@ mod tests {
         let mut table = Table::new("m123p456s789z1122");
         assert!(!table.cpu.select_daopai(&table.player));
         for _ in 0..70 {
-            table.feed(&zimo(Wind::South, None));
+            table.feed(&zimo(Feng::South, None));
         }
         assert!(table.cpu.select_daopai(&table.player));
     }

@@ -69,9 +69,9 @@ fn yiban_damanguan(mianzi: &[Mianzi], completion: Completion) -> DamanguanList {
     if zipai_kezi(mianzi, Zipai::is_sanyuanpai) == 3 {
         hupai.push((HupaiName::Dasanyuan, SINGLE));
     }
-    match zipai_kezi(mianzi, Zipai::is_wind) {
+    match zipai_kezi(mianzi, Zipai::is_feng) {
         4 => hupai.push((HupaiName::Sixihu(Sixihu::Big), DOUBLE)),
-        3 if jiangpai_is(mianzi, Zipai::is_wind) => {
+        3 if jiangpai_is(mianzi, Zipai::is_feng) => {
             hupai.push((HupaiName::Sixihu(Sixihu::Little), SINGLE))
         }
         _ => {}
@@ -155,7 +155,7 @@ fn called_zipai(fulou: &Fulou) -> Option<(Zipai, Option<Relative>)> {
 pub(super) fn baojia(fulou: &[Fulou], hupai: HupaiName) -> Option<Relative> {
     let (pick, needed): (fn(Zipai) -> bool, usize) = match hupai {
         HupaiName::Dasanyuan => (Zipai::is_sanyuanpai, 3),
-        HupaiName::Sixihu(Sixihu::Big) => (Zipai::is_wind, 4),
+        HupaiName::Sixihu(Sixihu::Big) => (Zipai::is_feng, 4),
         _ => return None,
     };
     let called: Vec<Option<Relative>> = fulou
@@ -191,15 +191,15 @@ mod tests {
     use crate::hupai::{Damanguan, Tianhu, Value};
     use crate::pai::Pai;
     use crate::rule::Rule;
-    use crate::seat::{Seats, Wind};
+    use crate::seat::{Feng, Seats};
     use crate::shoupai::Shoupai;
     use crate::shoupai::ShoupaiView;
 
     fn hule_with(shoupai: &str, rong: Option<&str>, rule: Rule, baopai: &str) -> HuleResult {
         let param = HuleParam::new(
             rule,
-            Wind::East,
-            Wind::South,
+            Feng::East,
+            Feng::South,
             vec![Pai::parse(baopai).unwrap()],
             None,
             Jicun::default(),
@@ -411,8 +411,8 @@ mod tests {
     fn incomplete_thirteen_orphans_is_no_win() {
         let param = HuleParam::new(
             Rule::default(),
-            Wind::East,
-            Wind::South,
+            Feng::East,
+            Feng::South,
             vec![Pai::parse("z1").unwrap()],
             None,
             Jicun::default(),
@@ -430,8 +430,8 @@ mod tests {
     fn yakuman_beats_counted_yakuman() {
         let param = HuleParam::new(
             Rule::default(),
-            Wind::East,
-            Wind::South,
+            Feng::East,
+            Feng::South,
             vec![Pai::parse("m2").unwrap()],
             Some(Lizhi {
                 kind: LizhiKind::Single,
@@ -454,8 +454,8 @@ mod tests {
     fn baojia_hule(shoupai: &str, rong: Option<(&str, Relative)>, rule: Rule) -> HuleResult {
         let param = HuleParam::new(
             rule,
-            Wind::East,
-            Wind::South,
+            Feng::East,
+            Feng::South,
             vec![Pai::parse("m1").unwrap()],
             None,
             Jicun {
@@ -577,10 +577,10 @@ mod tests {
         assert_eq!(r.fenpei, Seats::from([-16300, 33300, -16000, 0]));
     }
 
-    fn tianhu_param(seat: Wind, baopai: &[&str], lizhi: bool) -> HuleParam {
+    fn tianhu_param(seat: Feng, baopai: &[&str], lizhi: bool) -> HuleParam {
         HuleParam::new(
             Rule::default(),
-            Wind::East,
+            Feng::East,
             seat,
             baopai.iter().map(|t| Pai::parse(t).unwrap()).collect(),
             lizhi.then(|| Lizhi {
@@ -599,8 +599,8 @@ mod tests {
         let dihu = Win::Tianhu(Tianhu::Dihu);
         let shoupai = |s| Shoupai::from_notation(s).unwrap();
         let plain = shoupai("m344556s24678z66s3");
-        let dealer = tianhu_param(Wind::East, &["z1"], false);
-        let south = tianhu_param(Wind::South, &["z1"], false);
+        let dealer = tianhu_param(Feng::East, &["z1"], false);
+        let south = tianhu_param(Feng::South, &["z1"], false);
 
         let r = hule(&plain, tianhu, &dealer).unwrap().unwrap();
         assert_eq!(
@@ -643,7 +643,7 @@ mod tests {
 
     #[test]
     fn the_later_of_equal_yakuman_readings_wins() {
-        let mut param = tianhu_param(Wind::South, &["z1"], false);
+        let mut param = tianhu_param(Feng::South, &["z1"], false);
         param.rule.damanguan_compound = false;
         let shoupai = Shoupai::from_notation("m11222333444z555").unwrap();
         let r = hule(&shoupai, Win::Tianhu(Tianhu::Dihu), &param)
@@ -659,21 +659,21 @@ mod tests {
         let dihu = Win::Tianhu(Tianhu::Dihu);
         let shoupai = |s| Shoupai::from_notation(s).unwrap();
         let plain = shoupai("m344556s24678z66s3");
-        let dealer = tianhu_param(Wind::East, &["z1"], false);
-        let south = tianhu_param(Wind::South, &["z1"], false);
+        let dealer = tianhu_param(Feng::East, &["z1"], false);
+        let south = tianhu_param(Feng::South, &["z1"], false);
         assert_eq!(hule(&plain, tianhu, &south), Err(HuleError::TianhuSeat));
         assert_eq!(hule(&plain, dihu, &dealer), Err(HuleError::TianhuSeat));
         let interrupted = [
             (
                 shoupai("m344556s24678z66s3*"),
-                tianhu_param(Wind::South, &["z1"], true),
+                tianhu_param(Feng::South, &["z1"], true),
             ),
             (
                 shoupai("m344556s24z66s3,z7777"),
-                tianhu_param(Wind::South, &["z1", "z2"], false),
+                tianhu_param(Feng::South, &["z1", "z2"], false),
             ),
             (shoupai("m344556s24z66s3,p888+"), south.clone()),
-            (plain, tianhu_param(Wind::South, &["z1", "z2"], false)),
+            (plain, tianhu_param(Feng::South, &["z1", "z2"], false)),
         ];
         for (h, p) in interrupted {
             assert_eq!(hule(&h, dihu, &p), Err(HuleError::TianhuInterrupted));

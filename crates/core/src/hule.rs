@@ -13,7 +13,7 @@ use std::fmt;
 use crate::fulou::Fulou;
 use crate::hupai::{Damanguan, DamanguanMultiple, Fanshu, HupaiName, Tianhu, Value};
 use crate::pai::{NPai, Pai, PaiKind};
-use crate::seat::{Seats, Wind};
+use crate::seat::{Feng, Seats};
 use crate::shoupai::PaiCounts;
 use crate::shoupai::{ShoupaiCounts, ShoupaiView};
 pub use hudi::{Fu, HudiItem, HudiList, HudiRow};
@@ -163,7 +163,7 @@ fn check_situation(
         return Err(HuleError::LingshangWithoutGang);
     }
     if let Win::Tianhu(tianhu) = win {
-        if (tianhu == Tianhu::Tianhu) != (param.menfeng == Wind::East) {
+        if (tianhu == Tianhu::Tianhu) != (param.menfeng == Feng::East) {
             return Err(HuleError::TianhuSeat);
         }
         if param.lizhi.is_some() || !shoupai.fulou_list().is_empty() || param.baopai.len() > 1 {
@@ -384,7 +384,7 @@ mod tests {
     use crate::fulou::Relative;
     use crate::hupai::{FanpaiKind, Haidi, Sanyuanpai};
     use crate::rule::Rule;
-    use crate::seat::Wind;
+    use crate::seat::Feng;
     use crate::shoupai::Shoupai;
     use crate::shoupai::ShoupaiCounts;
 
@@ -408,8 +408,8 @@ mod tests {
     fn param_with(baopai: &[&str], lizhi: Option<Lizhi>) -> HuleParam {
         HuleParam::new(
             Rule::default(),
-            Wind::East,
-            Wind::South,
+            Feng::East,
+            Feng::South,
             pai(baopai),
             lizhi,
             Jicun::default(),
@@ -519,7 +519,7 @@ mod tests {
     }
 
     #[test]
-    fn a_menfeng_pair_is_named_by_its_wind() {
+    fn a_menfeng_pair_is_named_by_its_feng() {
         use HudiItem::*;
         assert_eq!(
             rows("m123567p456s789z22", Win::Zimo),
@@ -594,17 +594,17 @@ mod tests {
     }
 
     #[test]
-    fn a_double_wind_pair_of_four_fu_is_split_by_wind() {
+    fn a_double_feng_pair_of_four_fu_is_split_by_feng() {
         use HudiItem::*;
-        for (double_wind_jiangpai_two_fu, fu) in [(false, 4), (true, 2)] {
+        for (double_feng_jiangpai_two_fu, fu) in [(false, 4), (true, 2)] {
             let rule = Rule {
-                double_wind_jiangpai_two_fu,
+                double_feng_jiangpai_two_fu,
                 ..Rule::default()
             };
             let param = HuleParam::new(
                 rule,
-                Wind::East,
-                Wind::East,
+                Feng::East,
+                Feng::East,
                 pai(&["z2"]),
                 None,
                 Jicun::default(),
@@ -973,7 +973,7 @@ mod tests {
                 (HupaiName::Haidi(Haidi::Haidimoyue), fanshu(1)),
                 (HupaiName::Menqianqing, fanshu(1)),
                 (
-                    HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Wind::East)),
+                    HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Feng::East)),
                     fanshu(1)
                 ),
                 (HupaiName::Baopai, fanshu(6)),
@@ -1023,7 +1023,7 @@ mod tests {
         assert_eq!(n_hule_mianzi(&shoupai, win), 2);
     }
 
-    fn seats_param(rule: Rule, round: Wind, seat: Wind, baopai: &str) -> HuleParam {
+    fn seats_param(rule: Rule, round: Feng, seat: Feng, baopai: &str) -> HuleParam {
         HuleParam::new(rule, round, seat, pai(&[baopai]), None, Jicun::default()).unwrap()
     }
 
@@ -1049,8 +1049,8 @@ mod tests {
         assert_scored(
             "m22s888p34,z222+2,z4444",
             Win::Rong(rong("p5", Relative::Across)),
-            &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
-            &[(HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1)],
+            &seats_param(Rule::default(), Feng::South, Feng::East, "m6"),
+            &[(HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Feng::South)), 1)],
             (1, 80),
             3900,
             [3900, 0, -3900, 0],
@@ -1063,10 +1063,10 @@ mod tests {
         assert_scored(
             "m22s888p34,z222+2,z4444",
             Win::Rong(rong("p5", Relative::Prev)),
-            &seats_param(Rule::default(), Wind::South, Wind::South, "m6"),
+            &seats_param(Rule::default(), Feng::South, Feng::South, "m6"),
             &[
-                (HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1),
-                (HupaiName::Fanpai(FanpaiKind::Menfeng(Wind::South)), 1),
+                (HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Feng::South)), 1),
+                (HupaiName::Fanpai(FanpaiKind::Menfeng(Feng::South)), 1),
             ],
             (2, 80),
             5200,
@@ -1080,10 +1080,10 @@ mod tests {
         assert_scored(
             "m11p999s123,z222+2,z1111",
             Win::Zimo,
-            &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
+            &seats_param(Rule::default(), Feng::South, Feng::East, "m6"),
             &[
-                (HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1),
-                (HupaiName::Fanpai(FanpaiKind::Menfeng(Wind::East)), 1),
+                (HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Feng::South)), 1),
+                (HupaiName::Fanpai(FanpaiKind::Menfeng(Feng::East)), 1),
                 (HupaiName::Hunquandaiyaojiu, 1),
             ],
             (3, 80),
@@ -1098,8 +1098,8 @@ mod tests {
         assert_scored(
             "p88m123s99,s6666,z2222",
             Win::Rong(rong("s9", Relative::Across)),
-            &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
-            &[(HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1)],
+            &seats_param(Rule::default(), Feng::South, Feng::East, "m6"),
+            &[(HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Feng::South)), 1)],
             (1, 90),
             4400,
             [4400, 0, -4400, 0],
@@ -1112,10 +1112,10 @@ mod tests {
         assert_scored(
             "p88m123s99,s6666,z2222",
             Win::Rong(rong("s9", Relative::Prev)),
-            &seats_param(Rule::default(), Wind::South, Wind::South, "m6"),
+            &seats_param(Rule::default(), Feng::South, Feng::South, "m6"),
             &[
-                (HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1),
-                (HupaiName::Fanpai(FanpaiKind::Menfeng(Wind::South)), 1),
+                (HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Feng::South)), 1),
+                (HupaiName::Fanpai(FanpaiKind::Menfeng(Feng::South)), 1),
             ],
             (2, 90),
             5800,
@@ -1129,9 +1129,9 @@ mod tests {
         assert_scored(
             "m22s345,z5555,z2222,z666-",
             Win::Zimo,
-            &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
+            &seats_param(Rule::default(), Feng::South, Feng::East, "m6"),
             &[
-                (HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1),
+                (HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Feng::South)), 1),
                 (
                     HupaiName::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::White)),
                     1,
@@ -1153,8 +1153,8 @@ mod tests {
         assert_scored(
             "m22p345s67,z2222,s9999",
             Win::Rong(rong("s8", Relative::Across)),
-            &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
-            &[(HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1)],
+            &seats_param(Rule::default(), Feng::South, Feng::East, "m6"),
+            &[(HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Feng::South)), 1)],
             (1, 100),
             4800,
             [4800, 0, -4800, 0],
@@ -1167,10 +1167,10 @@ mod tests {
         assert_scored(
             "m22p345s67,z2222,s9999",
             Win::Rong(rong("s8", Relative::Prev)),
-            &seats_param(Rule::default(), Wind::South, Wind::South, "m6"),
+            &seats_param(Rule::default(), Feng::South, Feng::South, "m6"),
             &[
-                (HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Wind::South)), 1),
-                (HupaiName::Fanpai(FanpaiKind::Menfeng(Wind::South)), 1),
+                (HupaiName::Fanpai(FanpaiKind::Zhuangfeng(Feng::South)), 1),
+                (HupaiName::Fanpai(FanpaiKind::Menfeng(Feng::South)), 1),
             ],
             (2, 100),
             6400,
@@ -1184,7 +1184,7 @@ mod tests {
         assert_scored(
             "z11m999p243,s1111,s9999",
             Win::Zimo,
-            &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
+            &seats_param(Rule::default(), Feng::South, Feng::East, "m6"),
             &[(HupaiName::Menqianqing, 1), (HupaiName::Sananke, 2)],
             (3, 100),
             12000,
@@ -1198,7 +1198,7 @@ mod tests {
         assert_scored(
             "m234z1177,p1111,s9999",
             Win::Rong(rong("z7", Relative::Across)),
-            &seats_param(Rule::default(), Wind::East, Wind::East, "m6"),
+            &seats_param(Rule::default(), Feng::East, Feng::East, "m6"),
             &[(
                 HupaiName::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::Red)),
                 1,
@@ -1215,7 +1215,7 @@ mod tests {
         assert_scored(
             "m234z2277,p1111,z5555",
             Win::Rong(rong("z7", Relative::Prev)),
-            &seats_param(Rule::default(), Wind::South, Wind::South, "m6"),
+            &seats_param(Rule::default(), Feng::South, Feng::South, "m6"),
             &[
                 (
                     HupaiName::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::White)),
@@ -1238,7 +1238,7 @@ mod tests {
         assert_scored(
             "m243z11,p1111,s9999,z555+5",
             Win::Zimo,
-            &seats_param(Rule::default(), Wind::South, Wind::East, "m6"),
+            &seats_param(Rule::default(), Feng::South, Feng::East, "m6"),
             &[
                 (
                     HupaiName::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::White)),
@@ -1263,8 +1263,8 @@ mod tests {
                     open_duanyao: false,
                     ..Rule::default()
                 },
-                Wind::East,
-                Wind::South,
+                Feng::East,
+                Feng::South,
                 "m6",
             ),
             &[(HupaiName::Duanyaojiu, 1)],
@@ -1285,13 +1285,13 @@ mod tests {
                     round_up_mangan: true,
                     ..Rule::default()
                 },
-                Wind::South,
-                Wind::East,
+                Feng::South,
+                Feng::East,
                 "m6",
             ),
             &[
                 (HupaiName::Menqianqing, 1),
-                (HupaiName::Fanpai(FanpaiKind::Menfeng(Wind::East)), 1),
+                (HupaiName::Fanpai(FanpaiKind::Menfeng(Feng::East)), 1),
                 (HupaiName::Yibeikou, 1),
             ],
             (3, 30),
@@ -1303,7 +1303,7 @@ mod tests {
     /// 和了役: 喰い平和(役なし)
     #[test]
     fn an_open_pinfu_is_no_win() {
-        let param = seats_param(Rule::default(), Wind::East, Wind::South, "m6");
+        let param = seats_param(Rule::default(), Feng::East, Feng::South, "m6");
         let win = Win::Rong(rong("p9", Relative::Across));
         assert_eq!(hule(&shoupai("z33m234456p78,s1-23"), win, &param), Ok(None));
     }
@@ -1311,7 +1311,7 @@ mod tests {
     /// ドラ: ドラのみでの和了は不可
     #[test]
     fn dora_alone_is_no_win() {
-        let param = seats_param(Rule::default(), Wind::East, Wind::South, "m2");
+        let param = seats_param(Rule::default(), Feng::East, Feng::South, "m2");
         let win = Win::Rong(rong("s3", Relative::Across));
         assert_eq!(hule(&shoupai("m344556s24678z66"), win, &param), Ok(None));
     }

@@ -9,7 +9,7 @@ use crate::hupai::Tianhu;
 use crate::message::{Dapai as DapaiMessage, Gang as GangMessage, Kaiju, Message};
 use crate::pai::Pai;
 use crate::rule::Rule;
-use crate::seat::{PlayerId, Wind};
+use crate::seat::{Feng, PlayerId};
 use crate::shoupai::{Dapai, Shoupai, ShoupaiView};
 use crate::xiangting::tingpai;
 
@@ -149,7 +149,7 @@ impl Player {
     }
 
     /// 自席のその局の門風。
-    pub fn menfeng(&self) -> Wind {
+    pub fn menfeng(&self) -> Feng {
         self.model.menfeng(self.id)
     }
 
@@ -178,7 +178,7 @@ impl Player {
         if gangzimo {
             Win::Lingshang
         } else if self.diyizimo == Diyizimo::Yes {
-            Win::Tianhu(if self.menfeng() == Wind::East {
+            Win::Tianhu(if self.menfeng() == Feng::East {
                 Tianhu::Tianhu
             } else {
                 Tianhu::Dihu
@@ -305,11 +305,11 @@ mod tests {
     }
 
     fn qipai(jushu: u8, own_shoupai: &str) -> Message {
-        testing::qipai(Wind::East, jushu, "m1", own_shoupai)
+        testing::qipai(Feng::East, jushu, "m1", own_shoupai)
     }
 
-    const OWN: Wind = Wind::East;
-    const OTHER: Wind = Wind::South;
+    const OWN: Feng = Feng::East;
+    const OTHER: Feng = Feng::South;
 
     fn kaiju() -> Message {
         Message::Kaiju(Kaiju {
@@ -319,7 +319,7 @@ mod tests {
         })
     }
 
-    fn shouqie_dapai(menfeng: Wind, s: &str) -> Message {
+    fn shouqie_dapai(menfeng: Feng, s: &str) -> Message {
         dapai(menfeng, s, DapaiFrom::Shouqie, DapaiKind::Normal)
     }
 
@@ -349,7 +349,7 @@ mod tests {
             ..kaiju
         });
         player.on_message(&qipai(2, "m123p456s789z1234"));
-        assert_eq!(player.menfeng(), Wind::South);
+        assert_eq!(player.menfeng(), Feng::South);
         assert_eq!(player.diyizimo(), Diyizimo::Yes);
         assert_eq!(player.n_gang(), NGang::ZERO);
         assert_eq!(player.neng_rong(), NengRong::Yes);
@@ -360,8 +360,8 @@ mod tests {
     #[test]
     fn a_new_deal_resets_the_values_of_the_last_deal() {
         let mut player = player(0, "m123p456s789z1234");
-        feed(&mut player, &[shouqie_dapai(Wind::South, "z1")]);
-        feed(&mut player, &[fulou(Wind::West, "z111-")]);
+        feed(&mut player, &[shouqie_dapai(Feng::South, "z1")]);
+        feed(&mut player, &[fulou(Feng::West, "z111-")]);
         assert_eq!(player.diyizimo(), Diyizimo::No);
         player.on_message(&qipai(1, "m123p456s789z1234"));
         assert_eq!(player.diyizimo(), Diyizimo::Yes);
@@ -398,8 +398,8 @@ mod tests {
     fn the_first_round_of_draws_ends_with_the_own_discard() {
         let mut player = player(3, "m123p456s789z1234");
         let own = player.menfeng();
-        assert_eq!(own, Wind::South);
-        player.on_message(&shouqie_dapai(Wind::East, "z1"));
+        assert_eq!(own, Feng::South);
+        player.on_message(&shouqie_dapai(Feng::East, "z1"));
         assert_eq!(player.diyizimo(), Diyizimo::Yes);
         feed(
             &mut player,
@@ -487,7 +487,7 @@ mod tests {
     fn the_first_round_of_draws_ends_after_the_response_to_a_fulou() {
         let mut player = player(1, "m123p456s789z1234");
         feed(&mut player, &[shouqie_dapai(OWN, "z3")]);
-        let during = player.action(&fulou(Wind::West, "z333="), |player| player.diyizimo());
+        let during = player.action(&fulou(Feng::West, "z333="), |player| player.diyizimo());
         assert_eq!(during, Diyizimo::Yes);
         assert_eq!(player.diyizimo(), Diyizimo::No);
     }
@@ -504,7 +504,7 @@ mod tests {
         let mut player = player(1, "m123p456s789z1234");
         feed(&mut player, &[shouqie_dapai(OWN, "z3")]);
         assert_eq!(player.diyizimo(), Diyizimo::Yes);
-        feed(&mut player, &[fulou(Wind::West, "z333=")]);
+        feed(&mut player, &[fulou(Feng::West, "z333=")]);
         assert_eq!(player.diyizimo(), Diyizimo::No);
     }
 
@@ -521,17 +521,17 @@ mod tests {
         feed(
             &mut player,
             &[
-                shouqie_dapai(Wind::North, "m5"),
-                fulou(Wind::West, "m555-"),
-                shouqie_dapai(Wind::North, "s4"),
-                fulou(Wind::West, "s444-"),
+                shouqie_dapai(Feng::North, "m5"),
+                fulou(Feng::West, "m555-"),
+                shouqie_dapai(Feng::North, "s4"),
+                fulou(Feng::West, "s444-"),
                 zimo(OWN, Some("s9")),
                 shouqie_dapai(OWN, "s8"),
-                gang(Wind::West, "s444-4"),
+                gang(Feng::West, "s444-4"),
             ],
         );
         assert_eq!(player.neng_rong(), NengRong::Yes);
-        player.on_message(&gang(Wind::West, "m555-0"));
+        player.on_message(&gang(Feng::West, "m555-0"));
         assert_eq!(player.neng_rong(), NengRong::Furiten);
     }
 

@@ -7,7 +7,7 @@ use crate::message::{
     Message, Pingju, PingjuKind, Qipai, Zimo,
 };
 use crate::pai::Pai;
-use crate::seat::{PlayerId, Players, Seats, Wind};
+use crate::seat::{Feng, PlayerId, Players, Seats};
 use crate::seating::{Jushu, Round, Seating};
 use crate::shan::Paishu;
 use crate::shoupai::{
@@ -110,8 +110,8 @@ struct Deal {
     baopai: Vec<Pai>,
     fubaopai: Option<Vec<Pai>>,
     revealed: Seats<Option<Shoupai>>,
-    lunban: Option<Wind>,
-    lizhi: Option<Wind>,
+    lunban: Option<Feng>,
+    lizhi: Option<Feng>,
     he_len_at_lizhi: Seats<Option<Seats<usize>>>,
     fenpei: Option<Seats<i32>>,
     lianzhuang: bool,
@@ -159,7 +159,7 @@ impl Board {
     }
 
     /// 席 `id` のその局の門風。配牌の前は局数を0として数える。
-    pub fn menfeng(&self, id: PlayerId) -> Wind {
+    pub fn menfeng(&self, id: PlayerId) -> Feng {
         self.seating().menfeng(id)
     }
 
@@ -171,7 +171,7 @@ impl Board {
     }
 
     /// 自席の門風。
-    fn own(&self) -> Wind {
+    fn own(&self) -> Feng {
         self.menfeng(self.id)
     }
 
@@ -181,22 +181,22 @@ impl Board {
     }
 
     /// 門風 `menfeng` の席の手牌の見え方。自席も含む。配牌の前は panic する。
-    pub fn open_shoupai(&self, menfeng: Wind) -> &OpenShoupai {
+    pub fn open_shoupai(&self, menfeng: Feng) -> &OpenShoupai {
         &self.deal().open_shoupai[menfeng]
     }
 
     /// 和了・流局で倒された手牌。倒されていなければ `None`。配牌の前は panic する。
-    pub fn revealed(&self, menfeng: Wind) -> Option<&Shoupai> {
+    pub fn revealed(&self, menfeng: Feng) -> Option<&Shoupai> {
         self.deal().revealed[menfeng].as_ref()
     }
 
     /// 門風 `menfeng` の席の河。配牌の前は panic する。
-    pub fn he(&self, menfeng: Wind) -> &He {
+    pub fn he(&self, menfeng: Feng) -> &He {
         &self.deal().he[menfeng]
     }
 
     /// 席 `menfeng` がリーチした時点の、各席の河の枚数。宣言牌を含む。リーチしていなければ `None`。配牌の前は panic する。
-    pub fn he_len_at_lizhi(&self, menfeng: Wind) -> Option<&Seats<usize>> {
+    pub fn he_len_at_lizhi(&self, menfeng: Feng) -> Option<&Seats<usize>> {
         self.deal().he_len_at_lizhi[menfeng].as_ref()
     }
 
@@ -226,7 +226,7 @@ impl Board {
     }
 
     /// 手番の席。配牌の前、対局の終了後、最初のツモの前は `None`。
-    pub fn lunban(&self) -> Option<Wind> {
+    pub fn lunban(&self) -> Option<Feng> {
         self.deal.as_ref().and_then(|deal| deal.lunban)
     }
 
@@ -248,8 +248,8 @@ impl Board {
 
     fn qipai(&mut self, qipai: &Qipai) {
         let seating = Seating::new(self.qijia, qipai.round.jushu);
-        for wind in Wind::ALL {
-            self.defen[seating.player_id(wind)] = qipai.defen[wind];
+        for feng in Feng::ALL {
+            self.defen[seating.player_id(feng)] = qipai.defen[feng];
         }
         self.deal = Some(Deal {
             round: qipai.round,
@@ -273,9 +273,9 @@ impl Board {
 
     fn lizhi(&mut self) {
         let deal = self.deal_mut();
-        if let Some(wind) = deal.lizhi.take() {
+        if let Some(feng) = deal.lizhi.take() {
             deal.round.jicun.lizhibang += 1;
-            let id = deal.seating.player_id(wind);
+            let id = deal.seating.player_id(feng);
             self.defen[id] -= 1000;
         }
     }
@@ -308,8 +308,8 @@ impl Board {
         deal.he[dapai.menfeng].dapai(dapai.dapai, dapai.kind);
         if dapai.kind == DapaiKind::Lizhi {
             let mut lengths = Seats::from_fn(|| 0);
-            for wind in Wind::ALL {
-                lengths[wind] = deal.he[wind].iter().len();
+            for feng in Feng::ALL {
+                lengths[feng] = deal.he[feng].iter().len();
             }
             deal.he_len_at_lizhi[dapai.menfeng] = Some(lengths);
         }
@@ -343,7 +343,7 @@ impl Board {
         self.deal_mut().baopai.push(kaigang.baopai);
     }
 
-    fn reveal(&mut self, menfeng: Wind, shoupai: Shoupai) {
+    fn reveal(&mut self, menfeng: Feng, shoupai: Shoupai) {
         self.deal_mut().revealed[menfeng] = Some(shoupai);
     }
 
@@ -391,7 +391,7 @@ impl Board {
         deal.fubaopai = hule.fubaopai.clone();
         deal.fenpei = Some(hule.result.fenpei);
         deal.lizhibang = 0;
-        if hule.menfeng == Wind::East {
+        if hule.menfeng == Feng::East {
             deal.lianzhuang = true;
         }
     }
@@ -400,9 +400,9 @@ impl Board {
         if pingju.kind != PingjuKind::TripleRong {
             self.lizhi();
         }
-        for wind in Wind::ALL {
-            if let Some(shoupai) = &pingju.shoupai[wind] {
-                self.reveal(wind, shoupai.clone());
+        for feng in Feng::ALL {
+            if let Some(shoupai) = &pingju.shoupai[feng] {
+                self.reveal(feng, shoupai.clone());
             }
         }
         let deal = self.deal_mut();
@@ -413,8 +413,8 @@ impl Board {
 
     fn pay(&mut self, fenpei: &Seats<i32>) {
         let seating = self.deal().seating;
-        for wind in Wind::ALL {
-            self.defen[seating.player_id(wind)] += fenpei[wind];
+        for feng in Feng::ALL {
+            self.defen[seating.player_id(feng)] += fenpei[feng];
         }
     }
 
@@ -510,12 +510,12 @@ mod tests {
         }
     }
 
-    const OWN: Wind = Wind::East;
+    const OWN: Feng = Feng::East;
     const OWN_SHOUPAI: &str = "m111p456s789z1122";
 
     fn round() -> Round {
         Round {
-            zhuangfeng: Wind::South,
+            zhuangfeng: Feng::South,
             jushu: Jushu::new(2).unwrap(),
             jicun: Jicun {
                 changbang: 3,
@@ -539,12 +539,12 @@ mod tests {
         board
     }
 
-    fn zimo(board: &mut Board, menfeng: Wind, t: &str) {
+    fn zimo(board: &mut Board, menfeng: Feng, t: &str) {
         let pai = (menfeng == OWN).then(|| pai(t));
         board.apply(&Message::Zimo(Zimo { menfeng, pai }));
     }
 
-    fn dapai(board: &mut Board, menfeng: Wind, t: &str, from: DapaiFrom, kind: DapaiKind) {
+    fn dapai(board: &mut Board, menfeng: Feng, t: &str, from: DapaiFrom, kind: DapaiKind) {
         board.apply(&Message::Dapai(DapaiMessage {
             menfeng,
             dapai: dapai_of(t, from),
@@ -552,14 +552,14 @@ mod tests {
         }));
     }
 
-    fn fulou(board: &mut Board, menfeng: Wind, m: &str) {
+    fn fulou(board: &mut Board, menfeng: Feng, m: &str) {
         board.apply(&Message::Fulou(FulouMessage {
             menfeng,
             m: fulou_mianzi(m),
         }));
     }
 
-    fn gang(board: &mut Board, menfeng: Wind, m: &str) {
+    fn gang(board: &mut Board, menfeng: Feng, m: &str) {
         board.apply(&Message::Gang(GangMessage {
             menfeng,
             m: gang_of(m),
@@ -575,7 +575,7 @@ mod tests {
         }
     }
 
-    fn hule(menfeng: Wind, shoupai: &str, baojia: Option<Wind>, fenpei: [i32; 4]) -> Message {
+    fn hule(menfeng: Feng, shoupai: &str, baojia: Option<Feng>, fenpei: [i32; 4]) -> Message {
         Message::Hule(Hule {
             menfeng,
             shoupai: after_zimo(shoupai),
@@ -614,7 +614,7 @@ mod tests {
     #[test]
     fn qipai_sets_round_defen_shoupai_and_baopai() {
         let board = init_board();
-        assert_eq!(board.round().zhuangfeng, Wind::South);
+        assert_eq!(board.round().zhuangfeng, Feng::South);
         assert_eq!(board.round().jushu.get(), 2);
         assert_eq!(jicun(&board).changbang, 3);
         assert_eq!(jicun(&board).lizhibang, 4);
@@ -623,10 +623,10 @@ mod tests {
         assert_eq!(board.shoupai(), &shoupai(OWN_SHOUPAI));
         assert_eq!(board.paishu().get(), 70);
         assert_eq!(board.lunban(), None);
-        for wind in Wind::ALL {
-            assert_eq!(board.he(wind).iter().count(), 0);
-            assert_eq!(board.open_shoupai(wind).bingpai(), 13);
-            assert!(board.open_shoupai(wind).fulou_list().is_empty());
+        for feng in Feng::ALL {
+            assert_eq!(board.he(feng).iter().count(), 0);
+            assert_eq!(board.open_shoupai(feng).bingpai(), 13);
+            assert!(board.open_shoupai(feng).fulou_list().is_empty());
         }
     }
 
@@ -655,9 +655,9 @@ mod tests {
     #[test]
     fn zimo_of_another_seat_adds_a_concealed_tile() {
         let mut board = init_board();
-        zimo(&mut board, Wind::South, "");
-        assert_eq!(board.lunban(), Some(Wind::South));
-        assert_eq!(board.open_shoupai(Wind::South).bingpai(), 14);
+        zimo(&mut board, Feng::South, "");
+        assert_eq!(board.lunban(), Some(Feng::South));
+        assert_eq!(board.open_shoupai(Feng::South).bingpai(), 14);
         assert_eq!(board.shoupai(), &shoupai(OWN_SHOUPAI));
     }
 
@@ -678,7 +678,7 @@ mod tests {
         zimo(&mut board, OWN, "m1");
         dapai(&mut board, OWN, "m1", DapaiFrom::Moqie, DapaiKind::Lizhi);
         assert_eq!(defen(&board), [20000, 30000, 36000, 10000]);
-        zimo(&mut board, Wind::South, "");
+        zimo(&mut board, Feng::South, "");
         assert_eq!(defen(&board), [20000, 30000, 36000, 9000]);
         assert_eq!(jicun(&board).lizhibang, 5);
     }
@@ -699,7 +699,7 @@ mod tests {
     #[test]
     fn lizhi_records_the_river_lengths_at_the_declaration() {
         let mut board = init_board();
-        let south = Wind::South;
+        let south = Feng::South;
         zimo(&mut board, south, "");
         dapai(
             &mut board,
@@ -710,43 +710,43 @@ mod tests {
         );
         assert!(board.he_len_at_lizhi(south).is_none());
 
-        zimo(&mut board, Wind::West, "");
+        zimo(&mut board, Feng::West, "");
         dapai(
             &mut board,
-            Wind::West,
+            Feng::West,
             "p2",
             DapaiFrom::Shouqie,
             DapaiKind::Lizhi,
         );
-        zimo(&mut board, Wind::North, "");
+        zimo(&mut board, Feng::North, "");
         dapai(
             &mut board,
-            Wind::North,
+            Feng::North,
             "p3",
             DapaiFrom::Shouqie,
             DapaiKind::Normal,
         );
 
-        let lengths = board.he_len_at_lizhi(Wind::West).unwrap();
-        assert_eq!(Wind::ALL.map(|wind| lengths[wind]), [0, 1, 1, 0]);
+        let lengths = board.he_len_at_lizhi(Feng::West).unwrap();
+        assert_eq!(Feng::ALL.map(|feng| lengths[feng]), [0, 1, 1, 0]);
 
         board.apply(&Message::Qipai(qipai(OWN_SHOUPAI)));
-        assert!(board.he_len_at_lizhi(Wind::West).is_none());
+        assert!(board.he_len_at_lizhi(Feng::West).is_none());
     }
 
     #[test]
     fn dapai_of_another_seat_goes_to_river_and_shows_lizhi() {
         let mut board = init_board();
-        zimo(&mut board, Wind::South, "");
+        zimo(&mut board, Feng::South, "");
         dapai(
             &mut board,
-            Wind::South,
+            Feng::South,
             "p4",
             DapaiFrom::Moqie,
             DapaiKind::Lizhi,
         );
-        assert_eq!(board.he(Wind::South).iter().count(), 1);
-        assert!(board.open_shoupai(Wind::South).is_lizhi());
+        assert_eq!(board.he(Feng::South).iter().count(), 1);
+        assert!(board.open_shoupai(Feng::South).is_lizhi());
         assert_eq!(board.shoupai(), &shoupai(OWN_SHOUPAI));
     }
 
@@ -756,24 +756,24 @@ mod tests {
         let mut board = init_board();
         zimo(&mut board, OWN, "m1");
         dapai(&mut board, OWN, "m1", DapaiFrom::Moqie, DapaiKind::Normal);
-        fulou(&mut board, Wind::West, "m111=");
+        fulou(&mut board, Feng::West, "m111=");
         let he: Vec<_> = board.he(OWN).iter().collect();
         assert_eq!(he[0].called_from, Some(crate::Relative::Across));
-        assert_eq!(board.lunban(), Some(Wind::West));
+        assert_eq!(board.lunban(), Some(Feng::West));
         assert_eq!(
-            board.open_shoupai(Wind::West).fulou_list(),
+            board.open_shoupai(Feng::West).fulou_list(),
             [Fulou::parse("m111=").unwrap()]
         );
-        assert_eq!(board.open_shoupai(Wind::West).bingpai(), 11);
+        assert_eq!(board.open_shoupai(Feng::West).bingpai(), 11);
     }
 
     #[test]
     fn own_fulou_updates_the_shoupai() {
         let mut board = init_board();
-        zimo(&mut board, Wind::South, "");
+        zimo(&mut board, Feng::South, "");
         dapai(
             &mut board,
-            Wind::South,
+            Feng::South,
             "m1",
             DapaiFrom::Moqie,
             DapaiKind::Normal,
@@ -787,7 +787,7 @@ mod tests {
         let mut board = init_board();
         zimo(&mut board, OWN, "m1");
         dapai(&mut board, OWN, "m1", DapaiFrom::Moqie, DapaiKind::Lizhi);
-        fulou(&mut board, Wind::West, "m111=");
+        fulou(&mut board, Feng::West, "m111=");
         assert_eq!(defen(&board), [20000, 30000, 36000, 9000]);
         assert_eq!(jicun(&board).lizhibang, 5);
     }
@@ -809,29 +809,29 @@ mod tests {
     #[test]
     fn jiagang_replaces_the_peng_in_an_open_shoupai() {
         let mut board = init_board();
-        zimo(&mut board, Wind::South, "");
+        zimo(&mut board, Feng::South, "");
         dapai(
             &mut board,
-            Wind::South,
+            Feng::South,
             "p4",
             DapaiFrom::Moqie,
             DapaiKind::Normal,
         );
-        fulou(&mut board, Wind::West, "p444-");
+        fulou(&mut board, Feng::West, "p444-");
         dapai(
             &mut board,
-            Wind::West,
+            Feng::West,
             "s1",
             DapaiFrom::Shouqie,
             DapaiKind::Normal,
         );
-        zimo(&mut board, Wind::West, "");
-        gang(&mut board, Wind::West, "p444-4");
+        zimo(&mut board, Feng::West, "");
+        gang(&mut board, Feng::West, "p444-4");
         assert_eq!(
-            board.open_shoupai(Wind::West).fulou_list(),
+            board.open_shoupai(Feng::West).fulou_list(),
             [Fulou::parse("p444-4").unwrap()]
         );
-        assert_eq!(board.open_shoupai(Wind::West).bingpai(), 10);
+        assert_eq!(board.open_shoupai(Feng::West).bingpai(), 10);
     }
 
     /// kaigang(kaigang)
@@ -863,22 +863,22 @@ mod tests {
     #[test]
     fn hule_by_ron_reveals_the_shoupai_without_the_winning_tile() {
         let mut board = init_board();
-        zimo(&mut board, Wind::South, "");
+        zimo(&mut board, Feng::South, "");
         dapai(
             &mut board,
-            Wind::South,
+            Feng::South,
             "p4",
             DapaiFrom::Moqie,
             DapaiKind::Normal,
         );
         board.apply(&hule(
-            Wind::West,
+            Feng::West,
             "m444678p44s33p4,s505=",
-            Some(Wind::South),
+            Some(Feng::South),
             [0, -2900, 6900, 0],
         ));
         assert_eq!(
-            board.revealed(Wind::West),
+            board.revealed(Feng::West),
             Some(&shoupai("m444678p44s33,s505="))
         );
     }
@@ -886,24 +886,24 @@ mod tests {
     #[test]
     fn double_ron_applies_the_first_payments_and_clears_jicun() {
         let mut board = init_board();
-        zimo(&mut board, Wind::South, "");
+        zimo(&mut board, Feng::South, "");
         dapai(
             &mut board,
-            Wind::South,
+            Feng::South,
             "p4",
             DapaiFrom::Moqie,
             DapaiKind::Normal,
         );
         board.apply(&hule(
-            Wind::West,
+            Feng::West,
             "m444678p44s33p4,s505=",
-            Some(Wind::South),
+            Some(Feng::South),
             [0, -2900, 6900, 0],
         ));
         board.apply(&hule(
-            Wind::East,
+            Feng::East,
             "p06s12344p4,z777-,p333+",
-            Some(Wind::South),
+            Some(Feng::South),
             [0, -2900, 2900, 0],
         ));
         assert_eq!(jicun(&board), Jicun::default());
@@ -920,10 +920,10 @@ mod tests {
             [0; 4],
         ));
         assert_eq!(
-            board.revealed(Wind::South),
+            board.revealed(Feng::South),
             Some(&shoupai("m123p456s789z1122"))
         );
-        assert_eq!(board.revealed(Wind::East), None);
+        assert_eq!(board.revealed(Feng::East), None);
     }
 
     #[test]
@@ -958,9 +958,9 @@ mod tests {
     #[test]
     fn last_applies_payments_of_a_tsumo() {
         let mut board = init_board();
-        zimo(&mut board, Wind::South, "");
+        zimo(&mut board, Feng::South, "");
         board.apply(&hule(
-            Wind::South,
+            Feng::South,
             "p06s12344p4,z777-,p333+",
             None,
             [-1300, 6900, -800, -800],
@@ -972,18 +972,18 @@ mod tests {
     #[test]
     fn last_resets_changbang_after_a_non_dealer_win() {
         let mut board = init_board();
-        zimo(&mut board, Wind::West, "");
+        zimo(&mut board, Feng::West, "");
         dapai(
             &mut board,
-            Wind::West,
+            Feng::West,
             "p4",
             DapaiFrom::Moqie,
             DapaiKind::Normal,
         );
         board.apply(&hule(
-            Wind::South,
+            Feng::South,
             "p06s12344p4,z777-,p333+",
-            Some(Wind::West),
+            Some(Feng::West),
             [0, 6900, -2900, 0],
         ));
         board.last();
@@ -993,18 +993,18 @@ mod tests {
     #[test]
     fn last_adds_changbang_after_a_dealer_win() {
         let mut board = init_board();
-        zimo(&mut board, Wind::West, "");
+        zimo(&mut board, Feng::West, "");
         dapai(
             &mut board,
-            Wind::West,
+            Feng::West,
             "p4",
             DapaiFrom::Moqie,
             DapaiKind::Normal,
         );
         board.apply(&hule(
-            Wind::East,
+            Feng::East,
             "p06s12344p4,z777-,p333+",
-            Some(Wind::West),
+            Some(Feng::West),
             [7200, 0, -3200, 0],
         ));
         board.last();
@@ -1015,24 +1015,24 @@ mod tests {
     #[test]
     fn last_after_double_ron_without_dealer() {
         let mut board = init_board();
-        zimo(&mut board, Wind::South, "");
+        zimo(&mut board, Feng::South, "");
         dapai(
             &mut board,
-            Wind::South,
+            Feng::South,
             "p4",
             DapaiFrom::Moqie,
             DapaiKind::Normal,
         );
         board.apply(&hule(
-            Wind::West,
+            Feng::West,
             "m444678p44s33p4,s505=",
-            Some(Wind::South),
+            Some(Feng::South),
             [0, -2900, 6900, 0],
         ));
         board.apply(&hule(
-            Wind::North,
+            Feng::North,
             "p06s12344p4,z777-,p333+",
-            Some(Wind::South),
+            Some(Feng::South),
             [0, -2000, 0, 2000],
         ));
         board.last();
@@ -1043,24 +1043,24 @@ mod tests {
     #[test]
     fn last_after_double_ron_with_dealer() {
         let mut board = init_board();
-        zimo(&mut board, Wind::South, "");
+        zimo(&mut board, Feng::South, "");
         dapai(
             &mut board,
-            Wind::South,
+            Feng::South,
             "p4",
             DapaiFrom::Moqie,
             DapaiKind::Normal,
         );
         board.apply(&hule(
-            Wind::West,
+            Feng::West,
             "m444678p44s33p4,s505=",
-            Some(Wind::South),
+            Some(Feng::South),
             [0, -2900, 6900, 0],
         ));
         board.apply(&hule(
-            Wind::East,
+            Feng::East,
             "p06s12344p4,z777-,p333+",
-            Some(Wind::South),
+            Some(Feng::South),
             [2900, -2900, 0, 0],
         ));
         board.last();
@@ -1122,7 +1122,7 @@ mod tests {
     #[test]
     fn menfeng_follows_qijia_and_jushu() {
         let board = init_board();
-        assert_eq!(board.menfeng(id(3)), Wind::East);
-        assert_eq!(board.menfeng(id(0)), Wind::South);
+        assert_eq!(board.menfeng(id(3)), Feng::East);
+        assert_eq!(board.menfeng(id(0)), Feng::South);
     }
 }

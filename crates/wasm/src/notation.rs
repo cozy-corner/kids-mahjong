@@ -6,10 +6,10 @@ use mahjong_core::rule::{
     RankPoints, Rule as CoreRule, SimultaneousWins, StartingDefen,
 };
 use mahjong_core::{
-    Damanguan, Dapai, DapaiFrom, DapaiKind, FanpaiKind, Fulou, FulouMianzi, Gang, GuoshiWait,
+    Damanguan, Dapai, DapaiFrom, DapaiKind, FanpaiKind, Feng, Fulou, FulouMianzi, Gang, GuoshiWait,
     Haidi, HeDapai, HudiItem as CoreHudiItem, HuleDetail, HuleValue, HupaiName as CoreHupaiName,
     JiulianWait, Message, OpenShoupai, Pai, ParseError, PingjuKind, PlayerId, Relative, Sanyuanpai,
-    ShoupaiView, SiankeWait, Sixihu, Tianhu, Value, Wind,
+    ShoupaiView, SiankeWait, Sixihu, Tianhu, Value,
 };
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -131,7 +131,7 @@ pub enum PingjuName {
     Exhaustive,
     NagashiMangan,
     KyuushuKyuuhai,
-    FourWinds,
+    FourFeng,
     FourGang,
     FourLizhi,
     TripleRong,
@@ -334,7 +334,7 @@ pub(crate) fn he_dapai(he_dapai: &HeDapai) -> String {
 }
 
 /// 席 `own` に届いた通知を変換する。`own` はその通知の局の門風で、配牌では卓に反映した後の値。
-pub fn msg(message: &Message, own: Wind) -> Msg {
+pub fn msg(message: &Message, own: Feng) -> Msg {
     match message {
         Message::Kaiju(kaiju) => Msg::Kaiju {
             id: kaiju.id.get(),
@@ -345,9 +345,9 @@ pub fn msg(message: &Message, own: Wind) -> Msg {
             jushu: qipai.round.jushu.get(),
             changbang: qipai.round.jicun.changbang,
             lizhibang: qipai.round.jicun.lizhibang,
-            defen: Wind::ALL.map(|wind| qipai.defen[wind]),
+            defen: Feng::ALL.map(|feng| qipai.defen[feng]),
             baopai: qipai.baopai.to_string(),
-            shoupai: Wind::ALL.map(|wind| (wind == own).then(|| shoupai(&qipai.shoupai))),
+            shoupai: Feng::ALL.map(|feng| (feng == own).then(|| shoupai(&qipai.shoupai))),
         },
         Message::Zimo(zimo) => Msg::Zimo {
             l: l(zimo.menfeng),
@@ -394,15 +394,15 @@ pub fn msg(message: &Message, own: Wind) -> Msg {
                 damanguan,
                 defen: hule.result.defen,
                 hupai: hule.result.hupai.iter().map(hupai).collect(),
-                fenpei: Wind::ALL.map(|wind| hule.result.fenpei[wind]),
+                fenpei: Feng::ALL.map(|feng| hule.result.fenpei[feng]),
                 hudi,
                 hudi_total,
             }
         }
         Message::Pingju(pingju) => Msg::Pingju {
             name: pingju_name(pingju.kind),
-            shoupai: Wind::ALL.map(|wind| pingju.shoupai[wind].as_ref().map(shoupai)),
-            fenpei: Wind::ALL.map(|wind| pingju.fenpei[wind]),
+            shoupai: Feng::ALL.map(|feng| pingju.shoupai[feng].as_ref().map(shoupai)),
+            fenpei: Feng::ALL.map(|feng| pingju.fenpei[feng]),
         },
         Message::Jieju(jieju) => Msg::Jieju {
             defen: PlayerId::ALL.map(|id| jieju.defen[id]),
@@ -413,7 +413,7 @@ pub fn msg(message: &Message, own: Wind) -> Msg {
 }
 
 /// 門風の番号。
-pub(crate) fn l(menfeng: Wind) -> u8 {
+pub(crate) fn l(menfeng: Feng) -> u8 {
     menfeng as u8
 }
 
@@ -478,17 +478,17 @@ fn hupai_name(hupai: CoreHupaiName) -> HupaiName {
         CoreHupaiName::Lingshang => Name::Lingshang,
         CoreHupaiName::Qianggang => Name::Qianggang,
         CoreHupaiName::Menqianqing => Name::Menqianqing,
-        CoreHupaiName::Fanpai(FanpaiKind::Zhuangfeng(wind)) => match wind {
-            Wind::East => Name::ZhuangfengEast,
-            Wind::South => Name::ZhuangfengSouth,
-            Wind::West => Name::ZhuangfengWest,
-            Wind::North => Name::ZhuangfengNorth,
+        CoreHupaiName::Fanpai(FanpaiKind::Zhuangfeng(feng)) => match feng {
+            Feng::East => Name::ZhuangfengEast,
+            Feng::South => Name::ZhuangfengSouth,
+            Feng::West => Name::ZhuangfengWest,
+            Feng::North => Name::ZhuangfengNorth,
         },
-        CoreHupaiName::Fanpai(FanpaiKind::Menfeng(wind)) => match wind {
-            Wind::East => Name::MenfengEast,
-            Wind::South => Name::MenfengSouth,
-            Wind::West => Name::MenfengWest,
-            Wind::North => Name::MenfengNorth,
+        CoreHupaiName::Fanpai(FanpaiKind::Menfeng(feng)) => match feng {
+            Feng::East => Name::MenfengEast,
+            Feng::South => Name::MenfengSouth,
+            Feng::West => Name::MenfengWest,
+            Feng::North => Name::MenfengNorth,
         },
         CoreHupaiName::Fanpai(FanpaiKind::Sanyuanpai(sanyuanpai)) => match sanyuanpai {
             Sanyuanpai::White => Name::FanpaiWhite,
@@ -538,7 +538,7 @@ fn pingju_name(kind: PingjuKind) -> PingjuName {
         PingjuKind::Exhaustive => PingjuName::Exhaustive,
         PingjuKind::NagashiMangan => PingjuName::NagashiMangan,
         PingjuKind::KyuushuKyuuhai => PingjuName::KyuushuKyuuhai,
-        PingjuKind::FourWinds => PingjuName::FourWinds,
+        PingjuKind::FourFeng => PingjuName::FourFeng,
         PingjuKind::FourGang => PingjuName::FourGang,
         PingjuKind::FourLizhi => PingjuName::FourLizhi,
         PingjuKind::TripleRong => PingjuName::TripleRong,
@@ -546,7 +546,7 @@ fn pingju_name(kind: PingjuKind) -> PingjuName {
 }
 
 /// 発声を変換する。
-pub(crate) fn utterance(menfeng: Wind, utterance: mahjong_core::Utterance) -> Utterance {
+pub(crate) fn utterance(menfeng: Feng, utterance: mahjong_core::Utterance) -> Utterance {
     use mahjong_core::Utterance as Core;
     let name = match utterance {
         Core::Chi => UtteranceName::Chi,
@@ -635,7 +635,7 @@ pub struct Rule {
     #[serde(rename = "順位点", skip_serializing_if = "Option::is_none")]
     pub rank_points: Option<[String; 4]>,
     #[serde(rename = "連風牌は2符", skip_serializing_if = "Option::is_none")]
-    pub double_wind_jiangpai_two_fu: Option<bool>,
+    pub double_feng_jiangpai_two_fu: Option<bool>,
     #[serde(rename = "赤牌", skip_serializing_if = "Option::is_none")]
     pub hongpai: Option<Hongpai>,
     #[serde(rename = "クイタンあり", skip_serializing_if = "Option::is_none")]
@@ -839,9 +839,9 @@ pub fn rule(rule: &Rule) -> Result<CoreRule, RuleError> {
                 _ => None,
             },
         )?,
-        double_wind_jiangpai_two_fu: rule
-            .double_wind_jiangpai_two_fu
-            .unwrap_or(default.double_wind_jiangpai_two_fu),
+        double_feng_jiangpai_two_fu: rule
+            .double_feng_jiangpai_two_fu
+            .unwrap_or(default.double_feng_jiangpai_two_fu),
         open_duanyao: rule.open_duanyao.unwrap_or(default.open_duanyao),
         abortive_draws: rule.abortive_draws.unwrap_or(default.abortive_draws),
         nagashi_mangan: rule.nagashi_mangan.unwrap_or(default.nagashi_mangan),
@@ -899,7 +899,7 @@ mod tests {
     }
 
     fn json_of(message: Message) -> Json {
-        serde_json::to_value(msg(&message, Wind::South)).unwrap()
+        serde_json::to_value(msg(&message, Feng::South)).unwrap()
     }
 
     fn core_reply(json: Json) -> Option<Result<mahjong_core::Reply, ParseError>> {
@@ -983,21 +983,21 @@ mod tests {
     #[test]
     fn other_seats_tiles_are_hidden() {
         let zimo = ZimoAll {
-            menfeng: Wind::East,
+            menfeng: Feng::East,
             pai: pai("p5"),
         };
         assert_eq!(
-            json_of(Message::Zimo(zimo.view_for(Wind::South))),
+            json_of(Message::Zimo(zimo.view_for(Feng::South))),
             json!({"zimo": {"l": 0, "p": ""}})
         );
         assert_eq!(
-            json_of(Message::Gangzimo(zimo.view_for(Wind::East))),
+            json_of(Message::Gangzimo(zimo.view_for(Feng::East))),
             json!({"gangzimo": {"l": 0, "p": "p5"}})
         );
 
         let all = QipaiAll {
             round: Round {
-                zhuangfeng: Wind::South,
+                zhuangfeng: Feng::South,
                 jushu: Jushu::new(2).unwrap(),
                 jicun: Jicun {
                     changbang: 1,
@@ -1014,7 +1014,7 @@ mod tests {
             ]),
         };
         assert_eq!(
-            json_of(Message::Qipai(all.view_for(Wind::South))),
+            json_of(Message::Qipai(all.view_for(Feng::South))),
             json!({"qipai": {
                 "zhuangfeng": 1, "jushu": 2, "changbang": 1, "lizhibang": 2,
                 "defen": [25000, 24000, 26000, 25000], "baopai": "m1",
@@ -1036,7 +1036,7 @@ mod tests {
         });
         assert_eq!(json_of(kaiju), json!({"kaiju": {"id": 1, "qijia": 2}}));
         let dapai = Message::Dapai(mahjong_core::DapaiMessage {
-            menfeng: Wind::West,
+            menfeng: Feng::West,
             dapai: Dapai {
                 pai: pai("s1"),
                 from: DapaiFrom::Moqie,
@@ -1046,13 +1046,13 @@ mod tests {
         assert_eq!(json_of(dapai), json!({"dapai": {"l": 2, "p": "s1_*"}}));
         let chi = chi("m1-23");
         let fulou = Message::Fulou(mahjong_core::FulouMessage {
-            menfeng: Wind::North,
+            menfeng: Feng::North,
             m: chi.into(),
         });
         assert_eq!(json_of(fulou), json!({"fulou": {"l": 3, "m": "m1-23"}}));
         let angang = angang("z1111");
         let gang = Message::Gang(GangMessage {
-            menfeng: Wind::East,
+            menfeng: Feng::East,
             m: angang.into(),
         });
         assert_eq!(json_of(gang), json!({"gang": {"l": 0, "m": "z1111"}}));
@@ -1063,8 +1063,8 @@ mod tests {
     fn rong_result(shoupai: &str, win: &str) -> HuleResult {
         let param = HuleParam::new(
             Rule::default(),
-            Wind::East,
-            Wind::West,
+            Feng::East,
+            Feng::West,
             vec![pai("z1")],
             None,
             Jicun::default(),
@@ -1082,9 +1082,9 @@ mod tests {
     #[test]
     fn the_end_of_a_hand_is_written() {
         let hule = Message::Hule(Hule {
-            menfeng: Wind::West,
+            menfeng: Feng::West,
             shoupai: waiting("m123p456s789z1112").zimo(pai("z2")),
-            baojia: Some(Wind::East),
+            baojia: Some(Feng::East),
             fubaopai: Some(vec![pai("p0")]),
             result: rong_result("m46p234s789z66777", "m0"),
         });
@@ -1189,7 +1189,7 @@ mod tests {
                 RankPoint::Whole(-12),
             )
             .unwrap(),
-            double_wind_jiangpai_two_fu: true,
+            double_feng_jiangpai_two_fu: true,
             hongpai: Hongpai::new(count(0), count(2), count(3)),
             open_duanyao: false,
             kuikae: Kuikae::SujiAndGenbutsu,

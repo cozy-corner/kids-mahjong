@@ -44,7 +44,7 @@ pub use message::{
 };
 pub use pai::{Pai, PaiKind, ParseError, Rank, Shupai, Suit, Zipai};
 pub use rng::{Rng, Seed};
-pub use seat::{PlayerId, Players, Seats, Wind};
+pub use seat::{Feng, PlayerId, Players, Seats};
 pub use seating::{Jushu, Round, Seating};
 pub use shan::{Paishu, Shan};
 pub use shoupai::{

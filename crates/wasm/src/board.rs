@@ -1,7 +1,7 @@
 //! 画面に渡す卓。
 
 use crate::notation::{self, Shoupai};
-use mahjong_core::{PlayerId, Wind};
+use mahjong_core::{Feng, PlayerId};
 use serde::Serialize;
 use tsify::Tsify;
 
@@ -73,21 +73,21 @@ pub fn board(board: &mahjong_core::Board) -> Board {
         lizhibang: round.jicun.lizhibang,
         defen,
         player_id,
-        lunban: board.lunban().map_or(-1, |wind| notation::l(wind) as i8),
+        lunban: board.lunban().map_or(-1, |feng| notation::l(feng) as i8),
         shan: Some(Shan {
             paishu: board.paishu().get(),
             baopai: notation::pai(board.baopai()),
             fubaopai: board.fubaopai().map(notation::pai),
         }),
-        shoupai: Wind::ALL
-            .map(|wind| match board.revealed(wind) {
+        shoupai: Feng::ALL
+            .map(|feng| match board.revealed(feng) {
                 Some(shoupai) => notation::shoupai(shoupai),
-                None if wind == own => notation::shoupai(board.shoupai()),
-                None => notation::hidden(board.open_shoupai(wind)),
+                None if feng == own => notation::shoupai(board.shoupai()),
+                None => notation::hidden(board.open_shoupai(feng)),
             })
             .into(),
-        he: Wind::ALL
-            .map(|wind| board.he(wind).iter().map(notation::he_dapai).collect())
+        he: Feng::ALL
+            .map(|feng| board.he(feng).iter().map(notation::he_dapai).collect())
             .into(),
     }
 }
@@ -121,7 +121,7 @@ mod tests {
         };
         core.apply(&Message::Qipai(Qipai {
             round: Round {
-                zhuangfeng: Wind::East,
+                zhuangfeng: Feng::East,
                 jushu: Jushu::new(0).unwrap(),
                 jicun: Jicun::default(),
             },
@@ -132,14 +132,14 @@ mod tests {
         core
     }
 
-    fn zimo(menfeng: Wind, zimo: Option<&str>) -> Message {
+    fn zimo(menfeng: Feng, zimo: Option<&str>) -> Message {
         Message::Zimo(Zimo {
             menfeng,
             pai: zimo.map(pai),
         })
     }
 
-    fn dapai(menfeng: Wind, s: &str) -> Message {
+    fn dapai(menfeng: Feng, s: &str) -> Message {
         Message::Dapai(DapaiMessage {
             menfeng,
             dapai: Dapai {
@@ -168,7 +168,7 @@ mod tests {
     #[test]
     fn own_shoupai_is_sorted_and_keeps_the_zimo_pai_apart() {
         let mut core = dealt();
-        core.apply(&zimo(Wind::East, Some("m2")));
+        core.apply(&zimo(Feng::East, Some("m2")));
         let seen = board(&core);
         let own = &seen.shoupai[0];
         assert_eq!(
@@ -187,29 +187,29 @@ mod tests {
     #[test]
     fn other_seats_show_a_zimo_pai_only_after_drawing() {
         let mut core = dealt();
-        core.apply(&zimo(Wind::East, Some("m2")));
-        core.apply(&dapai(Wind::East, "m2"));
-        core.apply(&zimo(Wind::South, None));
+        core.apply(&zimo(Feng::East, Some("m2")));
+        core.apply(&dapai(Feng::East, "m2"));
+        core.apply(&zimo(Feng::South, None));
         let seen = board(&core);
         assert_eq!(seen.shoupai[1].bingpai.len(), 13);
         assert_eq!(seen.shoupai[1].zimo.as_deref(), Some("_"));
 
-        core.apply(&dapai(Wind::South, "z1"));
+        core.apply(&dapai(Feng::South, "z1"));
         let peng = peng("z111+");
         core.apply(&Message::Fulou(FulouMessage {
-            menfeng: Wind::East,
+            menfeng: Feng::East,
             m: peng.into(),
         }));
         core.apply(&Message::Dapai(DapaiMessage {
-            menfeng: Wind::East,
+            menfeng: Feng::East,
             dapai: Dapai {
                 pai: pai("z5"),
                 from: DapaiFrom::Shouqie,
             },
             kind: DapaiKind::Normal,
         }));
-        core.apply(&zimo(Wind::South, None));
-        core.apply(&dapai(Wind::South, "p9"));
+        core.apply(&zimo(Feng::South, None));
+        core.apply(&dapai(Feng::South, "p9"));
         let seen = board(&core);
         assert_eq!(seen.he[0], ["m2_", "z5"]);
         assert_eq!(seen.he[1], ["z1_+", "p9_"]);
@@ -220,11 +220,11 @@ mod tests {
     #[test]
     fn another_seat_has_no_zimo_pai_after_a_call() {
         let mut core = dealt();
-        core.apply(&zimo(Wind::East, Some("m2")));
-        core.apply(&dapai(Wind::East, "m2"));
+        core.apply(&zimo(Feng::East, Some("m2")));
+        core.apply(&dapai(Feng::East, "m2"));
         let peng = peng("m222-");
         core.apply(&Message::Fulou(FulouMessage {
-            menfeng: Wind::South,
+            menfeng: Feng::South,
             m: peng.into(),
         }));
         let seen = board(&core);
@@ -237,15 +237,15 @@ mod tests {
     #[test]
     fn the_replacement_tile_stays_apart_after_the_new_dora() {
         let mut core = dealt();
-        core.apply(&zimo(Wind::East, Some("m2")));
-        core.apply(&dapai(Wind::East, "m2"));
+        core.apply(&zimo(Feng::East, Some("m2")));
+        core.apply(&dapai(Feng::East, "m2"));
         let gang = daminggang("m2222-");
         core.apply(&Message::Fulou(FulouMessage {
-            menfeng: Wind::South,
+            menfeng: Feng::South,
             m: gang.into(),
         }));
         core.apply(&Message::Gangzimo(Zimo {
-            menfeng: Wind::South,
+            menfeng: Feng::South,
             pai: None,
         }));
         core.apply(&Message::Kaigang(Kaigang { baopai: pai("p1") }));
@@ -256,7 +256,7 @@ mod tests {
 
     #[test]
     fn a_winning_shoupai_is_shown_with_the_tile_only_on_zimo() {
-        for (baojia, winning) in [(Some(Wind::East), None), (None, Some("z2"))] {
+        for (baojia, winning) in [(Some(Feng::East), None), (None, Some("z2"))] {
             let CoreShoupai::WaitingZimo(shoupai) =
                 CoreShoupai::from_notation("m123p456s789z1112").unwrap()
             else {
@@ -264,7 +264,7 @@ mod tests {
             };
             let mut core = dealt();
             core.apply(&Message::Hule(Hule {
-                menfeng: Wind::South,
+                menfeng: Feng::South,
                 shoupai: shoupai.zimo(pai("z2")),
                 baojia,
                 fubaopai: None,

@@ -18,7 +18,7 @@ use crate::hule::Jicun;
 use crate::message::{Message, Reply};
 use crate::rng::{Rng, Seed};
 use crate::rule::Rule;
-use crate::seat::{PlayerId, Players, Seats, Wind};
+use crate::seat::{Feng, PlayerId, Players, Seats};
 use crate::seating::{Jushu, Round, Seating};
 use crate::shan::Shan;
 
@@ -61,7 +61,7 @@ pub struct Step {
     pub delivered: Vec<(PlayerId, Message)>,
     /// 前の `step` の後の発声を、発した順に並べたもの。`delivered` の、その手の通知より先に発する。
     /// 複数の手が進んだ `step` では、どの通知の前かは分からない。
-    pub utterances: Vec<(Wind, Utterance)>,
+    pub utterances: Vec<(Feng, Utterance)>,
     /// 進行の状態。
     pub state: State,
 }
@@ -127,7 +127,7 @@ impl Status {
         match self {
             Status::Start => kaiju::kaiju(shared),
             Status::Kaiju => qipai::qipai(shared),
-            Status::Qipai(ju) => zimo::zimo(ju, Wind::East, shared),
+            Status::Qipai(ju) => zimo::zimo(ju, Feng::East, shared),
             Status::Zimo(state) => state.next(shared),
             Status::Dapai(state) => state.next(shared),
             Status::Fulou(state) => state.next(shared),
@@ -152,7 +152,7 @@ struct Shared {
     reply: Players<Reply>,
     waiting: Vec<PlayerId>,
     delivered: Vec<(PlayerId, Message)>,
-    utterances: Vec<(Wind, Utterance)>,
+    utterances: Vec<(Feng, Utterance)>,
     #[cfg(test)]
     next_shan: Option<Shan>,
 }
@@ -195,13 +195,13 @@ impl Shared {
         }
     }
 
-    fn say(&mut self, wind: Wind, utterance: Utterance) {
-        self.utterances.push((wind, utterance));
+    fn say(&mut self, feng: Feng, utterance: Utterance) {
+        self.utterances.push((feng, utterance));
     }
 
     fn pay(&mut self, seating: &Seating, fenpei: Seats<i32>) {
-        for wind in Wind::ALL {
-            self.defen[seating.player_id(wind)] += fenpei[wind];
+        for feng in Feng::ALL {
+            self.defen[seating.player_id(feng)] += fenpei[feng];
         }
     }
 }
@@ -228,7 +228,7 @@ impl Game {
                 max_jushu,
                 defen,
                 round: Round {
-                    zhuangfeng: Wind::East,
+                    zhuangfeng: Feng::East,
                     jushu: Jushu::ALL[0],
                     jicun: Jicun::default(),
                 },
@@ -449,14 +449,14 @@ mod tests {
             utterances,
             ..
         } = run(&mut game);
-        assert_eq!(utterances, [(Wind::East, Utterance::Zimo)]);
+        assert_eq!(utterances, [(Feng::East, Utterance::Zimo)]);
         let wins = hules(&delivered);
         assert_eq!(wins.len(), 1);
-        assert_eq!(wins[0].menfeng, Wind::East);
+        assert_eq!(wins[0].menfeng, Feng::East);
         assert_eq!(wins[0].baojia, None);
         let fenpei = wins[0].result.fenpei;
-        assert_eq!(Wind::ALL.map(|w| fenpei[w]).iter().sum::<i32>(), 0);
-        assert_eq!(game.shared.defen[EAST], 25000 + fenpei[Wind::East]);
+        assert_eq!(Feng::ALL.map(|w| fenpei[w]).iter().sum::<i32>(), 0);
+        assert_eq!(game.shared.defen[EAST], 25000 + fenpei[Feng::East]);
     }
 
     /// 一局戦は、親が和了すると連荘せず、終局する。
@@ -525,11 +525,11 @@ mod tests {
         let delivered = run(&mut game).delivered;
         let wins = hules(&delivered);
         assert_eq!(wins.len(), 1);
-        assert_eq!(wins[0].menfeng, Wind::South);
-        assert_eq!(wins[0].baojia, Some(Wind::East));
+        assert_eq!(wins[0].menfeng, Feng::South);
+        assert_eq!(wins[0].baojia, Some(Feng::East));
         let fenpei = wins[0].result.fenpei;
-        assert!(fenpei[Wind::South] > 0 && fenpei[Wind::East] < 0);
-        assert_eq!(game.shared.defen[SOUTH], 25000 + fenpei[Wind::South]);
+        assert!(fenpei[Feng::South] > 0 && fenpei[Feng::East] < 0);
+        assert_eq!(game.shared.defen[SOUTH], 25000 + fenpei[Feng::South]);
     }
 
     /// 見逃し: ロンを見逃した席は、自分の打牌までは、同じ待ちの別の打牌にもロンできない。
@@ -577,16 +577,16 @@ mod tests {
         assert_eq!(
             utterances,
             [
-                (Wind::East, Utterance::Lizhi),
-                (Wind::South, Utterance::Rong)
+                (Feng::East, Utterance::Lizhi),
+                (Feng::South, Utterance::Rong)
             ]
         );
         let wins = hules(&delivered);
         assert_eq!(wins.len(), 1);
-        assert_eq!(wins[0].menfeng, Wind::South);
+        assert_eq!(wins[0].menfeng, Feng::South);
         assert_eq!(game.shared.round.jicun.lizhibang, 0);
         let fenpei = wins[0].result.fenpei;
-        assert_eq!(game.shared.defen[EAST], 25000 + fenpei[Wind::East]);
+        assert_eq!(game.shared.defen[EAST], 25000 + fenpei[Feng::East]);
     }
 
     /// 最後の打牌（南家の70回目のツモ切り）を、西家が止めて待つ。西家は z5 と m9 のシャンポン待ち。
@@ -602,7 +602,7 @@ mod tests {
                 n_zimo += 1;
             }
             match msg {
-                Message::Dapai(dapai) if n_zimo == 70 && dapai.menfeng == Wind::South => {
+                Message::Dapai(dapai) if n_zimo == 70 && dapai.menfeng == Feng::South => {
                     Response::Pending
                 }
                 _ => moqie(msg),
@@ -640,8 +640,8 @@ mod tests {
         assert!(is_next_round(&step.state));
         let wins = hules(&step.delivered);
         assert_eq!(wins.len(), 1);
-        assert_eq!(wins[0].menfeng, Wind::West);
-        assert_eq!(wins[0].baojia, Some(Wind::South));
+        assert_eq!(wins[0].menfeng, Feng::West);
+        assert_eq!(wins[0].baojia, Some(Feng::South));
     }
 
     fn messages_for(delivered: &[(PlayerId, Message)], id: PlayerId) -> Vec<&Message> {
@@ -678,15 +678,15 @@ mod tests {
             utterances,
             ..
         } = run(&mut game);
-        assert_eq!(utterances, [(Wind::South, Utterance::Peng)]);
+        assert_eq!(utterances, [(Feng::South, Utterance::Peng)]);
         let seen = messages_for(&delivered, EAST);
         let fulou = seen
             .iter()
-            .position(|m| matches!(m, Message::Fulou(f) if f.menfeng == Wind::South))
+            .position(|m| matches!(m, Message::Fulou(f) if f.menfeng == Feng::South))
             .unwrap();
-        assert!(matches!(seen[fulou - 1], Message::Dapai(d) if d.menfeng == Wind::East));
-        assert!(matches!(seen[fulou + 1], Message::Dapai(d) if d.menfeng == Wind::South));
-        assert!(matches!(seen[fulou + 2], Message::Zimo(z) if z.menfeng == Wind::West));
+        assert!(matches!(seen[fulou - 1], Message::Dapai(d) if d.menfeng == Feng::East));
+        assert!(matches!(seen[fulou + 1], Message::Dapai(d) if d.menfeng == Feng::South));
+        assert!(matches!(seen[fulou + 2], Message::Zimo(z) if z.menfeng == Feng::West));
     }
 
     /// 暗槓: カンドラが開き、嶺上牌をツモる。
@@ -706,14 +706,14 @@ mod tests {
             utterances,
             ..
         } = run(&mut game);
-        assert_eq!(utterances, [(Wind::East, Utterance::Gang)]);
+        assert_eq!(utterances, [(Feng::East, Utterance::Gang)]);
         let seen = messages_for(&delivered, EAST);
         let gang = seen
             .iter()
             .position(|m| matches!(m, Message::Gang(_)))
             .unwrap();
         assert!(matches!(seen[gang + 1], Message::Kaigang(_)));
-        assert!(matches!(seen[gang + 2], Message::Gangzimo(z) if z.menfeng == Wind::East));
+        assert!(matches!(seen[gang + 2], Message::Gangzimo(z) if z.menfeng == Feng::East));
     }
 
     /// 搶槓: 加槓に、待っている北家がロンする。嶺上牌はツモられない。
@@ -762,17 +762,17 @@ mod tests {
         assert_eq!(
             utterances,
             [
-                (Wind::South, Utterance::Peng),
-                (Wind::South, Utterance::Gang),
-                (Wind::North, Utterance::Rong)
+                (Feng::South, Utterance::Peng),
+                (Feng::South, Utterance::Gang),
+                (Feng::North, Utterance::Rong)
             ]
         );
         let seen = messages_for(&delivered, EAST);
         assert!(!seen.iter().any(|m| matches!(m, Message::Gangzimo(_))));
         let wins = hules(&delivered);
         assert_eq!(wins.len(), 1);
-        assert_eq!(wins[0].menfeng, Wind::North);
-        assert_eq!(wins[0].baojia, Some(Wind::South));
+        assert_eq!(wins[0].menfeng, Feng::North);
+        assert_eq!(wins[0].baojia, Some(Feng::South));
     }
 
     fn pending_on_own_zimo() -> Behavior {
@@ -851,9 +851,9 @@ mod tests {
             })
             .unwrap();
         assert_eq!(pingju.kind, PingjuKind::Exhaustive);
-        assert!(pingju.shoupai[Wind::East].is_some());
+        assert!(pingju.shoupai[Feng::East].is_some());
         assert_eq!(
-            Wind::ALL.map(|w| pingju.fenpei[w]),
+            Feng::ALL.map(|w| pingju.fenpei[w]),
             [3000, -1000, -1000, -1000]
         );
         assert_eq!(game.shared.defen[EAST], 28000);
@@ -875,7 +875,7 @@ mod tests {
                 n_zimo += 1;
             }
             match msg {
-                Message::Dapai(dapai) if n_zimo == 70 && dapai.menfeng == Wind::South => {
+                Message::Dapai(dapai) if n_zimo == 70 && dapai.menfeng == Feng::South => {
                     Response::Pending
                 }
                 _ => moqie(msg),
@@ -895,7 +895,7 @@ mod tests {
             })
             .unwrap();
         assert_eq!(
-            Wind::ALL.map(|w| pingju.fenpei[w]),
+            Feng::ALL.map(|w| pingju.fenpei[w]),
             [-1000, 3000, -1000, -1000]
         );
     }
@@ -927,16 +927,16 @@ mod tests {
         assert_eq!(
             utterances,
             [
-                (Wind::South, Utterance::Rong),
-                (Wind::West, Utterance::Rong)
+                (Feng::South, Utterance::Rong),
+                (Feng::West, Utterance::Rong)
             ]
         );
         let wins = hules(&delivered);
         assert_eq!(wins.len(), 2);
-        assert_eq!(wins[0].menfeng, Wind::South);
-        assert_eq!(wins[1].menfeng, Wind::West);
-        let first = wins[0].result.fenpei[Wind::South];
-        let second = wins[1].result.fenpei[Wind::West];
+        assert_eq!(wins[0].menfeng, Feng::South);
+        assert_eq!(wins[1].menfeng, Feng::West);
+        let first = wins[0].result.fenpei[Feng::South];
+        let second = wins[1].result.fenpei[Feng::West];
         assert_eq!(first - second, 1000 + 300);
         assert_eq!(game.shared.round.jicun.lizhibang, 0);
     }
@@ -957,8 +957,8 @@ mod tests {
         assert_eq!(
             step.utterances,
             [
-                (Wind::South, Utterance::Rong),
-                (Wind::West, Utterance::Rong)
+                (Feng::South, Utterance::Rong),
+                (Feng::West, Utterance::Rong)
             ]
         );
         let step = game.step(Some((EAST, Reply::None))).unwrap();
@@ -983,10 +983,10 @@ mod tests {
             utterances,
             ..
         } = run(&mut game);
-        assert_eq!(utterances, [(Wind::South, Utterance::Rong)]);
+        assert_eq!(utterances, [(Feng::South, Utterance::Rong)]);
         let wins = hules(&delivered);
         assert_eq!(wins.len(), 1);
-        assert_eq!(wins[0].menfeng, Wind::South);
+        assert_eq!(wins[0].menfeng, Feng::South);
     }
 
     fn east_lizhi_then_zimo() -> Behavior {
@@ -1081,7 +1081,7 @@ mod tests {
             utterances,
             ..
         } = run(&mut game);
-        assert_eq!(utterances, [(Wind::South, Utterance::Gang)]);
+        assert_eq!(utterances, [(Feng::South, Utterance::Gang)]);
         let seen = messages_for(&delivered, EAST);
         let start = seen
             .iter()
@@ -1148,13 +1148,13 @@ mod tests {
             utterances,
             ..
         } = run(&mut game);
-        assert_eq!(utterances, [(Wind::South, Utterance::Chi)]);
+        assert_eq!(utterances, [(Feng::South, Utterance::Chi)]);
         let seen = messages_for(&delivered, EAST);
         let fulou = seen
             .iter()
-            .position(|m| matches!(m, Message::Fulou(f) if f.menfeng == Wind::South))
+            .position(|m| matches!(m, Message::Fulou(f) if f.menfeng == Feng::South))
             .unwrap();
-        assert!(matches!(seen[fulou + 1], Message::Dapai(d) if d.menfeng == Wind::South));
+        assert!(matches!(seen[fulou + 1], Message::Dapai(d) if d.menfeng == Feng::South));
     }
 
     fn pingju_in(delivered: &[(PlayerId, Message)]) -> crate::message::Pingju {
@@ -1174,10 +1174,10 @@ mod tests {
         }
     }
 
-    fn shown_seats(pingju: &crate::message::Pingju) -> Vec<Wind> {
-        Wind::ALL
+    fn shown_seats(pingju: &crate::message::Pingju) -> Vec<Feng> {
+        Feng::ALL
             .into_iter()
-            .filter(|&wind| pingju.shoupai[wind].is_some())
+            .filter(|&feng| pingju.shoupai[feng].is_some())
             .collect()
     }
 
@@ -1201,8 +1201,8 @@ mod tests {
         assert!(is_next_round(&step.state));
         let pingju = pingju_in(&step.delivered);
         assert_eq!(pingju.kind, PingjuKind::KyuushuKyuuhai);
-        assert_eq!(shown_seats(&pingju), [Wind::East]);
-        assert_eq!(Wind::ALL.map(|w| pingju.fenpei[w]), [0; 4]);
+        assert_eq!(shown_seats(&pingju), [Feng::East]);
+        assert_eq!(Feng::ALL.map(|w| pingju.fenpei[w]), [0; 4]);
         assert_eq!(game.shared.round.jicun.changbang, 1);
     }
 
@@ -1229,7 +1229,7 @@ mod tests {
     }
 
     /// 四風連打の山。4人が第一ツモ巡で、東をツモ切りする。
-    fn four_winds_wall() -> Vec<Pai> {
+    fn four_feng_wall() -> Vec<Pai> {
         wall(
             ["", "", "", ""],
             &[(52, "z1"), (53, "z1"), (54, "z1"), (55, "z1")],
@@ -1238,31 +1238,31 @@ mod tests {
 
     /// 四風連打: 第一ツモ巡で、4人が同じ風牌を捨てる。
     #[test]
-    fn four_winds_ends_the_round_as_no_game() {
-        let mut game = game(four_winds_wall(), [cpu(), cpu(), cpu(), cpu()]);
+    fn four_feng_ends_the_round_as_no_game() {
+        let mut game = game(four_feng_wall(), [cpu(), cpu(), cpu(), cpu()]);
         let pingju = pingju_in(&run(&mut game).delivered);
-        assert_eq!(pingju.kind, PingjuKind::FourWinds);
+        assert_eq!(pingju.kind, PingjuKind::FourFeng);
         assert!(shown_seats(&pingju).is_empty());
         assert_eq!(game.shared.round.jicun.changbang, 1);
     }
 
     /// 途中流局なしでは、4人が同じ風牌を捨てても、四風連打にならない。
     #[test]
-    fn four_winds_does_not_happen_without_abortive_draws() {
+    fn four_feng_does_not_happen_without_abortive_draws() {
         let mut game = game_with(
             without_abortive_draws(),
-            four_winds_wall(),
+            four_feng_wall(),
             [cpu(), cpu(), cpu(), cpu()],
         );
         assert_ne!(
             pingju_in(&run(&mut game).delivered).kind,
-            PingjuKind::FourWinds
+            PingjuKind::FourFeng
         );
     }
 
     /// 風牌が揃わなければ、四風連打にならない。
     #[test]
-    fn four_winds_needs_the_same_wind() {
+    fn four_feng_needs_the_same_feng() {
         let wall = wall(
             ["", "", "", ""],
             &[(52, "z1"), (53, "z1"), (54, "z1"), (55, "z2")],
@@ -1270,7 +1270,7 @@ mod tests {
         let mut game = game(wall, [cpu(), cpu(), cpu(), cpu()]);
         assert_ne!(
             pingju_in(&run(&mut game).delivered).kind,
-            PingjuKind::FourWinds
+            PingjuKind::FourFeng
         );
     }
 
@@ -1315,7 +1315,7 @@ mod tests {
         let mut game = game(four_lizhi_wall(), four_lizhi_players());
         let pingju = pingju_in(&run(&mut game).delivered);
         assert_eq!(pingju.kind, PingjuKind::FourLizhi);
-        assert_eq!(shown_seats(&pingju), Wind::ALL);
+        assert_eq!(shown_seats(&pingju), Feng::ALL);
         assert_eq!(game.shared.round.jicun.lizhibang, 4);
         assert_eq!(game.shared.defen[EAST], 24000);
     }
@@ -1389,7 +1389,7 @@ mod tests {
     }
 
     /// 風牌をツモるたびに暗槓する。
-    fn angang_of_every_wind() -> Behavior {
+    fn angang_of_every_feng() -> Behavior {
         Box::new(|msg| match msg {
             Message::Zimo(ZimoMessage {
                 pai: Some(zimo), ..
@@ -1411,11 +1411,11 @@ mod tests {
             ["z111z222z333z444m1", "", "", ""],
             &[(52, "z1"), (135, "z2"), (134, "z3"), (133, "z4")],
         );
-        let mut game = game(wall, [angang_of_every_wind(), cpu(), cpu(), cpu()]);
+        let mut game = game(wall, [angang_of_every_feng(), cpu(), cpu(), cpu()]);
         let delivered = run(&mut game).delivered;
         let mianzi = messages_for(&delivered, EAST)
             .into_iter()
-            .filter(|m| matches!(m, Message::Gang(gang) if gang.menfeng == Wind::East))
+            .filter(|m| matches!(m, Message::Gang(gang) if gang.menfeng == Feng::East))
             .count();
         assert_eq!(mianzi, 4);
         assert_ne!(pingju_in(&delivered).kind, PingjuKind::FourGang);
@@ -1436,12 +1436,12 @@ mod tests {
         } = run(&mut game);
         assert_eq!(
             utterances,
-            [Wind::South, Wind::West, Wind::North].map(|w| (w, Utterance::Rong))
+            [Feng::South, Feng::West, Feng::North].map(|w| (w, Utterance::Rong))
         );
         assert!(hules(&delivered).is_empty());
         let pingju = pingju_in(&delivered);
         assert_eq!(pingju.kind, PingjuKind::TripleRong);
-        assert_eq!(shown_seats(&pingju), [Wind::South, Wind::West, Wind::North]);
+        assert_eq!(shown_seats(&pingju), [Feng::South, Feng::West, Feng::North]);
         assert_eq!(game.shared.defen[EAST], 25000);
         assert_eq!(game.shared.round.jicun.changbang, 1);
     }
@@ -1483,7 +1483,7 @@ mod tests {
         let pingju = pingju_in(&run(&mut game).delivered);
         assert_eq!(pingju.kind, PingjuKind::NagashiMangan);
         assert_eq!(
-            Wind::ALL.map(|w| pingju.fenpei[w]),
+            Feng::ALL.map(|w| pingju.fenpei[w]),
             [12000, -4000, -4000, -4000]
         );
         assert_eq!(game.shared.defen[EAST], 37000);
@@ -1496,7 +1496,7 @@ mod tests {
         let pingju = pingju_in(&run(&mut game).delivered);
         assert_eq!(pingju.kind, PingjuKind::NagashiMangan);
         assert_eq!(
-            Wind::ALL.map(|w| pingju.fenpei[w]),
+            Feng::ALL.map(|w| pingju.fenpei[w]),
             [-4000, 8000, -2000, -2000]
         );
     }
@@ -1550,7 +1550,7 @@ mod tests {
         let east_dapai: Vec<Pai> = messages_for(&delivered, EAST)
             .into_iter()
             .filter_map(|message| match message {
-                Message::Dapai(dapai) if dapai.menfeng == Wind::East => Some(dapai.dapai.pai),
+                Message::Dapai(dapai) if dapai.menfeng == Feng::East => Some(dapai.dapai.pai),
                 _ => None,
             })
             .collect();
@@ -1558,7 +1558,7 @@ mod tests {
         assert!(
             messages_for(&delivered, EAST)
                 .iter()
-                .any(|m| matches!(m, Message::Fulou(f) if f.menfeng == Wind::South))
+                .any(|m| matches!(m, Message::Fulou(f) if f.menfeng == Feng::South))
         );
         assert!(east_dapai.iter().all(|t| t.kind().is_yaojiu()));
         assert_ne!(pingju_in(&delivered).kind, PingjuKind::NagashiMangan);
@@ -1579,7 +1579,7 @@ mod tests {
         }
     }
 
-    const SEATS: [Wind; 4] = Wind::ALL;
+    const SEATS: [Feng; 4] = Feng::ALL;
 
     /// 指定がない席の配牌。聴牌から遠く、刻子もない。
     const NOTEN: &str = "m1379p1379s1379z1";
@@ -1624,9 +1624,9 @@ mod tests {
             game.shared.defen = Players::from(defen);
         }
         let ju = ju(&mut game);
-        for (wind, notation) in SEATS.into_iter().zip(param.shoupai) {
+        for (feng, notation) in SEATS.into_iter().zip(param.shoupai) {
             let notation = if notation.is_empty() { NOTEN } else { notation };
-            ju.shoupai[wind] = Shoupai::from_notation(notation).unwrap();
+            ju.shoupai[feng] = Shoupai::from_notation(notation).unwrap();
         }
         game
     }
@@ -1648,13 +1648,13 @@ mod tests {
         ju.diyizimo = Diyizimo::No;
     }
 
-    fn player_id(game: &Game, menfeng: Wind) -> PlayerId {
+    fn player_id(game: &Game, menfeng: Feng) -> PlayerId {
         Seating::new(game.shared.qijia, game.shared.round.jushu).player_id(menfeng)
     }
 
     /// 全席の返答を、門風の順に渡して、次の通知まで進める。
     fn set_reply(game: &mut Game, replies: [Reply; 4]) -> Step {
-        let ids = SEATS.map(|wind| player_id(game, wind));
+        let ids = SEATS.map(|feng| player_id(game, feng));
         let mut step = None;
         for (id, reply) in ids.into_iter().zip(replies) {
             step = Some(game.step(Some((id, reply))).unwrap());
@@ -1666,9 +1666,9 @@ mod tests {
         set_reply(game, [Reply::None; 4])
     }
 
-    fn reply_from(game: &mut Game, wind: Wind, reply: Reply) -> Step {
+    fn reply_from(game: &mut Game, feng: Feng, reply: Reply) -> Step {
         let mut replies = [Reply::None; 4];
-        replies[SEATS.iter().position(|&w| w == wind).unwrap()] = reply;
+        replies[SEATS.iter().position(|&w| w == feng).unwrap()] = reply;
         set_reply(game, replies)
     }
 
@@ -1688,9 +1688,9 @@ mod tests {
         dapai(name, DapaiFrom::Moqie, DapaiKind::Lizhi)
     }
 
-    /// `wind` の席がツモ切りし、ほかの席はそれを見送る。
-    fn moqie_passed(game: &mut Game, wind: Wind, name: &str) -> Step {
-        reply_from(game, wind, moqie_reply(name));
+    /// `feng` の席がツモ切りし、ほかの席はそれを見送る。
+    fn moqie_passed(game: &mut Game, feng: Feng, name: &str) -> Step {
+        reply_from(game, feng, moqie_reply(name));
         next(game)
     }
 
@@ -1717,10 +1717,10 @@ mod tests {
         });
         ju(&mut game).diyizimo = Diyizimo::No;
         next(&mut game);
-        reply_from(&mut game, Wind::East, lizhi("m9"));
+        reply_from(&mut game, Feng::East, lizhi("m9"));
         next(&mut game);
-        reply_from(&mut game, Wind::South, moqie_reply("z1"));
-        reply_from(&mut game, Wind::East, Reply::Hule)
+        reply_from(&mut game, Feng::South, moqie_reply("z1"));
+        reply_from(&mut game, Feng::East, Reply::Hule)
     }
 
     /// 立直・一発
@@ -1760,8 +1760,8 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m111=1")));
-        let hupai = hupai_of(&reply_from(&mut game, Wind::West, Reply::Hule));
+        reply_from(&mut game, Feng::East, Reply::Gang(gang_of("m111=1")));
+        let hupai = hupai_of(&reply_from(&mut game, Feng::West, Reply::Hule));
         assert!(hupai.contains(&HupaiName::Qianggang), "{hupai:?}");
     }
 
@@ -1779,7 +1779,7 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m111=1")));
+        reply_from(&mut game, Feng::East, Reply::Gang(gang_of("m111=1")));
         let first = set_reply(
             &mut game,
             [Reply::None, Reply::Hule, Reply::Hule, Reply::None],
@@ -1794,9 +1794,9 @@ mod tests {
     /// 嶺上開花の配牌で、加槓して嶺上牌の s9 をツモ和了する。
     fn hupai_on_lingshang(mut game: Game) -> Vec<HupaiName> {
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m111=1")));
+        reply_from(&mut game, Feng::East, Reply::Gang(gang_of("m111=1")));
         next(&mut game);
-        hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule))
+        hupai_of(&reply_from(&mut game, Feng::East, Reply::Hule))
     }
 
     const BEFORE_LINGSHANG: &str = "m123p456s78z11,m111=";
@@ -1842,7 +1842,7 @@ mod tests {
         });
         drain(&mut game, 1);
         next(&mut game);
-        let hupai = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
+        let hupai = hupai_of(&reply_from(&mut game, Feng::East, Reply::Hule));
         assert!(
             hupai.contains(&HupaiName::Haidi(Haidi::Haidimoyue)),
             "{hupai:?}"
@@ -1859,8 +1859,8 @@ mod tests {
         });
         drain(&mut game, 1);
         next(&mut game);
-        reply_from(&mut game, Wind::East, moqie_reply("z2"));
-        let hupai = hupai_of(&reply_from(&mut game, Wind::West, Reply::Hule));
+        reply_from(&mut game, Feng::East, moqie_reply("z2"));
+        let hupai = hupai_of(&reply_from(&mut game, Feng::West, Reply::Hule));
         assert!(
             hupai.contains(&HupaiName::Haidi(Haidi::Hedilaoyu)),
             "{hupai:?}"
@@ -1876,7 +1876,7 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        let hupai = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
+        let hupai = hupai_of(&reply_from(&mut game, Feng::East, Reply::Hule));
         assert!(
             hupai.contains(&HupaiName::Tianhu(Tianhu::Tianhu)),
             "{hupai:?}"
@@ -1892,16 +1892,16 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        moqie_passed(&mut game, Wind::East, "m1");
-        let hupai = hupai_of(&reply_from(&mut game, Wind::South, Reply::Hule));
+        moqie_passed(&mut game, Feng::East, "m1");
+        let hupai = hupai_of(&reply_from(&mut game, Feng::South, Reply::Hule));
         assert!(
             hupai.contains(&HupaiName::Tianhu(Tianhu::Dihu)),
             "{hupai:?}"
         );
     }
 
-    fn assert_invalid(game: &mut Game, wind: Wind, reply: Reply) {
-        let id = player_id(game, wind);
+    fn assert_invalid(game: &mut Game, feng: Feng, reply: Reply) {
+        let id = player_id(game, feng);
         assert_eq!(game.step(Some((id, reply))), Err(StepError::InvalidReply));
     }
 
@@ -1925,14 +1925,14 @@ mod tests {
         });
         ju(&mut game).diyizimo = Diyizimo::No;
         next(&mut game);
-        reply_from(&mut game, Wind::East, lizhi("m9"));
+        reply_from(&mut game, Feng::East, lizhi("m9"));
         next(&mut game);
-        moqie_passed(&mut game, Wind::South, "s5");
-        moqie_passed(&mut game, Wind::West, "s6");
-        moqie_passed(&mut game, Wind::North, "s7");
-        moqie_passed(&mut game, Wind::East, "p9");
-        reply_from(&mut game, Wind::South, moqie_reply("z1"));
-        let hupai = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
+        moqie_passed(&mut game, Feng::South, "s5");
+        moqie_passed(&mut game, Feng::West, "s6");
+        moqie_passed(&mut game, Feng::North, "s7");
+        moqie_passed(&mut game, Feng::East, "p9");
+        reply_from(&mut game, Feng::South, moqie_reply("z1"));
+        let hupai = hupai_of(&reply_from(&mut game, Feng::East, Reply::Hule));
         assert!(!hupai.contains(&HupaiName::Yifa), "{hupai:?}");
     }
 
@@ -1946,10 +1946,10 @@ mod tests {
         });
         ju(&mut game).diyizimo = Diyizimo::No;
         next(&mut game);
-        reply_from(&mut game, Wind::East, lizhi("m3"));
-        reply_from(&mut game, Wind::South, Reply::Fulou(fulou_mianzi("m123-")));
-        reply_from(&mut game, Wind::South, shouqie_dapai("z1"));
-        let hupai = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
+        reply_from(&mut game, Feng::East, lizhi("m3"));
+        reply_from(&mut game, Feng::South, Reply::Fulou(fulou_mianzi("m123-")));
+        reply_from(&mut game, Feng::South, shouqie_dapai("z1"));
+        let hupai = hupai_of(&reply_from(&mut game, Feng::East, Reply::Hule));
         assert!(!hupai.contains(&HupaiName::Yifa), "{hupai:?}");
     }
 
@@ -1964,12 +1964,12 @@ mod tests {
         });
         ju(&mut game).diyizimo = Diyizimo::No;
         next(&mut game);
-        reply_from(&mut game, Wind::East, lizhi("m9"));
+        reply_from(&mut game, Feng::East, lizhi("m9"));
         next(&mut game);
-        reply_from(&mut game, Wind::South, Reply::Gang(gang_of("m4444")));
+        reply_from(&mut game, Feng::South, Reply::Gang(gang_of("m4444")));
         next(&mut game);
-        reply_from(&mut game, Wind::South, moqie_reply("z1"));
-        let hupai = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
+        reply_from(&mut game, Feng::South, moqie_reply("z1"));
+        let hupai = hupai_of(&reply_from(&mut game, Feng::East, Reply::Hule));
         assert!(!hupai.contains(&HupaiName::Yifa), "{hupai:?}");
     }
 
@@ -1985,11 +1985,11 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, moqie_reply("m3"));
-        reply_from(&mut game, Wind::South, Reply::Fulou(fulou_mianzi("m123-")));
-        reply_from(&mut game, Wind::South, shouqie_dapai("z4"));
+        reply_from(&mut game, Feng::East, moqie_reply("m3"));
+        reply_from(&mut game, Feng::South, Reply::Fulou(fulou_mianzi("m123-")));
+        reply_from(&mut game, Feng::South, shouqie_dapai("z4"));
         next(&mut game);
-        assert_invalid(&mut game, Wind::West, Reply::Daopai);
+        assert_invalid(&mut game, Feng::West, Reply::Daopai);
     }
 
     /// 第一ツモ巡でなくなること
@@ -2002,18 +2002,18 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m3333")));
+        reply_from(&mut game, Feng::East, Reply::Gang(gang_of("m3333")));
         next(&mut game);
-        moqie_passed(&mut game, Wind::East, "s5");
-        assert_invalid(&mut game, Wind::South, Reply::Daopai);
+        moqie_passed(&mut game, Feng::East, "s5");
+        assert_invalid(&mut game, Feng::South, Reply::Daopai);
     }
 
     /// 4席が `dapai` を順にツモ切りして、4人目の打牌が見送られた後。
     fn after_diyizimo(mut game: Game, dapai: [&str; 4]) -> Step {
         next(&mut game);
         let mut step = None;
-        for (wind, name) in SEATS.into_iter().zip(dapai) {
-            step = Some(moqie_passed(&mut game, wind, name));
+        for (feng, name) in SEATS.into_iter().zip(dapai) {
+            step = Some(moqie_passed(&mut game, feng, name));
         }
         step.unwrap()
     }
@@ -2030,7 +2030,7 @@ mod tests {
 
     /// 風牌以外の打牌で四風連打中でなくなること
     #[test]
-    fn a_non_wind_discard_cancels_four_winds() {
+    fn a_non_feng_discard_cancels_four_feng() {
         let game = init_game(Param {
             zimo: &["m1", "z1", "z1", "z1"],
             ..Param::default()
@@ -2040,7 +2040,7 @@ mod tests {
 
     /// 第一ツモ巡終了で四風連打中でなくなること
     #[test]
-    fn four_winds_needs_the_first_round_of_draws() {
+    fn four_feng_needs_the_first_round_of_draws() {
         let mut game = init_game(Param {
             zimo: &["z1", "z1", "z1", "z1"],
             ..Param::default()
@@ -2061,7 +2061,7 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Gang(gang_of("s333=3")));
+        reply_from(&mut game, Feng::East, Reply::Gang(gang_of("s333=3")));
         let step = next(&mut game);
         (game, step)
     }
@@ -2070,7 +2070,7 @@ mod tests {
     #[test]
     fn the_discard_after_a_jiagang_opens_the_gang_baopai() {
         let (mut game, _) = after_jiagang(Rule::default());
-        let step = reply_from(&mut game, Wind::East, moqie_reply("p9"));
+        let step = reply_from(&mut game, Feng::East, moqie_reply("p9"));
         assert!(has_kaigang(&step));
     }
 
@@ -2102,10 +2102,10 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Gang(gang_of("z111=1")));
+        reply_from(&mut game, Feng::East, Reply::Gang(gang_of("z111=1")));
         let first = next(&mut game);
         assert!(!has_kaigang(&first));
-        let second = reply_from(&mut game, Wind::East, Reply::Gang(gang_of("s222+2")));
+        let second = reply_from(&mut game, Feng::East, Reply::Gang(gang_of("s222+2")));
         assert!(has_kaigang(&second));
     }
 
@@ -2123,7 +2123,7 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m1111")));
+        reply_from(&mut game, Feng::East, Reply::Gang(gang_of("m1111")));
         assert!(!has_kaigang(&next(&mut game)));
     }
 
@@ -2133,9 +2133,9 @@ mod tests {
     /// 東家が `dapai` をし、南家が m4 をツモ切りした局面。東家はまだ返答していない。
     fn before_rong_on_m4(mut game: Game, dapai: Reply) -> Game {
         next(&mut game);
-        reply_from(&mut game, Wind::East, dapai);
+        reply_from(&mut game, Feng::East, dapai);
         next(&mut game);
-        reply_from(&mut game, Wind::South, moqie_reply("m4"));
+        reply_from(&mut game, Feng::South, moqie_reply("m4"));
         game
     }
 
@@ -2148,7 +2148,7 @@ mod tests {
             ..Param::default()
         });
         let mut game = before_rong_on_m4(game, moqie_reply("m1"));
-        assert_invalid(&mut game, Wind::East, Reply::Hule);
+        assert_invalid(&mut game, Feng::East, Reply::Hule);
     }
 
     /// 打牌によりフリテンが解除されること
@@ -2159,10 +2159,10 @@ mod tests {
             zimo: &["z5", "m4"],
             ..Param::default()
         });
-        ju(&mut game).neng_rong[Wind::East] = NengRong::Furiten;
+        ju(&mut game).neng_rong[Feng::East] = NengRong::Furiten;
         let mut game = before_rong_on_m4(game, moqie_reply("z5"));
-        let step = reply_from(&mut game, Wind::East, Reply::Hule);
-        assert_eq!(hule_of(&step).menfeng, Wind::East);
+        let step = reply_from(&mut game, Feng::East, Reply::Hule);
+        assert_eq!(hule_of(&step).menfeng, Feng::East);
     }
 
     /// 和了見逃しでフリテンになること
@@ -2175,10 +2175,10 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m111+1")));
+        reply_from(&mut game, Feng::East, Reply::Gang(gang_of("m111+1")));
         next(&mut game);
-        reply_from(&mut game, Wind::East, moqie_reply("m4"));
-        assert_invalid(&mut game, Wind::North, Reply::Hule);
+        reply_from(&mut game, Feng::East, moqie_reply("m4"));
+        assert_invalid(&mut game, Feng::North, Reply::Hule);
     }
 
     /// 次の局の局数と本場。
@@ -2196,7 +2196,7 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Hule);
+        reply_from(&mut game, Feng::East, Reply::Hule);
         next(&mut game);
         game
     }
@@ -2210,8 +2210,8 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, moqie_reply("z1"));
-        reply_from(&mut game, Wind::South, Reply::Hule);
+        reply_from(&mut game, Feng::East, moqie_reply("z1"));
+        reply_from(&mut game, Feng::South, Reply::Hule);
         next(&mut game);
         assert_eq!(jushu_changbang(&game), (1, 0));
     }
@@ -2253,8 +2253,8 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        moqie_passed(&mut game, Wind::East, "m2");
-        reply_from(&mut game, Wind::South, moqie_reply("m1"));
+        moqie_passed(&mut game, Feng::East, "m2");
+        reply_from(&mut game, Feng::South, moqie_reply("m1"));
         set_reply(
             &mut game,
             [Reply::Hule, Reply::None, Reply::Hule, Reply::None],
@@ -2281,7 +2281,7 @@ mod tests {
         });
         ju(&mut game).diyizimo = Diyizimo::No;
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Hule);
+        reply_from(&mut game, Feng::East, Reply::Hule);
         next(&mut game);
         assert_eq!(defen_of(&game), [28400, 24200, 24200, 23200]);
         assert_eq!(jushu_changbang(&game), (0, 2));
@@ -2300,8 +2300,8 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, shouqie_dapai("z1"));
-        reply_from(&mut game, Wind::South, Reply::Hule);
+        reply_from(&mut game, Feng::East, shouqie_dapai("z1"));
+        reply_from(&mut game, Feng::South, Reply::Hule);
         next(&mut game);
         assert_eq!(defen_of(&game), [23100, 27900, 25000, 24000]);
         assert_eq!(jushu_changbang(&game), (1, 0));
@@ -2322,7 +2322,7 @@ mod tests {
         });
         drain(&mut game, 1);
         next(&mut game);
-        reply_from(&mut game, Wind::East, moqie_reply("z7"));
+        reply_from(&mut game, Feng::East, moqie_reply("z7"));
         let pingju = pingju_in(&set_reply(&mut game, daopai).delivered);
         next(&mut game);
         (pingju, jushu_changbang(&game).0)
@@ -2384,7 +2384,7 @@ mod tests {
         let (pingju, _) =
             exhausted_pingju(without_nagashi_mangan(), DEALER_AND_NORTH_TINGPAI, SILENT);
         assert_eq!(pingju.kind, PingjuKind::Exhaustive);
-        assert_eq!(shown_seats(&pingju), [Wind::East, Wind::North]);
+        assert_eq!(shown_seats(&pingju), [Feng::East, Feng::North]);
         assert_eq!(fenpei_of(&pingju), [1500, -1500, -1500, 1500]);
     }
 
@@ -2398,7 +2398,7 @@ mod tests {
             "m12345p33s333,m406-",
         ];
         let (pingju, _) = exhausted_pingju(without_nagashi_mangan(), shoupai, SILENT);
-        assert_eq!(shown_seats(&pingju), [Wind::North]);
+        assert_eq!(shown_seats(&pingju), [Feng::North]);
         assert_eq!(fenpei_of(&pingju), [-1000, -1000, -1000, 3000]);
     }
 
@@ -2414,7 +2414,7 @@ mod tests {
     fn an_undeclared_tenpai_counts_as_noten() {
         let declared = [Reply::None, Reply::Daopai, Reply::Daopai, Reply::Daopai];
         let (pingju, _) = exhausted_pingju(noten_declaration(), ALL_TINGPAI, declared);
-        assert_eq!(shown_seats(&pingju), [Wind::South, Wind::West, Wind::North]);
+        assert_eq!(shown_seats(&pingju), [Feng::South, Feng::West, Feng::North]);
         assert_eq!(fenpei_of(&pingju), [-3000, 1000, 1000, 1000]);
     }
 
@@ -2423,7 +2423,7 @@ mod tests {
     fn a_lizhi_shoupai_is_shown_without_a_declaration() {
         let shoupai = ["m22p12366s406789*", "", "", ""];
         let (pingju, _) = exhausted_pingju(noten_declaration(), shoupai, SILENT);
-        assert!(pingju.shoupai[Wind::East].is_some());
+        assert!(pingju.shoupai[Feng::East].is_some());
     }
 
     fn without_noten_penalty(dealer_continuation: Lianzhuang) -> Rule {
@@ -2439,7 +2439,7 @@ mod tests {
     fn no_points_move_without_the_noten_penalty() {
         let rule = without_noten_penalty(Lianzhuang::Tingpai);
         let (pingju, _) = exhausted_pingju(rule, DEALER_AND_NORTH_TINGPAI, SILENT);
-        assert_eq!(shown_seats(&pingju), [Wind::East]);
+        assert_eq!(shown_seats(&pingju), [Feng::East]);
         assert_eq!(fenpei_of(&pingju), [0; 4]);
     }
 
@@ -2455,7 +2455,7 @@ mod tests {
     fn without_the_penalty_only_lizhi_and_the_dealer_show() {
         let rule = without_noten_penalty(Lianzhuang::Tingpai);
         let (pingju, _) = exhausted_pingju(rule, LIZHI_AND_FULOU, SILENT);
-        assert_eq!(shown_seats(&pingju), [Wind::East, Wind::South]);
+        assert_eq!(shown_seats(&pingju), [Feng::East, Feng::South]);
     }
 
     /// ノーテン罰なしで和了連荘のルールの場合、リーチ者以外は手牌を開かないこと
@@ -2463,7 +2463,7 @@ mod tests {
     fn without_the_penalty_and_with_win_continuation_only_lizhi_shows() {
         let rule = without_noten_penalty(Lianzhuang::Win);
         let (pingju, _) = exhausted_pingju(rule, LIZHI_AND_FULOU, SILENT);
-        assert_eq!(shown_seats(&pingju), [Wind::South]);
+        assert_eq!(shown_seats(&pingju), [Feng::South]);
     }
 
     fn continuation(dealer_continuation: Lianzhuang) -> Rule {
@@ -2525,8 +2525,8 @@ mod tests {
         drain(&mut game, 4);
         next(&mut game);
         let mut step = None;
-        for (wind, name) in SEATS.into_iter().zip(["z1", "m1", "p2", "s2"]) {
-            step = Some(moqie_passed(&mut game, wind, name));
+        for (feng, name) in SEATS.into_iter().zip(["z1", "m1", "p2", "s2"]) {
+            step = Some(moqie_passed(&mut game, feng, name));
         }
         let pingju = pingju_in(&step.unwrap().delivered);
         assert_eq!(pingju.kind, PingjuKind::NagashiMangan);
@@ -2542,7 +2542,7 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        assert_invalid(&mut game, Wind::East, Reply::Hule);
+        assert_invalid(&mut game, Feng::East, Reply::Hule);
     }
 
     const WITH_PENG_OF_S8: &str = "m123p456z1122,s888+";
@@ -2556,7 +2556,7 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        assert_invalid(&mut game, Wind::East, Reply::Gang(gang_of("s888+8")));
+        assert_invalid(&mut game, Feng::East, Reply::Gang(gang_of("s888+8")));
     }
 
     /// 5つめのカンができないこと
@@ -2569,19 +2569,19 @@ mod tests {
         });
         ju(&mut game).n_gang = NGang::new(4).unwrap();
         next(&mut game);
-        assert_invalid(&mut game, Wind::East, Reply::Gang(gang_of("s888+8")));
+        assert_invalid(&mut game, Feng::East, Reply::Gang(gang_of("s888+8")));
     }
 
     /// 東家が `name` をツモ切りした局面。
     fn after_the_dealers_dapai(mut game: Game, name: &str) -> Game {
         next(&mut game);
-        reply_from(&mut game, Wind::East, moqie_reply(name));
+        reply_from(&mut game, Feng::East, moqie_reply(name));
         game
     }
 
-    fn with_shoupai(wind: Wind, notation: &'static str, zimo: &'static [&'static str]) -> Game {
+    fn with_shoupai(feng: Feng, notation: &'static str, zimo: &'static [&'static str]) -> Game {
         let mut shoupai = [""; 4];
-        shoupai[SEATS.iter().position(|&w| w == wind).unwrap()] = notation;
+        shoupai[SEATS.iter().position(|&w| w == feng).unwrap()] = notation;
         init_game(Param {
             shoupai,
             zimo,
@@ -2594,43 +2594,43 @@ mod tests {
     /// カン(不正応答)
     #[test]
     fn a_daminggang_of_another_tile_is_rejected() {
-        let game = with_shoupai(Wind::North, CAN_GANG_M1, &["m2"]);
+        let game = with_shoupai(Feng::North, CAN_GANG_M1, &["m2"]);
         let mut game = after_the_dealers_dapai(game, "m2");
-        assert_invalid(&mut game, Wind::North, Reply::Fulou(fulou_mianzi("m1111+")));
+        assert_invalid(&mut game, Feng::North, Reply::Fulou(fulou_mianzi("m1111+")));
     }
 
     /// 5つめのカンができないこと
     #[test]
     fn a_fifth_daminggang_is_rejected() {
-        let mut game = with_shoupai(Wind::North, CAN_GANG_M1, &["m1"]);
+        let mut game = with_shoupai(Feng::North, CAN_GANG_M1, &["m1"]);
         ju(&mut game).n_gang = NGang::new(4).unwrap();
         let mut game = after_the_dealers_dapai(game, "m1");
-        assert_invalid(&mut game, Wind::North, Reply::Fulou(fulou_mianzi("m1111+")));
+        assert_invalid(&mut game, Feng::North, Reply::Fulou(fulou_mianzi("m1111+")));
     }
 
     /// ポン(不正応答)
     #[test]
     fn a_peng_of_another_tile_is_rejected() {
-        let game = with_shoupai(Wind::West, "m112345p567s3378", &["m2"]);
+        let game = with_shoupai(Feng::West, "m112345p567s3378", &["m2"]);
         let mut game = after_the_dealers_dapai(game, "m2");
-        assert_invalid(&mut game, Wind::West, Reply::Fulou(fulou_mianzi("m111=")));
+        assert_invalid(&mut game, Feng::West, Reply::Fulou(fulou_mianzi("m111=")));
     }
 
     /// チー(不正応答)
     #[test]
     fn a_chi_of_another_tile_is_rejected() {
-        let game = with_shoupai(Wind::South, "m112345p567s3378", &["m5"]);
+        let game = with_shoupai(Feng::South, "m112345p567s3378", &["m5"]);
         let mut game = after_the_dealers_dapai(game, "m5");
-        assert_invalid(&mut game, Wind::South, Reply::Fulou(fulou_mianzi("m456-")));
+        assert_invalid(&mut game, Feng::South, Reply::Fulou(fulou_mianzi("m456-")));
     }
 
     /// 対面はチーできないこと
     #[test]
     fn the_seat_across_cannot_chi() {
-        let game = with_shoupai(Wind::West, "m1234p456s789z111", &["m2"]);
+        let game = with_shoupai(Feng::West, "m1234p456s789z111", &["m2"]);
         let mut game = after_the_dealers_dapai(game, "m2");
-        assert_invalid(&mut game, Wind::West, Reply::Fulou(fulou_mianzi("m12-3")));
-        assert_invalid(&mut game, Wind::West, Reply::Fulou(fulou_mianzi("m2-34")));
+        assert_invalid(&mut game, Feng::West, Reply::Fulou(fulou_mianzi("m12-3")));
+        assert_invalid(&mut game, Feng::West, Reply::Fulou(fulou_mianzi("m2-34")));
     }
 
     /// ポンとチーの競合はポンを優先
@@ -2651,20 +2651,20 @@ mod tests {
                 Reply::None,
             ],
         );
-        assert_eq!(step.utterances, [(Wind::West, Utterance::Peng)]);
+        assert_eq!(step.utterances, [(Feng::West, Utterance::Peng)]);
         assert!(step.delivered.iter().all(|(_, message)| matches!(
             message,
-            Message::Fulou(f) if f.menfeng == Wind::West
+            Message::Fulou(f) if f.menfeng == Feng::West
         )));
     }
 
     /// チー・ポン → 打牌(不正応答)
     #[test]
     fn a_swap_call_discard_is_rejected() {
-        let game = with_shoupai(Wind::South, "m23456p456s889z11", &["m1"]);
+        let game = with_shoupai(Feng::South, "m23456p456s889z11", &["m1"]);
         let mut game = after_the_dealers_dapai(game, "m1");
-        reply_from(&mut game, Wind::South, Reply::Fulou(fulou_mianzi("m1-23")));
-        assert_invalid(&mut game, Wind::South, shouqie_dapai("m4"));
+        reply_from(&mut game, Feng::South, Reply::Fulou(fulou_mianzi("m1-23")));
+        assert_invalid(&mut game, Feng::South, shouqie_dapai("m4"));
     }
 
     /// ロン和了(不正応答)
@@ -2676,8 +2676,8 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m111+1")));
-        assert_invalid(&mut game, Wind::North, Reply::Hule);
+        reply_from(&mut game, Feng::East, Reply::Gang(gang_of("m111+1")));
+        assert_invalid(&mut game, Feng::North, Reply::Hule);
     }
 
     /// 暗槓は槍槓できない
@@ -2689,16 +2689,16 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m1111")));
-        assert_invalid(&mut game, Wind::North, Reply::Hule);
+        reply_from(&mut game, Feng::East, Reply::Gang(gang_of("m1111")));
+        assert_invalid(&mut game, Feng::North, Reply::Hule);
     }
 
     /// 応答なし
     #[test]
     fn an_unrobbed_jiagang_goes_on_to_the_replacement_draw() {
-        let mut game = with_shoupai(Wind::East, "m45p456s11789,m111+", &["m1"]);
+        let mut game = with_shoupai(Feng::East, "m45p456s11789,m111+", &["m1"]);
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m111+1")));
+        reply_from(&mut game, Feng::East, Reply::Gang(gang_of("m111+1")));
         let step = next(&mut game);
         assert!(
             step.delivered
@@ -2708,7 +2708,7 @@ mod tests {
     }
 
     /// 最初の和了の通知から、残りの和了を順に受け取り、和了した席を並べる。
-    fn hule_menfengs(game: &mut Game, first: Step) -> Vec<Wind> {
+    fn hule_menfengs(game: &mut Game, first: Step) -> Vec<Feng> {
         let mut hule = vec![hule_of(&first).menfeng];
         loop {
             let step = next(game);
@@ -2742,19 +2742,19 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, moqie_reply("m5"));
+        reply_from(&mut game, Feng::East, moqie_reply("m5"));
         let first = set_reply(
             &mut game,
             [Reply::None, Reply::Hule, Reply::Hule, Reply::Hule],
         );
         assert_eq!(
             hule_menfengs(&mut game, first),
-            [Wind::South, Wind::West, Wind::North]
+            [Feng::South, Feng::West, Feng::North]
         );
     }
 
     /// 東家の加槓を南家と西家がロンする。
-    fn double_qianggang(rule: Rule) -> Vec<Wind> {
+    fn double_qianggang(rule: Rule) -> Vec<Feng> {
         let mut game = init_game(Param {
             rule,
             shoupai: [
@@ -2767,7 +2767,7 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m505-5")));
+        reply_from(&mut game, Feng::East, Reply::Gang(gang_of("m505-5")));
         let first = set_reply(
             &mut game,
             [Reply::None, Reply::Hule, Reply::Hule, Reply::None],
@@ -2778,14 +2778,14 @@ mod tests {
     /// ダブロン
     #[test]
     fn a_jiagang_can_be_robbed_by_two_seats() {
-        assert_eq!(double_qianggang(Rule::default()), [Wind::South, Wind::West]);
+        assert_eq!(double_qianggang(Rule::default()), [Feng::South, Feng::West]);
     }
 
     /// ダブロンを頭ハネに変更できること
     #[test]
     fn head_bump_applies_to_qianggang() {
         let rule = rule_with_wins(SimultaneousWins::HeadBump);
-        assert_eq!(double_qianggang(rule), [Wind::South]);
+        assert_eq!(double_qianggang(rule), [Feng::South]);
     }
 
     /// ハイテイ・ツモ
@@ -2798,18 +2798,18 @@ mod tests {
         });
         drain(&mut game, 1);
         next(&mut game);
-        let step = reply_from(&mut game, Wind::East, Reply::Hule);
-        assert_eq!(hule_of(&step).menfeng, Wind::East);
+        let step = reply_from(&mut game, Feng::East, Reply::Hule);
+        assert_eq!(hule_of(&step).menfeng, Feng::East);
     }
 
     /// 南家が m1・z4 のツモ順の後で、ツモ和了する。
     fn south_zimo_of_z4(notation: &'static str) {
-        let mut game = with_shoupai(Wind::South, notation, &["m1", "z4"]);
+        let mut game = with_shoupai(Feng::South, notation, &["m1", "z4"]);
         ju(&mut game).diyizimo = Diyizimo::No;
         next(&mut game);
-        moqie_passed(&mut game, Wind::East, "m1");
-        let step = reply_from(&mut game, Wind::South, Reply::Hule);
-        assert_eq!(hule_of(&step).menfeng, Wind::South);
+        moqie_passed(&mut game, Feng::East, "m1");
+        let step = reply_from(&mut game, Feng::South, Reply::Hule);
+        assert_eq!(hule_of(&step).menfeng, Feng::South);
     }
 
     /// 場風のみ・ツモ
@@ -2827,9 +2827,9 @@ mod tests {
     /// 場風のみ・ロン
     #[test]
     fn the_zhuangfeng_alone_allows_ron() {
-        let game = with_shoupai(Wind::South, "m123p456s789z4,z111=", &["z4"]);
+        let game = with_shoupai(Feng::South, "m123p456s789z4,z111=", &["z4"]);
         let mut game = after_the_dealers_dapai(game, "z4");
-        let step = reply_from(&mut game, Wind::South, Reply::Hule);
-        assert_eq!(hule_of(&step).menfeng, Wind::South);
+        let step = reply_from(&mut game, Feng::South, Reply::Hule);
+        assert_eq!(hule_of(&step).menfeng, Feng::South);
     }
 }

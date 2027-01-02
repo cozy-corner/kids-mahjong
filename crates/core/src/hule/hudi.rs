@@ -3,7 +3,7 @@ use super::param::Completion;
 use crate::fulou::Fulou;
 use crate::pai::{Pai, PaiKind, Rank};
 use crate::rule::Rule;
-use crate::seat::Wind;
+use crate::seat::Feng;
 use crate::shoupai::ShoupaiView;
 
 const MAX_FU: u8 = 170;
@@ -36,7 +36,7 @@ pub(super) struct Hudi {
 }
 
 /// 雀頭の符の項目。1項目は2符。
-fn jiangpai_fu(kind: PaiKind, zhuangfeng: Wind, menfeng: Wind, rule: &Rule) -> Vec<HudiItem> {
+fn jiangpai_fu(kind: PaiKind, zhuangfeng: Feng, menfeng: Feng, rule: &Rule) -> Vec<HudiItem> {
     let PaiKind::Zipai(zipai) = kind else {
         return Vec::new();
     };
@@ -50,8 +50,8 @@ fn jiangpai_fu(kind: PaiKind, zhuangfeng: Wind, menfeng: Wind, rule: &Rule) -> V
     if zipai.is_sanyuanpai() {
         items.push(HudiItem::Jiangpai);
     }
-    let double_wind = zipai == zhuangfeng.zipai() && zipai == menfeng.zipai();
-    if rule.double_wind_jiangpai_two_fu && double_wind {
+    let double_feng = zipai == zhuangfeng.zipai() && zipai == menfeng.zipai();
+    if rule.double_feng_jiangpai_two_fu && double_feng {
         return vec![HudiItem::Jiangpai];
     }
     items
@@ -191,8 +191,8 @@ fn sum(parts: &[Part]) -> u8 {
 pub(super) fn get_hudi(
     mianzi: &[Mianzi],
     completion: Completion,
-    zhuangfeng: Wind,
-    menfeng: Wind,
+    zhuangfeng: Feng,
+    menfeng: Feng,
     rule: &Rule,
 ) -> (Hudi, Vec<Part>) {
     let menqian = mianzi.iter().all(|g| g.exposure == Exposure::Concealed);
@@ -378,7 +378,7 @@ mod tests {
         hule_mianzi_yiban(shoupai.kind_counts(), &shoupai.fulou_list(), win)
             .iter()
             .map(|g| {
-                get_hudi(g, completion, Wind::East, Wind::East, rule)
+                get_hudi(g, completion, Feng::East, Feng::East, rule)
                     .0
                     .fu
                     .get()
@@ -406,7 +406,7 @@ mod tests {
         let shoupai = Shoupai::from_notation("m2366p234456s789m4").unwrap();
         let win = Pai::parse("m4").unwrap().kind();
         let g = &hule_mianzi_yiban(shoupai.kind_counts(), &shoupai.fulou_list(), win)[0];
-        let (rong, _) = get_hudi(g, Completion::Rong, Wind::East, Wind::South, &rule);
+        let (rong, _) = get_hudi(g, Completion::Rong, Feng::East, Feng::South, &rule);
         assert_eq!((rong.fu.get(), rong.pinghu), (30, true));
     }
 
@@ -428,13 +428,13 @@ mod tests {
     }
 
     #[test]
-    fn double_wind_pair() {
+    fn double_feng_pair() {
         let mut rule = Rule::default();
         assert_eq!(
             fu_list("m222234p456s789z1z1", "z1", Completion::Zimo, &rule),
             [40]
         );
-        rule.double_wind_jiangpai_two_fu = true;
+        rule.double_feng_jiangpai_two_fu = true;
         assert_eq!(
             fu_list("m222234p456s789z1z1", "z1", Completion::Zimo, &rule),
             [30]

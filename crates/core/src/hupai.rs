@@ -3,7 +3,7 @@
 use std::num::NonZeroU32;
 
 use crate::pai::Zipai;
-use crate::seat::Wind;
+use crate::seat::Feng;
 
 /// 最後の牌での和了の種類。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -18,9 +18,9 @@ pub enum Haidi {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum FanpaiKind {
     /// 場風牌。
-    Zhuangfeng(Wind),
+    Zhuangfeng(Feng),
     /// 自風牌。
-    Menfeng(Wind),
+    Menfeng(Feng),
     /// 三元牌。
     Sanyuanpai(Sanyuanpai),
 }

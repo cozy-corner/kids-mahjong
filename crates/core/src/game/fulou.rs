@@ -3,21 +3,21 @@ use super::{Shared, Status, dapai, zimo};
 use crate::choice::Diyizimo;
 use crate::fulou::FulouMianzi;
 use crate::message::{self, Message, Reply};
-use crate::seat::{PlayerId, Seats, Wind};
+use crate::seat::{Feng, PlayerId, Seats};
 use crate::shoupai::fulou_shoupai;
 use crate::shoupai::{DapaiKind, Shoupai};
 
 /// 副露を通知して、返答を待つ状態。
 pub(super) struct Fulou {
     ju: Ju,
-    lunban: Wind,
+    lunban: Feng,
     fulou: FulouMianzi,
 }
 
 pub(super) fn enter(
     mut ju: Ju,
-    menfeng: Wind,
-    from: Wind,
+    menfeng: Feng,
+    from: Feng,
     fulou: FulouMianzi,
     shared: &mut Shared,
 ) -> Status {

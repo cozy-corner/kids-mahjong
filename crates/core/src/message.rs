@@ -4,7 +4,7 @@ use crate::fulou::FulouMianzi;
 use crate::hule::HuleResult;
 use crate::pai::Pai;
 use crate::rule::{RankPoint, Rule};
-use crate::seat::{PlayerId, Players, Seats, Wind};
+use crate::seat::{Feng, PlayerId, Players, Seats};
 use crate::seating::Round;
 use crate::shoupai::{AfterZimo, DapaiKind, Shoupai, WaitingZimo};
 
@@ -49,7 +49,7 @@ pub struct QipaiAll {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Zimo {
     /// ツモった席。
-    pub menfeng: Wind,
+    pub menfeng: Feng,
     /// ツモった牌。他席のツモは `None`。
     pub pai: Option<Pai>,
 }
@@ -58,7 +58,7 @@ pub struct Zimo {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ZimoAll {
     /// ツモった席。
-    pub menfeng: Wind,
+    pub menfeng: Feng,
     /// ツモった牌。
     pub pai: Pai,
 }
@@ -67,7 +67,7 @@ pub struct ZimoAll {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Dapai {
     /// 打った席。
-    pub menfeng: Wind,
+    pub menfeng: Feng,
     /// 打った牌。
     pub dapai: crate::shoupai::Dapai,
     /// リーチの宣言を伴うか。
@@ -78,7 +78,7 @@ pub struct Dapai {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Fulou {
     /// 副露した席。
-    pub menfeng: Wind,
+    pub menfeng: Feng,
     /// 副露の面子。
     pub m: FulouMianzi,
 }
@@ -87,7 +87,7 @@ pub struct Fulou {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Gang {
     /// カンした席。
-    pub menfeng: Wind,
+    pub menfeng: Feng,
     /// カンの面子。
     pub m: crate::fulou::Gang,
 }
@@ -103,11 +103,11 @@ pub struct Kaigang {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hule {
     /// 和了した席。
-    pub menfeng: Wind,
+    pub menfeng: Feng,
     /// 和了時の手牌。ロンのときは和了牌を含む。
     pub shoupai: AfterZimo,
     /// ロンのとき、打った席。
-    pub baojia: Option<Wind>,
+    pub baojia: Option<Feng>,
     /// 裏ドラ表示牌。リーチしていないときは `None`。
     pub fubaopai: Option<Vec<Pai>>,
     /// 和了の結果。
@@ -124,7 +124,7 @@ pub enum PingjuKind {
     /// 九種九牌。
     KyuushuKyuuhai,
     /// 四風連打。
-    FourWinds,
+    FourFeng,
     /// 四開槓。
     FourGang,
     /// 四家立直。
@@ -203,7 +203,7 @@ pub enum Message {
 
 impl QipaiAll {
     /// 門風 `menfeng` の席に届ける配牌にする。
-    pub fn view_for(&self, menfeng: Wind) -> Qipai {
+    pub fn view_for(&self, menfeng: Feng) -> Qipai {
         Qipai {
             round: self.round,
             defen: self.defen,
@@ -215,7 +215,7 @@ impl QipaiAll {
 
 impl ZimoAll {
     /// 門風 `menfeng` の席に届けるツモにする。
-    pub fn view_for(self, menfeng: Wind) -> Zimo {
+    pub fn view_for(self, menfeng: Feng) -> Zimo {
         Zimo {
             menfeng: self.menfeng,
             pai: (self.menfeng == menfeng).then_some(self.pai),
@@ -255,7 +255,7 @@ mod tests {
         let shoupai = waiting_zimo;
         QipaiAll {
             round: Round {
-                zhuangfeng: Wind::East,
+                zhuangfeng: Feng::East,
                 jushu: Jushu::new(0).unwrap(),
                 jicun: Jicun::default(),
             },
@@ -273,7 +273,7 @@ mod tests {
     #[test]
     fn qipai_view_for_keeps_only_own_shoupai() {
         let all = qipai_all();
-        for own in Wind::ALL {
+        for own in Feng::ALL {
             let seen = all.view_for(own);
             assert_eq!(seen.shoupai, all.shoupai[own]);
             assert_eq!(seen.round, all.round);
@@ -285,13 +285,13 @@ mod tests {
     #[test]
     fn zimo_view_for_hides_other_seats_tile() {
         let zimo = ZimoAll {
-            menfeng: Wind::South,
+            menfeng: Feng::South,
             pai: pai("p5"),
         };
-        for own in Wind::ALL {
-            let expected = (own == Wind::South).then_some(pai("p5"));
+        for own in Feng::ALL {
+            let expected = (own == Feng::South).then_some(pai("p5"));
             assert_eq!(zimo.view_for(own).pai, expected);
-            assert_eq!(zimo.view_for(own).menfeng, Wind::South);
+            assert_eq!(zimo.view_for(own).menfeng, Feng::South);
         }
     }
 }
@@ -337,7 +337,7 @@ pub(crate) mod testing {
         }
     }
 
-    pub(crate) fn qipai(zhuangfeng: Wind, jushu: u8, baopai: &str, own_shoupai: &str) -> Message {
+    pub(crate) fn qipai(zhuangfeng: Feng, jushu: u8, baopai: &str, own_shoupai: &str) -> Message {
         Message::Qipai(Qipai {
             round: Round {
                 zhuangfeng,
@@ -350,14 +350,14 @@ pub(crate) mod testing {
         })
     }
 
-    pub(crate) fn zimo(menfeng: Wind, zimo: Option<&str>) -> Message {
+    pub(crate) fn zimo(menfeng: Feng, zimo: Option<&str>) -> Message {
         Message::Zimo(Zimo {
             menfeng,
             pai: zimo.map(pai),
         })
     }
 
-    pub(crate) fn dapai(menfeng: Wind, s: &str, from: DapaiFrom, kind: DapaiKind) -> Message {
+    pub(crate) fn dapai(menfeng: Feng, s: &str, from: DapaiFrom, kind: DapaiKind) -> Message {
         Message::Dapai(Dapai {
             menfeng,
             dapai: crate::shoupai::Dapai { pai: pai(s), from },
@@ -365,14 +365,14 @@ pub(crate) mod testing {
         })
     }
 
-    pub(crate) fn fulou(menfeng: Wind, fulou: &str) -> Message {
+    pub(crate) fn fulou(menfeng: Feng, fulou: &str) -> Message {
         Message::Fulou(FulouMessage {
             menfeng,
             m: fulou_mianzi(fulou),
         })
     }
 
-    pub(crate) fn gang(menfeng: Wind, fulou: &str) -> Message {
+    pub(crate) fn gang(menfeng: Feng, fulou: &str) -> Message {
         Message::Gang(Gang {
             menfeng,
             m: gang_of(fulou),

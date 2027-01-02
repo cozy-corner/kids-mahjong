@@ -1,8 +1,8 @@
 use mahjong_core::rule::Rule;
 use mahjong_core::{
-    Damanguan, DamanguanMultiple, FanpaiKind, Fanshu, Fu, GuoshiWait, Haidi, HuleParam, HuleValue,
-    HupaiName, Jicun, JiulianWait, Lizhi, LizhiKind, Pai, Relative, Rong, Sanyuanpai, Seats,
-    Shoupai, SiankeWait, Sixihu, Tianhu, Value, Win, Wind, Xiangting,
+    Damanguan, DamanguanMultiple, FanpaiKind, Fanshu, Feng, Fu, GuoshiWait, Haidi, HuleParam,
+    HuleValue, HupaiName, Jicun, JiulianWait, Lizhi, LizhiKind, Pai, Relative, Rong, Sanyuanpai,
+    Seats, Shoupai, SiankeWait, Sixihu, Tianhu, Value, Win, Xiangting,
 };
 use serde::Deserialize;
 
@@ -114,8 +114,8 @@ pub struct HuleCase {
     pub expected: Option<HuleExpected>,
 }
 
-fn wind(n: usize) -> Wind {
-    Wind::ALL[n]
+fn feng(n: usize) -> Feng {
+    Feng::ALL[n]
 }
 
 fn pai(v: &[String]) -> Vec<Pai> {
@@ -137,18 +137,18 @@ fn rong(s: &str) -> Rong {
 }
 
 fn hupai(name: &str) -> Option<HupaiName> {
-    let winds = [
-        ("東", Wind::East),
-        ("南", Wind::South),
-        ("西", Wind::West),
-        ("北", Wind::North),
+    let feng = [
+        ("東", Feng::East),
+        ("南", Feng::South),
+        ("西", Feng::West),
+        ("北", Feng::North),
     ];
     if let Some((kind, w)) = name.split_once(' ') {
         let sanyuanpai = |h| Some(HupaiName::Fanpai(FanpaiKind::Sanyuanpai(h)));
-        let wind = winds.iter().find(|(n, _)| *n == w).map(|(_, w)| *w);
+        let feng = feng.iter().find(|(n, _)| *n == w).map(|(_, w)| *w);
         return match kind {
-            "場風" => Some(HupaiName::Fanpai(FanpaiKind::Zhuangfeng(wind?))),
-            "自風" => Some(HupaiName::Fanpai(FanpaiKind::Menfeng(wind?))),
+            "場風" => Some(HupaiName::Fanpai(FanpaiKind::Zhuangfeng(feng?))),
+            "自風" => Some(HupaiName::Fanpai(FanpaiKind::Menfeng(feng?))),
             "翻牌" => match w {
                 "白" => sanyuanpai(Sanyuanpai::White),
                 "發" => sanyuanpai(Sanyuanpai::Green),
@@ -260,8 +260,8 @@ fn param(raw: &RawHuleParam) -> HuleParam {
     };
     HuleParam::new(
         Rule::default(),
-        wind(raw.zhuangfeng),
-        wind(raw.menfeng),
+        feng(raw.zhuangfeng),
+        feng(raw.menfeng),
         pai(&raw.baopai),
         lizhi,
         Jicun {
