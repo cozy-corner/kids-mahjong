@@ -1,8 +1,7 @@
 //! 向聴数と待ち牌の計算。
 
-use crate::fulou::NFulou;
-use crate::pai::{NPai, Pai, PaiKind, Suit, Zipai};
-use crate::shoupai::{PaiCounts, ShoupaiView, WaitingZimo};
+use crate::pai::{NPai, Pai, PaiKind};
+use crate::shoupai::{ShoupaiView, WaitingZimo};
 pub(crate) use shape::XiangtingShape;
 
 /// 向聴数。聴牌になるまでに必要な、牌の入れ替えの最少回数。和了形は -1、聴牌は 0。範囲は -1〜13。
@@ -155,8 +154,10 @@ fn mianzi(suit: &mut [u8; SUIT_LEN], n: usize) -> Split {
 }
 
 mod shape {
-    use super::*;
-    use crate::shoupai::ShoupaiCounts;
+    use super::{Groups, Split, Xiangting, calc_xiangting, mianzi};
+    use crate::fulou::NFulou;
+    use crate::pai::{NPai, PaiKind, Suit, Zipai};
+    use crate::shoupai::{PaiCounts, ShoupaiCounts, ShoupaiView};
 
     fn mianzi_all(counts: &PaiCounts, n_fulou: NFulou, has_jiangpai: bool) -> Xiangting {
         let mut splits = [Split::default(); 3];
