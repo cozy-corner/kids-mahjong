@@ -253,7 +253,7 @@ mod tests {
     }
 
     #[test]
-    fn a_lingshang_draw_counts_a_kan_and_is_replied() {
+    fn a_lingshang_draw_counts_a_gang_and_is_replied() {
         let mut cpu = cpu("m123p456s789z2,z1111");
         let lingshang = Message::Gangzimo(Zimo {
             menfeng: OWN,
@@ -286,7 +286,7 @@ mod tests {
     }
 
     #[test]
-    fn it_declares_a_kan() {
+    fn it_declares_a_gang() {
         let mut cpu = cpu("m123p456s789z1222");
         assert_eq!(
             act(&mut cpu, zimo(OWN, Some("z2"))),
@@ -390,14 +390,14 @@ mod tests {
     }
 
     #[test]
-    fn the_own_kan_gets_no_reply() {
+    fn the_own_gang_gets_no_reply() {
         let mut cpu = cpu("m123p456s789z1112");
         act(&mut cpu, zimo(OWN, Some("z1")));
         assert_eq!(act(&mut cpu, gang(OWN, "z1111")), Reply::None);
     }
 
     #[test]
-    fn another_seats_kan_is_counted() {
+    fn another_seats_gang_is_counted() {
         let mut cpu = cpu("m123p456s789z1112");
         act(&mut cpu, zimo(SOUTH, None));
         assert_eq!(act(&mut cpu, gang(SOUTH, "z3333")), Reply::None);

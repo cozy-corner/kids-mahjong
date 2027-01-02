@@ -365,7 +365,7 @@ mod tests {
     /// カンドラなしでも5つ目の槓ツモができないこと
     #[test]
     #[should_panic(expected = "5つ目の槓")]
-    fn a_fifth_gangzimo_without_kan_dora() {
+    fn a_fifth_gangzimo_without_gang_baopai() {
         let mut w = shan_with(&Rule {
             gang_baopai: false,
             ..Rule::default()
@@ -426,7 +426,7 @@ mod tests {
     /// カンドラなしの場合は開槓できないこと
     #[test]
     #[should_panic(expected = "開槓する槓ツモがない")]
-    fn kaigang_without_kan_dora() {
+    fn kaigang_without_gang_baopai() {
         let mut w = shan_with(&Rule {
             gang_baopai: false,
             ..Rule::default()
@@ -437,7 +437,7 @@ mod tests {
 
     /// カン裏なしの場合は開槓で裏ドラが増えないこと
     #[test]
-    fn kaigang_without_kan_ura_dora() {
+    fn kaigang_without_gang_fubaopai() {
         let mut w = shan_with(&Rule {
             gang_fubaopai: false,
             ..Rule::default()
