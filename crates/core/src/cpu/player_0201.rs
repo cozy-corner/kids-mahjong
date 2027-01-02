@@ -1,5 +1,5 @@
 use super::{Strategy, after_dapai, lizhi_seats};
-use crate::fulou::{Call, Fulou, Gang, NFulou, Relative};
+use crate::fulou::{Fulou, FulouMianzi, Gang, NFulou, Relative};
 use crate::hule::Win;
 use crate::pai::{NPai, Pai, PaiKind, Suit, Zipai};
 use crate::player::Player;
@@ -236,7 +236,7 @@ impl Strategy for Player0201 {
         xiangting(shoupai).get() >= 4 && player.allow_pingju(shoupai)
     }
 
-    fn select_fulou(&self, player: &Player, pai: Pai, from: Relative) -> Option<Call> {
+    fn select_fulou(&self, player: &Player, pai: Pai, from: Relative) -> Option<FulouMianzi> {
         let shoupai = player.shoupai();
         let Shoupai::WaitingZimo(waiting) = shoupai else {
             return None;
@@ -251,7 +251,7 @@ impl Strategy for Player0201 {
             .get_daminggang_mianzi(shoupai, pai, from)
             .unwrap_or_default()
         {
-            let fulou = Call::Daminggang(gang);
+            let fulou = FulouMianzi::Daminggang(gang);
             if self.xiangting(
                 player,
                 &suanpai,
@@ -273,8 +273,8 @@ impl Strategy for Player0201 {
             .unwrap_or_default();
         pengs
             .into_iter()
-            .map(Call::Peng)
-            .chain(chis.into_iter().map(Call::Chi))
+            .map(FulouMianzi::Peng)
+            .chain(chis.into_iter().map(FulouMianzi::Chi))
             .find(|&fulou| {
                 self.xiangting(
                     player,
@@ -371,7 +371,7 @@ mod tests {
     use super::*;
     use crate::hule::Rong;
     use crate::message::Message;
-    use crate::message::testing::{self, call, gang_of, pai, zimo};
+    use crate::message::testing::{self, fulou_mianzi, gang_of, pai, zimo};
     use crate::rule::Rule;
     use crate::shoupai::DapaiFrom;
 
@@ -434,7 +434,7 @@ mod tests {
                 .tingpai(&self.player, &SuanPai::new(&self.player), &shoupai)
         }
 
-        fn select_fulou(&self, menfeng: Wind, s: &str) -> Option<Call> {
+        fn select_fulou(&self, menfeng: Wind, s: &str) -> Option<FulouMianzi> {
             let from = OWN.relative_to(menfeng).unwrap();
             self.cpu.select_fulou(&self.player, pai(s), from)
         }
@@ -508,7 +508,10 @@ mod tests {
     fn select_fulou_when_it_advances_with_a_hupai() {
         let mut table = Table::new("m123p456s58z11234");
         table.dapai(Wind::West, "z1", DapaiKind::Normal);
-        assert_eq!(table.select_fulou(Wind::West, "z1"), Some(call("z111=")));
+        assert_eq!(
+            table.select_fulou(Wind::West, "z1"),
+            Some(fulou_mianzi("z111="))
+        );
     }
 
     #[test]
@@ -522,7 +525,10 @@ mod tests {
     fn select_fulou_daminggang_when_the_shanten_stays() {
         let mut table = Table::new("m123p456s58z11123");
         table.dapai(Wind::West, "z1", DapaiKind::Normal);
-        assert_eq!(table.select_fulou(Wind::West, "z1"), Some(call("z1111=")));
+        assert_eq!(
+            table.select_fulou(Wind::West, "z1"),
+            Some(fulou_mianzi("z1111="))
+        );
     }
 
     #[test]

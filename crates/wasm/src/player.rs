@@ -2,7 +2,9 @@
 
 use crate::notation::{self, Dash, Empty, Reply};
 use mahjong_core::player::Player;
-use mahjong_core::{Call, Dapai, DapaiKind, DapaiMessage, FulouMessage, Message, ShoupaiView};
+use mahjong_core::{
+    Dapai, DapaiKind, DapaiMessage, FulouMessage, FulouMianzi, Message, ShoupaiView,
+};
 
 const HULE: Reply = Reply::Hule { hule: Dash::Dash };
 const DAOPAI: Reply = Reply::Daopai { daopai: Dash::Dash };
@@ -69,13 +71,16 @@ fn action_dapai(player: &Player, message: &Message, dapai: &DapaiMessage) -> Vec
         replies.extend(rong(player, message));
         replies.extend(fulou(
             player.get_daminggang_mianzi(shoupai, pai, from),
-            Call::Daminggang,
+            FulouMianzi::Daminggang,
         ));
         replies.extend(fulou(
             player.get_peng_mianzi(shoupai, pai, from),
-            Call::Peng,
+            FulouMianzi::Peng,
         ));
-        replies.extend(fulou(player.get_chi_mianzi(shoupai, pai, from), Call::Chi));
+        replies.extend(fulou(
+            player.get_chi_mianzi(shoupai, pai, from),
+            FulouMianzi::Chi,
+        ));
     }
     if player.allow_no_daopai(shoupai) {
         replies.push(DAOPAI);
@@ -85,7 +90,7 @@ fn action_dapai(player: &Player, message: &Message, dapai: &DapaiMessage) -> Vec
 }
 
 fn action_fulou(player: &Player, message: &FulouMessage) -> Vec<Reply> {
-    if message.menfeng != player.menfeng() || matches!(message.m, Call::Daminggang(_)) {
+    if message.menfeng != player.menfeng() || matches!(message.m, FulouMianzi::Daminggang(_)) {
         return vec![NONE];
     }
     player
@@ -107,7 +112,7 @@ fn rong(player: &Player, message: &Message) -> Option<Reply> {
         .then_some(HULE)
 }
 
-fn fulou<M>(mianzi: Option<Vec<M>>, fulou: fn(M) -> Call) -> impl Iterator<Item = Reply> {
+fn fulou<M>(mianzi: Option<Vec<M>>, fulou: fn(M) -> FulouMianzi) -> impl Iterator<Item = Reply> {
     mianzi
         .unwrap_or_default()
         .into_iter()
@@ -336,7 +341,7 @@ mod tests {
         let chi = chi("m1-23");
         let message = Message::Fulou(FulouMessage {
             menfeng: Wind::East,
-            m: Call::Chi(chi),
+            m: FulouMianzi::Chi(chi),
         });
         act(&mut player, dapai(Wind::North, "m1"));
         let seen = act(&mut player, message);

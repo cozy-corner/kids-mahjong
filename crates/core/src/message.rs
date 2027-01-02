@@ -1,6 +1,6 @@
 //! 対局の通知と返答。
 
-use crate::fulou::Call;
+use crate::fulou::FulouMianzi;
 use crate::hule::HuleResult;
 use crate::pai::Pai;
 use crate::rule::{RankPoint, Rule};
@@ -80,7 +80,7 @@ pub struct Fulou {
     /// 副露した席。
     pub menfeng: Wind,
     /// 副露の面子。
-    pub m: Call,
+    pub m: FulouMianzi,
 }
 
 /// 加槓・暗槓。
@@ -237,7 +237,7 @@ pub enum Reply {
     /// 打牌する。
     Dapai(crate::shoupai::Dapai, DapaiKind),
     /// チー・ポン・大明槓する。
-    Fulou(Call),
+    Fulou(FulouMianzi),
 }
 
 #[cfg(test)]
@@ -320,11 +320,11 @@ pub(crate) mod testing {
         })
     }
 
-    pub(crate) fn call(s: &str) -> Call {
+    pub(crate) fn fulou_mianzi(s: &str) -> FulouMianzi {
         match Fulou::parse(s).unwrap() {
-            Fulou::Chi(m) => Call::Chi(m),
-            Fulou::Peng(m) => Call::Peng(m),
-            Fulou::Daminggang(m) => Call::Daminggang(m),
+            Fulou::Chi(m) => FulouMianzi::Chi(m),
+            Fulou::Peng(m) => FulouMianzi::Peng(m),
+            Fulou::Daminggang(m) => FulouMianzi::Daminggang(m),
             m => panic!("副露ではない: {m}"),
         }
     }
@@ -368,7 +368,7 @@ pub(crate) mod testing {
     pub(crate) fn fulou(menfeng: Wind, fulou: &str) -> Message {
         Message::Fulou(FulouMessage {
             menfeng,
-            m: call(fulou),
+            m: fulou_mianzi(fulou),
         })
     }
 

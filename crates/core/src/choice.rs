@@ -311,7 +311,7 @@ pub fn allow_no_daopai(rule: &Rule, shoupai: &Shoupai, paishu: Paishu) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fulou::{Call, Fulou};
+    use crate::fulou::{Fulou, FulouMianzi};
     use crate::hupai::Tianhu;
     use crate::rule::Kuikae;
     use crate::shoupai::DapaiFrom;
@@ -330,11 +330,11 @@ mod tests {
         Paishu::new(n).unwrap()
     }
 
-    fn call(s: &str) -> Call {
+    fn fulou_mianzi(s: &str) -> FulouMianzi {
         match Fulou::parse(s).unwrap() {
-            Fulou::Chi(m) => Call::Chi(m),
-            Fulou::Peng(m) => Call::Peng(m),
-            Fulou::Daminggang(m) => Call::Daminggang(m),
+            Fulou::Chi(m) => FulouMianzi::Chi(m),
+            Fulou::Peng(m) => FulouMianzi::Peng(m),
+            Fulou::Daminggang(m) => FulouMianzi::Daminggang(m),
             m => panic!("副露ではない: {m}"),
         }
     }
@@ -391,7 +391,7 @@ mod tests {
     /// 喰い替えなし / 現物以外の喰い替えあり / 現物喰い替えもあり
     #[test]
     fn get_dapai_follows_kuikae() {
-        let h = fulou_shoupai(waiting_zimo("m5678p567,z111=,s789-"), call("m0-67"));
+        let h = fulou_shoupai(waiting_zimo("m5678p567,z111=,s789-"), fulou_mianzi("m0-67"));
         for (level, expected) in [
             (Kuikae::Forbidden, vec!["p5", "p6", "p7"]),
             (Kuikae::Suji, vec!["m8", "p5", "p6", "p7"]),

@@ -1,5 +1,5 @@
 use super::{Strategy, after_dapai, lizhi_seats};
-use crate::fulou::{Call, Gang, Relative};
+use crate::fulou::{FulouMianzi, Gang, Relative};
 use crate::hule::Win;
 use crate::pai::Pai;
 use crate::player::Player;
@@ -29,7 +29,7 @@ impl Strategy for Player0102 {
         xiangting(shoupai).get() >= 4 && player.allow_pingju(shoupai)
     }
 
-    fn select_fulou(&self, _player: &Player, _pai: Pai, _from: Relative) -> Option<Call> {
+    fn select_fulou(&self, _player: &Player, _pai: Pai, _from: Relative) -> Option<FulouMianzi> {
         None
     }
 

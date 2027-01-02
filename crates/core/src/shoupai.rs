@@ -1,6 +1,8 @@
 //! 手牌の型と、その表記の読み書き。
 
-use crate::fulou::{Angang, Call, Chi, Daminggang, Fulou, Gang, Jiagang, NFulou, Peng, Relative};
+use crate::fulou::{
+    Angang, Chi, Daminggang, Fulou, FulouMianzi, Gang, Jiagang, NFulou, Peng, Relative,
+};
 use crate::pai::{N_KIND, NPai, Pai, PaiKind, ParseError, Rank, Shupai, Suit, ZIPAI_LETTER, Zipai};
 use crate::rule::Kuikae;
 use std::ops::{Index, IndexMut};
@@ -827,11 +829,11 @@ impl AfterZimo {
 }
 
 /// 鳴いて副露する。チー・ポンは副露直後、大明槓はツモ待ちになる。手の内にない牌を使う場合は panic する。
-fn open(mut bingpai: Bingpai, mut melds: Vec<Fulou>, fulou: Call) -> Shoupai {
+fn open(mut bingpai: Bingpai, mut melds: Vec<Fulou>, fulou: FulouMianzi) -> Shoupai {
     let called = match fulou {
-        Call::Chi(chi) => ChiOrPeng::Chi(chi),
-        Call::Peng(peng) => ChiOrPeng::Peng(peng),
-        Call::Daminggang(gang) => {
+        FulouMianzi::Chi(chi) => ChiOrPeng::Chi(chi),
+        FulouMianzi::Peng(peng) => ChiOrPeng::Peng(peng),
+        FulouMianzi::Daminggang(gang) => {
             assert!(bingpai.decrease_all(&gang.own()), "手の内にない牌");
             melds.push(fulou.into());
             return Shoupai::WaitingZimo(WaitingZimo::Fulou(FulouShoupai {
@@ -856,7 +858,7 @@ impl MenqianShoupai {
     }
 
     /// チー・ポン・大明槓で副露する。手の内にない牌を使う場合は panic する。
-    pub fn fulou(self, fulou: Call) -> Shoupai {
+    pub fn fulou(self, fulou: FulouMianzi) -> Shoupai {
         open(self.bingpai, angang_melds(&self.angangs), fulou)
     }
 }
@@ -869,7 +871,7 @@ impl FulouShoupai {
     }
 
     /// チー・ポン・大明槓で副露する。手の内にない牌を使う場合は panic する。
-    pub fn fulou(self, fulou: Call) -> Shoupai {
+    pub fn fulou(self, fulou: FulouMianzi) -> Shoupai {
         open(self.bingpai, self.melds.0, fulou)
     }
 }
@@ -1024,7 +1026,7 @@ pub(crate) fn dapai_shoupai(shoupai: Shoupai, dapai: Dapai, kind: DapaiKind) -> 
 }
 
 /// 副露の値で手牌を進める。リーチ中の手牌は panic する。
-pub(crate) fn fulou_shoupai(shoupai: WaitingZimo, fulou: Call) -> Shoupai {
+pub(crate) fn fulou_shoupai(shoupai: WaitingZimo, fulou: FulouMianzi) -> Shoupai {
     match shoupai {
         WaitingZimo::Menqian(shoupai) => shoupai.fulou(fulou),
         WaitingZimo::Fulou(shoupai) => shoupai.fulou(fulou),
@@ -1652,7 +1654,7 @@ mod tests {
     trait StateOps {
         fn zimo(&mut self, pai: Pai);
         fn dapai(&mut self, dapai: Dapai, kind: DapaiKind);
-        fn fulou(&mut self, fulou: Call);
+        fn fulou(&mut self, fulou: FulouMianzi);
         fn gang(&mut self, gang: Gang);
         fn get_dapai(&self, kuikae: Kuikae) -> Option<Vec<Dapai>>;
         fn get_chi_mianzi(&self, pai: Pai, from: Relative, kuikae: Kuikae) -> Option<Vec<Chi>>;
@@ -1673,7 +1675,7 @@ mod tests {
             *self = dapai_shoupai(self.clone(), dapai, kind).into();
         }
 
-        fn fulou(&mut self, fulou: Call) {
+        fn fulou(&mut self, fulou: FulouMianzi) {
             let Shoupai::WaitingZimo(shoupai) = self.clone() else {
                 panic!("ツモ待ちではない");
             };
@@ -1736,11 +1738,11 @@ mod tests {
         Fulou::parse(s).unwrap()
     }
 
-    fn call(s: &str) -> Call {
+    fn fulou_mianzi(s: &str) -> FulouMianzi {
         match fulou(s) {
-            Fulou::Chi(m) => Call::Chi(m),
-            Fulou::Peng(m) => Call::Peng(m),
-            Fulou::Daminggang(m) => Call::Daminggang(m),
+            Fulou::Chi(m) => FulouMianzi::Chi(m),
+            Fulou::Peng(m) => FulouMianzi::Peng(m),
+            Fulou::Daminggang(m) => FulouMianzi::Daminggang(m),
             m => panic!("副露ではない: {m}"),
         }
     }
@@ -1931,7 +1933,7 @@ mod tests {
             ("m123p456s789z1167", "z111=", "m123p456s789z67,z111=,"),
             ("m123p500s789z4567", "p5005-", "m123s789z4567,p5005-"),
         ] {
-            let h = after(start, |h| h.fulou(call(called)));
+            let h = after(start, |h| h.fulou(fulou_mianzi(called)));
             assert_eq!(h, shoupai(expected), "{called}");
             assert_eq!(h.to_notation(), expected, "{called}");
         }
@@ -1946,18 +1948,21 @@ mod tests {
             ("m123p45s789z22,z111=", "p406-"),
             ("m123p05s789z12345", "p550="),
         ] {
-            assert!(panics(start, |h| h.fulou(call(called))), "{start} {called}");
+            assert!(
+                panics(start, |h| h.fulou(fulou_mianzi(called))),
+                "{start} {called}"
+            );
         }
     }
 
     /// 取った牌を除く2枚を、ポンで手牌から取り除く
     #[test]
     fn peng_takes_the_tiles_besides_the_called_one() {
-        let h = after("m123p055s789z1234", |h| h.fulou(call("p505=")));
+        let h = after("m123p055s789z1234", |h| h.fulou(fulou_mianzi("p505=")));
         assert_eq!(h, shoupai("m123p5s789z1234,p505=,"));
-        let h = after("m123p055s789z1234", |h| h.fulou(call("p550=")));
+        let h = after("m123p055s789z1234", |h| h.fulou(fulou_mianzi("p550=")));
         assert_eq!(h, shoupai("m123p0s789z1234,p550=,"));
-        let h = after("m123p05s789z12345", |h| h.fulou(call("p505=")));
+        let h = after("m123p05s789z12345", |h| h.fulou(fulou_mianzi("p505=")));
         assert_eq!(h, shoupai("m123s789z12345,p505=,"));
     }
 
@@ -2497,18 +2502,20 @@ mod tests {
         let waiting_zimo = dapai_shoupai(after_zimo.into(), tsumogiri("z3"), DapaiKind::Normal);
         assert_eq!(waiting_zimo.to_notation(), "m123p456s789z1122");
 
-        let Shoupai::AfterFulou(after_fulou) =
-            fulou_shoupai(testing::waiting_zimo("m123p456s789z1122"), call("z111="))
-        else {
+        let Shoupai::AfterFulou(after_fulou) = fulou_shoupai(
+            testing::waiting_zimo("m123p456s789z1122"),
+            fulou_mianzi("z111="),
+        ) else {
             panic!()
         };
         assert_eq!(after_fulou.to_notation(), "m123p456s789z22,z111=,");
         let waiting_zimo = after_fulou.dapai(pai("z2"));
         assert_eq!(waiting_zimo.to_notation(), "m123p456s789z2,z111=");
 
-        let Shoupai::WaitingZimo(waiting_zimo) =
-            fulou_shoupai(testing::waiting_zimo("m123p456s789z111"), call("z1111="))
-        else {
+        let Shoupai::WaitingZimo(waiting_zimo) = fulou_shoupai(
+            testing::waiting_zimo("m123p456s789z111"),
+            fulou_mianzi("z1111="),
+        ) else {
             panic!()
         };
         assert_eq!(waiting_zimo.to_notation(), "m123p456s789,z1111=");
@@ -2614,13 +2621,13 @@ mod tests {
 
     #[test]
     fn daminggang_opens_the_shoupai() {
-        let h = after("m123p456s789z1112", |h| h.fulou(call("z1111=")));
+        let h = after("m123p456s789z1112", |h| h.fulou(fulou_mianzi("z1111=")));
         assert!(matches!(h, Shoupai::WaitingZimo(WaitingZimo::Fulou(_))));
     }
 
     #[test]
     fn fulou_order_survives_opening() {
-        let h = after("m23p456s789z44,z1111", |h| h.fulou(call("m1-23")));
+        let h = after("m23p456s789z44,z1111", |h| h.fulou(fulou_mianzi("m1-23")));
         assert_eq!(h, shoupai("p456s789z44,z1111,m1-23,"));
         assert_eq!(h.to_notation(), "p456s789z44,z1111,m1-23,");
     }
@@ -2642,7 +2649,7 @@ mod tests {
     #[test]
     fn operations_missing_from_the_state_panic() {
         let lizhi_draw = "m111p456s789z4567m1*";
-        assert!(panics("m123p456s789z4567*", |h| h.fulou(call("m1-23"))));
+        assert!(panics("m123p456s789z4567*", |h| h.fulou(fulou_mianzi("m1-23"))));
         assert!(panics(lizhi_draw, |h| h.dapai(dapai_of("z4"), DapaiKind::Normal)));
         assert!(panics(lizhi_draw, |h| h.dapai(tsumogiri("m1"), DapaiKind::Lizhi)));
         assert!(panics("m1111p456s789z4567*", |h| h.gang(gang_of("m1111"))));

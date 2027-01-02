@@ -1,6 +1,6 @@
 //! 卓の情報。席から見える範囲の通知を積み上げて作る。
 
-use crate::fulou::{Call, Fulou, Gang};
+use crate::fulou::{Fulou, FulouMianzi, Gang};
 use crate::he::He;
 use crate::message::{
     Dapai as DapaiMessage, Fulou as FulouMessage, Gang as GangMessage, Hule, Jieju, Kaigang, Kaiju,
@@ -70,10 +70,10 @@ impl OpenShoupai {
         self.lizhi |= kind == DapaiKind::Lizhi;
     }
 
-    fn fulou(&mut self, fulou: Call) {
+    fn fulou(&mut self, fulou: FulouMianzi) {
         self.decrease_bingpai(match fulou {
-            Call::Chi(_) | Call::Peng(_) => 2,
-            Call::Daminggang(_) => 3,
+            FulouMianzi::Chi(_) | FulouMianzi::Peng(_) => 2,
+            FulouMianzi::Daminggang(_) => 3,
         });
         self.melds.push(fulou.into());
         self.zimo = false;
@@ -359,7 +359,7 @@ impl Board {
         shoupai.zimo(pai).into()
     }
 
-    fn fulou_shoupai(shoupai: Shoupai, fulou: Call) -> Shoupai {
+    fn fulou_shoupai(shoupai: Shoupai, fulou: FulouMianzi) -> Shoupai {
         let Shoupai::WaitingZimo(shoupai) = shoupai else {
             panic!("ツモ牌か副露直後の牌がある");
         };
@@ -465,11 +465,11 @@ mod tests {
         Shoupai::from_notation(s).unwrap()
     }
 
-    fn call(s: &str) -> Call {
+    fn fulou_mianzi(s: &str) -> FulouMianzi {
         match Fulou::parse(s).unwrap() {
-            Fulou::Chi(m) => Call::Chi(m),
-            Fulou::Peng(m) => Call::Peng(m),
-            Fulou::Daminggang(m) => Call::Daminggang(m),
+            Fulou::Chi(m) => FulouMianzi::Chi(m),
+            Fulou::Peng(m) => FulouMianzi::Peng(m),
+            Fulou::Daminggang(m) => FulouMianzi::Daminggang(m),
             m => panic!("副露ではない: {m}"),
         }
     }
@@ -555,7 +555,7 @@ mod tests {
     fn fulou(board: &mut Board, menfeng: Wind, m: &str) {
         board.apply(&Message::Fulou(FulouMessage {
             menfeng,
-            m: call(m),
+            m: fulou_mianzi(m),
         }));
     }
 

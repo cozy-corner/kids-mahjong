@@ -350,7 +350,7 @@ impl Fulou {
 
 /// 他家の牌を取る副露。チー・ポン・大明槓のいずれか。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Call {
+pub enum FulouMianzi {
     /// チー。
     Chi(Chi),
     /// ポン。
@@ -359,30 +359,30 @@ pub enum Call {
     Daminggang(Daminggang),
 }
 
-impl From<Chi> for Call {
-    fn from(m: Chi) -> Call {
-        Call::Chi(m)
+impl From<Chi> for FulouMianzi {
+    fn from(m: Chi) -> FulouMianzi {
+        FulouMianzi::Chi(m)
     }
 }
 
-impl From<Peng> for Call {
-    fn from(m: Peng) -> Call {
-        Call::Peng(m)
+impl From<Peng> for FulouMianzi {
+    fn from(m: Peng) -> FulouMianzi {
+        FulouMianzi::Peng(m)
     }
 }
 
-impl From<Daminggang> for Call {
-    fn from(m: Daminggang) -> Call {
-        Call::Daminggang(m)
+impl From<Daminggang> for FulouMianzi {
+    fn from(m: Daminggang) -> FulouMianzi {
+        FulouMianzi::Daminggang(m)
     }
 }
 
-impl From<Call> for Fulou {
-    fn from(fulou: Call) -> Fulou {
+impl From<FulouMianzi> for Fulou {
+    fn from(fulou: FulouMianzi) -> Fulou {
         match fulou {
-            Call::Chi(m) => Fulou::Chi(m),
-            Call::Peng(m) => Fulou::Peng(m),
-            Call::Daminggang(m) => Fulou::Daminggang(m),
+            FulouMianzi::Chi(m) => Fulou::Chi(m),
+            FulouMianzi::Peng(m) => Fulou::Peng(m),
+            FulouMianzi::Daminggang(m) => Fulou::Daminggang(m),
         }
     }
 }
