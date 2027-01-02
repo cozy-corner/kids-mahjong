@@ -13,9 +13,9 @@ const FULL_SHOUPAI: usize = 14;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum DapaiFrom {
     /// 手の内から出す（手出し）。
-    Hand,
+    Shouqie,
     /// ツモ牌をそのまま出す（ツモ切り）。
-    Drawn,
+    Moqie,
 }
 
 /// 打牌。切る牌と、手出しかツモ切りかを持つ。
@@ -40,8 +40,8 @@ impl ZimoDapai {
     /// 打牌を通知の値から読む。ツモ牌でない牌のツモ切りは panic する。
     fn from_dapai(dapai: Dapai, zimo: Pai) -> ZimoDapai {
         match dapai.from {
-            DapaiFrom::Hand => ZimoDapai::Shouqie(dapai.pai),
-            DapaiFrom::Drawn => {
+            DapaiFrom::Shouqie => ZimoDapai::Shouqie(dapai.pai),
+            DapaiFrom::Moqie => {
                 assert_eq!(dapai.pai, zimo, "ツモ牌でない牌はツモ切りできない");
                 ZimoDapai::Moqie
             }
@@ -323,12 +323,12 @@ impl Bingpai {
             .filter(|t| !forbidden.contains(&t.kind()))
             .map(|pai| Dapai {
                 pai,
-                from: DapaiFrom::Hand,
+                from: DapaiFrom::Shouqie,
             })
             .collect();
         dapai.extend(zimo.map(|pai| Dapai {
             pai,
-            from: DapaiFrom::Drawn,
+            from: DapaiFrom::Moqie,
         }));
         dapai
     }
@@ -814,7 +814,7 @@ impl AfterZimo {
     /// 打牌の候補を、手の内の牌の順に返し、ツモ切りを最後に置く。リーチ中の候補はツモ切りだけ。
     pub fn get_dapai(&self) -> Vec<Dapai> {
         match self {
-            AfterZimo::Lizhi(shoupai) => vec![shoupai.tsumogiri()],
+            AfterZimo::Lizhi(shoupai) => vec![shoupai.moqie()],
             _ => self.bingpai().get_dapai(Some(self.zimo()), &[]),
         }
     }
@@ -961,10 +961,10 @@ impl ZimoShoupai<FulouShoupai> {
 }
 
 impl ZimoShoupai<LizhiShoupai> {
-    fn tsumogiri(&self) -> Dapai {
+    fn moqie(&self) -> Dapai {
         Dapai {
             pai: self.pai,
-            from: DapaiFrom::Drawn,
+            from: DapaiFrom::Moqie,
         }
     }
 
@@ -1025,12 +1025,12 @@ pub(crate) fn dapai_shoupai(shoupai: Shoupai, dapai: Dapai, kind: DapaiKind) -> 
         }
         Shoupai::AfterZimo(AfterZimo::Lizhi(shoupai)) => {
             normal();
-            assert_eq!(dapai, shoupai.tsumogiri(), "リーチ中はツモ切り");
+            assert_eq!(dapai, shoupai.moqie(), "リーチ中はツモ切り");
             shoupai.dapai().into()
         }
         Shoupai::AfterFulou(shoupai) => {
             normal();
-            assert_eq!(dapai.from, DapaiFrom::Hand, "副露直後はツモ切りできない");
+            assert_eq!(dapai.from, DapaiFrom::Shouqie, "副露直後はツモ切りできない");
             shoupai.dapai(dapai.pai).into()
         }
         Shoupai::WaitingZimo(_) => panic!("ツモ牌か副露直後の牌がない"),
@@ -1770,14 +1770,14 @@ mod tests {
     fn dapai_of(s: &str) -> Dapai {
         Dapai {
             pai: pai(s),
-            from: DapaiFrom::Hand,
+            from: DapaiFrom::Shouqie,
         }
     }
 
-    fn tsumogiri(s: &str) -> Dapai {
+    fn moqie(s: &str) -> Dapai {
         Dapai {
             pai: pai(s),
-            from: DapaiFrom::Drawn,
+            from: DapaiFrom::Moqie,
         }
     }
 
@@ -1804,8 +1804,8 @@ mod tests {
         h.get_dapai(kuikae).map(|list| {
             list.iter()
                 .map(|d| match d.from {
-                    DapaiFrom::Hand => d.pai.to_string(),
-                    DapaiFrom::Drawn => format!("{}_", d.pai),
+                    DapaiFrom::Shouqie => d.pai.to_string(),
+                    DapaiFrom::Moqie => format!("{}_", d.pai),
                 })
                 .collect()
         })
@@ -1862,7 +1862,7 @@ mod tests {
     #[test]
     fn dapai_declares_lizhi() {
         let h = after("m123p456s789z34567", |h| {
-            h.dapai(tsumogiri("z7"), DapaiKind::Lizhi)
+            h.dapai(moqie("z7"), DapaiKind::Lizhi)
         });
         assert!(h.is_lizhi());
         assert_eq!(h, shoupai("m123p456s789z3456*"));
@@ -1872,7 +1872,7 @@ mod tests {
     #[test]
     fn dapai_discards_the_zimo_pai() {
         let h = after("m123p456s789z34567", |h| {
-            h.dapai(tsumogiri("z7"), DapaiKind::Normal)
+            h.dapai(moqie("z7"), DapaiKind::Normal)
         });
         assert_eq!(h, shoupai("m123p456s789z3456"));
     }
@@ -1898,11 +1898,11 @@ mod tests {
         let only_zimo = "ツモ牌は手出しできない";
         let after_fulou = "副露直後はツモ切りできない";
         for (start, out, message) in [
-            ("m123p456s789z11223", tsumogiri("m1"), not_zimo),
+            ("m123p456s789z11223", moqie("m1"), not_zimo),
             ("m123p456s789z11223", dapai_of("z3"), only_zimo),
-            ("m123p456z12,z222=,s123-", tsumogiri("z1"), not_zimo),
+            ("m123p456z12,z222=,s123-", moqie("z1"), not_zimo),
             ("m123p456s789z23,z111=", dapai_of("z3"), only_zimo),
-            ("m123p456s789z23,z111=,", tsumogiri("z2"), after_fulou),
+            ("m123p456s789z23,z111=,", moqie("z2"), after_fulou),
         ] {
             let mut h = shoupai(start);
             let error = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -2061,7 +2061,7 @@ mod tests {
 
     /// リーチ後はツモ切りしかできないこと
     #[test]
-    fn get_dapai_in_lizhi_is_tsumogiri_only() {
+    fn get_dapai_in_lizhi_is_moqie_only() {
         assert_eq!(
             dapai_list(&shoupai("m123p456s789z1234m1*"), Kuikae::Forbidden),
             strs(&["m1_"])
@@ -2087,7 +2087,7 @@ mod tests {
 
     /// 手出しとツモ切りを区別すること
     #[test]
-    fn get_dapai_tells_tsumogiri_from_the_hand() {
+    fn get_dapai_tells_moqie_from_the_hand() {
         assert_eq!(
             dapai_list(&shoupai("m123p45s789z11123p5"), Kuikae::Forbidden),
             strs(&[
@@ -2511,7 +2511,7 @@ mod tests {
     fn operations_move_the_shoupai_between_states() {
         let after_zimo = testing::waiting_zimo("m123p456s789z1122").zimo(pai("z3"));
         assert_eq!(after_zimo.to_notation(), "m123p456s789z11223");
-        let waiting_zimo = dapai_shoupai(after_zimo.into(), tsumogiri("z3"), DapaiKind::Normal);
+        let waiting_zimo = dapai_shoupai(after_zimo.into(), moqie("z3"), DapaiKind::Normal);
         assert_eq!(waiting_zimo.to_notation(), "m123p456s789z1122");
 
         let Shoupai::AfterFulou(after_fulou) = fulou_shoupai(
@@ -2653,7 +2653,7 @@ mod tests {
     #[test]
     fn lizhi_discards_the_zimo_red_five() {
         let h = after("m123p456s789z1122m0*", |h| {
-            h.dapai(tsumogiri("m0"), DapaiKind::Normal)
+            h.dapai(moqie("m0"), DapaiKind::Normal)
         });
         assert_eq!(h, shoupai("m123p456s789z1122*"));
     }
@@ -2663,7 +2663,7 @@ mod tests {
         let lizhi_draw = "m111p456s789z4567m1*";
         assert!(panics("m123p456s789z4567*", |h| h.fulou(fulou_mianzi("m1-23"))));
         assert!(panics(lizhi_draw, |h| h.dapai(dapai_of("z4"), DapaiKind::Normal)));
-        assert!(panics(lizhi_draw, |h| h.dapai(tsumogiri("m1"), DapaiKind::Lizhi)));
+        assert!(panics(lizhi_draw, |h| h.dapai(moqie("m1"), DapaiKind::Lizhi)));
         assert!(panics("m1111p456s789z4567*", |h| h.gang(gang_of("m1111"))));
         assert!(panics("m123p456s789z12,z333=", |h| h
             .dapai(dapai_of("z1"), DapaiKind::Lizhi)));

@@ -342,7 +342,7 @@ mod tests {
     fn dapai_of(s: &str) -> Dapai {
         Dapai {
             pai: pai(s),
-            from: DapaiFrom::Hand,
+            from: DapaiFrom::Shouqie,
         }
     }
 
@@ -350,8 +350,8 @@ mod tests {
         dapai
             .iter()
             .map(|d| match d.from {
-                DapaiFrom::Hand => d.pai.to_string(),
-                DapaiFrom::Drawn => format!("{}_", d.pai),
+                DapaiFrom::Shouqie => d.pai.to_string(),
+                DapaiFrom::Moqie => format!("{}_", d.pai),
             })
             .collect()
     }
@@ -565,7 +565,7 @@ mod tests {
         let h = shoupai("m123p456s789z11223");
         let z3 = Dapai {
             pai: pai("z3"),
-            from: DapaiFrom::Drawn,
+            from: DapaiFrom::Moqie,
         };
         assert!(!allow_lizhi_with(
             &Rule::default(),
@@ -584,7 +584,7 @@ mod tests {
         let h = shoupai("m123p456s789z11223");
         let z3 = Dapai {
             pai: pai("z3"),
-            from: DapaiFrom::Drawn,
+            from: DapaiFrom::Moqie,
         };
         assert!(!allow_lizhi_with(&Rule::default(), &h, z3, paishu(4), 900));
         let rule = rule_with(|r| r.end_on_bust = false);
@@ -607,7 +607,7 @@ mod tests {
             &h,
             Dapai {
                 pai: pai("z2"),
-                from: DapaiFrom::Drawn
+                from: DapaiFrom::Moqie
             },
             paishu(70),
             25000

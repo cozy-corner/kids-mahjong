@@ -111,17 +111,17 @@ mod tests {
     #[test]
     fn dapai_adds_a_tile() {
         let mut he = He::new();
-        he.dapai(dapai_of("m1", DapaiFrom::Hand), DapaiKind::Normal);
+        he.dapai(dapai_of("m1", DapaiFrom::Shouqie), DapaiKind::Normal);
         assert_eq!(he.iter().count(), 1);
     }
 
     /// ツモ切りを表現できること / リーチを表現できること / ツモ切りリーチを表現できること
     #[test]
-    fn dapai_keeps_tsumogiri_and_lizhi() {
+    fn dapai_keeps_moqie_and_lizhi() {
         for (from, kind) in [
-            (DapaiFrom::Drawn, DapaiKind::Normal),
-            (DapaiFrom::Hand, DapaiKind::Lizhi),
-            (DapaiFrom::Drawn, DapaiKind::Lizhi),
+            (DapaiFrom::Moqie, DapaiKind::Normal),
+            (DapaiFrom::Shouqie, DapaiKind::Lizhi),
+            (DapaiFrom::Moqie, DapaiKind::Lizhi),
         ] {
             let he = he_of(&[("m1", from, kind)]);
             let last = he.iter().last().unwrap();
@@ -132,7 +132,7 @@ mod tests {
     /// 鳴かれても捨て牌の長さが変わらないこと
     #[test]
     fn fulou_keeps_the_length() {
-        let mut he = he_of(&[("m1", DapaiFrom::Drawn, DapaiKind::Normal)]);
+        let mut he = he_of(&[("m1", DapaiFrom::Moqie, DapaiKind::Normal)]);
         he.fulou(fulou_mianzi("m111+"));
         assert_eq!(he.iter().count(), 1);
     }
@@ -145,7 +145,7 @@ mod tests {
             ("m222=", Relative::Across),
             ("m2222+", Relative::Next),
         ] {
-            let mut he = he_of(&[("m2", DapaiFrom::Hand, DapaiKind::Lizhi)]);
+            let mut he = he_of(&[("m2", DapaiFrom::Shouqie, DapaiKind::Lizhi)]);
             he.fulou(fulou_mianzi(notation));
             let last = he.iter().last().unwrap();
             assert_eq!(last.called_from, Some(from), "{notation}");
@@ -157,7 +157,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "直前の捨て牌と違う牌")]
     fn fulou_needs_the_last_tile() {
-        let mut he = he_of(&[("m1", DapaiFrom::Hand, DapaiKind::Normal)]);
+        let mut he = he_of(&[("m1", DapaiFrom::Shouqie, DapaiKind::Normal)]);
         he.fulou(fulou_mianzi("m222="));
     }
 
@@ -172,9 +172,9 @@ mod tests {
     #[test]
     fn find_discarded_tiles() {
         let he = he_of(&[
-            ("m1", DapaiFrom::Hand, DapaiKind::Normal),
-            ("m2", DapaiFrom::Drawn, DapaiKind::Normal),
-            ("m3", DapaiFrom::Hand, DapaiKind::Lizhi),
+            ("m1", DapaiFrom::Shouqie, DapaiKind::Normal),
+            ("m2", DapaiFrom::Moqie, DapaiKind::Normal),
+            ("m3", DapaiFrom::Shouqie, DapaiKind::Lizhi),
         ]);
         for s in ["m1", "m2", "m3"] {
             assert!(he.find(pai(s)), "{s}");
@@ -185,17 +185,17 @@ mod tests {
     /// 赤牌を探せること / 入力が正規化されていない場合でも探せること
     #[test]
     fn find_treats_red_five_as_five() {
-        let he = he_of(&[("m0", DapaiFrom::Hand, DapaiKind::Normal)]);
+        let he = he_of(&[("m0", DapaiFrom::Shouqie, DapaiKind::Normal)]);
         assert!(he.find(pai("m5")));
         assert!(he.find(pai("m0")));
-        let he = he_of(&[("p5", DapaiFrom::Hand, DapaiKind::Normal)]);
+        let he = he_of(&[("p5", DapaiFrom::Shouqie, DapaiKind::Normal)]);
         assert!(he.find(pai("p0")));
     }
 
     /// 鳴かれた牌を探せること
     #[test]
     fn find_called_tiles() {
-        let mut he = he_of(&[("m4", DapaiFrom::Drawn, DapaiKind::Normal)]);
+        let mut he = he_of(&[("m4", DapaiFrom::Moqie, DapaiKind::Normal)]);
         he.fulou(fulou_mianzi("m234-"));
         assert!(he.find(pai("m4")));
     }

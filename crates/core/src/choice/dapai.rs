@@ -46,7 +46,7 @@ mod tests {
     use crate::pai::Pai;
     use crate::rule::Kuikae;
     use crate::shoupai::{DapaiFrom, ShoupaiView};
-    use DapaiFrom::{Drawn, Hand};
+    use DapaiFrom::{Moqie, Shouqie};
     use DapaiKind::{Lizhi, Normal};
 
     fn try_on(shoupai: &str, pai: &str, from: DapaiFrom, kind: DapaiKind) -> Option<DapaiResult> {
@@ -67,7 +67,7 @@ mod tests {
     #[test]
     fn try_dapai_returns_the_shoupai_after_the_discard() {
         for (kind, expected) in [(Normal, "m123p456s789z1122"), (Lizhi, "m123p456s789z1122*")] {
-            let result = try_on("m123p456s789z11223", "z3", Drawn, kind).unwrap();
+            let result = try_on("m123p456s789z11223", "z3", Moqie, kind).unwrap();
             let (_, _, shoupai) = result.into_parts();
             assert_eq!(shoupai.to_notation(), expected);
         }
@@ -79,7 +79,7 @@ mod tests {
             ("m123p456s789z11223", "m123p456s789z1123"),
             ("m123p456s789z23,z111=,", "m123p456s789z3,z111="),
         ] {
-            let result = try_on(shoupai, "z2", Hand, Normal).unwrap();
+            let result = try_on(shoupai, "z2", Shouqie, Normal).unwrap();
             let (_, _, shoupai) = result.into_parts();
             assert_eq!(shoupai.to_notation(), expected);
         }
@@ -93,7 +93,7 @@ mod tests {
         };
         let dapai = Dapai {
             pai: Pai::parse("m4").unwrap(),
-            from: Hand,
+            from: Shouqie,
         };
         let shoupai = Shoupai::from_notation("m456p456s789z11,m1-23,").unwrap();
         let paishu = Paishu::new(70).unwrap();
@@ -103,13 +103,13 @@ mod tests {
     #[test]
     fn try_dapai_rejects_what_cannot_be_discarded() {
         for (shoupai, pai, from, kind) in [
-            ("m123p456s789z11223", "m1", Drawn, Normal),
-            ("m123p456s789z11223", "z3", Hand, Normal),
-            ("m123p456s789z23,z111=,", "z2", Drawn, Normal),
-            ("m456p456s789z11,m1-23,", "m4", Hand, Normal),
-            ("m123p456s789z11223*", "z1", Hand, Normal),
-            ("m123p456s789z11234", "z4", Drawn, Lizhi),
-            ("m123p456s789z1122", "z1", Hand, Normal),
+            ("m123p456s789z11223", "m1", Moqie, Normal),
+            ("m123p456s789z11223", "z3", Shouqie, Normal),
+            ("m123p456s789z23,z111=,", "z2", Moqie, Normal),
+            ("m456p456s789z11,m1-23,", "m4", Shouqie, Normal),
+            ("m123p456s789z11223*", "z1", Shouqie, Normal),
+            ("m123p456s789z11234", "z4", Moqie, Lizhi),
+            ("m123p456s789z1122", "z1", Shouqie, Normal),
         ] {
             assert!(
                 try_on(shoupai, pai, from, kind).is_none(),

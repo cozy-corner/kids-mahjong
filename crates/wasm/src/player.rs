@@ -183,7 +183,7 @@ mod tests {
     }
 
     fn dapai(menfeng: Wind, s: &str) -> Message {
-        dapai_with(menfeng, s, DapaiFrom::Drawn, DapaiKind::Normal)
+        dapai_with(menfeng, s, DapaiFrom::Moqie, DapaiKind::Normal)
     }
 
     fn fulou(s: &str) -> Reply {
@@ -237,7 +237,7 @@ mod tests {
         act(&mut player, zimo(Wind::East, Some("s1")));
         act(
             &mut player,
-            dapai_with(Wind::East, "s1", DapaiFrom::Drawn, DapaiKind::Lizhi),
+            dapai_with(Wind::East, "s1", DapaiFrom::Moqie, DapaiKind::Lizhi),
         );
         let seen = act(&mut player, zimo(Wind::East, Some("p9")));
         assert_eq!(seen, dapai_replies(&["p9_"]));

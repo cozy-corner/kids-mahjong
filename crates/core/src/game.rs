@@ -355,13 +355,13 @@ mod tests {
             .collect()
     }
 
-    fn tsumogiri(msg: &Message) -> Response {
+    fn moqie(msg: &Message) -> Response {
         match msg {
             Message::Zimo(zimo) | Message::Gangzimo(zimo) => match zimo.pai {
                 Some(pai) => Response::Reply(Reply::Dapai(
                     Dapai {
                         pai,
-                        from: DapaiFrom::Drawn,
+                        from: DapaiFrom::Moqie,
                     },
                     DapaiKind::Normal,
                 )),
@@ -374,7 +374,7 @@ mod tests {
     type Behavior = Box<dyn FnMut(&Message) -> Response>;
 
     fn cpu() -> Behavior {
-        Box::new(tsumogiri)
+        Box::new(moqie)
     }
 
     fn game(wall: Vec<Pai>, behaviors: [Behavior; 4]) -> Game {
@@ -538,7 +538,7 @@ mod tests {
         let wall = wall(["", "", "", WAITS_P1_P4], &[(52, "p4"), (53, "p1")]);
         let north: Behavior = Box::new(|msg| match msg {
             Message::Dapai(dapai) if dapai.dapai.pai == pai("p1") => Response::Pending,
-            _ => tsumogiri(msg),
+            _ => moqie(msg),
         });
         let north_id = PlayerId::new(3).unwrap();
         let mut game = game(wall, [cpu(), cpu(), cpu(), north]);
@@ -560,7 +560,7 @@ mod tests {
             Message::Zimo(ZimoMessage { pai: Some(pai), .. }) => Response::Reply(Reply::Dapai(
                 Dapai {
                     pai: *pai,
-                    from: DapaiFrom::Drawn,
+                    from: DapaiFrom::Moqie,
                 },
                 DapaiKind::Lizhi,
             )),
@@ -605,7 +605,7 @@ mod tests {
                 Message::Dapai(dapai) if n_zimo == 70 && dapai.menfeng == Wind::South => {
                     Response::Pending
                 }
-                _ => tsumogiri(msg),
+                _ => moqie(msg),
             }
         });
         game(wall, [cpu(), cpu(), west, cpu()])
@@ -666,11 +666,11 @@ mod tests {
             Message::Fulou(_) => Response::Reply(Reply::Dapai(
                 Dapai {
                     pai: pai("z6"),
-                    from: DapaiFrom::Hand,
+                    from: DapaiFrom::Shouqie,
                 },
                 DapaiKind::Normal,
             )),
-            _ => tsumogiri(msg),
+            _ => moqie(msg),
         });
         let mut game = game(wall, [cpu(), south, cpu(), cpu()]);
         let Step {
@@ -698,7 +698,7 @@ mod tests {
             Message::Zimo(ZimoMessage {
                 pai: Some(zimo), ..
             }) if *zimo == pai("z1") => Response::Reply(Reply::Gang(angang)),
-            _ => tsumogiri(msg),
+            _ => moqie(msg),
         });
         let mut game = game(wall, [east, cpu(), cpu(), cpu()]);
         let Step {
@@ -740,18 +740,18 @@ mod tests {
             Message::Fulou(_) => Response::Reply(Reply::Dapai(
                 Dapai {
                     pai: pai("z6"),
-                    from: DapaiFrom::Hand,
+                    from: DapaiFrom::Shouqie,
                 },
                 DapaiKind::Normal,
             )),
             Message::Zimo(ZimoMessage {
                 pai: Some(zimo), ..
             }) if *zimo == pai("m2") => Response::Reply(Reply::Gang(jiagang)),
-            _ => tsumogiri(msg),
+            _ => moqie(msg),
         });
         let north: Behavior = Box::new(|msg| match msg {
             Message::Gang(_) => Response::Reply(Reply::Hule),
-            _ => tsumogiri(msg),
+            _ => moqie(msg),
         });
         let mut game = game(wall, [cpu(), south, cpu(), north]);
         let Step {
@@ -782,7 +782,7 @@ mod tests {
                 asked = true;
                 Response::Pending
             }
-            _ => tsumogiri(msg),
+            _ => moqie(msg),
         })
     }
 
@@ -806,7 +806,7 @@ mod tests {
             .unwrap();
         let absent = Dapai {
             pai: pai("z7"),
-            from: DapaiFrom::Hand,
+            from: DapaiFrom::Shouqie,
         };
         assert_eq!(
             game.step(Some((west, Reply::Dapai(absent, DapaiKind::Normal)))),
@@ -815,7 +815,7 @@ mod tests {
         assert_ne!(zimo, pai("m1"));
         let not_zimo = Dapai {
             pai: pai("m1"),
-            from: DapaiFrom::Drawn,
+            from: DapaiFrom::Moqie,
         };
         assert_eq!(
             game.step(Some((west, Reply::Dapai(not_zimo, DapaiKind::Normal)))),
@@ -823,7 +823,7 @@ mod tests {
         );
         let dapai = Dapai {
             pai: zimo,
-            from: DapaiFrom::Drawn,
+            from: DapaiFrom::Moqie,
         };
         let step = game
             .step(Some((west, Reply::Dapai(dapai, DapaiKind::Normal))))
@@ -878,7 +878,7 @@ mod tests {
                 Message::Dapai(dapai) if n_zimo == 70 && dapai.menfeng == Wind::South => {
                     Response::Pending
                 }
-                _ => tsumogiri(msg),
+                _ => moqie(msg),
             }
         });
         let mut game = game_with(rule, wall, [cpu(), south, cpu(), cpu()]);
@@ -946,7 +946,7 @@ mod tests {
     fn a_double_ron_is_called_before_the_first_win_is_answered() {
         let dealer: Behavior = Box::new(|msg| match msg {
             Message::Hule(_) => Response::Pending,
-            _ => tsumogiri(msg),
+            _ => moqie(msg),
         });
         let mut game = game(
             two_hule_wall(),
@@ -1000,7 +1000,7 @@ mod tests {
                     Response::Reply(Reply::Dapai(
                         Dapai {
                             pai: *zimo,
-                            from: DapaiFrom::Drawn,
+                            from: DapaiFrom::Moqie,
                         },
                         DapaiKind::Lizhi,
                     ))
@@ -1038,7 +1038,7 @@ mod tests {
                     Response::Reply(Reply::Dapai(
                         Dapai {
                             pai: *zimo,
-                            from: DapaiFrom::Drawn,
+                            from: DapaiFrom::Moqie,
                         },
                         if turns == 1 {
                             DapaiKind::Lizhi
@@ -1073,7 +1073,7 @@ mod tests {
             Message::Dapai(dapai) if dapai.dapai.pai == pai("m2") => {
                 Response::Reply(Reply::Fulou(gang))
             }
-            _ => tsumogiri(msg),
+            _ => moqie(msg),
         });
         let mut game = game_with(rule, wall, [cpu(), south, cpu(), cpu()]);
         let Step {
@@ -1136,11 +1136,11 @@ mod tests {
             Message::Fulou(_) => Response::Reply(Reply::Dapai(
                 Dapai {
                     pai: pai("z6"),
-                    from: DapaiFrom::Hand,
+                    from: DapaiFrom::Shouqie,
                 },
                 DapaiKind::Normal,
             )),
-            _ => tsumogiri(msg),
+            _ => moqie(msg),
         });
         let mut game = game(wall, [cpu(), south, cpu(), cpu()]);
         let Step {
@@ -1275,7 +1275,7 @@ mod tests {
     }
 
     /// 最初のツモ番にリーチして、あとはツモ切りする。
-    fn lizhi_then_tsumogiri() -> Behavior {
+    fn lizhi_then_moqie() -> Behavior {
         let mut declared = false;
         Box::new(move |msg| match msg {
             Message::Zimo(ZimoMessage {
@@ -1285,12 +1285,12 @@ mod tests {
                 Response::Reply(Reply::Dapai(
                     Dapai {
                         pai: *zimo,
-                        from: DapaiFrom::Drawn,
+                        from: DapaiFrom::Moqie,
                     },
                     DapaiKind::Lizhi,
                 ))
             }
-            _ => tsumogiri(msg),
+            _ => moqie(msg),
         })
     }
 
@@ -1302,10 +1302,10 @@ mod tests {
 
     fn four_lizhi_players() -> [Behavior; 4] {
         [
-            lizhi_then_tsumogiri(),
-            lizhi_then_tsumogiri(),
-            lizhi_then_tsumogiri(),
-            lizhi_then_tsumogiri(),
+            lizhi_then_moqie(),
+            lizhi_then_moqie(),
+            lizhi_then_moqie(),
+            lizhi_then_moqie(),
         ]
     }
 
@@ -1342,7 +1342,7 @@ mod tests {
             Message::Zimo(ZimoMessage {
                 pai: Some(zimo), ..
             }) if *zimo == kind => Response::Reply(Reply::Gang(angang)),
-            _ => tsumogiri(msg),
+            _ => moqie(msg),
         })
     }
 
@@ -1400,7 +1400,7 @@ mod tests {
                 let angang = crate::fulou::Angang::new([*zimo; 4]).unwrap();
                 Response::Reply(Reply::Gang(Gang::Angang(angang)))
             }
-            _ => tsumogiri(msg),
+            _ => moqie(msg),
         })
     }
 
@@ -1539,11 +1539,11 @@ mod tests {
             Message::Fulou(_) => Response::Reply(Reply::Dapai(
                 Dapai {
                     pai: pai("z6"),
-                    from: DapaiFrom::Hand,
+                    from: DapaiFrom::Shouqie,
                 },
                 DapaiKind::Normal,
             )),
-            _ => tsumogiri(msg),
+            _ => moqie(msg),
         });
         let mut game = game(wall, [cpu(), south, cpu(), cpu()]);
         let delivered = run(&mut game).delivered;
@@ -1681,11 +1681,11 @@ mod tests {
     }
 
     fn tsumokiri(name: &str) -> Reply {
-        dapai(name, DapaiFrom::Drawn, DapaiKind::Normal)
+        dapai(name, DapaiFrom::Moqie, DapaiKind::Normal)
     }
 
     fn lizhi(name: &str) -> Reply {
-        dapai(name, DapaiFrom::Drawn, DapaiKind::Lizhi)
+        dapai(name, DapaiFrom::Moqie, DapaiKind::Lizhi)
     }
 
     /// `wind` の席がツモ切りし、ほかの席はそれを見送る。
@@ -1906,7 +1906,7 @@ mod tests {
     }
 
     fn from_hand(name: &str) -> Reply {
-        dapai(name, DapaiFrom::Hand, DapaiKind::Normal)
+        dapai(name, DapaiFrom::Shouqie, DapaiKind::Normal)
     }
 
     fn has_kaigang(step: &Step) -> bool {

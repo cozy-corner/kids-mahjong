@@ -5,16 +5,16 @@ use mahjong_core::{
     Response, Seed, State, StepError, Strategy,
 };
 
-struct Tsumogiri;
+struct Moqie;
 
-impl Player for Tsumogiri {
+impl Player for Moqie {
     fn action(&mut self, msg: &Message) -> Response {
         match msg {
             Message::Zimo(zimo) | Message::Gangzimo(zimo) => Response::Reply(match zimo.pai {
                 Some(pai) => Reply::Dapai(
                     Dapai {
                         pai,
-                        from: DapaiFrom::Drawn,
+                        from: DapaiFrom::Moqie,
                     },
                     DapaiKind::Normal,
                 ),
@@ -35,7 +35,7 @@ impl Player for Human {
 }
 
 fn cpus(rule: Rule, seed: u64) -> Game {
-    let players = Players::from(PlayerId::ALL.map(|_| Box::new(Tsumogiri) as Box<dyn Player>));
+    let players = Players::from(PlayerId::ALL.map(|_| Box::new(Moqie) as Box<dyn Player>));
     Game::new(rule, Seed(seed), players)
 }
 
@@ -82,9 +82,9 @@ fn the_same_seed_plays_the_same_game() {
 fn an_invalid_reply_from_a_human_leaves_the_game_unchanged() {
     let players = Players::from([
         Box::new(Human) as Box<dyn Player>,
-        Box::new(Tsumogiri),
-        Box::new(Tsumogiri),
-        Box::new(Tsumogiri),
+        Box::new(Moqie),
+        Box::new(Moqie),
+        Box::new(Moqie),
     ]);
     let mut game = Game::new(Rule::default(), Seed(0), players);
     let human = PlayerId::ALL[0];

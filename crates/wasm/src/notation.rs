@@ -274,7 +274,7 @@ pub enum Reply {
 /// 打牌の表記。ツモ切りは `_`、リーチは `*`。
 pub(crate) fn dapai(dapai: Dapai, kind: DapaiKind) -> String {
     let mut p = dapai.pai.to_string();
-    if dapai.from == DapaiFrom::Drawn {
+    if dapai.from == DapaiFrom::Moqie {
         p.push('_');
     }
     if kind == DapaiKind::Lizhi {
@@ -585,8 +585,8 @@ pub fn reply(reply: &Reply) -> Result<mahjong_core::Reply, ParseError> {
                 None => (dapai.as_str(), DapaiKind::Normal),
             };
             let (p, from) = match p.strip_suffix('_') {
-                Some(rest) => (rest, DapaiFrom::Drawn),
-                None => (p, DapaiFrom::Hand),
+                Some(rest) => (rest, DapaiFrom::Moqie),
+                None => (p, DapaiFrom::Shouqie),
             };
             let pai = Pai::parse(p)?;
             Core::Dapai(Dapai { pai, from }, kind)
@@ -926,7 +926,7 @@ mod tests {
             Some(Ok(mahjong_core::Reply::Dapai(
                 Dapai {
                     pai: pai("m0"),
-                    from: DapaiFrom::Drawn
+                    from: DapaiFrom::Moqie
                 },
                 DapaiKind::Lizhi
             )))
@@ -936,7 +936,7 @@ mod tests {
             Some(Ok(mahjong_core::Reply::Dapai(
                 Dapai {
                     pai: pai("p3"),
-                    from: DapaiFrom::Hand
+                    from: DapaiFrom::Shouqie
                 },
                 DapaiKind::Normal
             )))
@@ -1039,7 +1039,7 @@ mod tests {
             menfeng: Wind::West,
             dapai: Dapai {
                 pai: pai("s1"),
-                from: DapaiFrom::Drawn,
+                from: DapaiFrom::Moqie,
             },
             kind: DapaiKind::Lizhi,
         });

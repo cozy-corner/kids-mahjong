@@ -206,14 +206,14 @@ mod tests {
     }
 
     fn moqie_message(menfeng: Wind, s: &str) -> Message {
-        testing::dapai(menfeng, s, DapaiFrom::Drawn, DapaiKind::Normal)
+        testing::dapai(menfeng, s, DapaiFrom::Moqie, DapaiKind::Normal)
     }
 
     fn hand_dapai(s: &str) -> Reply {
         Reply::Dapai(
             Dapai {
                 pai: pai(s),
-                from: DapaiFrom::Hand,
+                from: DapaiFrom::Shouqie,
             },
             DapaiKind::Normal,
         )
@@ -415,7 +415,7 @@ mod tests {
         act(&mut cpu, moqie_message(WEST, "m2"));
         act(&mut cpu, fulou(SOUTH, "m222+"));
         act(&mut cpu, zimo(OWN, Some("z1")));
-        let tingpai = testing::dapai(OWN, "z2", DapaiFrom::Hand, DapaiKind::Normal);
+        let tingpai = testing::dapai(OWN, "z2", DapaiFrom::Shouqie, DapaiKind::Normal);
         act(&mut cpu, tingpai);
         assert_eq!(act(&mut cpu, gang(SOUTH, "m222+2")), Reply::Hule);
     }

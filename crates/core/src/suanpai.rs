@@ -238,7 +238,7 @@ mod tests {
     }
 
     fn dapai(menfeng: Wind, s: &str, kind: DapaiKind) -> Message {
-        testing::dapai(menfeng, s, DapaiFrom::Hand, kind)
+        testing::dapai(menfeng, s, DapaiFrom::Shouqie, kind)
     }
 
     const OWN: Wind = Wind::East;
@@ -361,7 +361,7 @@ mod tests {
         own.feed(&testing::dapai(
             OWN,
             "m0",
-            DapaiFrom::Drawn,
+            DapaiFrom::Moqie,
             DapaiKind::Normal,
         ));
         assert_eq!(counts(&own.suanpai(), 'm'), [0, 4, 4, 4, 4, 3, 4, 4, 4, 4]);
@@ -594,7 +594,7 @@ mod tests {
         table.feed(&testing::dapai(
             OWN,
             "m1",
-            DapaiFrom::Drawn,
+            DapaiFrom::Moqie,
             DapaiKind::Lizhi,
         ));
         table.feed(&dapai(Wind::West, "p5", DapaiKind::Normal));
