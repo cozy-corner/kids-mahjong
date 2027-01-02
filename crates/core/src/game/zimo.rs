@@ -5,25 +5,25 @@ use super::{Shared, Status, Utterance, dapai, gang, pingju};
 use crate::choice::{Diyizimo, allow_pingju, get_gang_mianzi};
 use crate::fulou::Fulou;
 use crate::message::{Message, PingjuKind, Reply, ZimoAll};
-use crate::seat::{PlayerId, Seats, Wind};
+use crate::seat::{Feng, PlayerId, Seats};
 use crate::shoupai::DapaiKind;
 use std::collections::VecDeque;
 
 /// ツモ（嶺上ツモを含む）を通知して、返答を待つ状態。
 pub(super) struct Zimo {
     ju: Ju,
-    lunban: Wind,
+    lunban: Feng,
     cause: Cause,
 }
 
-pub(super) fn zimo(mut ju: Ju, lunban: Wind, shared: &mut Shared) -> Status {
+pub(super) fn zimo(mut ju: Ju, lunban: Feng, shared: &mut Shared) -> Status {
     let pai = ju.shan.zimo();
     ju.shoupai[lunban] = zimo_shoupai(ju.shoupai[lunban].clone(), pai);
     let all = ZimoAll {
         menfeng: lunban,
         pai,
     };
-    let messages = ju.to_each(|wind| Message::Zimo(all.view_for(wind)));
+    let messages = ju.to_each(|feng| Message::Zimo(all.view_for(feng)));
     let status = Status::Zimo(Zimo {
         ju,
         lunban,
@@ -33,7 +33,7 @@ pub(super) fn zimo(mut ju: Ju, lunban: Wind, shared: &mut Shared) -> Status {
     status
 }
 
-pub(super) fn gangzimo(mut ju: Ju, lunban: Wind, fulou: Fulou, shared: &mut Shared) -> Status {
+pub(super) fn gangzimo(mut ju: Ju, lunban: Feng, fulou: Fulou, shared: &mut Shared) -> Status {
     ju.diyizimo = Diyizimo::No;
     ju.yifa = Seats::from([false; 4]);
     let pai = ju.shan.gangzimo();
@@ -45,7 +45,7 @@ pub(super) fn gangzimo(mut ju: Ju, lunban: Wind, fulou: Fulou, shared: &mut Shar
         menfeng: lunban,
         pai,
     };
-    let messages = ju.to_each(|wind| Message::Gangzimo(all.view_for(wind)));
+    let messages = ju.to_each(|feng| Message::Gangzimo(all.view_for(feng)));
     let status = Status::Zimo(Zimo {
         ju,
         lunban,

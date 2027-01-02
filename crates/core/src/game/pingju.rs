@@ -4,7 +4,7 @@ use super::{Shared, Status};
 use crate::choice::is_tingpai;
 use crate::message::{self, Message, PingjuKind, Reply};
 use crate::rule::{GameLength, Lianzhuang};
-use crate::seat::{Seats, Wind};
+use crate::seat::{Feng, Seats};
 use crate::shoupai::{Shoupai, ShoupaiView};
 
 /// 流局を通知して、返答を待つ状態。
@@ -16,14 +16,14 @@ pub(super) struct Pingju {
 }
 
 /// 流し満貫の点数の増減。`winner` の席が満貫を得る。
-fn nagashi_mangan_fenpei(winner: Wind) -> Seats<i32> {
+fn nagashi_mangan_fenpei(winner: Feng) -> Seats<i32> {
     let mut fenpei = Seats::from([0; 4]);
-    for wind in Wind::ALL {
-        fenpei[wind] = if winner == Wind::East {
-            if wind == winner { 12000 } else { -4000 }
-        } else if wind == winner {
+    for feng in Feng::ALL {
+        fenpei[feng] = if winner == Feng::East {
+            if feng == winner { 12000 } else { -4000 }
+        } else if feng == winner {
             8000
-        } else if wind == Wind::East {
+        } else if feng == Feng::East {
             -4000
         } else {
             -2000
@@ -37,8 +37,8 @@ pub(super) fn no_shoupai() -> Seats<Option<Shoupai>> {
     Seats::from([None, None, None, None])
 }
 
-fn is_nagashi_mangan(ju: &Ju, wind: Wind) -> bool {
-    ju.he[wind]
+fn is_nagashi_mangan(ju: &Ju, feng: Feng) -> bool {
+    ju.he[feng]
         .iter()
         .all(|he_dapai| he_dapai.called_from.is_none() && he_dapai.dapai.pai.kind().is_yaojiu())
 }
@@ -46,14 +46,14 @@ fn is_nagashi_mangan(ju: &Ju, wind: Wind) -> bool {
 /// 流し満貫の席があれば、その点数の増減。複数の席が成立すれば合算する。
 fn nagashi_mangan(ju: &Ju) -> Option<Seats<i32>> {
     let mut total = None;
-    for winner in Wind::ALL {
+    for winner in Feng::ALL {
         if !is_nagashi_mangan(ju, winner) {
             continue;
         }
         let total = total.get_or_insert(Seats::from([0; 4]));
         let one = nagashi_mangan_fenpei(winner);
-        for wind in Wind::ALL {
-            total[wind] += one[wind];
+        for feng in Feng::ALL {
+            total[feng] += one[feng];
         }
     }
     total
@@ -64,14 +64,14 @@ fn tingpai_shoupai(ju: &Ju, shared: &Shared) -> (Seats<Option<Shoupai>>, bool) {
     let rule = &shared.rule;
     let mut shoupai = no_shoupai();
     let mut lianzhuang = false;
-    for wind in Wind::ALL {
-        let seat_shoupai = &ju.shoupai[wind];
-        let declared = shared.reply[ju.seating.player_id(wind)] == Reply::Daopai;
+    for feng in Feng::ALL {
+        let seat_shoupai = &ju.shoupai[feng];
+        let declared = shared.reply[ju.seating.player_id(feng)] == Reply::Daopai;
         if rule.noten_declaration && !declared && !seat_shoupai.is_lizhi() {
             continue;
         }
         if !rule.noten_penalty
-            && (rule.lianzhuang != Lianzhuang::Tingpai || wind != Wind::East)
+            && (rule.lianzhuang != Lianzhuang::Tingpai || feng != Feng::East)
             && !seat_shoupai.is_lizhi()
         {
             continue;
@@ -79,8 +79,8 @@ fn tingpai_shoupai(ju: &Ju, shared: &Shared) -> (Seats<Option<Shoupai>>, bool) {
         if let Shoupai::WaitingZimo(waiting) = seat_shoupai
             && is_tingpai(waiting)
         {
-            shoupai[wind] = Some(seat_shoupai.clone());
-            lianzhuang |= rule.lianzhuang == Lianzhuang::Tingpai && wind == Wind::East;
+            shoupai[feng] = Some(seat_shoupai.clone());
+            lianzhuang |= rule.lianzhuang == Lianzhuang::Tingpai && feng == Feng::East;
         }
     }
     (shoupai, lianzhuang)
@@ -88,14 +88,14 @@ fn tingpai_shoupai(ju: &Ju, shared: &Shared) -> (Seats<Option<Shoupai>>, bool) {
 
 /// ノーテン罰符の点数の増減。聴牌の席が3000点を分け合う。
 fn noten_penalty_fenpei(shoupai: &Seats<Option<Shoupai>>) -> Seats<i32> {
-    let n_tingpai = Wind::ALL
+    let n_tingpai = Feng::ALL
         .into_iter()
-        .filter(|&wind| shoupai[wind].is_some())
+        .filter(|&feng| shoupai[feng].is_some())
         .count() as i32;
     let mut fenpei = Seats::from([0; 4]);
     if 0 < n_tingpai && n_tingpai < 4 {
-        for wind in Wind::ALL {
-            fenpei[wind] = if shoupai[wind].is_some() {
+        for feng in Feng::ALL {
+            fenpei[feng] = if shoupai[feng].is_some() {
                 3000 / n_tingpai
             } else {
                 -3000 / (4 - n_tingpai)

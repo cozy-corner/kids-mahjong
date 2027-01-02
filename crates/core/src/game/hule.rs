@@ -8,7 +8,7 @@ use crate::hule::{HuleParam, Lizhi, Win};
 use crate::message::{self, Message, Reply};
 use crate::pai::Pai;
 use crate::rule::{GameLength, Lianzhuang};
-use crate::seat::Wind;
+use crate::seat::Feng;
 use crate::shoupai::Shoupai;
 
 #[derive(Debug, Clone, Copy)]
@@ -22,19 +22,19 @@ pub(super) enum Cause {
 /// 和了を通知して、返答を待つ状態。
 pub(super) struct Hule {
     ju: Ju,
-    lunban: Wind,
+    lunban: Feng,
     cause: Cause,
     fenpei: crate::seat::Seats<i32>,
-    hule: VecDeque<Wind>,
+    hule: VecDeque<Feng>,
     lianzhuang: bool,
 }
 
 /// 最初の和了を通知する。ツモ和了は `hule` が空で、`lunban` の席が和了する。
 pub(super) fn start(
     mut ju: Ju,
-    lunban: Wind,
+    lunban: Feng,
     cause: Cause,
-    hule: VecDeque<Wind>,
+    hule: VecDeque<Feng>,
     shared: &mut Shared,
 ) -> Status {
     ju.shan.close();
@@ -43,9 +43,9 @@ pub(super) fn start(
 
 fn announce(
     ju: Ju,
-    lunban: Wind,
+    lunban: Feng,
     cause: Cause,
-    mut hule: VecDeque<Wind>,
+    mut hule: VecDeque<Feng>,
     lianzhuang: bool,
     shared: &mut Shared,
 ) -> Status {
@@ -80,7 +80,7 @@ fn announce(
         _ => panic!("和了の種類が手牌に合う"),
     };
     let dealer_stays = shared.rule.lianzhuang != Lianzhuang::None
-        && menfeng == Wind::East
+        && menfeng == Feng::East
         && shared.rule.game_length != GameLength::OneRound;
     let fenpei = result.fenpei;
     let message = Message::Hule(message::Hule {

@@ -316,7 +316,7 @@ mod tests {
     use crate::fulou::Relative;
     use crate::hupai::Value;
     use crate::rule::Rule;
-    use crate::seat::Wind;
+    use crate::seat::Feng;
     use crate::shoupai::Shoupai;
     use crate::shoupai::ShoupaiView;
 
@@ -337,8 +337,8 @@ mod tests {
     fn hupai_of(shoupai: &str, rong: Option<&str>) -> Option<Vec<(HupaiName, Value)>> {
         let param = HuleParam::new(
             Rule::default(),
-            Wind::East,
-            Wind::South,
+            Feng::East,
+            Feng::South,
             vec![Pai::parse("z1").unwrap()],
             None,
             Jicun::default(),

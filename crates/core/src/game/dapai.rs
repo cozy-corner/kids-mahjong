@@ -11,19 +11,19 @@ use crate::fulou::{FulouMianzi, Relative};
 use crate::hule::LizhiKind;
 use crate::message::{self, Message, PingjuKind, Reply};
 use crate::rule::SimultaneousWins;
-use crate::seat::{PlayerId, Seats, Wind};
+use crate::seat::{Feng, PlayerId, Seats};
 use crate::shoupai::{DapaiKind, Shoupai, ShoupaiView};
 use crate::xiangting::{tingpai, xiangting};
 
 /// 打牌を通知して、返答を待つ状態。
 pub(super) struct Dapai {
     ju: Ju,
-    lunban: Wind,
+    lunban: Feng,
     dapai: crate::shoupai::Dapai,
     kind: DapaiKind,
 }
 
-pub(super) fn enter(mut ju: Ju, lunban: Wind, result: DapaiResult, shared: &mut Shared) -> Status {
+pub(super) fn enter(mut ju: Ju, lunban: Feng, result: DapaiResult, shared: &mut Shared) -> Status {
     let (dapai, kind, waiting) = result.into_parts();
     ju.yifa[lunban] = false;
     ju.fengpai = ju.fengpai.dapai(ju.diyizimo, dapai.pai);
@@ -70,14 +70,14 @@ pub(super) fn enter(mut ju: Ju, lunban: Wind, result: DapaiResult, shared: &mut 
 
 /// 4つ目の槓が出て、4つとも1人の槓ではない（四槓子の可能性がない）か。
 fn is_four_gang_draw(ju: &Ju) -> bool {
-    let n_gang = |wind| {
-        ju.shoupai[wind]
+    let n_gang = |feng| {
+        ju.shoupai[feng]
             .fulou_list()
             .iter()
             .filter(|fulou| !matches!(fulou, Fulou::Chi(_) | Fulou::Peng(_)))
             .count()
     };
-    ju.n_gang.is_max() && Wind::ALL.iter().all(|&wind| n_gang(wind) < 4)
+    ju.n_gang.is_max() && Feng::ALL.iter().all(|&feng| n_gang(feng) < 4)
 }
 
 impl Dapai {
@@ -120,13 +120,13 @@ impl Dapai {
             kind,
         } = self;
         let hule = ju.collect_rong(shared, lunban, dapai.pai);
-        for &wind in &hule {
-            shared.say(wind, Utterance::Rong);
+        for &feng in &hule {
+            shared.say(feng, Utterance::Rong);
         }
         if hule.len() == 3 && shared.rule.simultaneous_wins == SimultaneousWins::Double {
             let mut shoupai = no_shoupai();
-            for &wind in &hule {
-                shoupai[wind] = Some(ju.shoupai[wind].clone());
+            for &feng in &hule {
+                shoupai[feng] = Some(ju.shoupai[feng].clone());
             }
             return pingju::abortive(ju, PingjuKind::TripleRong, shoupai, shared);
         }
@@ -136,16 +136,16 @@ impl Dapai {
         if kind == DapaiKind::Lizhi {
             shared.defen[ju.seating.player_id(lunban)] -= 1000;
             shared.round.jicun.lizhibang += 1;
-            if shared.rule.abortive_draws && Wind::ALL.iter().all(|&wind| ju.lizhi[wind].is_some())
+            if shared.rule.abortive_draws && Feng::ALL.iter().all(|&feng| ju.lizhi[feng].is_some())
             {
-                let shoupai = Seats::from(Wind::ALL.map(|wind| Some(ju.shoupai[wind].clone())));
+                let shoupai = Seats::from(Feng::ALL.map(|feng| Some(ju.shoupai[feng].clone())));
                 return pingju::abortive(ju, PingjuKind::FourLizhi, shoupai, shared);
             }
         }
-        if ju.diyizimo == Diyizimo::Yes && lunban == Wind::North {
+        if ju.diyizimo == Diyizimo::Yes && lunban == Feng::North {
             ju.diyizimo = Diyizimo::No;
             if matches!(ju.fengpai, Fengpai::Same(_)) {
-                return pingju::abortive(ju, PingjuKind::FourWinds, no_shoupai(), shared);
+                return pingju::abortive(ju, PingjuKind::FourFeng, no_shoupai(), shared);
             }
         }
         if shared.rule.abortive_draws && is_four_gang_draw(&ju) {

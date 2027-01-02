@@ -3,7 +3,7 @@ use super::param::Jicun;
 use crate::fulou::Relative;
 use crate::hupai::{Damanguan, DamanguanMultiple, Fanshu};
 use crate::rule::Rule;
-use crate::seat::{Seats, Wind};
+use crate::seat::{Feng, Seats};
 
 const MANGAN: i32 = 2000;
 
@@ -35,7 +35,7 @@ pub(super) struct Defen {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Baojia {
-    pub(super) baojia: Wind,
+    pub(super) baojia: Feng,
     pub(super) count: DamanguanMultiple,
 }
 
@@ -59,12 +59,12 @@ pub(super) fn get_defen(
     base: Base,
     rule: &Rule,
     rong: Option<Relative>,
-    menfeng: Wind,
+    menfeng: Feng,
     jicun: Jicun,
 ) -> Defen {
     let changbang = i32::from(jicun.changbang);
     let sticks = i32::from(jicun.lizhibang);
-    let dealer = menfeng == Wind::East;
+    let dealer = menfeng == Feng::East;
     let rate = if dealer { 6 } else { 4 };
     let mut fenpei = Seats::default();
     let mut defen = 0;
@@ -99,14 +99,14 @@ pub(super) fn get_defen(
             let from_dealer = round_up(rest * 2);
             let from_other = round_up(rest);
             let mut points = 0;
-            for wind in Wind::ALL.into_iter().filter(|w| *w != menfeng) {
-                let share = if wind == Wind::East || dealer {
+            for feng in Feng::ALL.into_iter().filter(|w| *w != menfeng) {
+                let share = if feng == Feng::East || dealer {
                     from_dealer
                 } else {
                     from_other
                 };
                 points += share;
-                fenpei[wind] -= share + changbang * 100;
+                fenpei[feng] -= share + changbang * 100;
             }
             defen += points;
             fenpei[menfeng] += points + changbang * 300 + sticks * 1000;
@@ -162,14 +162,14 @@ mod tests {
             },
             &Rule::default(),
             Some(Relative::Across),
-            Wind::South,
+            Feng::South,
             jicun(1, 2),
         );
         assert_eq!(d.defen, 1000);
         assert_eq!(d.fenpei, Seats::from([0, 3300, 0, -1300]));
     }
 
-    fn damanguan(total: u8, baojia: Option<(Wind, DamanguanMultiple)>) -> Base {
+    fn damanguan(total: u8, baojia: Option<(Feng, DamanguanMultiple)>) -> Base {
         Base::Damanguan {
             total: Damanguan::new(total).unwrap(),
             baojia: baojia.map(|(baojia, count)| Baojia { baojia, count }),
@@ -178,15 +178,15 @@ mod tests {
 
     #[test]
     fn pao_pays_for_its_yakuman() {
-        let base = damanguan(1, Some((Wind::North, DamanguanMultiple::Single)));
-        let d = get_defen(base, &Rule::default(), None, Wind::East, jicun(1, 1));
+        let base = damanguan(1, Some((Feng::North, DamanguanMultiple::Single)));
+        let d = get_defen(base, &Rule::default(), None, Feng::East, jicun(1, 1));
         assert_eq!(d.defen, 48000);
         assert_eq!(d.fenpei, Seats::from([49300, 0, 0, -48300]));
         let d = get_defen(
             base,
             &Rule::default(),
             Some(Relative::Across),
-            Wind::East,
+            Feng::East,
             jicun(1, 1),
         );
         assert_eq!(d.defen, 48000);
@@ -195,7 +195,7 @@ mod tests {
             base,
             &Rule::default(),
             Some(Relative::Prev),
-            Wind::East,
+            Feng::East,
             jicun(1, 1),
         );
         assert_eq!(d.fenpei, Seats::from([49300, 0, 0, -48300]));
@@ -203,15 +203,15 @@ mod tests {
 
     #[test]
     fn pao_pays_only_for_its_own_yakuman() {
-        let base = damanguan(3, Some((Wind::West, DamanguanMultiple::Double)));
-        let d = get_defen(base, &Rule::default(), None, Wind::South, jicun(1, 1));
+        let base = damanguan(3, Some((Feng::West, DamanguanMultiple::Double)));
+        let d = get_defen(base, &Rule::default(), None, Feng::South, jicun(1, 1));
         assert_eq!(d.defen, 96000);
         assert_eq!(d.fenpei, Seats::from([-16100, 97300, -72100, -8100]));
         let d = get_defen(
             base,
             &Rule::default(),
             Some(Relative::Prev),
-            Wind::South,
+            Feng::South,
             jicun(1, 1),
         );
         assert_eq!(d.fenpei, Seats::from([-64300, 97300, -32000, 0]));
@@ -219,7 +219,7 @@ mod tests {
             base,
             &Rule::default(),
             Some(Relative::Next),
-            Wind::South,
+            Feng::South,
             jicun(1, 1),
         );
         assert_eq!(d.fenpei, Seats::from([0, 97300, -96300, 0]));
@@ -227,8 +227,8 @@ mod tests {
 
     #[test]
     fn pao_never_pays_more_than_the_total() {
-        let base = damanguan(1, Some((Wind::West, DamanguanMultiple::Double)));
-        let d = get_defen(base, &Rule::default(), None, Wind::South, jicun(1, 1));
+        let base = damanguan(1, Some((Feng::West, DamanguanMultiple::Double)));
+        let d = get_defen(base, &Rule::default(), None, Feng::South, jicun(1, 1));
         assert_eq!(d.defen, 32000);
         assert_eq!(d.fenpei, Seats::from([0, 33300, -32300, 0]));
     }
@@ -242,7 +242,7 @@ mod tests {
             },
             &Rule::default(),
             None,
-            Wind::West,
+            Feng::West,
             jicun(1, 0),
         );
         assert_eq!(d.defen, 1500);
@@ -254,7 +254,7 @@ mod tests {
             },
             &Rule::default(),
             None,
-            Wind::East,
+            Feng::East,
             jicun(0, 1),
         );
         assert_eq!(d.defen, 2100);

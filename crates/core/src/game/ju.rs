@@ -9,7 +9,7 @@ use crate::hule::{LizhiKind, Rong, Win};
 use crate::hupai::Tianhu;
 use crate::message::{Kaigang, Message, Reply};
 use crate::pai::{Pai, PaiKind};
-use crate::seat::{PlayerId, Seats, Wind};
+use crate::seat::{Feng, PlayerId, Seats};
 use crate::seating::Seating;
 use crate::shan::Shan;
 use crate::shoupai::{Dapai, DapaiKind, Shoupai};
@@ -39,8 +39,8 @@ impl Fengpai {
     /// `pai` が打牌されたあとの状態。
     pub(super) fn dapai(self, diyizimo: Diyizimo, pai: Pai) -> Fengpai {
         let kind = pai.kind();
-        let is_wind = matches!(kind, PaiKind::Zipai(zipai) if zipai.is_wind());
-        if diyizimo == Diyizimo::No || !is_wind {
+        let is_feng = matches!(kind, PaiKind::Zipai(zipai) if zipai.is_feng());
+        if diyizimo == Diyizimo::No || !is_feng {
             return Fengpai::No;
         }
         match self {
@@ -69,9 +69,9 @@ pub(super) struct Ju {
 
 impl Ju {
     /// 門風の順に、全席へ同じ通知を届ける組を作る。
-    pub(super) fn to_each(&self, message: impl Fn(Wind) -> Message) -> Vec<(PlayerId, Message)> {
-        Wind::ALL
-            .map(|wind| (self.seating.player_id(wind), message(wind)))
+    pub(super) fn to_each(&self, message: impl Fn(Feng) -> Message) -> Vec<(PlayerId, Message)> {
+        Feng::ALL
+            .map(|feng| (self.seating.player_id(feng), message(feng)))
             .to_vec()
     }
 
@@ -79,14 +79,14 @@ impl Ju {
         self.to_each(|_| message.clone())
     }
 
-    pub(super) fn reply(&self, shared: &Shared, menfeng: Wind) -> Reply {
+    pub(super) fn reply(&self, shared: &Shared, menfeng: Feng) -> Reply {
         shared.reply[self.seating.player_id(menfeng)]
     }
 
     pub(super) fn try_dapai(
         &self,
         shared: &Shared,
-        menfeng: Wind,
+        menfeng: Feng,
         dapai: Dapai,
         kind: DapaiKind,
     ) -> Option<DapaiResult> {
@@ -100,7 +100,7 @@ impl Ju {
         )
     }
 
-    pub(super) fn win_for(&self, menfeng: Wind, lunban: Wind, cause: Cause) -> Win {
+    pub(super) fn win_for(&self, menfeng: Feng, lunban: Feng, cause: Cause) -> Win {
         let last = self.shan.paishu().is_empty();
         let rong_on = |pai| Rong {
             pai,
@@ -110,7 +110,7 @@ impl Ju {
         };
         match cause {
             Cause::Zimo if self.diyizimo == Diyizimo::Yes => {
-                Win::Tianhu(if menfeng == Wind::East {
+                Win::Tianhu(if menfeng == Feng::East {
                     Tianhu::Tianhu
                 } else {
                     Tianhu::Dihu
@@ -134,8 +134,8 @@ impl Ju {
     pub(super) fn allow_hule(
         &self,
         shared: &Shared,
-        menfeng: Wind,
-        lunban: Wind,
+        menfeng: Feng,
+        lunban: Feng,
         cause: Cause,
     ) -> bool {
         allow_hule(
@@ -159,7 +159,7 @@ impl Ju {
         shared.notify_players(self.to_all(&message));
     }
 
-    fn miss_rong(&mut self, menfeng: Wind, pai: Pai) {
+    fn miss_rong(&mut self, menfeng: Feng, pai: Pai) {
         let Shoupai::WaitingZimo(shoupai) = &self.shoupai[menfeng] else {
             panic!("ツモ牌か副露直後の牌がない");
         };
@@ -172,9 +172,9 @@ impl Ju {
     pub(super) fn collect_rong(
         &mut self,
         shared: &Shared,
-        lunban: Wind,
+        lunban: Feng,
         pai: Pai,
-    ) -> VecDeque<Wind> {
+    ) -> VecDeque<Feng> {
         let mut hule = VecDeque::new();
         for relative in OTHERS {
             let menfeng = lunban.shift(relative);

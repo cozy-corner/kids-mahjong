@@ -1,7 +1,7 @@
 use super::{Shared, Status, qipai};
 use crate::message::{Jieju, Message, Placing};
 use crate::rule::{Extension, GameLength, RankPoint};
-use crate::seat::{PlayerId, Players, Wind};
+use crate::seat::{Feng, PlayerId, Players};
 use crate::seating::{Jushu, Seating};
 
 /// 原点。順位点の基準と、オーラス止め・延長戦の終了に使う。
@@ -73,7 +73,7 @@ pub(super) fn last(shared: &mut Shared, lianzhuang: bool, no_game: bool) -> Stat
         }
     } else if shared.max_jushu == sum
         && shared.rule.stop_at_last_round
-        && guanjun == Some(Seating::new(shared.qijia, shared.round.jushu).player_id(Wind::East))
+        && guanjun == Some(Seating::new(shared.qijia, shared.round.jushu).player_id(Feng::East))
         && lianzhuang
         && !no_game
     {
@@ -83,7 +83,7 @@ pub(super) fn last(shared: &mut Shared, lianzhuang: bool, no_game: bool) -> Stat
     if is_over {
         return jieju(shared);
     }
-    shared.round.zhuangfeng = Wind::ALL[usize::from(sum / 4)];
+    shared.round.zhuangfeng = Feng::ALL[usize::from(sum / 4)];
     shared.round.jushu = Jushu::new(sum % 4).expect("局数は0〜3");
     qipai::qipai(shared)
 }
@@ -177,7 +177,7 @@ mod tests {
     }
 
     /// 起家が席0で、指定の局・持ち点にある対局。
-    fn game_at(rule: Rule, defen: [i32; 4], zhuangfeng: Wind, jushu: u8) -> Game {
+    fn game_at(rule: Rule, defen: [i32; 4], zhuangfeng: Feng, jushu: u8) -> Game {
         let players = Players::from(PlayerId::ALL.map(|_| Box::new(Quiet) as Box<dyn Player>));
         let mut game = Game::new(rule, Seed(0), players);
         game.shared.qijia = PlayerId::ALL[0];
@@ -201,45 +201,45 @@ mod tests {
         matches!(last(&mut game.shared, lianzhuang, no_game), Status::Jieju)
     }
 
-    fn round_of(game: &Game) -> (Wind, u8) {
+    fn round_of(game: &Game) -> (Feng, u8) {
         (game.shared.round.zhuangfeng, game.shared.round.jushu.get())
     }
 
     #[test]
     fn dealer_continuation_keeps_the_round() {
-        let mut game = game_at(Rule::default(), EVEN, Wind::East, 0);
+        let mut game = game_at(Rule::default(), EVEN, Feng::East, 0);
         assert!(!finished(&mut game, true, false));
-        assert_eq!(round_of(&game), (Wind::East, 0));
+        assert_eq!(round_of(&game), (Feng::East, 0));
     }
 
     #[test]
     fn dealer_rotation_advances_the_round() {
-        let mut game = game_at(Rule::default(), EVEN, Wind::East, 3);
+        let mut game = game_at(Rule::default(), EVEN, Feng::East, 3);
         assert!(!finished(&mut game, false, false));
-        assert_eq!(round_of(&game), (Wind::South, 0));
+        assert_eq!(round_of(&game), (Feng::South, 0));
     }
 
     #[test]
     fn east_ends_after_east_four() {
-        let mut game = game_at(rule_of(GameLength::East), ASCENDING, Wind::East, 3);
+        let mut game = game_at(rule_of(GameLength::East), ASCENDING, Feng::East, 3);
         assert!(finished(&mut game, false, false));
     }
 
     #[test]
     fn east_south_ends_after_south_four() {
-        let mut game = game_at(rule_of(GameLength::EastSouth), ASCENDING, Wind::South, 3);
+        let mut game = game_at(rule_of(GameLength::EastSouth), ASCENDING, Feng::South, 3);
         assert!(finished(&mut game, false, false));
     }
 
     #[test]
     fn full_ends_after_north_four() {
-        let mut game = game_at(rule_of(GameLength::Full), ASCENDING, Wind::North, 3);
+        let mut game = game_at(rule_of(GameLength::Full), ASCENDING, Feng::North, 3);
         assert!(finished(&mut game, false, false));
     }
 
     #[test]
     fn bust_ends_the_match_even_when_the_dealer_continues() {
-        let mut game = game_at(Rule::default(), [50100, 30000, 20000, -100], Wind::East, 0);
+        let mut game = game_at(Rule::default(), [50100, 30000, 20000, -100], Feng::East, 0);
         assert!(finished(&mut game, true, false));
     }
 
@@ -249,26 +249,26 @@ mod tests {
             end_on_bust: false,
             ..Rule::default()
         };
-        let mut game = game_at(rule, [50100, 30000, 20000, -100], Wind::East, 0);
+        let mut game = game_at(rule, [50100, 30000, 20000, -100], Feng::East, 0);
         assert!(!finished(&mut game, false, false));
     }
 
     #[test]
     fn the_dealer_on_top_ends_the_last_round_of_east() {
         let defen = [10000, 20000, 30000, 40000];
-        let mut game = game_at(rule_of(GameLength::East), defen, Wind::East, 3);
+        let mut game = game_at(rule_of(GameLength::East), defen, Feng::East, 3);
         assert!(finished(&mut game, true, false));
     }
 
     #[test]
     fn the_dealer_on_top_ends_the_last_round_of_east_south() {
-        let mut game = game_at(Rule::default(), ASCENDING, Wind::South, 3);
+        let mut game = game_at(Rule::default(), ASCENDING, Feng::South, 3);
         assert!(finished(&mut game, true, false));
     }
 
     #[test]
     fn an_abortive_draw_does_not_end_the_last_round() {
-        let mut game = game_at(Rule::default(), ASCENDING, Wind::South, 3);
+        let mut game = game_at(Rule::default(), ASCENDING, Feng::South, 3);
         assert!(!finished(&mut game, true, true));
     }
 
@@ -278,7 +278,7 @@ mod tests {
             stop_at_last_round: false,
             ..Rule::default()
         };
-        let mut game = game_at(rule, ASCENDING, Wind::South, 3);
+        let mut game = game_at(rule, ASCENDING, Feng::South, 3);
         assert!(!finished(&mut game, true, false));
     }
 
@@ -287,7 +287,7 @@ mod tests {
         let mut game = game_at(
             Rule::default(),
             [40000, 30000, 20000, 10000],
-            Wind::South,
+            Feng::South,
             3,
         );
         assert!(!finished(&mut game, true, false));
@@ -299,7 +299,7 @@ mod tests {
         let mut game = game_at(
             Rule::default(),
             [10000, 40000, 10000, 40000],
-            Wind::South,
+            Feng::South,
             3,
         );
         game.shared.qijia = PlayerId::ALL[2];
@@ -308,7 +308,7 @@ mod tests {
 
     #[test]
     fn full_has_no_extension() {
-        let mut game = game_at(rule_of(GameLength::Full), EVEN, Wind::North, 3);
+        let mut game = game_at(rule_of(GameLength::Full), EVEN, Feng::North, 3);
         assert!(finished(&mut game, false, false));
     }
 
@@ -318,20 +318,20 @@ mod tests {
             extension: Extension::None,
             ..Rule::default()
         };
-        let mut game = game_at(rule, EVEN, Wind::South, 3);
+        let mut game = game_at(rule, EVEN, Feng::South, 3);
         assert!(finished(&mut game, false, false));
     }
 
     #[test]
     fn extension_starts_when_nobody_reaches_the_return_points() {
-        let mut game = game_at(Rule::default(), EVEN, Wind::South, 3);
+        let mut game = game_at(Rule::default(), EVEN, Feng::South, 3);
         assert!(!finished(&mut game, false, false));
-        assert_eq!(round_of(&game), (Wind::West, 0));
+        assert_eq!(round_of(&game), (Feng::West, 0));
     }
 
     #[test]
     fn sudden_death_ends_in_the_extension_when_someone_reaches_the_return_points() {
-        let mut game = game_at(Rule::default(), ASCENDING, Wind::West, 0);
+        let mut game = game_at(Rule::default(), ASCENDING, Feng::West, 0);
         assert!(finished(&mut game, false, false));
         assert_eq!(game.shared.max_jushu, 7);
     }
@@ -342,7 +342,7 @@ mod tests {
             extension: Extension::DealerPrioritySuddenDeath,
             ..Rule::default()
         };
-        let mut game = game_at(rule, EVEN, Wind::South, 3);
+        let mut game = game_at(rule, EVEN, Feng::South, 3);
         assert!(!finished(&mut game, false, false));
         assert_eq!(game.shared.max_jushu, 8);
     }
@@ -353,20 +353,20 @@ mod tests {
             extension: Extension::FixedFourRounds,
             ..Rule::default()
         };
-        let mut game = game_at(rule, EVEN, Wind::South, 3);
+        let mut game = game_at(rule, EVEN, Feng::South, 3);
         assert!(!finished(&mut game, false, false));
         assert_eq!(game.shared.max_jushu, 11);
     }
 
     #[test]
     fn the_extension_ends_after_west_four() {
-        let mut game = game_at(Rule::default(), EVEN, Wind::West, 3);
+        let mut game = game_at(Rule::default(), EVEN, Feng::West, 3);
         assert!(finished(&mut game, false, false));
     }
 
     #[test]
     fn one_round_has_no_extension() {
-        let mut game = game_at(rule_of(GameLength::OneRound), EVEN, Wind::East, 0);
+        let mut game = game_at(rule_of(GameLength::OneRound), EVEN, Feng::East, 0);
         assert!(finished(&mut game, false, false));
     }
 
@@ -423,7 +423,7 @@ mod tests {
 
     #[test]
     fn jieju_ranks_the_players_and_keeps_the_decimal_point() {
-        let mut game = game_at(decimal_rank_points(), MIXED, Wind::South, 3);
+        let mut game = game_at(decimal_rank_points(), MIXED, Feng::South, 3);
         let result = jieju_of(&mut game);
         assert_eq!(result.defen, Players::from(MIXED));
         assert_eq!(result.rank, Players::from([4, 2, 3, 1].map(placing)));
@@ -432,7 +432,7 @@ mod tests {
 
     #[test]
     fn jieju_rounds_the_points_when_the_rank_points_are_whole() {
-        let mut game = game_at(whole_rank_points(), MIXED, Wind::South, 3);
+        let mut game = game_at(whole_rank_points(), MIXED, Feng::South, 3);
         let result = jieju_of(&mut game);
         assert_eq!(result.point, whole([-30, 9, -19, 40]));
     }
@@ -442,7 +442,7 @@ mod tests {
         let mut game = game_at(
             whole_rank_points(),
             [-1500, 83800, 6000, 11700],
-            Wind::South,
+            Feng::South,
             3,
         );
         let result = jieju_of(&mut game);
@@ -451,7 +451,7 @@ mod tests {
 
     #[test]
     fn jieju_puts_a_tie_in_favour_of_the_seat_nearer_to_qijia() {
-        let mut game = game_at(whole_rank_points(), EVEN, Wind::South, 3);
+        let mut game = game_at(whole_rank_points(), EVEN, Feng::South, 3);
         game.shared.qijia = PlayerId::ALL[2];
         let result = jieju_of(&mut game);
         assert_eq!(result.rank, Players::from([3, 4, 1, 2].map(placing)));
@@ -460,7 +460,7 @@ mod tests {
 
     #[test]
     fn jieju_gives_the_jicun_to_the_winner() {
-        let mut game = game_at(Rule::default(), [9000, 19000, 29000, 40000], Wind::South, 3);
+        let mut game = game_at(Rule::default(), [9000, 19000, 29000, 40000], Feng::South, 3);
         game.shared.round.jicun.lizhibang = 3;
         let result = jieju_of(&mut game);
         assert_eq!(result.defen, Players::from([9000, 19000, 29000, 43000]));
@@ -478,7 +478,7 @@ mod tests {
             .unwrap(),
             ..Rule::default()
         };
-        let mut game = game_at(rule, EVEN, Wind::South, 3);
+        let mut game = game_at(rule, EVEN, Feng::South, 3);
         game.shared.qijia = PlayerId::ALL[2];
         let result = jieju_of(&mut game);
         assert_eq!(result.point, whole([-15, -35, 45, 5]));

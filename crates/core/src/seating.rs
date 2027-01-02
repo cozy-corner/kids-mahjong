@@ -1,7 +1,7 @@
 //! 局ごとの席順。
 
 use crate::hule::Jicun;
-use crate::seat::{PlayerId, Wind};
+use crate::seat::{Feng, PlayerId};
 
 /// 局数（東一局なら0）。0〜3。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -26,14 +26,14 @@ impl Jushu {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Round {
     /// 場風。
-    pub zhuangfeng: Wind,
+    pub zhuangfeng: Feng,
     /// 局数。
     pub jushu: Jushu,
     /// 積み棒と供託。
     pub jicun: Jicun,
 }
 
-/// 起家と局数から決まる、固定の席（`PlayerId`）とその局の門風（`Wind`）の対応。
+/// 起家と局数から決まる、固定の席（`PlayerId`）とその局の門風（`Feng`）の対応。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Seating {
     qijia: PlayerId,
@@ -47,14 +47,14 @@ impl Seating {
     }
 
     /// 席 `id` のその局の門風。
-    pub fn menfeng(self, id: PlayerId) -> Wind {
-        Wind::ALL[(usize::from(id.get()) + 4 - usize::from(self.qijia.get()) + 4
+    pub fn menfeng(self, id: PlayerId) -> Feng {
+        Feng::ALL[(usize::from(id.get()) + 4 - usize::from(self.qijia.get()) + 4
             - usize::from(self.jushu.get()))
             % 4]
     }
 
     /// 門風 `menfeng` に座る席。
-    pub fn player_id(self, menfeng: Wind) -> PlayerId {
+    pub fn player_id(self, menfeng: Feng) -> PlayerId {
         let n =
             (usize::from(self.qijia.get()) + usize::from(self.jushu.get()) + menfeng as usize) % 4;
         PlayerId::ALL[n]
@@ -79,7 +79,7 @@ mod tests {
         assert_eq!(Jushu::new(4), None);
     }
 
-    fn menfeng(qijia: u8, jushu_n: u8) -> [Wind; 4] {
+    fn menfeng(qijia: u8, jushu_n: u8) -> [Feng; 4] {
         let s = Seating::new(id(qijia), jushu(jushu_n));
         PlayerId::ALL.map(|i| s.menfeng(i))
     }
@@ -87,21 +87,21 @@ mod tests {
     /// 起家: 仮東、東一局
     #[test]
     fn menfeng_first_round_of_first_dealer_zero() {
-        use Wind::*;
+        use Feng::*;
         assert_eq!(menfeng(0, 0), [East, South, West, North]);
     }
 
     /// 起家: 仮東、東二局
     #[test]
     fn menfeng_second_round_of_first_dealer_zero() {
-        use Wind::*;
+        use Feng::*;
         assert_eq!(menfeng(0, 1), [North, East, South, West]);
     }
 
     /// 起家: 仮南、東一局
     #[test]
     fn menfeng_first_round_of_first_dealer_one() {
-        use Wind::*;
+        use Feng::*;
         assert_eq!(menfeng(1, 0), [North, East, South, West]);
     }
 
@@ -113,7 +113,7 @@ mod tests {
                 for i in PlayerId::ALL {
                     assert_eq!(s.player_id(s.menfeng(i)), i);
                 }
-                for w in Wind::ALL {
+                for w in Feng::ALL {
                     assert_eq!(s.menfeng(s.player_id(w)), w);
                 }
             }

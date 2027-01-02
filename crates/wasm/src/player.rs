@@ -133,7 +133,7 @@ mod tests {
     use crate::testing::{chi, jiagang, peng};
     use mahjong_core::rule::Rule;
     use mahjong_core::{
-        DapaiFrom, Jicun, Jushu, Kaiju, Pai, PlayerId, Qipai, Round, Seats, Shoupai, Wind, Zimo,
+        DapaiFrom, Feng, Jicun, Jushu, Kaiju, Pai, PlayerId, Qipai, Round, Seats, Shoupai, Zimo,
     };
 
     fn pai(s: &str) -> Pai {
@@ -152,7 +152,7 @@ mod tests {
         };
         player.on_message(&Message::Qipai(Qipai {
             round: Round {
-                zhuangfeng: Wind::East,
+                zhuangfeng: Feng::East,
                 jushu: Jushu::new(0).unwrap(),
                 jicun: Jicun::default(),
             },
@@ -167,14 +167,14 @@ mod tests {
         player.action(&message, |player| replies(player, &message))
     }
 
-    fn zimo(menfeng: Wind, zimo: Option<&str>) -> Message {
+    fn zimo(menfeng: Feng, zimo: Option<&str>) -> Message {
         Message::Zimo(Zimo {
             menfeng,
             pai: zimo.map(pai),
         })
     }
 
-    fn dapai_with(menfeng: Wind, s: &str, from: DapaiFrom, kind: DapaiKind) -> Message {
+    fn dapai_with(menfeng: Feng, s: &str, from: DapaiFrom, kind: DapaiKind) -> Message {
         Message::Dapai(DapaiMessage {
             menfeng,
             dapai: Dapai { pai: pai(s), from },
@@ -182,7 +182,7 @@ mod tests {
         })
     }
 
-    fn dapai(menfeng: Wind, s: &str) -> Message {
+    fn dapai(menfeng: Feng, s: &str) -> Message {
         dapai_with(menfeng, s, DapaiFrom::Moqie, DapaiKind::Normal)
     }
 
@@ -200,9 +200,9 @@ mod tests {
     }
 
     /// 山を残り0枚にする。最後のツモは席 `menfeng`。
-    fn exhaust(player: &mut Player, menfeng: Wind) {
+    fn exhaust(player: &mut Player, menfeng: Feng) {
         for _ in 0..69 {
-            player.on_message(&zimo(Wind::South, None));
+            player.on_message(&zimo(Feng::South, None));
         }
         player.on_message(&zimo(menfeng, None));
     }
@@ -234,19 +234,19 @@ mod tests {
     #[test]
     fn after_lizhi_only_the_zimo_pai_can_be_discarded() {
         let mut player = dealt(Rule::default(), "m123p456s789z1112");
-        act(&mut player, zimo(Wind::East, Some("s1")));
+        act(&mut player, zimo(Feng::East, Some("s1")));
         act(
             &mut player,
-            dapai_with(Wind::East, "s1", DapaiFrom::Moqie, DapaiKind::Lizhi),
+            dapai_with(Feng::East, "s1", DapaiFrom::Moqie, DapaiKind::Lizhi),
         );
-        let seen = act(&mut player, zimo(Wind::East, Some("p9")));
+        let seen = act(&mut player, zimo(Feng::East, Some("p9")));
         assert_eq!(seen, dapai_replies(&["p9_"]));
     }
 
     #[test]
     fn a_zimo_shoupai_offers_discards_and_lizhi() {
         let mut player = dealt(Rule::default(), "m123p456s789z1112");
-        let seen = act(&mut player, zimo(Wind::East, Some("p9")));
+        let seen = act(&mut player, zimo(Feng::East, Some("p9")));
         let dapai = dapai_of(&seen);
         assert!(dapai.contains(&"p9_") && dapai.contains(&"z2"));
         let lizhi: Vec<&str> = dapai.into_iter().filter(|p| p.ends_with('*')).collect();
@@ -257,35 +257,35 @@ mod tests {
     #[test]
     fn nine_terminals_on_the_first_draw_can_end_the_hand() {
         let mut player = dealt(Rule::default(), "m19p19s19z1234567");
-        let seen = act(&mut player, zimo(Wind::East, Some("m5")));
+        let seen = act(&mut player, zimo(Feng::East, Some("m5")));
         assert!(seen.contains(&DAOPAI));
     }
 
     #[test]
     fn a_furiten_shoupai_cannot_win_by_discard() {
         let mut player = dealt(Rule::default(), "m123p456s789z1112");
-        let seen = act(&mut player, dapai(Wind::South, "z2"));
+        let seen = act(&mut player, dapai(Feng::South, "z2"));
         assert!(seen.contains(&HULE));
 
-        act(&mut player, zimo(Wind::East, Some("z2")));
-        act(&mut player, dapai(Wind::East, "z2"));
-        let seen = act(&mut player, dapai(Wind::South, "z2"));
+        act(&mut player, zimo(Feng::East, Some("z2")));
+        act(&mut player, dapai(Feng::East, "z2"));
+        let seen = act(&mut player, dapai(Feng::South, "z2"));
         assert_eq!(seen, [NONE]);
     }
 
     #[test]
     fn chi_is_offered_only_on_the_previous_seat() {
         let mut player = dealt(Rule::default(), "m23p456s789z11122");
-        let seen = act(&mut player, dapai(Wind::North, "m4"));
+        let seen = act(&mut player, dapai(Feng::North, "m4"));
         assert!(seen.contains(&fulou("m234-")));
-        let seen = act(&mut player, dapai(Wind::South, "m4"));
+        let seen = act(&mut player, dapai(Feng::South, "m4"));
         assert!(!seen.iter().any(|r| matches!(r, Reply::Fulou { .. })));
     }
 
     #[test]
     fn a_discard_can_be_called_in_every_way_the_shoupai_allows() {
         let mut player = dealt(Rule::default(), "m550p456s789z1112");
-        let seen = act(&mut player, dapai(Wind::South, "m5"));
+        let seen = act(&mut player, dapai(Feng::South, "m5"));
         assert!(seen.contains(&fulou("m5505+")));
         let pengs = seen
             .iter()
@@ -298,8 +298,8 @@ mod tests {
     #[test]
     fn tenpai_can_be_shown_or_not_on_the_last_discard_where_noten_is_allowed() {
         let mut player = dealt(noten_rule(), "m123p456s789z1112");
-        exhaust(&mut player, Wind::South);
-        let seen = act(&mut player, dapai(Wind::South, "m9"));
+        exhaust(&mut player, Feng::South);
+        let seen = act(&mut player, dapai(Feng::South, "m9"));
         assert_eq!(seen, [DAOPAI, NONE]);
     }
 
@@ -307,18 +307,18 @@ mod tests {
     fn tenpai_can_be_shown_or_not_on_the_own_last_discard_where_noten_is_allowed() {
         let mut player = dealt(noten_rule(), "m123p456s789z1112");
         for _ in 0..69 {
-            player.on_message(&zimo(Wind::South, None));
+            player.on_message(&zimo(Feng::South, None));
         }
-        act(&mut player, zimo(Wind::East, Some("m9")));
-        let seen = act(&mut player, dapai(Wind::East, "m9"));
+        act(&mut player, zimo(Feng::East, Some("m9")));
+        let seen = act(&mut player, dapai(Feng::East, "m9"));
         assert_eq!(seen, [DAOPAI, NONE]);
     }
 
     #[test]
     fn the_last_discard_cannot_be_called() {
         let mut player = dealt(Rule::default(), "m550p456s789z1112");
-        exhaust(&mut player, Wind::South);
-        let seen = act(&mut player, dapai(Wind::South, "m5"));
+        exhaust(&mut player, Feng::South);
+        let seen = act(&mut player, dapai(Feng::South, "m5"));
         assert_eq!(seen, [NONE]);
     }
 
@@ -327,11 +327,11 @@ mod tests {
         let mut player = dealt(Rule::default(), "m123p456s789z1112");
         for _ in 0..4 {
             player.on_message(&Message::Gangzimo(Zimo {
-                menfeng: Wind::South,
+                menfeng: Feng::South,
                 pai: None,
             }));
         }
-        let seen = act(&mut player, zimo(Wind::East, Some("z1")));
+        let seen = act(&mut player, zimo(Feng::East, Some("z1")));
         assert!(!seen.iter().any(|r| matches!(r, Reply::Gang { .. })));
     }
 
@@ -340,10 +340,10 @@ mod tests {
         let mut player = dealt(Rule::default(), "m1234p456s789z111");
         let chi = chi("m1-23");
         let message = Message::Fulou(FulouMessage {
-            menfeng: Wind::East,
+            menfeng: Feng::East,
             m: FulouMianzi::Chi(chi),
         });
-        act(&mut player, dapai(Wind::North, "m1"));
+        act(&mut player, dapai(Feng::North, "m1"));
         let seen = act(&mut player, message);
         let dapai = dapai_of(&seen);
         assert!(!dapai.is_empty() && dapai.len() == seen.len());
@@ -353,10 +353,10 @@ mod tests {
     #[test]
     fn a_zimo_pai_offers_zimo_and_angang() {
         let mut player = dealt(Rule::default(), "m123p456s789z1112");
-        let seen = act(&mut player, zimo(Wind::East, Some("z1")));
+        let seen = act(&mut player, zimo(Feng::East, Some("z1")));
         assert!(seen.contains(&gang("z1111")));
         let mut player = dealt(Rule::default(), "m123p456s789z1112");
-        let seen = act(&mut player, zimo(Wind::East, Some("z2")));
+        let seen = act(&mut player, zimo(Feng::East, Some("z2")));
         assert!(seen.contains(&HULE));
     }
 
@@ -365,21 +365,21 @@ mod tests {
         let mut player = dealt(Rule::default(), "m23p456s789z11122");
         let peng = peng("m444=");
         let jiagang = jiagang("m444=4");
-        act(&mut player, zimo(Wind::North, None));
-        act(&mut player, dapai(Wind::North, "m4"));
+        act(&mut player, zimo(Feng::North, None));
+        act(&mut player, dapai(Feng::North, "m4"));
         act(
             &mut player,
             Message::Fulou(FulouMessage {
-                menfeng: Wind::South,
+                menfeng: Feng::South,
                 m: peng.into(),
             }),
         );
-        act(&mut player, dapai(Wind::South, "s1"));
-        act(&mut player, zimo(Wind::East, Some("z7")));
-        act(&mut player, dapai(Wind::East, "z7"));
-        act(&mut player, zimo(Wind::South, None));
+        act(&mut player, dapai(Feng::South, "s1"));
+        act(&mut player, zimo(Feng::East, Some("z7")));
+        act(&mut player, dapai(Feng::East, "z7"));
+        act(&mut player, zimo(Feng::South, None));
         let message = Message::Gang(mahjong_core::GangMessage {
-            menfeng: Wind::South,
+            menfeng: Feng::South,
             m: jiagang.into(),
         });
         let seen = act(&mut player, message);

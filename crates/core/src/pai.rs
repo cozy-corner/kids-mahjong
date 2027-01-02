@@ -98,7 +98,7 @@ impl Zipai {
         Zipai::ALL.into_iter().find(|h| h.digit() == c)
     }
 
-    pub(crate) fn is_wind(self) -> bool {
+    pub(crate) fn is_feng(self) -> bool {
         match self {
             Zipai::East | Zipai::South | Zipai::West | Zipai::North => true,
             Zipai::White | Zipai::Green | Zipai::Red => false,

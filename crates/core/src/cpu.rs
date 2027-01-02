@@ -14,7 +14,7 @@ use crate::message::{
 };
 use crate::pai::Pai;
 use crate::player;
-use crate::seat::Wind;
+use crate::seat::Feng;
 use crate::shoupai::{Dapai, DapaiKind, Shoupai, WaitingZimo, dapai_shoupai};
 
 /// CPU の判断。
@@ -157,7 +157,7 @@ fn wins_by_rong(strategy: &impl Strategy, player: &player::Player, msg: &Message
         .is_some_and(|win| strategy.select_hule(player, win))
 }
 
-fn relative(own: Wind, other: Wind) -> Relative {
+fn relative(own: Feng, other: Feng) -> Relative {
     own.relative_to(other).expect("他家")
 }
 
@@ -165,8 +165,8 @@ fn after_dapai(shoupai: &Shoupai, dapai: Dapai) -> WaitingZimo {
     dapai_shoupai(shoupai.clone(), dapai, DapaiKind::Normal)
 }
 
-fn lizhi_seats(player: &player::Player) -> Vec<Wind> {
-    Wind::ALL
+fn lizhi_seats(player: &player::Player) -> Vec<Feng> {
+    Feng::ALL
         .into_iter()
         .filter(|&seat| player.model().open_shoupai(seat).is_lizhi())
         .collect()
@@ -182,9 +182,9 @@ mod tests {
     use crate::shoupai::DapaiFrom;
     use crate::suanpai::SuanPai;
 
-    const OWN: Wind = Wind::East;
-    const SOUTH: Wind = Wind::South;
-    const WEST: Wind = Wind::West;
+    const OWN: Feng = Feng::East;
+    const SOUTH: Feng = Feng::South;
+    const WEST: Feng = Feng::West;
 
     fn cpu(own_shoupai: &str) -> Player<Player0201> {
         cpu_with(Rule::default(), own_shoupai)
@@ -193,7 +193,7 @@ mod tests {
     fn cpu_with(rule: Rule, own_shoupai: &str) -> Player<Player0201> {
         let mut cpu = Player::new(Player0201::new());
         assert_eq!(act(&mut cpu, testing::kaiju(rule)), Reply::None);
-        let qipai = testing::qipai(Wind::East, 0, "m1", own_shoupai);
+        let qipai = testing::qipai(Feng::East, 0, "m1", own_shoupai);
         assert_eq!(act(&mut cpu, qipai), Reply::None);
         cpu
     }
@@ -205,7 +205,7 @@ mod tests {
         }
     }
 
-    fn moqie_message(menfeng: Wind, s: &str) -> Message {
+    fn moqie_message(menfeng: Feng, s: &str) -> Message {
         testing::dapai(menfeng, s, DapaiFrom::Moqie, DapaiKind::Normal)
     }
 

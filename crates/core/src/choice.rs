@@ -8,7 +8,7 @@ use crate::fulou::{Chi, Daminggang, Gang, Peng, Relative};
 use crate::hule::{HuleParam, Jicun, Lizhi, LizhiKind, Rong, Win, hule, n_hule_mianzi};
 use crate::pai::{Pai, PaiKind, Zipai};
 use crate::rule::{LizhiAngang, Rule};
-use crate::seat::Wind;
+use crate::seat::Feng;
 use crate::shan::Paishu;
 use crate::shoupai::{
     AfterZimo, Dapai, DapaiKind, Shoupai, ShoupaiCounts, ShoupaiView, WaitingZimo, dapai_shoupai,
@@ -243,8 +243,8 @@ pub fn allow_hule(
     rule: &Rule,
     shoupai: &Shoupai,
     win: Win,
-    zhuangfeng: Wind,
-    menfeng: Wind,
+    zhuangfeng: Feng,
+    menfeng: Feng,
     neng_rong: NengRong,
 ) -> bool {
     let rong = win.rong();
@@ -643,14 +643,14 @@ mod tests {
         rule: &Rule,
         notation: &str,
         win: Win,
-        menfeng: Wind,
+        menfeng: Feng,
         neng_rong: NengRong,
     ) -> bool {
         allow_hule(
             rule,
             &shoupai(notation),
             win,
-            Wind::East,
+            Feng::East,
             menfeng,
             neng_rong,
         )
@@ -665,7 +665,7 @@ mod tests {
             &Rule::default(),
             "m123p456s789z11222",
             rong("z2", Relative::Next),
-            Wind::East,
+            Feng::East,
             NengRong::Yes,
         );
     }
@@ -677,7 +677,7 @@ mod tests {
             &Rule::default(),
             "m123p456z1122,s789-",
             win,
-            Wind::South,
+            Feng::South,
             NengRong::Furiten
         ));
     }
@@ -689,7 +689,7 @@ mod tests {
             &Rule::default(),
             "m123p456z11223,s789-",
             Win::Zimo,
-            Wind::South,
+            Feng::South,
             NengRong::Yes
         ));
     }
@@ -703,14 +703,14 @@ mod tests {
             &rule,
             "m123p456s789z3377",
             win,
-            Wind::West,
+            Feng::West,
             NengRong::Yes
         ));
         assert!(!hule_allowed(
             &rule,
             "m123p456s789z3377",
             win,
-            Wind::South,
+            Feng::South,
             NengRong::Yes
         ));
     }
@@ -724,7 +724,7 @@ mod tests {
             &rule,
             "m22555p234s78,p777-",
             win,
-            Wind::South,
+            Feng::South,
             NengRong::Yes
         ));
     }
@@ -736,7 +736,7 @@ mod tests {
             &Rule::default(),
             "m123p456s789z33377",
             Win::Zimo,
-            Wind::South,
+            Feng::South,
             NengRong::Furiten
         ));
     }
@@ -749,7 +749,7 @@ mod tests {
             &Rule::default(),
             "m123p456z1122,s789-",
             win,
-            Wind::South,
+            Feng::South,
             NengRong::Yes
         ));
     }
@@ -765,7 +765,7 @@ mod tests {
             &Rule::default(),
             "m123p456z1122,s789-",
             win,
-            Wind::South,
+            Feng::South,
             NengRong::Yes
         ));
     }
@@ -775,8 +775,8 @@ mod tests {
             rule,
             &shoupai(notation),
             win,
-            Wind::East,
-            Wind::South,
+            Feng::East,
+            Feng::South,
             NengRong::Yes,
         )
     }
@@ -796,21 +796,21 @@ mod tests {
     fn allow_hule_by_special_wins() {
         let rule = Rule::default();
         let cases = [
-            ("m123p456s789z77,z3333", Win::Lingshang, Wind::South),
+            ("m123p456s789z77,z3333", Win::Lingshang, Feng::South),
             (
                 "m123p456z1122,s789-",
                 Win::Qianggang(Rong {
                     pai: pai("z1"),
                     from: Relative::Across,
                 }),
-                Wind::South,
+                Feng::South,
             ),
             (
                 "m123p456s789z33377",
                 Win::Tianhu(Tianhu::Tianhu),
-                Wind::East,
+                Feng::East,
             ),
-            ("m123p456s789z33377", Win::Tianhu(Tianhu::Dihu), Wind::South),
+            ("m123p456s789z33377", Win::Tianhu(Tianhu::Dihu), Feng::South),
         ];
         for (notation, win, menfeng) in cases {
             assert!(

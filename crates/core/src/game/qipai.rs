@@ -3,7 +3,7 @@ use super::{Shared, Status};
 use crate::choice::{Diyizimo, NGang, NengRong};
 use crate::he::He;
 use crate::message::{Message, QipaiAll};
-use crate::seat::{Seats, Wind};
+use crate::seat::{Feng, Seats};
 use crate::seating::Seating;
 use crate::shoupai::{Shoupai, WaitingZimo};
 
@@ -11,8 +11,8 @@ pub(super) fn qipai(shared: &mut Shared) -> Status {
     let mut shan = shared.new_shan();
     let seating = Seating::new(shared.qijia, shared.round.jushu);
     let waiting: Seats<WaitingZimo> =
-        Seats::from(Wind::ALL.map(|_| WaitingZimo::new(std::array::from_fn(|_| shan.zimo()))));
-    let defen = Seats::from(Wind::ALL.map(|wind| shared.defen[seating.player_id(wind)]));
+        Seats::from(Feng::ALL.map(|_| WaitingZimo::new(std::array::from_fn(|_| shan.zimo()))));
+    let defen = Seats::from(Feng::ALL.map(|feng| shared.defen[seating.player_id(feng)]));
     let all = QipaiAll {
         round: shared.round,
         defen,
@@ -22,7 +22,7 @@ pub(super) fn qipai(shared: &mut Shared) -> Status {
     let ju = Ju {
         seating,
         shan,
-        shoupai: Seats::from(Wind::ALL.map(|wind| Shoupai::from(waiting[wind].clone()))),
+        shoupai: Seats::from(Feng::ALL.map(|feng| Shoupai::from(waiting[feng].clone()))),
         he: Seats::from_fn(He::new),
         diyizimo: Diyizimo::Yes,
         fengpai: if shared.rule.abortive_draws {
@@ -37,7 +37,7 @@ pub(super) fn qipai(shared: &mut Shared) -> Status {
         neng_rong: Seats::from([NengRong::Yes; 4]),
         changbang: shared.round.jicun.changbang,
     };
-    let messages = ju.to_each(|wind| Message::Qipai(all.view_for(wind)));
+    let messages = ju.to_each(|feng| Message::Qipai(all.view_for(feng)));
     let status = Status::Qipai(ju);
     shared.call_players(&status, messages);
     status
