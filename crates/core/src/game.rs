@@ -519,7 +519,7 @@ mod tests {
 
     /// ロン: 親の打牌を、聴牌した南家がロンする。
     #[test]
-    fn ron_pays_from_the_discarder_to_the_hule() {
+    fn ron_pays_from_the_discarder_to_the_feng_that_hule() {
         let wall = wall(["", WAITS_P1_P4, "", ""], &[(52, "p4")]);
         let mut game = game(wall, [cpu(), hule_on_dapai(), cpu(), cpu()]);
         let delivered = run(&mut game).delivered;
@@ -914,7 +914,7 @@ mod tests {
 
     /// ダブロン: 2人が和了し、積み棒と供託は1人目だけが受け取る。
     #[test]
-    fn a_double_ron_gives_the_jicun_to_the_first_hule_only() {
+    fn a_double_ron_gives_the_jicun_to_the_first_feng_to_hule_only() {
         let mut game = with_jicun(game(
             two_hule_wall(),
             [cpu(), hule_on_dapai(), hule_on_dapai(), cpu()],
@@ -968,7 +968,7 @@ mod tests {
 
     /// 頭ハネ: 同時にロンが重なっても、打牌した席に近い1人だけが和了する。
     #[test]
-    fn head_bump_lets_only_the_nearest_hule_hule() {
+    fn head_bump_lets_only_the_nearest_feng_hule() {
         let rule = Rule {
             simultaneous_hule: SimultaneousHule::HeadBump,
             ..Rule::default()
