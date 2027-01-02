@@ -5,7 +5,7 @@ mod dapai;
 pub(crate) use dapai::{DapaiResult, try_dapai};
 
 use crate::fulou::{Chi, Daminggang, Gang, Peng, Relative};
-use crate::hule::{HuleParam, Jicun, Lizhi, LizhiKind, Rong, Win, hule, n_hule_mianzi};
+use crate::hule::{Hule, HuleParam, Jicun, Lizhi, LizhiKind, Rong, hule, n_hule_mianzi};
 use crate::pai::{Pai, PaiKind, Zipai};
 use crate::rule::{LizhiAngang, Rule};
 use crate::seat::Feng;
@@ -238,16 +238,16 @@ fn placeholder_baopai() -> Pai {
 }
 
 /// 和了できるか。和了形で、役があること。ロンは `neng_rong` が `NengRong::Yes` のときだけ。
-/// ロンはツモ待ちの手牌でする。`win` が手牌に合わなければ panic する。
+/// ロンはツモ待ちの手牌でする。`hule_kind` が手牌に合わなければ panic する。
 pub fn allow_hule(
     rule: &Rule,
     shoupai: &Shoupai,
-    win: Win,
+    hule_kind: Hule,
     zhuangfeng: Feng,
     menfeng: Feng,
     neng_rong: NengRong,
 ) -> bool {
-    let rong = win.rong();
+    let rong = hule_kind.rong();
     if rong.is_some() && neng_rong == NengRong::Furiten {
         return false;
     }
@@ -279,7 +279,7 @@ pub fn allow_hule(
         Jicun::default(),
     )
     .expect("ドラ表示牌と裏ドラ表示牌の枚数がルールに合う");
-    hule(shoupai, win, &param)
+    hule(shoupai, hule_kind, &param)
         .expect("和了の種類と場の条件が手牌に合う")
         .is_some()
 }
@@ -635,21 +635,21 @@ mod tests {
         assert!(lizhi(&Rule::default(), "m11112344449999", 70, 25000).is_empty());
     }
 
-    fn rong(s: &str, from: Relative) -> Win {
-        Win::Rong(Rong { pai: pai(s), from })
+    fn rong(s: &str, from: Relative) -> Hule {
+        Hule::Rong(Rong { pai: pai(s), from })
     }
 
     fn hule_allowed(
         rule: &Rule,
         notation: &str,
-        win: Win,
+        hule_kind: Hule,
         menfeng: Feng,
         neng_rong: NengRong,
     ) -> bool {
         allow_hule(
             rule,
             &shoupai(notation),
-            win,
+            hule_kind,
             Feng::East,
             menfeng,
             neng_rong,
@@ -672,11 +672,11 @@ mod tests {
 
     #[test]
     fn allow_hule_rejects_ron_when_furiten() {
-        let win = rong("z1", Relative::Across);
+        let hule_kind = rong("z1", Relative::Across);
         assert!(!hule_allowed(
             &Rule::default(),
             "m123p456z1122,s789-",
-            win,
+            hule_kind,
             Feng::South,
             NengRong::Furiten
         ));
@@ -688,7 +688,7 @@ mod tests {
         assert!(!hule_allowed(
             &Rule::default(),
             "m123p456z11223,s789-",
-            Win::Zimo,
+            Hule::Zimo,
             Feng::South,
             NengRong::Yes
         ));
@@ -697,19 +697,19 @@ mod tests {
     /// 役あり和了形の場合、和了できる / 役なし和了形の場合、和了できない
     #[test]
     fn allow_hule_needs_a_hupai() {
-        let win = rong("z3", Relative::Next);
+        let hule_kind = rong("z3", Relative::Next);
         let rule = Rule::default();
         assert!(hule_allowed(
             &rule,
             "m123p456s789z3377",
-            win,
+            hule_kind,
             Feng::West,
             NengRong::Yes
         ));
         assert!(!hule_allowed(
             &rule,
             "m123p456s789z3377",
-            win,
+            hule_kind,
             Feng::South,
             NengRong::Yes
         ));
@@ -718,12 +718,12 @@ mod tests {
     /// クイタンなしの場合、クイタンでは和了できない
     #[test]
     fn allow_hule_follows_open_tanyao() {
-        let win = rong("s6", Relative::Across);
+        let hule_kind = rong("s6", Relative::Across);
         let rule = rule_with(|r| r.open_duanyao = false);
         assert!(!hule_allowed(
             &rule,
             "m22555p234s78,p777-",
-            win,
+            hule_kind,
             Feng::South,
             NengRong::Yes
         ));
@@ -735,7 +735,7 @@ mod tests {
         assert!(hule_allowed(
             &Rule::default(),
             "m123p456s789z33377",
-            Win::Zimo,
+            Hule::Zimo,
             Feng::South,
             NengRong::Furiten
         ));
@@ -744,11 +744,11 @@ mod tests {
     /// ロン和了
     #[test]
     fn allow_hule_by_ron() {
-        let win = rong("z1", Relative::Across);
+        let hule_kind = rong("z1", Relative::Across);
         assert!(hule_allowed(
             &Rule::default(),
             "m123p456z1122,s789-",
-            win,
+            hule_kind,
             Feng::South,
             NengRong::Yes
         ));
@@ -757,24 +757,24 @@ mod tests {
     /// 河底（山が尽きたあと）でも、ロン和了できる
     #[test]
     fn allow_hule_by_ron_on_the_last_discard() {
-        let win = Win::Hedilaoyu(Rong {
+        let hule_kind = Hule::Hedilaoyu(Rong {
             pai: pai("z1"),
             from: Relative::Across,
         });
         assert!(hule_allowed(
             &Rule::default(),
             "m123p456z1122,s789-",
-            win,
+            hule_kind,
             Feng::South,
             NengRong::Yes
         ));
     }
 
-    fn lizhi_hule_allowed(rule: &Rule, notation: &str, win: Win) -> bool {
+    fn lizhi_hule_allowed(rule: &Rule, notation: &str, hule_kind: Hule) -> bool {
         allow_hule(
             rule,
             &shoupai(notation),
-            win,
+            hule_kind,
             Feng::East,
             Feng::South,
             NengRong::Yes,
@@ -784,10 +784,10 @@ mod tests {
     /// リーチの役だけで和了できる（ダブルリーチ・裏ドラなしのルールでも）
     #[test]
     fn allow_hule_by_lizhi() {
-        let win = rong("z3", Relative::Next);
+        let hule_kind = rong("z3", Relative::Next);
         let no_fubaopai = rule_with(|r| r.fubaopai = false);
         for rule in [Rule::default(), no_fubaopai] {
-            assert!(lizhi_hule_allowed(&rule, "m123p456s789z3377*", win));
+            assert!(lizhi_hule_allowed(&rule, "m123p456s789z3377*", hule_kind));
         }
     }
 
@@ -796,10 +796,10 @@ mod tests {
     fn allow_hule_by_special_wins() {
         let rule = Rule::default();
         let cases = [
-            ("m123p456s789z77,z3333", Win::Lingshang, Feng::South),
+            ("m123p456s789z77,z3333", Hule::Lingshang, Feng::South),
             (
                 "m123p456z1122,s789-",
-                Win::Qianggang(Rong {
+                Hule::Qianggang(Rong {
                     pai: pai("z1"),
                     from: Relative::Across,
                 }),
@@ -807,15 +807,19 @@ mod tests {
             ),
             (
                 "m123p456s789z33377",
-                Win::Tianhu(Tianhu::Tianhu),
+                Hule::Tianhu(Tianhu::Tianhu),
                 Feng::East,
             ),
-            ("m123p456s789z33377", Win::Tianhu(Tianhu::Dihu), Feng::South),
+            (
+                "m123p456s789z33377",
+                Hule::Tianhu(Tianhu::Dihu),
+                Feng::South,
+            ),
         ];
-        for (notation, win, menfeng) in cases {
+        for (notation, hule_kind, menfeng) in cases {
             assert!(
-                hule_allowed(&rule, notation, win, menfeng, NengRong::Yes),
-                "{win:?} {notation}"
+                hule_allowed(&rule, notation, hule_kind, menfeng, NengRong::Yes),
+                "{hule_kind:?} {notation}"
             );
         }
     }

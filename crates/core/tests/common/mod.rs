@@ -1,8 +1,8 @@
 use mahjong_core::rule::Rule;
 use mahjong_core::{
-    Damanguan, DamanguanMultiple, FanpaiKind, Fanshu, Feng, Fu, GuoshiWait, Haidi, HuleParam,
+    Damanguan, DamanguanMultiple, FanpaiKind, Fanshu, Feng, Fu, GuoshiWait, Haidi, Hule, HuleParam,
     HuleValue, HupaiName, Jicun, JiulianWait, Lizhi, LizhiKind, Pai, Relative, Rong, Sanyuanpai,
-    Seats, Shoupai, SiankeWait, Sixihu, Tianhu, Value, Win, Xiangting,
+    Seats, Shoupai, SiankeWait, Sixihu, Tianhu, Value, Xiangting,
 };
 use serde::Deserialize;
 
@@ -109,7 +109,7 @@ pub struct HuleExpected {
 #[allow(dead_code)]
 pub struct HuleCase {
     pub shoupai: Shoupai,
-    pub win: Win,
+    pub hule_kind: Hule,
     pub param: HuleParam,
     pub expected: Option<HuleExpected>,
 }
@@ -222,20 +222,20 @@ fn value(json: &serde_json::Value) -> Value {
     }
 }
 
-fn win(rongpai: Option<&str>, h: &RawHupaiFlags) -> Win {
+fn hule_kind(rongpai: Option<&str>, h: &RawHupaiFlags) -> Hule {
     match (rongpai.map(rong), h.lingshang, h.qianggang, h.haidi) {
         (None, false, false, 0) => match h.tianhu {
-            0 => Win::Zimo,
-            1 => Win::Tianhu(Tianhu::Tianhu),
-            2 => Win::Tianhu(Tianhu::Dihu),
+            0 => Hule::Zimo,
+            1 => Hule::Tianhu(Tianhu::Tianhu),
+            2 => Hule::Tianhu(Tianhu::Dihu),
             n => panic!("tianhu {n}"),
         },
-        (None, true, false, 0) => Win::Lingshang,
-        (None, false, false, 1) => Win::Haidimoyue,
-        (Some(r), false, false, 0) => Win::Rong(r),
-        (Some(r), false, true, 0) => Win::Qianggang(r),
-        (Some(r), false, false, 2) => Win::Hedilaoyu(r),
-        _ => panic!("win situation {rongpai:?}"),
+        (None, true, false, 0) => Hule::Lingshang,
+        (None, false, false, 1) => Hule::Haidimoyue,
+        (Some(r), false, false, 0) => Hule::Rong(r),
+        (Some(r), false, true, 0) => Hule::Qianggang(r),
+        (Some(r), false, false, 2) => Hule::Hedilaoyu(r),
+        _ => panic!("hule_kind situation {rongpai:?}"),
     }
 }
 
@@ -309,7 +309,7 @@ pub fn load_hule_cases(json: &str) -> Vec<HuleCase> {
     raw.into_iter()
         .map(|c| HuleCase {
             shoupai: shoupai(&c.input.shoupai, c.input.param.hupai.lizhi > 0),
-            win: win(c.input.rongpai.as_deref(), &c.input.param.hupai),
+            hule_kind: hule_kind(c.input.rongpai.as_deref(), &c.input.param.hupai),
             param: param(&c.input.param),
             expected: c.out.map(expected),
         })

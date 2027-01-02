@@ -19,7 +19,7 @@ pub struct Rong {
 
 /// 和了の種類。ツモ・ロンの区別に加え、嶺上・海底・河底・搶槓は、この種類で決まる。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Win {
+pub enum Hule {
     /// ツモ和了。嶺上・海底・天和・地和に当たらないもの。
     Zimo,
     /// 天和・地和。最初のツモでの和了。
@@ -42,7 +42,7 @@ pub(crate) enum Completion {
     Rong,
 }
 
-impl Win {
+impl Hule {
     pub(crate) fn completion(self) -> Completion {
         match self.rong() {
             Some(_) => Completion::Rong,
@@ -52,8 +52,8 @@ impl Win {
 
     pub(crate) fn rong(self) -> Option<Rong> {
         match self {
-            Win::Zimo | Win::Tianhu(_) | Win::Lingshang | Win::Haidimoyue => None,
-            Win::Rong(rong) | Win::Qianggang(rong) | Win::Hedilaoyu(rong) => Some(rong),
+            Hule::Zimo | Hule::Tianhu(_) | Hule::Lingshang | Hule::Haidimoyue => None,
+            Hule::Rong(rong) | Hule::Qianggang(rong) | Hule::Hedilaoyu(rong) => Some(rong),
         }
     }
 }

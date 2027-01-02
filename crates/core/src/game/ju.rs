@@ -5,7 +5,7 @@ use super::hule::Cause;
 use crate::choice::{DapaiResult, Diyizimo, NGang, NengRong, allow_hule, try_dapai};
 use crate::fulou::Relative;
 use crate::he::He;
-use crate::hule::{LizhiKind, Rong, Win};
+use crate::hule::{Hule, LizhiKind, Rong};
 use crate::hupai::Tianhu;
 use crate::message::{Kaigang, Message, Reply};
 use crate::pai::{Pai, PaiKind};
@@ -100,7 +100,7 @@ impl Ju {
         )
     }
 
-    pub(super) fn win_for(&self, menfeng: Feng, lunban: Feng, cause: Cause) -> Win {
+    pub(super) fn hule_for(&self, menfeng: Feng, lunban: Feng, cause: Cause) -> Hule {
         let last = self.shan.paishu().is_empty();
         let rong_on = |pai| Rong {
             pai,
@@ -110,24 +110,24 @@ impl Ju {
         };
         match cause {
             Cause::Zimo if self.diyizimo == Diyizimo::Yes => {
-                Win::Tianhu(if menfeng == Feng::East {
+                Hule::Tianhu(if menfeng == Feng::East {
                     Tianhu::Tianhu
                 } else {
                     Tianhu::Dihu
                 })
             }
-            Cause::Zimo if last => Win::Haidimoyue,
-            Cause::Zimo => Win::Zimo,
-            Cause::Lingshang => Win::Lingshang,
+            Cause::Zimo if last => Hule::Haidimoyue,
+            Cause::Zimo => Hule::Zimo,
+            Cause::Lingshang => Hule::Lingshang,
             Cause::Dapai(pai) => {
                 let rong = rong_on(pai);
                 if last {
-                    Win::Hedilaoyu(rong)
+                    Hule::Hedilaoyu(rong)
                 } else {
-                    Win::Rong(rong)
+                    Hule::Rong(rong)
                 }
             }
-            Cause::Qianggang(jiagang) => Win::Qianggang(rong_on(jiagang.added())),
+            Cause::Qianggang(jiagang) => Hule::Qianggang(rong_on(jiagang.added())),
         }
     }
 
@@ -141,7 +141,7 @@ impl Ju {
         allow_hule(
             &shared.rule,
             &self.shoupai[menfeng],
-            self.win_for(menfeng, lunban, cause),
+            self.hule_for(menfeng, lunban, cause),
             shared.round.zhuangfeng,
             menfeng,
             self.neng_rong[menfeng],

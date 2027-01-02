@@ -4,7 +4,7 @@ use super::ju::Ju;
 use super::last;
 use super::{Shared, Status};
 use crate::fulou::Jiagang;
-use crate::hule::{HuleParam, Lizhi, Win};
+use crate::hule::{HuleParam, Lizhi};
 use crate::message::{self, Message, Reply};
 use crate::pai::Pai;
 use crate::rule::{GameLength, Lianzhuang};
@@ -50,7 +50,7 @@ fn announce(
     shared: &mut Shared,
 ) -> Status {
     let menfeng = hule.pop_front().unwrap_or(lunban);
-    let win = ju.win_for(menfeng, lunban, cause);
+    let hule_kind = ju.hule_for(menfeng, lunban, cause);
     let shoupai = ju.shoupai[menfeng].clone();
     let shan_fubaopai = ju.shan.fubaopai().map(<[Pai]>::to_vec);
     let fubaopai = ju.lizhi[menfeng].and(shan_fubaopai.clone());
@@ -68,13 +68,15 @@ fn announce(
         shared.round.jicun,
     )
     .expect("場の条件がルールに合う");
-    let result = crate::hule::hule(&shoupai, win, &param)
+    let result = crate::hule::hule(&shoupai, hule_kind, &param)
         .expect("和了の種類と場の条件が手牌に合う")
         .expect("和了の検査を通した手牌に役がある");
-    let (shoupai, baojia) = match (shoupai, win) {
+    let (shoupai, baojia) = match (shoupai, hule_kind) {
         (
             Shoupai::WaitingZimo(shoupai),
-            Win::Rong(rong) | Win::Qianggang(rong) | Win::Hedilaoyu(rong),
+            crate::hule::Hule::Rong(rong)
+            | crate::hule::Hule::Qianggang(rong)
+            | crate::hule::Hule::Hedilaoyu(rong),
         ) => (shoupai.zimo(rong.pai), Some(lunban)),
         (Shoupai::AfterZimo(shoupai), _) => (shoupai, None),
         _ => panic!("和了の種類が手牌に合う"),

@@ -1,6 +1,6 @@
 use super::hupai::{PaiSet, kezi, n_gangzi};
 use super::mianzi::{Mianzi, Reading, Shape};
-use super::param::{Completion, Win};
+use super::param::{Completion, Hule};
 use crate::fulou::{Fulou, Relative};
 use crate::hupai::{DamanguanMultiple, GuoshiWait, HupaiName, JiulianWait, SiankeWait, Sixihu};
 use crate::pai::{PaiKind, Zipai};
@@ -28,8 +28,8 @@ impl Damanguan {
         })
     }
 
-    pub(super) fn with_shape(win: Win, shape: Entry) -> Damanguan {
-        match tianhu(win) {
+    pub(super) fn with_shape(hule_kind: Hule, shape: Entry) -> Damanguan {
+        match tianhu(hule_kind) {
             Some(first) => Damanguan {
                 first,
                 rest: vec![shape],
@@ -79,17 +79,17 @@ fn yiban_damanguan(mianzi: &[Mianzi], completion: Completion) -> DamanguanList {
     hupai
 }
 
-fn tianhu(win: Win) -> Option<Entry> {
-    match win {
-        Win::Tianhu(h) => Some((HupaiName::Tianhu(h), SINGLE)),
+fn tianhu(hule_kind: Hule) -> Option<Entry> {
+    match hule_kind {
+        Hule::Tianhu(h) => Some((HupaiName::Tianhu(h), SINGLE)),
         _ => None,
     }
 }
 
-pub(super) fn damanguan(reading: &Reading, pai: &PaiSet, win: Win) -> Option<Damanguan> {
-    let mut hupai: DamanguanList = tianhu(win).into_iter().collect();
+pub(super) fn damanguan(reading: &Reading, pai: &PaiSet, hule_kind: Hule) -> Option<Damanguan> {
+    let mut hupai: DamanguanList = tianhu(hule_kind).into_iter().collect();
     if let Reading::Yiban(mianzi) = reading {
-        hupai.extend(yiban_damanguan(mianzi, win.completion()));
+        hupai.extend(yiban_damanguan(mianzi, hule_kind.completion()));
     }
     hupai.extend(
         [
@@ -185,7 +185,7 @@ pub(super) fn shape_damanguan(
 #[cfg(test)]
 mod tests {
     use super::super::{
-        HuleError, HuleParam, HuleResult, HuleValue, Jicun, Lizhi, LizhiKind, Rong, Win, hule,
+        Hule, HuleError, HuleParam, HuleResult, HuleValue, Jicun, Lizhi, LizhiKind, Rong, hule,
     };
     use super::*;
     use crate::hupai::{Damanguan, Tianhu, Value};
@@ -205,14 +205,14 @@ mod tests {
             Jicun::default(),
         )
         .unwrap();
-        let win = match rong {
-            None => Win::Zimo,
-            Some(t) => Win::Rong(Rong {
+        let hule_kind = match rong {
+            None => Hule::Zimo,
+            Some(t) => Hule::Rong(Rong {
                 pai: Pai::parse(t).unwrap(),
                 from: Relative::Across,
             }),
         };
-        hule(&Shoupai::from_notation(shoupai).unwrap(), win, &param)
+        hule(&Shoupai::from_notation(shoupai).unwrap(), hule_kind, &param)
             .unwrap()
             .unwrap()
     }
@@ -418,12 +418,12 @@ mod tests {
             Jicun::default(),
         )
         .unwrap();
-        let win = Win::Rong(Rong {
+        let hule_kind = Hule::Rong(Rong {
             pai: Pai::parse("m1").unwrap(),
             from: Relative::Across,
         });
         let shoupai = Shoupai::from_notation("m19p19s19z1234566").unwrap();
-        assert_eq!(hule(&shoupai, win, &param), Ok(None));
+        assert_eq!(hule(&shoupai, hule_kind, &param), Ok(None));
     }
 
     #[test]
@@ -442,7 +442,7 @@ mod tests {
         )
         .unwrap();
         let shoupai = Shoupai::from_notation("m11123457899996*").unwrap();
-        let r = hule(&shoupai, Win::Zimo, &param).unwrap().unwrap();
+        let r = hule(&shoupai, Hule::Zimo, &param).unwrap().unwrap();
         assert_eq!(
             r.hupai,
             damanguan(&[(HupaiName::Jiulianbaodeng(JiulianWait::Single), 1)])
@@ -464,14 +464,14 @@ mod tests {
             },
         )
         .unwrap();
-        let win = match rong {
-            None => Win::Zimo,
-            Some((t, from)) => Win::Rong(Rong {
+        let hule_kind = match rong {
+            None => Hule::Zimo,
+            Some((t, from)) => Hule::Rong(Rong {
                 pai: Pai::parse(t).unwrap(),
                 from,
             }),
         };
-        hule(&Shoupai::from_notation(shoupai).unwrap(), win, &param)
+        hule(&Shoupai::from_notation(shoupai).unwrap(), hule_kind, &param)
             .unwrap()
             .unwrap()
     }
@@ -595,8 +595,8 @@ mod tests {
 
     #[test]
     fn heavenly_wins_are_yakuman() {
-        let tianhu = Win::Tianhu(Tianhu::Tianhu);
-        let dihu = Win::Tianhu(Tianhu::Dihu);
+        let tianhu = Hule::Tianhu(Tianhu::Tianhu);
+        let dihu = Hule::Tianhu(Tianhu::Dihu);
         let shoupai = |s| Shoupai::from_notation(s).unwrap();
         let plain = shoupai("m344556s24678z66s3");
         let dealer = tianhu_param(Feng::East, &["z1"], false);
@@ -646,7 +646,7 @@ mod tests {
         let mut param = tianhu_param(Feng::South, &["z1"], false);
         param.rule.damanguan_compound = false;
         let shoupai = Shoupai::from_notation("m11222333444z555").unwrap();
-        let r = hule(&shoupai, Win::Tianhu(Tianhu::Dihu), &param)
+        let r = hule(&shoupai, Hule::Tianhu(Tianhu::Dihu), &param)
             .unwrap()
             .unwrap();
         assert_eq!(r.hupai, damanguan(&[(HupaiName::Tianhu(Tianhu::Dihu), 1)]));
@@ -655,8 +655,8 @@ mod tests {
 
     #[test]
     fn heavenly_wins_need_the_first_uninterrupted_draw() {
-        let tianhu = Win::Tianhu(Tianhu::Tianhu);
-        let dihu = Win::Tianhu(Tianhu::Dihu);
+        let tianhu = Hule::Tianhu(Tianhu::Tianhu);
+        let dihu = Hule::Tianhu(Tianhu::Dihu);
         let shoupai = |s| Shoupai::from_notation(s).unwrap();
         let plain = shoupai("m344556s24678z66s3");
         let dealer = tianhu_param(Feng::East, &["z1"], false);

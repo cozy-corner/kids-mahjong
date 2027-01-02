@@ -25,7 +25,7 @@ pub fn replies(player: &Player, message: &Message) -> Vec<Reply> {
 fn action_zimo(player: &Player, gangzimo: bool) -> Vec<Reply> {
     let shoupai = player.shoupai();
     let mut replies = Vec::new();
-    if player.allow_hule(shoupai, player.zimo_win(gangzimo)) {
+    if player.allow_hule(shoupai, player.zimo_hule(gangzimo)) {
         replies.push(HULE);
     }
     if player.allow_pingju(shoupai) {
@@ -107,8 +107,8 @@ fn action_gang(player: &Player, message: &Message) -> Vec<Reply> {
 
 fn rong(player: &Player, message: &Message) -> Option<Reply> {
     player
-        .rong_win(message)
-        .is_some_and(|win| player.allow_hule(player.shoupai(), win))
+        .rong_hule(message)
+        .is_some_and(|hule_kind| player.allow_hule(player.shoupai(), hule_kind))
         .then_some(HULE)
 }
 

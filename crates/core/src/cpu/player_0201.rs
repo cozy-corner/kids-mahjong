@@ -1,6 +1,6 @@
 use super::{Strategy, after_dapai, lizhi_seats};
 use crate::fulou::{Fulou, FulouMianzi, Gang, NFulou, Relative};
-use crate::hule::Win;
+use crate::hule::Hule;
 use crate::pai::{NPai, Pai, PaiKind, Suit, Zipai};
 use crate::player::Player;
 use crate::seat::Feng;
@@ -227,8 +227,8 @@ impl Player0201 {
 }
 
 impl Strategy for Player0201 {
-    fn select_hule(&self, player: &Player, win: Win) -> bool {
-        player.allow_hule(player.shoupai(), win)
+    fn select_hule(&self, player: &Player, hule_kind: Hule) -> bool {
+        player.allow_hule(player.shoupai(), hule_kind)
     }
 
     fn select_pingju(&self, player: &Player) -> bool {
@@ -469,27 +469,27 @@ mod tests {
     #[test]
     fn select_hule_by_tsumo() {
         let table = Table::after_zimo("m123p456s789z1122", "z2");
-        assert!(table.cpu.select_hule(&table.player, Win::Zimo));
+        assert!(table.cpu.select_hule(&table.player, Hule::Zimo));
     }
 
     #[test]
     fn select_hule_by_lingshang() {
         let table = Table::after_zimo("m123p456s789z1,z222=2", "z1");
-        assert!(table.cpu.select_hule(&table.player, Win::Lingshang));
+        assert!(table.cpu.select_hule(&table.player, Hule::Lingshang));
     }
 
     #[test]
     fn select_hule_by_ron() {
         let table = Table::new("m123p456s789z1122");
-        let win = Win::Rong(rong("z1", Relative::Next));
-        assert!(table.cpu.select_hule(&table.player, win));
+        let hule_kind = Hule::Rong(rong("z1", Relative::Next));
+        assert!(table.cpu.select_hule(&table.player, hule_kind));
     }
 
     #[test]
     fn select_hule_by_qianggang() {
         let table = Table::new("m13p456s789z11,z222=");
-        let win = Win::Qianggang(rong("m2", Relative::Next));
-        assert!(table.cpu.select_hule(&table.player, win));
+        let hule_kind = Hule::Qianggang(rong("m2", Relative::Next));
+        assert!(table.cpu.select_hule(&table.player, hule_kind));
     }
 
     #[test]
