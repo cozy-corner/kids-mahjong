@@ -185,7 +185,7 @@ fn mianzi_all(counts: &PaiCounts, n_fulou: NFulou, has_jiangpai: bool) -> Xiangt
     min
 }
 
-fn yiban(counts: &PaiCounts, n_fulou: NFulou, drawn_from_fulou: bool) -> Xiangting {
+fn yiban(counts: &PaiCounts, n_fulou: NFulou, after_fulou: bool) -> Xiangting {
     let mut min = mianzi_all(counts, n_fulou, false);
     for kind in PaiKind::all() {
         let mut work = *counts;
@@ -194,7 +194,7 @@ fn yiban(counts: &PaiCounts, n_fulou: NFulou, drawn_from_fulou: bool) -> Xiangti
             min = min.min(mianzi_all(&work, n_fulou, true));
         }
     }
-    if min == Xiangting::COMPLETE && drawn_from_fulou {
+    if min == Xiangting::COMPLETE && after_fulou {
         return Xiangting::TINGPAI;
     }
     min
@@ -238,7 +238,7 @@ pub fn xiangting_yiban(shoupai: &impl ShoupaiView) -> Xiangting {
     yiban(
         shoupai.kind_counts(),
         shoupai.n_fulou(),
-        shoupai.drawn_from_fulou(),
+        shoupai.is_after_fulou(),
     )
 }
 
@@ -263,7 +263,7 @@ pub fn xiangting(shoupai: &impl ShoupaiView) -> Xiangting {
     xiangting_counts(
         shoupai.kind_counts(),
         shoupai.n_fulou(),
-        shoupai.drawn_from_fulou(),
+        shoupai.is_after_fulou(),
     )
 }
 
@@ -271,9 +271,9 @@ pub fn xiangting(shoupai: &impl ShoupaiView) -> Xiangting {
 pub(crate) fn xiangting_counts(
     counts: &PaiCounts,
     n_fulou: NFulou,
-    drawn_from_fulou: bool,
+    after_fulou: bool,
 ) -> Xiangting {
-    let mut min = yiban(counts, n_fulou, drawn_from_fulou);
+    let mut min = yiban(counts, n_fulou, after_fulou);
     if n_fulou.get() == 0 {
         min = min.min(guoshi(counts)).min(qidui(counts));
     }

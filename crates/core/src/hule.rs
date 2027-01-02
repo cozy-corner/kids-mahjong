@@ -176,8 +176,8 @@ fn check_situation(
 fn winning_counts(shoupai: &impl ShoupaiView, win: Win) -> Result<(PaiCounts, Pai), HuleError> {
     let mut counts = *shoupai.kind_counts();
     let Some(Rong { pai, .. }) = win.rong() else {
-        let drawn = shoupai.drawn_tile().ok_or(HuleError::PaiCount)?;
-        return Ok((counts, drawn));
+        let zimo = shoupai.zimo_pai().ok_or(HuleError::PaiCount)?;
+        return Ok((counts, zimo));
     };
     if !shoupai.awaits_pai() {
         return Err(HuleError::PaiCount);
@@ -654,7 +654,7 @@ mod tests {
     }
 
     #[test]
-    fn a_drawn_five_does_not_take_the_red_five_away() {
+    fn a_zimo_five_does_not_take_the_red_five_away() {
         use HudiItem::*;
         assert_eq!(
             rows("m40556p234s789z66m5", Win::Zimo),

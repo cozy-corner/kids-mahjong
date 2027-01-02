@@ -696,8 +696,8 @@ mod tests {
         let angang = Gang::Angang(crate::fulou::Angang::new([pai("z1"); 4]).unwrap());
         let east: Behavior = Box::new(move |msg| match msg {
             Message::Zimo(ZimoMessage {
-                pai: Some(drawn), ..
-            }) if *drawn == pai("z1") => Response::Reply(Reply::Gang(angang)),
+                pai: Some(zimo), ..
+            }) if *zimo == pai("z1") => Response::Reply(Reply::Gang(angang)),
             _ => tsumogiri(msg),
         });
         let mut game = game(wall, [east, cpu(), cpu(), cpu()]);
@@ -745,8 +745,8 @@ mod tests {
                 DapaiKind::Normal,
             )),
             Message::Zimo(ZimoMessage {
-                pai: Some(drawn), ..
-            }) if *drawn == pai("m2") => Response::Reply(Reply::Gang(jiagang)),
+                pai: Some(zimo), ..
+            }) if *zimo == pai("m2") => Response::Reply(Reply::Gang(jiagang)),
             _ => tsumogiri(msg),
         });
         let north: Behavior = Box::new(|msg| match msg {
@@ -796,7 +796,7 @@ mod tests {
         );
         let step = game.step(None).unwrap();
         assert_eq!(step.state, State::Waiting(vec![west]));
-        let drawn = step
+        let zimo = step
             .delivered
             .iter()
             .find_map(|(id, message)| match message {
@@ -812,17 +812,17 @@ mod tests {
             game.step(Some((west, Reply::Dapai(absent, DapaiKind::Normal)))),
             Err(StepError::InvalidReply)
         );
-        assert_ne!(drawn, pai("m1"));
-        let not_drawn = Dapai {
+        assert_ne!(zimo, pai("m1"));
+        let not_zimo = Dapai {
             pai: pai("m1"),
             from: DapaiFrom::Drawn,
         };
         assert_eq!(
-            game.step(Some((west, Reply::Dapai(not_drawn, DapaiKind::Normal)))),
+            game.step(Some((west, Reply::Dapai(not_zimo, DapaiKind::Normal)))),
             Err(StepError::InvalidReply)
         );
         let dapai = Dapai {
-            pai: drawn,
+            pai: zimo,
             from: DapaiFrom::Drawn,
         };
         let step = game
@@ -993,13 +993,13 @@ mod tests {
         let mut turns = 0;
         Box::new(move |msg| match msg {
             Message::Zimo(ZimoMessage {
-                pai: Some(drawn), ..
+                pai: Some(zimo), ..
             }) => {
                 turns += 1;
                 if turns == 1 {
                     Response::Reply(Reply::Dapai(
                         Dapai {
-                            pai: *drawn,
+                            pai: *zimo,
                             from: DapaiFrom::Drawn,
                         },
                         DapaiKind::Lizhi,
@@ -1032,12 +1032,12 @@ mod tests {
             let mut turns = 0;
             Box::new(move |msg| match msg {
                 Message::Zimo(ZimoMessage {
-                    pai: Some(drawn), ..
+                    pai: Some(zimo), ..
                 }) => {
                     turns += 1;
                     Response::Reply(Reply::Dapai(
                         Dapai {
-                            pai: *drawn,
+                            pai: *zimo,
                             from: DapaiFrom::Drawn,
                         },
                         if turns == 1 {
@@ -1279,12 +1279,12 @@ mod tests {
         let mut declared = false;
         Box::new(move |msg| match msg {
             Message::Zimo(ZimoMessage {
-                pai: Some(drawn), ..
+                pai: Some(zimo), ..
             }) if !declared => {
                 declared = true;
                 Response::Reply(Reply::Dapai(
                     Dapai {
-                        pai: *drawn,
+                        pai: *zimo,
                         from: DapaiFrom::Drawn,
                     },
                     DapaiKind::Lizhi,
@@ -1340,8 +1340,8 @@ mod tests {
         let angang = Gang::Angang(crate::fulou::Angang::new([kind; 4]).unwrap());
         Box::new(move |msg| match msg {
             Message::Zimo(ZimoMessage {
-                pai: Some(drawn), ..
-            }) if *drawn == kind => Response::Reply(Reply::Gang(angang)),
+                pai: Some(zimo), ..
+            }) if *zimo == kind => Response::Reply(Reply::Gang(angang)),
             _ => tsumogiri(msg),
         })
     }
@@ -1392,12 +1392,12 @@ mod tests {
     fn angang_of_every_wind() -> Behavior {
         Box::new(|msg| match msg {
             Message::Zimo(ZimoMessage {
-                pai: Some(drawn), ..
+                pai: Some(zimo), ..
             })
             | Message::Gangzimo(ZimoMessage {
-                pai: Some(drawn), ..
-            }) if (1..=4).any(|n| *drawn == pai(&format!("z{n}"))) => {
-                let angang = crate::fulou::Angang::new([*drawn; 4]).unwrap();
+                pai: Some(zimo), ..
+            }) if (1..=4).any(|n| *zimo == pai(&format!("z{n}"))) => {
+                let angang = crate::fulou::Angang::new([*zimo; 4]).unwrap();
                 Response::Reply(Reply::Gang(Gang::Angang(angang)))
             }
             _ => tsumogiri(msg),

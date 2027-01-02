@@ -350,10 +350,10 @@ pub(crate) mod testing {
         })
     }
 
-    pub(crate) fn zimo(menfeng: Wind, drawn: Option<&str>) -> Message {
+    pub(crate) fn zimo(menfeng: Wind, zimo: Option<&str>) -> Message {
         Message::Zimo(Zimo {
             menfeng,
-            pai: drawn.map(pai),
+            pai: zimo.map(pai),
         })
     }
 

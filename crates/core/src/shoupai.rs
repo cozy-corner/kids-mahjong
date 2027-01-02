@@ -244,7 +244,7 @@ mod sealed {
     }
 
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum Drawn {
+    pub enum Zimo {
         Pai(Pai),
         Fulou,
     }
@@ -253,12 +253,12 @@ mod sealed {
         fn bingpai(&self) -> &Bingpai;
         fn fulou_vec(&self) -> Vec<Fulou>;
         fn fulou_len(&self) -> usize;
-        fn drawn(&self) -> Option<Drawn>;
+        fn zimo_state(&self) -> Option<Zimo>;
         fn lizhi(&self) -> bool;
     }
 }
 
-use sealed::{Bingpai, Drawn, Sealed};
+use sealed::{Bingpai, Sealed, Zimo};
 
 fn capacity(n_fulou: NFulou) -> usize {
     FULL_SHOUPAI - usize::from(n_fulou.get()) * 3
@@ -310,10 +310,10 @@ impl Bingpai {
         pai
     }
 
-    fn get_dapai(&self, drawn: Option<Pai>, forbidden: &[PaiKind]) -> Vec<Dapai> {
+    fn get_dapai(&self, zimo: Option<Pai>, forbidden: &[PaiKind]) -> Vec<Dapai> {
         let mut pai = self.pai();
-        if let Some(drawn) = drawn
-            && let Some(pos) = pai.iter().position(|t| *t == drawn)
+        if let Some(zimo) = zimo
+            && let Some(pos) = pai.iter().position(|t| *t == zimo)
         {
             pai.remove(pos);
         }
@@ -326,7 +326,7 @@ impl Bingpai {
                 from: DapaiFrom::Hand,
             })
             .collect();
-        dapai.extend(drawn.map(|pai| Dapai {
+        dapai.extend(zimo.map(|pai| Dapai {
             pai,
             from: DapaiFrom::Drawn,
         }));
@@ -653,11 +653,11 @@ impl Shoupai {
         let pai_list = parse_pai(bingpai)?;
 
         let mut fulou = Vec::new();
-        let mut drawn_fulou = false;
+        let mut after_fulou = false;
         let rest: Vec<&str> = parts.collect();
         for (i, part) in rest.iter().enumerate() {
             if part.is_empty() && i + 1 == rest.len() && i > 0 {
-                drawn_fulou = true;
+                after_fulou = true;
             } else {
                 fulou.push(Fulou::parse(part)?);
             }
@@ -670,7 +670,7 @@ impl Shoupai {
                 _ => None,
             })
             .collect();
-        if lizhi && (angangs.is_none() || drawn_fulou) {
+        if lizhi && (angangs.is_none() || after_fulou) {
             return Err(ParseError::InvalidFulou);
         }
 
@@ -698,7 +698,7 @@ impl Shoupai {
             }
         }
 
-        if drawn_fulou {
+        if after_fulou {
             if pai_list.len() != capacity {
                 return Err(ParseError::InvalidFulou);
             }
@@ -1086,9 +1086,9 @@ pub trait ShoupaiView: Sealed {
     }
 
     /// ツモった牌。ツモ牌がない手牌と、副露直後の手牌は `None`。
-    fn drawn_tile(&self) -> Option<Pai> {
-        match self.drawn() {
-            Some(Drawn::Pai(pai)) => Some(pai),
+    fn zimo_pai(&self) -> Option<Pai> {
+        match self.zimo_state() {
+            Some(Zimo::Pai(pai)) => Some(pai),
             _ => None,
         }
     }
@@ -1102,9 +1102,9 @@ pub trait ShoupaiView: Sealed {
     fn to_notation(&self) -> String {
         let mut pai = self.bingpai().pai();
         let mut separate = None;
-        if let Some(Drawn::Pai(drawn)) = self.drawn()
-            && pai.last() != Some(&drawn)
-            && let Some(pos) = pai.iter().position(|t| *t == drawn)
+        if let Some(Zimo::Pai(zimo)) = self.zimo_state()
+            && pai.last() != Some(&zimo)
+            && let Some(pos) = pai.iter().position(|t| *t == zimo)
         {
             separate = Some(pai.remove(pos));
         }
@@ -1129,7 +1129,7 @@ pub trait ShoupaiView: Sealed {
             out.push(',');
             out.push_str(&m.to_string());
         }
-        if self.drawn() == Some(Drawn::Fulou) {
+        if self.zimo_state() == Some(Zimo::Fulou) {
             out.push(',');
         }
         out
@@ -1145,16 +1145,16 @@ pub(crate) trait ShoupaiCounts: ShoupaiView {
         &self.bingpai().counts
     }
 
-    fn has_drawn(&self) -> bool {
-        self.drawn().is_some()
+    fn has_zimo(&self) -> bool {
+        self.zimo_state().is_some()
     }
 
     fn awaits_pai(&self) -> bool {
-        self.drawn().is_none() && capacity(self.n_fulou()) == self.kind_counts().total() + 1
+        self.zimo_state().is_none() && capacity(self.n_fulou()) == self.kind_counts().total() + 1
     }
 
-    fn drawn_from_fulou(&self) -> bool {
-        self.drawn() == Some(Drawn::Fulou)
+    fn is_after_fulou(&self) -> bool {
+        self.zimo_state() == Some(Zimo::Fulou)
     }
 }
 
@@ -1173,7 +1173,7 @@ impl Sealed for MenqianShoupai {
         self.fulou.len()
     }
 
-    fn drawn(&self) -> Option<Drawn> {
+    fn zimo_state(&self) -> Option<Zimo> {
         None
     }
 
@@ -1197,7 +1197,7 @@ impl Sealed for LizhiShoupai {
         self.fulou.len()
     }
 
-    fn drawn(&self) -> Option<Drawn> {
+    fn zimo_state(&self) -> Option<Zimo> {
         None
     }
 
@@ -1221,7 +1221,7 @@ impl Sealed for FulouShoupai {
         self.fulou.0.len()
     }
 
-    fn drawn(&self) -> Option<Drawn> {
+    fn zimo_state(&self) -> Option<Zimo> {
         None
     }
 
@@ -1245,8 +1245,8 @@ impl<S: Sealed> Sealed for ZimoShoupai<S> {
         self.shoupai.fulou_len()
     }
 
-    fn drawn(&self) -> Option<Drawn> {
-        Some(Drawn::Pai(self.pai))
+    fn zimo_state(&self) -> Option<Zimo> {
+        Some(Zimo::Pai(self.pai))
     }
 
     fn lizhi(&self) -> bool {
@@ -1271,8 +1271,8 @@ impl Sealed for AfterFulou {
         self.fulou.len() + 1
     }
 
-    fn drawn(&self) -> Option<Drawn> {
-        Some(Drawn::Fulou)
+    fn zimo_state(&self) -> Option<Zimo> {
+        Some(Zimo::Fulou)
     }
 
     fn lizhi(&self) -> bool {
@@ -1307,11 +1307,11 @@ impl Sealed for WaitingZimo {
         }
     }
 
-    fn drawn(&self) -> Option<Drawn> {
+    fn zimo_state(&self) -> Option<Zimo> {
         match self {
-            WaitingZimo::Menqian(shoupai) => shoupai.drawn(),
-            WaitingZimo::Fulou(shoupai) => shoupai.drawn(),
-            WaitingZimo::Lizhi(shoupai) => shoupai.drawn(),
+            WaitingZimo::Menqian(shoupai) => shoupai.zimo_state(),
+            WaitingZimo::Fulou(shoupai) => shoupai.zimo_state(),
+            WaitingZimo::Lizhi(shoupai) => shoupai.zimo_state(),
         }
     }
 
@@ -1351,11 +1351,11 @@ impl Sealed for AfterZimo {
         }
     }
 
-    fn drawn(&self) -> Option<Drawn> {
+    fn zimo_state(&self) -> Option<Zimo> {
         match self {
-            AfterZimo::Menqian(shoupai) => shoupai.drawn(),
-            AfterZimo::Fulou(shoupai) => shoupai.drawn(),
-            AfterZimo::Lizhi(shoupai) => shoupai.drawn(),
+            AfterZimo::Menqian(shoupai) => shoupai.zimo_state(),
+            AfterZimo::Fulou(shoupai) => shoupai.zimo_state(),
+            AfterZimo::Lizhi(shoupai) => shoupai.zimo_state(),
         }
     }
 
@@ -1395,11 +1395,11 @@ impl Sealed for Shoupai {
         }
     }
 
-    fn drawn(&self) -> Option<Drawn> {
+    fn zimo_state(&self) -> Option<Zimo> {
         match self {
-            Shoupai::WaitingZimo(shoupai) => shoupai.drawn(),
-            Shoupai::AfterZimo(shoupai) => shoupai.drawn(),
-            Shoupai::AfterFulou(shoupai) => shoupai.drawn(),
+            Shoupai::WaitingZimo(shoupai) => shoupai.zimo_state(),
+            Shoupai::AfterZimo(shoupai) => shoupai.zimo_state(),
+            Shoupai::AfterFulou(shoupai) => shoupai.zimo_state(),
         }
     }
 
@@ -1553,7 +1553,7 @@ mod tests {
     }
 
     #[test]
-    fn drawn_tile_is_kept_apart() {
+    fn zimo_pai_is_kept_apart() {
         roundtrip("m1234p1234s123z11m5");
     }
 
@@ -1822,24 +1822,24 @@ mod tests {
     /// 萬子・筒子・索子・字牌・赤牌をツモれること
     #[test]
     fn zimo_draws_every_kind_of_tile() {
-        for (drawn, expected) in [
+        for (zimo, expected) in [
             ("m1", "m123p456s789z4567m1"),
             ("p1", "m123p456s789z4567p1"),
             ("s1", "m123p456s789z4567s1"),
             ("z1", "m123p456s789z4567z1"),
             ("m0", "m123p456s789z4567m0"),
         ] {
-            let h = after("m123p456s789z4567", |h| h.zimo(pai(drawn)));
-            assert_eq!(h, shoupai(expected), "{drawn}");
-            assert_eq!(h.to_notation(), expected, "{drawn}");
+            let h = after("m123p456s789z4567", |h| h.zimo(pai(zimo)));
+            assert_eq!(h, shoupai(expected), "{zimo}");
+            assert_eq!(h.to_notation(), expected, "{zimo}");
         }
     }
 
     /// 手の内に4枚ある牌はツモれないこと
     #[test]
     fn zimo_rejects_the_fifth_tile() {
-        for (s, drawn) in [("m123p456s789z1111", "z1"), ("m455556s789z1111", "m0")] {
-            assert!(panics(s, |h| h.zimo(pai(drawn))), "{s}");
+        for (s, zimo) in [("m123p456s789z1111", "z1"), ("m455556s789z1111", "m0")] {
+            assert!(panics(s, |h| h.zimo(pai(zimo))), "{s}");
         }
     }
 
@@ -1870,7 +1870,7 @@ mod tests {
 
     /// ツモ切りで打牌できること
     #[test]
-    fn dapai_discards_the_drawn_tile() {
+    fn dapai_discards_the_zimo_pai() {
         let h = after("m123p456s789z34567", |h| {
             h.dapai(tsumogiri("z7"), DapaiKind::Normal)
         });
@@ -1894,14 +1894,14 @@ mod tests {
 
     #[test]
     fn dapai_rejects_discards_that_do_not_fit_the_draw() {
-        let not_drawn = "ツモ牌でない牌はツモ切りできない";
-        let only_drawn = "ツモ牌は手出しできない";
+        let not_zimo = "ツモ牌でない牌はツモ切りできない";
+        let only_zimo = "ツモ牌は手出しできない";
         let after_fulou = "副露直後はツモ切りできない";
         for (start, out, message) in [
-            ("m123p456s789z11223", tsumogiri("m1"), not_drawn),
-            ("m123p456s789z11223", dapai_of("z3"), only_drawn),
-            ("m123p456z12,z222=,s123-", tsumogiri("z1"), not_drawn),
-            ("m123p456s789z23,z111=", dapai_of("z3"), only_drawn),
+            ("m123p456s789z11223", tsumogiri("m1"), not_zimo),
+            ("m123p456s789z11223", dapai_of("z3"), only_zimo),
+            ("m123p456z12,z222=,s123-", tsumogiri("z1"), not_zimo),
+            ("m123p456s789z23,z111=", dapai_of("z3"), only_zimo),
             ("m123p456s789z23,z111=,", tsumogiri("z2"), after_fulou),
         ] {
             let mut h = shoupai(start);
@@ -1919,7 +1919,7 @@ mod tests {
     }
 
     #[test]
-    fn dapai_discards_the_drawn_tile_from_the_hand_when_it_has_another() {
+    fn dapai_discards_the_zimo_pai_from_the_hand_when_it_has_another() {
         let h = after("m123p456s789z11233", |h| {
             h.dapai(dapai_of("z3"), DapaiKind::Normal)
         });
@@ -2561,7 +2561,7 @@ mod tests {
 
     /// ツモ牌を再現してインスタンスを生成すること(副露あり)
     #[test]
-    fn the_drawn_tile_is_kept_beside_a_fulou() {
+    fn the_zimo_pai_is_kept_beside_a_fulou() {
         roundtrip("m12p345s678z23m3,z111=");
     }
 
@@ -2651,7 +2651,7 @@ mod tests {
     }
 
     #[test]
-    fn lizhi_discards_the_drawn_red_five() {
+    fn lizhi_discards_the_zimo_red_five() {
         let h = after("m123p456s789z1122m0*", |h| {
             h.dapai(tsumogiri("m0"), DapaiKind::Normal)
         });

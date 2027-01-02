@@ -294,7 +294,7 @@ pub(crate) fn pai(pai: &[Pai]) -> Vec<String> {
 /// 見えている手牌。
 pub(crate) fn shoupai(shoupai: &impl ShoupaiView) -> Shoupai {
     let mut bingpai = shoupai.bingpai_pai();
-    let zimo = shoupai.drawn_tile();
+    let zimo = shoupai.zimo_pai();
     if let Some(pos) = zimo.and_then(|zimo| bingpai.iter().position(|&t| t == zimo)) {
         bingpai.remove(pos);
     }

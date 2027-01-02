@@ -40,17 +40,15 @@ fn action_zimo(player: &Player, gangzimo: bool) -> Vec<Reply> {
                 gang: notation::mianzi(gang),
             }),
     );
-    let drawn = player.get_dapai(shoupai).unwrap_or_default();
+    let zimo = player.get_dapai(shoupai).unwrap_or_default();
     if shoupai.is_lizhi() {
         replies.extend(
-            drawn
-                .last()
+            zimo.last()
                 .map(|&dapai| dapai_reply(dapai, DapaiKind::Normal)),
         );
     } else {
         replies.extend(
-            drawn
-                .into_iter()
+            zimo.into_iter()
                 .map(|dapai| dapai_reply(dapai, DapaiKind::Normal)),
         );
         replies.extend(
@@ -167,10 +165,10 @@ mod tests {
         player.action(&message, |player| replies(player, &message))
     }
 
-    fn zimo(menfeng: Wind, drawn: Option<&str>) -> Message {
+    fn zimo(menfeng: Wind, zimo: Option<&str>) -> Message {
         Message::Zimo(Zimo {
             menfeng,
-            pai: drawn.map(pai),
+            pai: zimo.map(pai),
         })
     }
 
@@ -232,7 +230,7 @@ mod tests {
     }
 
     #[test]
-    fn after_lizhi_only_the_drawn_tile_can_be_discarded() {
+    fn after_lizhi_only_the_zimo_pai_can_be_discarded() {
         let mut player = dealt(Rule::default(), "m123p456s789z1112");
         act(&mut player, zimo(Wind::East, Some("s1")));
         act(
@@ -244,7 +242,7 @@ mod tests {
     }
 
     #[test]
-    fn a_drawn_shoupai_offers_discards_and_lizhi() {
+    fn a_zimo_shoupai_offers_discards_and_lizhi() {
         let mut player = dealt(Rule::default(), "m123p456s789z1112");
         let seen = act(&mut player, zimo(Wind::East, Some("p9")));
         let dapai = dapai_of(&seen);
@@ -351,7 +349,7 @@ mod tests {
     }
 
     #[test]
-    fn a_drawn_tile_offers_zimo_and_angang() {
+    fn a_zimo_pai_offers_zimo_and_angang() {
         let mut player = dealt(Rule::default(), "m123p456s789z1112");
         let seen = act(&mut player, zimo(Wind::East, Some("z1")));
         assert!(seen.contains(&gang("z1111")));
