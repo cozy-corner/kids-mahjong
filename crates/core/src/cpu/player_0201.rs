@@ -1,15 +1,14 @@
 use super::{Strategy, after_dapai, lizhi_seats};
-use crate::fulou::{Fulou, FulouMianzi, Gang, NFulou, Relative};
+use crate::fulou::{Fulou, FulouMianzi, Gang, Relative};
 use crate::hule::Hule;
 use crate::pai::{NPai, Pai, PaiKind, Suit, Zipai};
 use crate::player::Player;
 use crate::seat::Feng;
 use crate::shoupai::{
-    Dapai, DapaiKind, PaiCounts, Shoupai, ShoupaiCounts, ShoupaiView, WaitingZimo, fulou_shoupai,
-    gang_shoupai,
+    Dapai, DapaiKind, PaiCounts, Shoupai, ShoupaiView, WaitingZimo, fulou_shoupai, gang_shoupai,
 };
 use crate::suanpai::SuanPai;
-use crate::xiangting::{Xiangting, xiangting, xiangting_counts};
+use crate::xiangting::{Xiangting, XiangtingShape, xiangting};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum HupaiXiangting {
@@ -23,20 +22,16 @@ impl HupaiXiangting {
     }
 }
 
-struct Shape {
-    counts: PaiCounts,
+struct Shape<'a, S> {
+    xiangting_shape: XiangtingShape<'a, S>,
     fulou: Vec<Fulou>,
-    n_fulou: NFulou,
-    after_fulou: bool,
 }
 
-impl Shape {
-    fn of(shoupai: &impl ShoupaiView) -> Shape {
+impl<'a, S: ShoupaiView> Shape<'a, S> {
+    fn of(shoupai: &'a S) -> Self {
         Shape {
-            counts: *shoupai.kind_counts(),
+            xiangting_shape: XiangtingShape::of(shoupai),
             fulou: shoupai.fulou_list(),
-            n_fulou: shoupai.n_fulou(),
-            after_fulou: shoupai.is_after_fulou(),
         }
     }
 
@@ -46,17 +41,18 @@ impl Shape {
             .all(|fulou| matches!(fulou, Fulou::Angang(_)))
     }
 
-    fn xiangting(&self) -> Xiangting {
-        xiangting_counts(&self.counts, self.n_fulou, self.after_fulou)
+    fn counts(&self) -> &PaiCounts {
+        self.xiangting_shape.counts()
     }
 
-    fn with(&self, edit: impl FnOnce(&mut PaiCounts)) -> Shape {
-        let mut counts = self.counts;
-        edit(&mut counts);
+    fn xiangting(&self) -> Xiangting {
+        self.xiangting_shape.xiangting()
+    }
+
+    fn with(&self, edit: impl FnOnce(&mut PaiCounts)) -> Self {
         Shape {
-            counts,
+            xiangting_shape: self.xiangting_shape.with(edit),
             fulou: self.fulou.clone(),
-            ..*self
         }
     }
 }
@@ -71,7 +67,7 @@ fn n_tingpai(count: NPai) -> NPai {
         .expect("引く牌は手の内に4枚ない")
 }
 
-fn xiangting_menqian(shape: &Shape) -> HupaiXiangting {
+fn xiangting_menqian<S: ShoupaiView>(shape: &Shape<S>) -> HupaiXiangting {
     if shape.is_menqian() {
         HupaiXiangting::Finite(shape.xiangting())
     } else {
@@ -79,7 +75,7 @@ fn xiangting_menqian(shape: &Shape) -> HupaiXiangting {
     }
 }
 
-fn xiangting_duanyao(player: &Player, shape: &Shape) -> HupaiXiangting {
+fn xiangting_duanyao<S: ShoupaiView>(player: &Player, shape: &Shape<S>) -> HupaiXiangting {
     if !player.rule().open_duanyao && !shape.is_menqian() {
         return HupaiXiangting::Infinity;
     }
@@ -98,7 +94,7 @@ fn xiangting_duanyao(player: &Player, shape: &Shape) -> HupaiXiangting {
     HupaiXiangting::Finite(tanyao.xiangting())
 }
 
-fn xiangting_duidui(shape: &Shape) -> HupaiXiangting {
+fn xiangting_duidui<S: ShoupaiView>(shape: &Shape<S>) -> HupaiXiangting {
     if shape
         .fulou
         .iter()
@@ -108,7 +104,7 @@ fn xiangting_duidui(shape: &Shape) -> HupaiXiangting {
     }
     let mut n_kezi = i8::try_from(shape.fulou.len()).expect("副露は4つまで");
     let mut n_duizi = 0;
-    for (_, count) in shape.counts.iter() {
+    for (_, count) in shape.counts().iter() {
         match count.get() {
             3.. => n_kezi += 1,
             2 => n_duizi += 1,
@@ -121,7 +117,7 @@ fn xiangting_duidui(shape: &Shape) -> HupaiXiangting {
     HupaiXiangting::finite(8 - n_kezi * 2 - n_duizi)
 }
 
-fn xiangting_yise(shape: &Shape, suit: Suit) -> HupaiXiangting {
+fn xiangting_yise<S: ShoupaiView>(shape: &Shape<S>, suit: Suit) -> HupaiXiangting {
     let in_suit = |kind: PaiKind| match kind {
         PaiKind::Shupai(s, _) => s == suit,
         PaiKind::Zipai(_) => true,
@@ -141,9 +137,9 @@ fn xiangting_yise(shape: &Shape, suit: Suit) -> HupaiXiangting {
     HupaiXiangting::Finite(yise.xiangting())
 }
 
-fn xiangting_fanpai(
+fn xiangting_fanpai<S: ShoupaiView>(
     suanpai: &SuanPai,
-    shape: &Shape,
+    shape: &Shape<S>,
     zhuangfeng: Feng,
     menfeng: Feng,
 ) -> HupaiXiangting {
@@ -158,7 +154,7 @@ fn xiangting_fanpai(
     ];
     for zipai in fanpai {
         let kind = PaiKind::Zipai(zipai);
-        match shape.counts[kind].get() {
+        match shape.counts()[kind].get() {
             3.. => n_fanpai += 1,
             2 if suanpai.paishu(kind) > 0 => back = Some(kind),
             _ => {}
@@ -194,7 +190,12 @@ impl Player0201 {
         Player0201
     }
 
-    fn xiangting(&self, player: &Player, suanpai: &SuanPai, shape: &Shape) -> HupaiXiangting {
+    fn xiangting<S: ShoupaiView>(
+        &self,
+        player: &Player,
+        suanpai: &SuanPai,
+        shape: &Shape<S>,
+    ) -> HupaiXiangting {
         let zhuangfeng = player.model().round().zhuangfeng;
         let menfeng = player.menfeng();
         [
@@ -214,12 +215,9 @@ impl Player0201 {
         let shape = Shape::of(shoupai);
         let n = self.xiangting(player, suanpai, &shape);
         PaiKind::all()
-            .filter(|&kind| shape.counts[kind].get() < 4)
+            .filter(|&kind| shape.counts()[kind].get() < 4)
             .filter(|&kind| {
-                let zimo = Shape {
-                    after_fulou: false,
-                    ..shape.with(|counts| counts[kind] = n_tingpai(counts[kind]))
-                };
+                let zimo = shape.with(|counts| counts[kind] = n_tingpai(counts[kind]));
                 self.xiangting(player, suanpai, &zimo) < n
             })
             .collect()
