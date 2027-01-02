@@ -1,7 +1,7 @@
 use super::ju::Ju;
 use super::{Shared, Status, dapai, zimo};
 use crate::choice::Diyizimo;
-use crate::fulou::Call;
+use crate::fulou::FulouMianzi;
 use crate::message::{self, Message, Reply};
 use crate::seat::{PlayerId, Seats, Wind};
 use crate::shoupai::fulou_shoupai;
@@ -11,14 +11,14 @@ use crate::shoupai::{DapaiKind, Shoupai};
 pub(super) struct Fulou {
     ju: Ju,
     lunban: Wind,
-    fulou: Call,
+    fulou: FulouMianzi,
 }
 
 pub(super) fn enter(
     mut ju: Ju,
     menfeng: Wind,
     from: Wind,
-    fulou: Call,
+    fulou: FulouMianzi,
     shared: &mut Shared,
 ) -> Status {
     ju.diyizimo = Diyizimo::No;
@@ -28,7 +28,7 @@ pub(super) fn enter(
         panic!("ツモ牌か副露直後の牌がある");
     };
     ju.shoupai[menfeng] = fulou_shoupai(shoupai, fulou);
-    if matches!(fulou, Call::Daminggang(_)) {
+    if matches!(fulou, FulouMianzi::Daminggang(_)) {
         ju.gang = true;
         ju.n_gang = ju.n_gang.increment();
     }
@@ -46,7 +46,7 @@ pub(super) fn enter(
 impl Fulou {
     pub(super) fn is_valid(&self, shared: &Shared, id: PlayerId, reply: Reply) -> bool {
         let menfeng = self.ju.seating.menfeng(id);
-        if matches!(self.fulou, Call::Daminggang(_)) || menfeng != self.lunban {
+        if matches!(self.fulou, FulouMianzi::Daminggang(_)) || menfeng != self.lunban {
             return reply == Reply::None;
         }
         match reply {
@@ -60,7 +60,7 @@ impl Fulou {
 
     pub(super) fn next(self, shared: &mut Shared) -> Status {
         let Fulou { ju, lunban, fulou } = self;
-        if matches!(fulou, Call::Daminggang(_)) {
+        if matches!(fulou, FulouMianzi::Daminggang(_)) {
             return zimo::gangzimo(ju, lunban, fulou.into(), shared);
         }
         match ju.reply(shared, lunban) {

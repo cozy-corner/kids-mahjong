@@ -275,12 +275,12 @@ impl Game {
 mod tests {
     use super::*;
     use crate::choice::{Diyizimo, NGang, NengRong};
-    use crate::fulou::{Call, Gang, Relative};
+    use crate::fulou::{FulouMianzi, Gang, Relative};
     use crate::game::{Player, Response, State, Step, StepError, Utterance};
     use crate::hule::Jicun;
     use crate::hupai::HupaiName;
     use crate::hupai::{Haidi, Tianhu};
-    use crate::message::testing::{call, gang_of};
+    use crate::message::testing::{fulou_mianzi, gang_of};
     use crate::message::{Hule, PingjuKind, Zimo as ZimoMessage};
     use crate::pai::Pai;
     use crate::rng::Seed;
@@ -618,8 +618,9 @@ mod tests {
         let west = PlayerId::new(2).unwrap();
         let step = game.step(None).unwrap();
         assert_eq!(step.state, State::Waiting(vec![west]));
-        let peng =
-            Call::Peng(crate::fulou::Peng::new([pai("z5"); 2], pai("z5"), Relative::Prev).unwrap());
+        let peng = FulouMianzi::Peng(
+            crate::fulou::Peng::new([pai("z5"); 2], pai("z5"), Relative::Prev).unwrap(),
+        );
         assert_eq!(
             game.step(Some((west, Reply::Fulou(peng)))),
             Err(StepError::InvalidReply)
@@ -655,8 +656,9 @@ mod tests {
     #[test]
     fn peng_passes_the_turn_to_the_caller_who_discards() {
         let wall = wall(["", "m22p456s789z55m99z6", "", ""], &[(52, "m2")]);
-        let peng =
-            Call::Peng(crate::fulou::Peng::new([pai("m2"); 2], pai("m2"), Relative::Prev).unwrap());
+        let peng = FulouMianzi::Peng(
+            crate::fulou::Peng::new([pai("m2"); 2], pai("m2"), Relative::Prev).unwrap(),
+        );
         let south: Behavior = Box::new(move |msg| match msg {
             Message::Dapai(dapai) if dapai.dapai.pai == pai("m2") => {
                 Response::Reply(Reply::Fulou(peng))
@@ -721,8 +723,9 @@ mod tests {
             ["", "m22p456s789z55m99z6", "", "m13p456s789z666z22"],
             &[(52, "m2"), (56, "m2")],
         );
-        let peng =
-            Call::Peng(crate::fulou::Peng::new([pai("m2"); 2], pai("m2"), Relative::Prev).unwrap());
+        let peng = FulouMianzi::Peng(
+            crate::fulou::Peng::new([pai("m2"); 2], pai("m2"), Relative::Prev).unwrap(),
+        );
         let jiagang = Gang::Jiagang(
             crate::fulou::Jiagang::new(
                 crate::fulou::Peng::new([pai("m2"); 2], pai("m2"), Relative::Prev).unwrap(),
@@ -1063,7 +1066,7 @@ mod tests {
 
     fn daminggang_order(rule: Rule) -> Vec<&'static str> {
         let wall = wall(["", "m222p456s789z55m99z6", "", ""], &[(52, "m2")]);
-        let gang = Call::Daminggang(
+        let gang = FulouMianzi::Daminggang(
             crate::fulou::Daminggang::new([pai("m2"); 3], pai("m2"), Relative::Prev).unwrap(),
         );
         let south: Behavior = Box::new(move |msg| match msg {
@@ -1123,7 +1126,7 @@ mod tests {
     fn chi_passes_the_turn_to_the_caller_who_discards() {
         let wall = wall(["", "m13p456s789z55m99z6", "", ""], &[(52, "m2")]);
         let numbered = |s: &str| crate::pai::Shupai::try_from(pai(s)).unwrap();
-        let chi = Call::Chi(
+        let chi = FulouMianzi::Chi(
             crate::fulou::Chi::new(numbered("m2"), [numbered("m1"), numbered("m3")]).unwrap(),
         );
         let south: Behavior = Box::new(move |msg| match msg {
@@ -1526,8 +1529,9 @@ mod tests {
             .map(|(turn, &name)| (if turn == 0 { 52 } else { 51 + 4 * turn }, name))
             .collect();
         let wall = wall(["", "m22p456s789z55m99z6", "", ""], &placed);
-        let peng =
-            Call::Peng(crate::fulou::Peng::new([pai("z5"); 2], pai("z5"), Relative::Prev).unwrap());
+        let peng = FulouMianzi::Peng(
+            crate::fulou::Peng::new([pai("z5"); 2], pai("z5"), Relative::Prev).unwrap(),
+        );
         let south: Behavior = Box::new(move |msg| match msg {
             Message::Dapai(dapai) if dapai.dapai.pai == pai("z5") => {
                 Response::Reply(Reply::Fulou(peng))
@@ -1943,7 +1947,7 @@ mod tests {
         ju(&mut game).diyizimo = Diyizimo::No;
         next(&mut game);
         reply_from(&mut game, Wind::East, lizhi("m3"));
-        reply_from(&mut game, Wind::South, Reply::Fulou(call("m123-")));
+        reply_from(&mut game, Wind::South, Reply::Fulou(fulou_mianzi("m123-")));
         reply_from(&mut game, Wind::South, from_hand("z1"));
         let hupai = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
         assert!(!hupai.contains(&HupaiName::Yifa), "{hupai:?}");
@@ -1982,7 +1986,7 @@ mod tests {
         });
         next(&mut game);
         reply_from(&mut game, Wind::East, tsumokiri("m3"));
-        reply_from(&mut game, Wind::South, Reply::Fulou(call("m123-")));
+        reply_from(&mut game, Wind::South, Reply::Fulou(fulou_mianzi("m123-")));
         reply_from(&mut game, Wind::South, from_hand("z4"));
         next(&mut game);
         assert_invalid(&mut game, Wind::West, Reply::Daopai);
@@ -2592,7 +2596,7 @@ mod tests {
     fn a_daminggang_of_another_tile_is_rejected() {
         let game = with_shoupai(Wind::North, CAN_GANG_M1, &["m2"]);
         let mut game = after_the_dealers_dapai(game, "m2");
-        assert_invalid(&mut game, Wind::North, Reply::Fulou(call("m1111+")));
+        assert_invalid(&mut game, Wind::North, Reply::Fulou(fulou_mianzi("m1111+")));
     }
 
     /// 5つめのカンができないこと
@@ -2601,7 +2605,7 @@ mod tests {
         let mut game = with_shoupai(Wind::North, CAN_GANG_M1, &["m1"]);
         ju(&mut game).n_gang = NGang::new(4).unwrap();
         let mut game = after_the_dealers_dapai(game, "m1");
-        assert_invalid(&mut game, Wind::North, Reply::Fulou(call("m1111+")));
+        assert_invalid(&mut game, Wind::North, Reply::Fulou(fulou_mianzi("m1111+")));
     }
 
     /// ポン(不正応答)
@@ -2609,7 +2613,7 @@ mod tests {
     fn a_peng_of_another_tile_is_rejected() {
         let game = with_shoupai(Wind::West, "m112345p567s3378", &["m2"]);
         let mut game = after_the_dealers_dapai(game, "m2");
-        assert_invalid(&mut game, Wind::West, Reply::Fulou(call("m111=")));
+        assert_invalid(&mut game, Wind::West, Reply::Fulou(fulou_mianzi("m111=")));
     }
 
     /// チー(不正応答)
@@ -2617,7 +2621,7 @@ mod tests {
     fn a_chi_of_another_tile_is_rejected() {
         let game = with_shoupai(Wind::South, "m112345p567s3378", &["m5"]);
         let mut game = after_the_dealers_dapai(game, "m5");
-        assert_invalid(&mut game, Wind::South, Reply::Fulou(call("m456-")));
+        assert_invalid(&mut game, Wind::South, Reply::Fulou(fulou_mianzi("m456-")));
     }
 
     /// 対面はチーできないこと
@@ -2625,8 +2629,8 @@ mod tests {
     fn the_seat_across_cannot_chi() {
         let game = with_shoupai(Wind::West, "m1234p456s789z111", &["m2"]);
         let mut game = after_the_dealers_dapai(game, "m2");
-        assert_invalid(&mut game, Wind::West, Reply::Fulou(call("m12-3")));
-        assert_invalid(&mut game, Wind::West, Reply::Fulou(call("m2-34")));
+        assert_invalid(&mut game, Wind::West, Reply::Fulou(fulou_mianzi("m12-3")));
+        assert_invalid(&mut game, Wind::West, Reply::Fulou(fulou_mianzi("m2-34")));
     }
 
     /// ポンとチーの競合はポンを優先
@@ -2642,8 +2646,8 @@ mod tests {
             &mut game,
             [
                 Reply::None,
-                Reply::Fulou(call("m1-23")),
-                Reply::Fulou(call("m111=")),
+                Reply::Fulou(fulou_mianzi("m1-23")),
+                Reply::Fulou(fulou_mianzi("m111=")),
                 Reply::None,
             ],
         );
@@ -2659,7 +2663,7 @@ mod tests {
     fn a_swap_call_discard_is_rejected() {
         let game = with_shoupai(Wind::South, "m23456p456s889z11", &["m1"]);
         let mut game = after_the_dealers_dapai(game, "m1");
-        reply_from(&mut game, Wind::South, Reply::Fulou(call("m1-23")));
+        reply_from(&mut game, Wind::South, Reply::Fulou(fulou_mianzi("m1-23")));
         assert_invalid(&mut game, Wind::South, from_hand("m4"));
     }
 

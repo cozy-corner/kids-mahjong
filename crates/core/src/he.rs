@@ -1,6 +1,6 @@
 //! 河。
 
-use crate::fulou::{Call, Relative};
+use crate::fulou::{FulouMianzi, Relative};
 use crate::pai::{Pai, PaiKind};
 use crate::shoupai::{Dapai, DapaiKind};
 
@@ -38,11 +38,11 @@ impl He {
 
     /// 直前の捨て牌が鳴かれたことを記録する。河の長さは変わらない。
     /// 河が空、または `fulou` で取られた牌の種類が直前の捨て牌と違えば panic する。
-    pub fn fulou(&mut self, fulou: Call) {
+    pub fn fulou(&mut self, fulou: FulouMianzi) {
         let (kind, from) = match fulou {
-            Call::Chi(chi) => (Pai::from(chi.called()).kind(), Relative::Prev),
-            Call::Peng(peng) => (peng.pai()[0].kind(), peng.from()),
-            Call::Daminggang(gang) => (gang.called().kind(), gang.from()),
+            FulouMianzi::Chi(chi) => (Pai::from(chi.called()).kind(), Relative::Prev),
+            FulouMianzi::Peng(peng) => (peng.pai()[0].kind(), peng.from()),
+            FulouMianzi::Daminggang(gang) => (gang.called().kind(), gang.from()),
         };
         let last = self.pai.last_mut().expect("河が空");
         assert_eq!(last.dapai.pai.kind(), kind, "直前の捨て牌と違う牌");
@@ -84,11 +84,11 @@ mod tests {
         Dapai { pai: pai(s), from }
     }
 
-    fn call(s: &str) -> Call {
+    fn fulou_mianzi(s: &str) -> FulouMianzi {
         match Fulou::parse(s).unwrap() {
-            Fulou::Chi(m) => Call::Chi(m),
-            Fulou::Peng(m) => Call::Peng(m),
-            Fulou::Daminggang(m) => Call::Daminggang(m),
+            Fulou::Chi(m) => FulouMianzi::Chi(m),
+            Fulou::Peng(m) => FulouMianzi::Peng(m),
+            Fulou::Daminggang(m) => FulouMianzi::Daminggang(m),
             m => panic!("副露ではない: {m}"),
         }
     }
@@ -133,7 +133,7 @@ mod tests {
     #[test]
     fn fulou_keeps_the_length() {
         let mut he = he_of(&[("m1", DapaiFrom::Drawn, DapaiKind::Normal)]);
-        he.fulou(call("m111+"));
+        he.fulou(fulou_mianzi("m111+"));
         assert_eq!(he.iter().count(), 1);
     }
 
@@ -146,7 +146,7 @@ mod tests {
             ("m2222+", Relative::Next),
         ] {
             let mut he = he_of(&[("m2", DapaiFrom::Hand, DapaiKind::Lizhi)]);
-            he.fulou(call(notation));
+            he.fulou(fulou_mianzi(notation));
             let last = he.iter().last().unwrap();
             assert_eq!(last.called_from, Some(from), "{notation}");
             assert_eq!(last.kind, DapaiKind::Lizhi);
@@ -158,14 +158,14 @@ mod tests {
     #[should_panic(expected = "直前の捨て牌と違う牌")]
     fn fulou_needs_the_last_tile() {
         let mut he = he_of(&[("m1", DapaiFrom::Hand, DapaiKind::Normal)]);
-        he.fulou(call("m222="));
+        he.fulou(fulou_mianzi("m222="));
     }
 
     /// 河が空では鳴けないこと
     #[test]
     #[should_panic(expected = "河が空")]
     fn fulou_needs_a_tile() {
-        He::new().fulou(call("m111+"));
+        He::new().fulou(fulou_mianzi("m111+"));
     }
 
     /// 捨てられた牌を探せること / ツモ切りの牌を探せること / リーチ打牌を探せること
@@ -196,7 +196,7 @@ mod tests {
     #[test]
     fn find_called_tiles() {
         let mut he = he_of(&[("m4", DapaiFrom::Drawn, DapaiKind::Normal)]);
-        he.fulou(call("m234-"));
+        he.fulou(fulou_mianzi("m234-"));
         assert!(he.find(pai("m4")));
     }
 }

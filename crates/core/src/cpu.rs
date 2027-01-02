@@ -6,7 +6,7 @@ mod player_0201;
 pub use player_0102::Player0102;
 pub use player_0201::Player0201;
 
-use crate::fulou::{Call, Gang, Relative};
+use crate::fulou::{FulouMianzi, Gang, Relative};
 use crate::game::{self, Response};
 use crate::hule::Win;
 use crate::message::{
@@ -26,7 +26,12 @@ pub trait Strategy {
     fn select_pingju(&self, player: &player::Player) -> bool;
 
     /// 他家 `from` の打牌 `pai` を副露するなら、その副露。
-    fn select_fulou(&self, player: &player::Player, pai: Pai, from: Relative) -> Option<Call>;
+    fn select_fulou(
+        &self,
+        player: &player::Player,
+        pai: Pai,
+        from: Relative,
+    ) -> Option<FulouMianzi>;
 
     /// カンするなら、そのカン。
     fn select_gang(&self, player: &player::Player) -> Option<Gang>;
@@ -121,7 +126,7 @@ fn action_dapai(
 }
 
 fn action_fulou(strategy: &impl Strategy, player: &player::Player, fulou: &FulouMessage) -> Reply {
-    if fulou.menfeng != player.menfeng() || matches!(fulou.m, Call::Daminggang(_)) {
+    if fulou.menfeng != player.menfeng() || matches!(fulou.m, FulouMianzi::Daminggang(_)) {
         Reply::None
     } else {
         let (dapai, kind) = strategy.select_dapai(player);
@@ -172,7 +177,7 @@ mod tests {
     use super::*;
     use crate::choice::NGang;
     use crate::game::Player as _;
-    use crate::message::testing::{self, call, fulou, gang, gang_of, kaigang, pai, zimo};
+    use crate::message::testing::{self, fulou, fulou_mianzi, gang, gang_of, kaigang, pai, zimo};
     use crate::rule::Rule;
     use crate::shoupai::DapaiFrom;
     use crate::suanpai::SuanPai;
@@ -326,7 +331,7 @@ mod tests {
         let mut cpu = cpu("m123p456s578z1122");
         assert_eq!(
             act(&mut cpu, moqie_message(SOUTH, "z1")),
-            Reply::Fulou(call("z111+"))
+            Reply::Fulou(fulou_mianzi("z111+"))
         );
     }
 

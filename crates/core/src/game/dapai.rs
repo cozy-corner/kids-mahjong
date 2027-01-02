@@ -7,7 +7,7 @@ use crate::choice::{
     get_peng_mianzi,
 };
 use crate::fulou::Fulou;
-use crate::fulou::{Call, Relative};
+use crate::fulou::{FulouMianzi, Relative};
 use crate::hule::LizhiKind;
 use crate::message::{self, Message, PingjuKind, Reply};
 use crate::rule::SimultaneousWins;
@@ -97,14 +97,14 @@ impl Dapai {
                 .ju
                 .allow_hule(shared, menfeng, self.lunban, Cause::Dapai(pai)),
             Reply::Daopai => allow_no_daopai(&shared.rule, shoupai, paishu),
-            Reply::Fulou(Call::Chi(chi)) => {
+            Reply::Fulou(FulouMianzi::Chi(chi)) => {
                 menfeng == self.lunban.shift(Relative::Next)
                     && get_chi_mianzi(&shared.rule, shoupai, pai, Relative::Prev, paishu)
                         .is_some_and(|chis| chis.contains(&chi))
             }
-            Reply::Fulou(Call::Peng(peng)) => get_peng_mianzi(shoupai, pai, from, paishu)
+            Reply::Fulou(FulouMianzi::Peng(peng)) => get_peng_mianzi(shoupai, pai, from, paishu)
                 .is_some_and(|pengs| pengs.contains(&peng)),
-            Reply::Fulou(Call::Daminggang(gang)) => {
+            Reply::Fulou(FulouMianzi::Daminggang(gang)) => {
                 get_daminggang_mianzi(shoupai, pai, from, paishu, self.ju.n_gang)
                     .is_some_and(|mianzi| mianzi.contains(&gang))
             }
@@ -156,11 +156,11 @@ impl Dapai {
         }
         for relative in OTHERS {
             let menfeng = lunban.shift(relative);
-            if let Reply::Fulou(fulou @ (Call::Peng(_) | Call::Daminggang(_))) =
+            if let Reply::Fulou(fulou @ (FulouMianzi::Peng(_) | FulouMianzi::Daminggang(_))) =
                 ju.reply(shared, menfeng)
             {
                 let utterance = match fulou {
-                    Call::Peng(_) => Utterance::Peng,
+                    FulouMianzi::Peng(_) => Utterance::Peng,
                     _ => Utterance::Gang,
                 };
                 shared.say(menfeng, utterance);
@@ -168,7 +168,7 @@ impl Dapai {
             }
         }
         let next = lunban.shift(Relative::Next);
-        if let Reply::Fulou(fulou @ Call::Chi(_)) = ju.reply(shared, next) {
+        if let Reply::Fulou(fulou @ FulouMianzi::Chi(_)) = ju.reply(shared, next) {
             shared.say(next, Utterance::Chi);
             return fulou::enter(ju, next, lunban, fulou, shared);
         }

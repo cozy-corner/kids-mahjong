@@ -6,8 +6,8 @@ use mahjong_core::rule::{
     RankPoints, Rule as CoreRule, SimultaneousWins, StartingDefen,
 };
 use mahjong_core::{
-    Call, Damanguan, Dapai, DapaiFrom, DapaiKind, FanpaiKind, Fulou, Gang, GuoshiWait, Haidi,
-    HeDapai, HudiItem as CoreHudiItem, HuleDetail, HuleValue, HupaiName as CoreHupaiName,
+    Damanguan, Dapai, DapaiFrom, DapaiKind, FanpaiKind, Fulou, FulouMianzi, Gang, GuoshiWait,
+    Haidi, HeDapai, HudiItem as CoreHudiItem, HuleDetail, HuleValue, HupaiName as CoreHupaiName,
     JiulianWait, Message, OpenShoupai, Pai, ParseError, PingjuKind, PlayerId, Relative, Sanyuanpai,
     ShoupaiView, SiankeWait, Sixihu, Tianhu, Value, Wind,
 };
@@ -566,9 +566,9 @@ pub fn reply(reply: &Reply) -> Result<mahjong_core::Reply, ParseError> {
             _ => return Err(ParseError::InvalidFulou),
         }),
         Reply::Fulou { fulou } => Core::Fulou(match Fulou::parse(fulou)? {
-            Fulou::Chi(m) => Call::Chi(m),
-            Fulou::Peng(m) => Call::Peng(m),
-            Fulou::Daminggang(m) => Call::Daminggang(m),
+            Fulou::Chi(m) => FulouMianzi::Chi(m),
+            Fulou::Peng(m) => FulouMianzi::Peng(m),
+            Fulou::Daminggang(m) => FulouMianzi::Daminggang(m),
             _ => return Err(ParseError::InvalidFulou),
         }),
         Reply::Dapai { dapai } => {
