@@ -269,7 +269,7 @@ mod tests {
                 baojia,
                 fubaopai: None,
                 result: HuleResult {
-                    yaku: Vec::new(),
+                    hupai: Vec::new(),
                     detail: HuleDetail::Damanguan(Damanguan::from(DamanguanMultiple::Single)),
                     defen: 1300,
                     fenpei: Seats::from([-1300, 1300, 0, 0]),

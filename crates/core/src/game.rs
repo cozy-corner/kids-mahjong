@@ -1016,9 +1016,9 @@ mod tests {
         let mut game = game(wall, [east_lizhi_then_zimo(), cpu(), cpu(), cpu()]);
         let wins = hules(&run(&mut game).delivered);
         assert_eq!(wins.len(), 1);
-        let yaku: Vec<_> = wins[0].result.yaku.iter().map(|(y, _)| *y).collect();
-        assert!(yaku.contains(&HupaiName::DoubleLizhi), "{yaku:?}");
-        assert!(yaku.contains(&HupaiName::Yifa), "{yaku:?}");
+        let hupai: Vec<_> = wins[0].result.hupai.iter().map(|(y, _)| *y).collect();
+        assert!(hupai.contains(&HupaiName::DoubleLizhi), "{hupai:?}");
+        assert!(hupai.contains(&HupaiName::Yifa), "{hupai:?}");
         assert_eq!(game.shared.round.jicun.lizhibang, 0);
     }
 
@@ -1697,7 +1697,7 @@ mod tests {
     }
 
     fn hupai_of(step: &Step) -> Vec<HupaiName> {
-        hule_of(step).result.yaku.iter().map(|(y, _)| *y).collect()
+        hule_of(step).result.hupai.iter().map(|(y, _)| *y).collect()
     }
 
     /// 南家・東家などが z1・z2 を待つ、門前の聴牌。
@@ -1722,17 +1722,17 @@ mod tests {
     /// 立直・一発
     #[test]
     fn lizhi_and_yifa() {
-        let yaku = hupai_of(&lizhi_then_rong(Rule::default()));
-        assert!(yaku.contains(&HupaiName::Lizhi), "{yaku:?}");
-        assert!(yaku.contains(&HupaiName::Yifa), "{yaku:?}");
+        let hupai = hupai_of(&lizhi_then_rong(Rule::default()));
+        assert!(hupai.contains(&HupaiName::Lizhi), "{hupai:?}");
+        assert!(hupai.contains(&HupaiName::Yifa), "{hupai:?}");
     }
 
     /// リーチ
     #[test]
     fn lizhi_after_the_first_round_is_not_double_lizhi() {
-        let yaku = hupai_of(&lizhi_then_rong(Rule::default()));
-        assert!(yaku.contains(&HupaiName::Lizhi), "{yaku:?}");
-        assert!(!yaku.contains(&HupaiName::DoubleLizhi), "{yaku:?}");
+        let hupai = hupai_of(&lizhi_then_rong(Rule::default()));
+        assert!(hupai.contains(&HupaiName::Lizhi), "{hupai:?}");
+        assert!(!hupai.contains(&HupaiName::DoubleLizhi), "{hupai:?}");
     }
 
     /// 一発なし
@@ -1742,9 +1742,9 @@ mod tests {
             yifa: false,
             ..Rule::default()
         };
-        let yaku = hupai_of(&lizhi_then_rong(rule));
-        assert!(yaku.contains(&HupaiName::Lizhi), "{yaku:?}");
-        assert!(!yaku.contains(&HupaiName::Yifa), "{yaku:?}");
+        let hupai = hupai_of(&lizhi_then_rong(rule));
+        assert!(hupai.contains(&HupaiName::Lizhi), "{hupai:?}");
+        assert!(!hupai.contains(&HupaiName::Yifa), "{hupai:?}");
     }
 
     /// 槍槓
@@ -1757,8 +1757,8 @@ mod tests {
         });
         next(&mut game);
         reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m111=1")));
-        let yaku = hupai_of(&reply_from(&mut game, Wind::West, Reply::Hule));
-        assert!(yaku.contains(&HupaiName::Qianggang), "{yaku:?}");
+        let hupai = hupai_of(&reply_from(&mut game, Wind::West, Reply::Hule));
+        assert!(hupai.contains(&HupaiName::Qianggang), "{hupai:?}");
     }
 
     /// 槍槓でダブロン
@@ -1782,8 +1782,8 @@ mod tests {
         );
         let second = next(&mut game);
         for step in [first, second] {
-            let yaku = hupai_of(&step);
-            assert!(yaku.contains(&HupaiName::Qianggang), "{yaku:?}");
+            let hupai = hupai_of(&step);
+            assert!(hupai.contains(&HupaiName::Qianggang), "{hupai:?}");
         }
     }
 
@@ -1806,8 +1806,8 @@ mod tests {
             gangzimo: &["s9"],
             ..Param::default()
         });
-        let yaku = hupai_on_lingshang(game);
-        assert!(yaku.contains(&HupaiName::Lingshang), "{yaku:?}");
+        let hupai = hupai_on_lingshang(game);
+        assert!(hupai.contains(&HupaiName::Lingshang), "{hupai:?}");
     }
 
     /// 最終牌で嶺上開花
@@ -1820,11 +1820,11 @@ mod tests {
             ..Param::default()
         });
         drain(&mut game, 2);
-        let yaku = hupai_on_lingshang(game);
-        assert!(yaku.contains(&HupaiName::Lingshang), "{yaku:?}");
+        let hupai = hupai_on_lingshang(game);
+        assert!(hupai.contains(&HupaiName::Lingshang), "{hupai:?}");
         assert!(
-            !yaku.contains(&HupaiName::Haidi(Haidi::Haidimoyue)),
-            "{yaku:?}"
+            !hupai.contains(&HupaiName::Haidi(Haidi::Haidimoyue)),
+            "{hupai:?}"
         );
     }
 
@@ -1838,10 +1838,10 @@ mod tests {
         });
         drain(&mut game, 1);
         next(&mut game);
-        let yaku = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
+        let hupai = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
         assert!(
-            yaku.contains(&HupaiName::Haidi(Haidi::Haidimoyue)),
-            "{yaku:?}"
+            hupai.contains(&HupaiName::Haidi(Haidi::Haidimoyue)),
+            "{hupai:?}"
         );
     }
 
@@ -1856,10 +1856,10 @@ mod tests {
         drain(&mut game, 1);
         next(&mut game);
         reply_from(&mut game, Wind::East, tsumokiri("z2"));
-        let yaku = hupai_of(&reply_from(&mut game, Wind::West, Reply::Hule));
+        let hupai = hupai_of(&reply_from(&mut game, Wind::West, Reply::Hule));
         assert!(
-            yaku.contains(&HupaiName::Haidi(Haidi::Hedilaoyu)),
-            "{yaku:?}"
+            hupai.contains(&HupaiName::Haidi(Haidi::Hedilaoyu)),
+            "{hupai:?}"
         );
     }
 
@@ -1872,10 +1872,10 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        let yaku = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
+        let hupai = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
         assert!(
-            yaku.contains(&HupaiName::Tianhu(Tianhu::Tianhu)),
-            "{yaku:?}"
+            hupai.contains(&HupaiName::Tianhu(Tianhu::Tianhu)),
+            "{hupai:?}"
         );
     }
 
@@ -1889,8 +1889,11 @@ mod tests {
         });
         next(&mut game);
         tsumokiri_passed(&mut game, Wind::East, "m1");
-        let yaku = hupai_of(&reply_from(&mut game, Wind::South, Reply::Hule));
-        assert!(yaku.contains(&HupaiName::Tianhu(Tianhu::Dihu)), "{yaku:?}");
+        let hupai = hupai_of(&reply_from(&mut game, Wind::South, Reply::Hule));
+        assert!(
+            hupai.contains(&HupaiName::Tianhu(Tianhu::Dihu)),
+            "{hupai:?}"
+        );
     }
 
     fn assert_invalid(game: &mut Game, wind: Wind, reply: Reply) {
@@ -1925,8 +1928,8 @@ mod tests {
         tsumokiri_passed(&mut game, Wind::North, "s7");
         tsumokiri_passed(&mut game, Wind::East, "p9");
         reply_from(&mut game, Wind::South, tsumokiri("z1"));
-        let yaku = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
-        assert!(!yaku.contains(&HupaiName::Yifa), "{yaku:?}");
+        let hupai = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
+        assert!(!hupai.contains(&HupaiName::Yifa), "{hupai:?}");
     }
 
     /// 一発がなくなること
@@ -1942,8 +1945,8 @@ mod tests {
         reply_from(&mut game, Wind::East, lizhi("m3"));
         reply_from(&mut game, Wind::South, Reply::Fulou(call("m123-")));
         reply_from(&mut game, Wind::South, from_hand("z1"));
-        let yaku = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
-        assert!(!yaku.contains(&HupaiName::Yifa), "{yaku:?}");
+        let hupai = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
+        assert!(!hupai.contains(&HupaiName::Yifa), "{hupai:?}");
     }
 
     /// 一発がなくなること
@@ -1962,8 +1965,8 @@ mod tests {
         reply_from(&mut game, Wind::South, Reply::Gang(gang_of("m4444")));
         next(&mut game);
         reply_from(&mut game, Wind::South, tsumokiri("z1"));
-        let yaku = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
-        assert!(!yaku.contains(&HupaiName::Yifa), "{yaku:?}");
+        let hupai = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
+        assert!(!hupai.contains(&HupaiName::Yifa), "{hupai:?}");
     }
 
     /// 国士無双十三面の聴牌の配牌。九種九牌を宣言できる。
@@ -2783,7 +2786,7 @@ mod tests {
 
     /// ハイテイ・ツモ
     #[test]
-    fn haidimoyue_is_a_yaku_for_an_open_shoupai() {
+    fn haidimoyue_is_a_hupai_for_an_open_shoupai() {
         let mut game = init_game(Param {
             shoupai: ["m123p456s789z4,z333=", "", "", ""],
             placed: &[(121, "z4")],

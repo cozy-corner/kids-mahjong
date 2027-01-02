@@ -16,24 +16,24 @@ const SIX: Fanshu = Fanshu::new(6).unwrap();
 pub(super) type FanshuList = Vec<(HupaiName, Fanshu)>;
 
 pub(super) fn pre_hupai(param: &HuleParam, win: Win) -> FanshuList {
-    let mut yaku = Vec::new();
+    let mut hupai = Vec::new();
     if let Some(lizhi) = &param.lizhi {
-        yaku.push(match lizhi.kind {
+        hupai.push(match lizhi.kind {
             LizhiKind::Single => (HupaiName::Lizhi, ONE),
             LizhiKind::Double => (HupaiName::DoubleLizhi, TWO),
         });
         if lizhi.yifa {
-            yaku.push((HupaiName::Yifa, ONE));
+            hupai.push((HupaiName::Yifa, ONE));
         }
     }
     match win {
-        Win::Haidimoyue => yaku.push((HupaiName::Haidi(Haidi::Haidimoyue), ONE)),
-        Win::Hedilaoyu(_) => yaku.push((HupaiName::Haidi(Haidi::Hedilaoyu), ONE)),
-        Win::Lingshang => yaku.push((HupaiName::Lingshang, ONE)),
-        Win::Qianggang(_) => yaku.push((HupaiName::Qianggang, ONE)),
+        Win::Haidimoyue => hupai.push((HupaiName::Haidi(Haidi::Haidimoyue), ONE)),
+        Win::Hedilaoyu(_) => hupai.push((HupaiName::Haidi(Haidi::Hedilaoyu), ONE)),
+        Win::Lingshang => hupai.push((HupaiName::Lingshang, ONE)),
+        Win::Qianggang(_) => hupai.push((HupaiName::Qianggang, ONE)),
         Win::Zimo | Win::Tianhu(_) | Win::Rong(_) => {}
     }
-    yaku
+    hupai
 }
 
 fn count<'a>(pai: impl Iterator<Item = &'a Pai>) -> Option<Fanshu> {
@@ -66,7 +66,7 @@ pub(super) fn post_hupai(pai: &[Pai], param: &HuleParam) -> FanshuList {
     ];
     counts
         .into_iter()
-        .filter_map(|(yaku, n)| Some((yaku, n?)))
+        .filter_map(|(hupai, n)| Some((hupai, n?)))
         .collect()
 }
 
@@ -169,8 +169,8 @@ pub(super) fn n_gangzi(mianzi: &[Mianzi]) -> usize {
         .count()
 }
 
-fn when(holds: bool, yaku: HupaiName, fanshu: Fanshu) -> Option<(HupaiName, Fanshu)> {
-    holds.then_some((yaku, fanshu))
+fn when(holds: bool, hupai: HupaiName, fanshu: Fanshu) -> Option<(HupaiName, Fanshu)> {
+    holds.then_some((hupai, fanshu))
 }
 
 fn beikou(mianzi: &[Mianzi]) -> usize {
@@ -224,11 +224,11 @@ pub(super) fn yiban_hupai(
         .any(|g| matches!(g.shape, Shape::Jiangpai(PaiKind::Zipai(h)) if h.is_sanyuanpai()));
 
     let zimo = completion == Completion::Zimo;
-    let mut yaku: FanshuList = when(menqian && zimo, HupaiName::Menqianqing, ONE)
+    let mut hupai: FanshuList = when(menqian && zimo, HupaiName::Menqianqing, ONE)
         .into_iter()
         .collect();
-    yaku.extend(fanpai(mianzi, param));
-    yaku.extend(
+    hupai.extend(fanpai(mianzi, param));
+    hupai.extend(
         [
             when(hudi.pinghu, HupaiName::Pinghu, ONE),
             when(
@@ -291,7 +291,7 @@ pub(super) fn yiban_hupai(
         .into_iter()
         .flatten(),
     );
-    yaku
+    hupai
 }
 
 pub(super) fn qidui_hupai(pai: &PaiSet, completion: Completion) -> FanshuList {
@@ -334,7 +334,7 @@ mod tests {
         }
     }
 
-    fn yaku_of(shoupai: &str, rong: Option<&str>) -> Option<Vec<(HupaiName, Value)>> {
+    fn hupai_of(shoupai: &str, rong: Option<&str>) -> Option<Vec<(HupaiName, Value)>> {
         let param = HuleParam::new(
             Rule::default(),
             Wind::East,
@@ -346,7 +346,7 @@ mod tests {
         .unwrap();
         let r = hule(&Shoupai::from_notation(shoupai).unwrap(), win(rong), &param).unwrap()?;
         Some(
-            r.yaku
+            r.hupai
                 .into_iter()
                 .filter(|(y, _)| *y != HupaiName::Baopai)
                 .collect(),
@@ -362,7 +362,7 @@ mod tests {
     }
 
     #[test]
-    fn yiban_hand_yaku() {
+    fn yiban_hupai_by_shape() {
         const WHITE: HupaiName = HupaiName::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::White));
         const GREEN: HupaiName = HupaiName::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::Green));
         let cases: &[(&str, Option<&str>, HanTable)] = &[
@@ -449,12 +449,12 @@ mod tests {
             ),
         ];
         for &(shoupai, rong, expected) in cases {
-            assert_eq!(yaku_of(shoupai, rong), fanshu(expected), "{shoupai}");
+            assert_eq!(hupai_of(shoupai, rong), fanshu(expected), "{shoupai}");
         }
     }
 
     #[test]
-    fn qidui_yaku() {
+    fn qidui_hupai_by_shape() {
         let cases: &[(&str, Option<&str>, HanTable)] = &[
             ("m115599p2233s8z22", Some("s8="), &[(HupaiName::Qiduizi, 2)]),
             (
@@ -484,7 +484,7 @@ mod tests {
             ),
         ];
         for &(shoupai, rong, expected) in cases {
-            assert_eq!(yaku_of(shoupai, rong), fanshu(expected), "{shoupai}");
+            assert_eq!(hupai_of(shoupai, rong), fanshu(expected), "{shoupai}");
         }
     }
 
@@ -501,8 +501,8 @@ mod tests {
     }
 
     #[test]
-    fn open_beikou_is_no_yaku() {
-        assert_eq!(yaku_of("m33455p111s33,s78-9", Some("m4=")), None);
-        assert_eq!(yaku_of("m223344p678s9,p678-", Some("s9=")), None);
+    fn open_beikou_is_no_hupai() {
+        assert_eq!(hupai_of("m33455p111s33,s78-9", Some("m4=")), None);
+        assert_eq!(hupai_of("m223344p678s9,p678-", Some("s9=")), None);
     }
 }

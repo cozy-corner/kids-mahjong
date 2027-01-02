@@ -385,7 +385,7 @@ pub fn msg(message: &Message, own: Wind) -> Msg {
                 fanshu,
                 damanguan,
                 defen: hule.result.defen,
-                hupai: hule.result.yaku.iter().map(hupai).collect(),
+                hupai: hule.result.hupai.iter().map(hupai).collect(),
                 fenpei: Wind::ALL.map(|wind| hule.result.fenpei[wind]),
                 hudi,
                 hudi_total,
@@ -420,13 +420,13 @@ fn point(point: RankPoint) -> String {
     }
 }
 
-fn hupai(&(yaku, value): &(CoreHupaiName, Value)) -> Hupai {
+fn hupai(&(name, value): &(CoreHupaiName, Value)) -> Hupai {
     let (fanshu, damanguan) = match value {
         Value::Fanshu(fanshu) => (Some(fanshu.get()), None),
         Value::Damanguan(multiple) => (None, Some(Damanguan::from(multiple).get())),
     };
     Hupai {
-        name: hupai_name(yaku),
+        name: hupai_name(name),
         fanshu,
         damanguan,
     }
@@ -459,9 +459,9 @@ fn hudi_row(row: &mahjong_core::HudiRow) -> HudiRow {
     }
 }
 
-fn hupai_name(yaku: CoreHupaiName) -> HupaiName {
+fn hupai_name(hupai: CoreHupaiName) -> HupaiName {
     use HupaiName as Name;
-    match yaku {
+    match hupai {
         CoreHupaiName::Lizhi => Name::Lizhi,
         CoreHupaiName::DoubleLizhi => Name::DoubleLizhi,
         CoreHupaiName::Yifa => Name::Yifa,

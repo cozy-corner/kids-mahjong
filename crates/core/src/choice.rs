@@ -696,7 +696,7 @@ mod tests {
 
     /// 役あり和了形の場合、和了できる / 役なし和了形の場合、和了できない
     #[test]
-    fn allow_hule_needs_a_yaku() {
+    fn allow_hule_needs_a_hupai() {
         let win = rong("z3", Relative::Next);
         let rule = Rule::default();
         assert!(hule_allowed(

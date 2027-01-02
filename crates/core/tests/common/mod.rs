@@ -100,7 +100,7 @@ struct RawHuleOutput {
 
 #[allow(dead_code)]
 pub struct HuleExpected {
-    pub yaku: Vec<(HupaiName, Value)>,
+    pub hupai: Vec<(HupaiName, Value)>,
     pub value: HuleValue,
     pub defen: i32,
     pub fenpei: Seats<i32>,
@@ -136,7 +136,7 @@ fn rong(s: &str) -> Rong {
     }
 }
 
-fn yaku(name: &str) -> Option<HupaiName> {
+fn hupai(name: &str) -> Option<HupaiName> {
     let winds = [
         ("東", Wind::East),
         ("南", Wind::South),
@@ -274,11 +274,11 @@ fn param(raw: &RawHuleParam) -> HuleParam {
 
 fn expected(raw: RawHuleOutput) -> HuleExpected {
     HuleExpected {
-        yaku: raw
+        hupai: raw
             .hupai
             .iter()
             .map(|h| {
-                let y = yaku(&h.name).unwrap_or_else(|| panic!("yaku {}", h.name));
+                let y = hupai(&h.name).unwrap_or_else(|| panic!("hupai {}", h.name));
                 (y, value(&h.fanshu))
             })
             .collect(),

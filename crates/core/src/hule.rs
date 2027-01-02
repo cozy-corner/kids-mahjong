@@ -90,7 +90,7 @@ pub enum HuleDetail {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HuleResult {
     /// 成立した役と、それぞれの翻・役満の倍数。通常の和了ではドラ・赤ドラ・裏ドラも含み、役満の和了では役満の役だけを含む。
-    pub yaku: Vec<(HupaiName, Value)>,
+    pub hupai: Vec<(HupaiName, Value)>,
     /// 翻と符の内訳、または役満の倍数。
     pub detail: HuleDetail,
     /// 和了者が受け取る基本の点数。積み棒・供託を含まない。
@@ -260,7 +260,7 @@ fn regular_result(
     param: &HuleParam,
 ) -> Option<HuleResult> {
     let rong = win.rong();
-    let (hand_yaku, hudi) = match reading {
+    let (hand_hupai, hudi) = match reading {
         Reading::Yiban(mianzi) => {
             let (hudi, parts) = hudi::get_hudi(
                 mianzi,
@@ -269,22 +269,22 @@ fn regular_result(
                 param.menfeng,
                 &param.rule,
             );
-            let yaku = hupai::yiban_hupai(mianzi, hudi, pai_set, win.completion(), param);
+            let hupai = hupai::yiban_hupai(mianzi, hudi, pai_set, win.completion(), param);
             let list = hudi::hudi_list(hudi.fu, &parts, mianzi, shoupai, hulepai, win.completion());
-            (yaku, list)
+            (hupai, list)
         }
         Reading::Qidui => (
             hupai::qidui_hupai(pai_set, win.completion()),
             HudiList::qiduizi(),
         ),
     };
-    let mut yaku = situational.clone();
-    yaku.extend(hand_yaku);
+    let mut hupai = situational.clone();
+    hupai.extend(hand_hupai);
     let total = add_fanshu(
-        sum_fanshu(yaku.iter().map(|&(_, n)| n))?,
+        sum_fanshu(hupai.iter().map(|&(_, n)| n))?,
         baopai.iter().map(|&(_, n)| n),
     );
-    yaku.extend(baopai.iter().copied());
+    hupai.extend(baopai.iter().copied());
     let defen = defen::get_defen(
         defen::Base::Fanshu {
             fanshu: total,
@@ -296,7 +296,7 @@ fn regular_result(
         param.jicun,
     );
     Some(HuleResult {
-        yaku: yaku
+        hupai: hupai
             .into_iter()
             .map(|(y, n)| (y, Value::Fanshu(n)))
             .collect(),
@@ -337,8 +337,8 @@ fn damanguan_result(
     } else {
         Damanguan::from(DamanguanMultiple::Single)
     };
-    let yaku: Vec<_> = std::iter::once(first).chain(rest).collect();
-    let baojia = yaku
+    let hupai: Vec<_> = std::iter::once(first).chain(rest).collect();
+    let baojia = hupai
         .iter()
         .filter(|_| rule.damanguan_baojia)
         .find_map(|&(y, n)| {
@@ -356,7 +356,7 @@ fn damanguan_result(
         param.jicun,
     );
     HuleResult {
-        yaku: yaku
+        hupai: hupai
             .into_iter()
             .map(|(y, n)| (y, Value::Damanguan(n)))
             .collect(),
@@ -668,12 +668,12 @@ mod tests {
         );
     }
 
-    fn yaku_of(h: &str, win: Win, param: &HuleParam) -> Vec<(HupaiName, Value)> {
-        hule(&shoupai(h), win, param).unwrap().unwrap().yaku
+    fn hupai_of(h: &str, win: Win, param: &HuleParam) -> Vec<(HupaiName, Value)> {
+        hule(&shoupai(h), win, param).unwrap().unwrap().hupai
     }
 
     #[test]
-    fn winning_without_yaku_is_no_win() {
+    fn winning_without_hupai_is_no_win() {
         let win = Win::Rong(rong("z3", Relative::Next));
         assert_eq!(
             hule(&shoupai("m123p456s789m11z33"), win, &param()),
@@ -683,7 +683,7 @@ mod tests {
         let r = hule(&shoupai("m123p456s789m11z33*"), win, &p)
             .unwrap()
             .unwrap();
-        assert_eq!(r.yaku, [(HupaiName::Lizhi, fanshu(1))]);
+        assert_eq!(r.hupai, [(HupaiName::Lizhi, fanshu(1))]);
         assert_eq!((r.value(), r.defen), (total(1, 40), 1300));
     }
 
@@ -722,7 +722,7 @@ mod tests {
         let h = shoupai("m2366p345678,s2-34");
         let win = Win::Rong(rong("m4", Relative::Next));
         let r = hule(&h, win, &param()).unwrap().unwrap();
-        assert_eq!(r.yaku, [(HupaiName::Duanyaojiu, fanshu(1))]);
+        assert_eq!(r.hupai, [(HupaiName::Duanyaojiu, fanshu(1))]);
         let closed_only = HuleParam {
             rule: Rule {
                 open_duanyao: false,
@@ -837,10 +837,10 @@ mod tests {
     }
 
     #[test]
-    fn win_situations_give_their_yaku() {
+    fn win_situations_give_their_hupai() {
         let p = param();
         assert_eq!(
-            yaku_of("m234p456s78z11s9,z3333", Win::Lingshang, &p),
+            hupai_of("m234p456s78z11s9,z3333", Win::Lingshang, &p),
             [
                 (HupaiName::Lingshang, fanshu(1)),
                 (HupaiName::Menqianqing, fanshu(1))
@@ -848,11 +848,11 @@ mod tests {
         );
         let m4 = rong("m4", Relative::Next);
         assert_eq!(
-            yaku_of("m23p456s789m11z333", Win::Qianggang(m4), &p),
+            hupai_of("m23p456s789m11z333", Win::Qianggang(m4), &p),
             [(HupaiName::Qianggang, fanshu(1))]
         );
         assert_eq!(
-            yaku_of("m23p456s789m11z333", Win::Hedilaoyu(m4), &p),
+            hupai_of("m23p456s789m11z333", Win::Hedilaoyu(m4), &p),
             [(HupaiName::Haidi(Haidi::Hedilaoyu), fanshu(1))]
         );
         assert_eq!(
@@ -868,7 +868,7 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(
-            r.yaku,
+            r.hupai,
             [
                 (HupaiName::Pinghu, fanshu(1)),
                 (HupaiName::Duanyaojiu, fanshu(1)),
@@ -880,7 +880,7 @@ mod tests {
     }
 
     #[test]
-    fn higher_reading_wins_among_yaku() {
+    fn higher_reading_wins_among_hupai() {
         const RED: HupaiName =
             HupaiName::Fanpai(FanpaiKind::Sanyuanpai(crate::hupai::Sanyuanpai::Red));
         let cases: [(&str, &str, HanTable, u8, i32); 6] = [
@@ -929,7 +929,7 @@ mod tests {
                 16000,
             ),
         ];
-        for (h, pai, yaku, fu, defen) in cases {
+        for (h, pai, hupai, fu, defen) in cases {
             let r = hule(
                 &shoupai(h),
                 Win::Rong(rong(pai, Relative::Across)),
@@ -937,9 +937,9 @@ mod tests {
             )
             .unwrap()
             .unwrap();
-            let sum = yaku.iter().map(|(_, n)| n).sum();
-            let yaku: Vec<_> = yaku.iter().map(|&(y, n)| (y, fanshu(n))).collect();
-            assert_eq!(r.yaku, yaku, "{h}");
+            let sum = hupai.iter().map(|(_, n)| n).sum();
+            let hupai: Vec<_> = hupai.iter().map(|&(y, n)| (y, fanshu(n))).collect();
+            assert_eq!(r.hupai, hupai, "{h}");
             assert_eq!((r.value(), r.defen), (total(sum, fu), defen), "{h}");
             assert_eq!(r.fenpei, Seats::from([0, defen, 0, -defen]), "{h}");
         }
@@ -960,13 +960,13 @@ mod tests {
     }
 
     #[test]
-    fn situational_and_dora_yaku() {
+    fn situational_and_dora_hupai() {
         let p = param_with(&["z4", "m4"], lizhi(LizhiKind::Double, true, &["z7", "p1"]));
         let r = hule(&shoupai("m055p456s789z111z5z5*"), Win::Haidimoyue, &p)
             .unwrap()
             .unwrap();
         assert_eq!(
-            r.yaku,
+            r.hupai,
             [
                 (HupaiName::DoubleLizhi, fanshu(2)),
                 (HupaiName::Yifa, fanshu(1)),
@@ -1031,14 +1031,14 @@ mod tests {
         h: &str,
         win: Win,
         param: &HuleParam,
-        yaku: &[(HupaiName, u8)],
+        hupai: &[(HupaiName, u8)],
         value: (u8, u8),
         defen: i32,
         fenpei: [i32; 4],
     ) {
         let r = hule(&shoupai(h), win, param).unwrap().unwrap();
-        let yaku: Vec<_> = yaku.iter().map(|&(y, n)| (y, fanshu(n))).collect();
-        assert_eq!(r.yaku, yaku);
+        let hupai: Vec<_> = hupai.iter().map(|&(y, n)| (y, fanshu(n))).collect();
+        assert_eq!(r.hupai, hupai);
         assert_eq!((r.value(), r.defen), (total(value.0, value.1), defen));
         assert_eq!(r.fenpei, Seats::from(fenpei));
     }
@@ -1254,7 +1254,7 @@ mod tests {
 
     /// 門前ならOK
     #[test]
-    fn closed_tanyao_is_a_yaku_without_open_tanyao() {
+    fn closed_tanyao_is_a_hupai_without_open_tanyao() {
         assert_scored(
             "m22555p234777s78",
             Win::Rong(rong("s6", Relative::Across)),
