@@ -1680,7 +1680,7 @@ mod tests {
         Reply::Dapai(dapai, kind)
     }
 
-    fn tsumokiri(name: &str) -> Reply {
+    fn moqie_reply(name: &str) -> Reply {
         dapai(name, DapaiFrom::Moqie, DapaiKind::Normal)
     }
 
@@ -1689,8 +1689,8 @@ mod tests {
     }
 
     /// `wind` の席がツモ切りし、ほかの席はそれを見送る。
-    fn tsumokiri_passed(game: &mut Game, wind: Wind, name: &str) -> Step {
-        reply_from(game, wind, tsumokiri(name));
+    fn moqie_passed(game: &mut Game, wind: Wind, name: &str) -> Step {
+        reply_from(game, wind, moqie_reply(name));
         next(game)
     }
 
@@ -1719,7 +1719,7 @@ mod tests {
         next(&mut game);
         reply_from(&mut game, Wind::East, lizhi("m9"));
         next(&mut game);
-        reply_from(&mut game, Wind::South, tsumokiri("z1"));
+        reply_from(&mut game, Wind::South, moqie_reply("z1"));
         reply_from(&mut game, Wind::East, Reply::Hule)
     }
 
@@ -1859,7 +1859,7 @@ mod tests {
         });
         drain(&mut game, 1);
         next(&mut game);
-        reply_from(&mut game, Wind::East, tsumokiri("z2"));
+        reply_from(&mut game, Wind::East, moqie_reply("z2"));
         let hupai = hupai_of(&reply_from(&mut game, Wind::West, Reply::Hule));
         assert!(
             hupai.contains(&HupaiName::Haidi(Haidi::Hedilaoyu)),
@@ -1892,7 +1892,7 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        tsumokiri_passed(&mut game, Wind::East, "m1");
+        moqie_passed(&mut game, Wind::East, "m1");
         let hupai = hupai_of(&reply_from(&mut game, Wind::South, Reply::Hule));
         assert!(
             hupai.contains(&HupaiName::Tianhu(Tianhu::Dihu)),
@@ -1927,11 +1927,11 @@ mod tests {
         next(&mut game);
         reply_from(&mut game, Wind::East, lizhi("m9"));
         next(&mut game);
-        tsumokiri_passed(&mut game, Wind::South, "s5");
-        tsumokiri_passed(&mut game, Wind::West, "s6");
-        tsumokiri_passed(&mut game, Wind::North, "s7");
-        tsumokiri_passed(&mut game, Wind::East, "p9");
-        reply_from(&mut game, Wind::South, tsumokiri("z1"));
+        moqie_passed(&mut game, Wind::South, "s5");
+        moqie_passed(&mut game, Wind::West, "s6");
+        moqie_passed(&mut game, Wind::North, "s7");
+        moqie_passed(&mut game, Wind::East, "p9");
+        reply_from(&mut game, Wind::South, moqie_reply("z1"));
         let hupai = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
         assert!(!hupai.contains(&HupaiName::Yifa), "{hupai:?}");
     }
@@ -1968,7 +1968,7 @@ mod tests {
         next(&mut game);
         reply_from(&mut game, Wind::South, Reply::Gang(gang_of("m4444")));
         next(&mut game);
-        reply_from(&mut game, Wind::South, tsumokiri("z1"));
+        reply_from(&mut game, Wind::South, moqie_reply("z1"));
         let hupai = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
         assert!(!hupai.contains(&HupaiName::Yifa), "{hupai:?}");
     }
@@ -1985,7 +1985,7 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, tsumokiri("m3"));
+        reply_from(&mut game, Wind::East, moqie_reply("m3"));
         reply_from(&mut game, Wind::South, Reply::Fulou(fulou_mianzi("m123-")));
         reply_from(&mut game, Wind::South, from_hand("z4"));
         next(&mut game);
@@ -2004,7 +2004,7 @@ mod tests {
         next(&mut game);
         reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m3333")));
         next(&mut game);
-        tsumokiri_passed(&mut game, Wind::East, "s5");
+        moqie_passed(&mut game, Wind::East, "s5");
         assert_invalid(&mut game, Wind::South, Reply::Daopai);
     }
 
@@ -2013,7 +2013,7 @@ mod tests {
         next(&mut game);
         let mut step = None;
         for (wind, name) in SEATS.into_iter().zip(dapai) {
-            step = Some(tsumokiri_passed(&mut game, wind, name));
+            step = Some(moqie_passed(&mut game, wind, name));
         }
         step.unwrap()
     }
@@ -2070,7 +2070,7 @@ mod tests {
     #[test]
     fn the_discard_after_a_jiagang_opens_the_gang_baopai() {
         let (mut game, _) = after_jiagang(Rule::default());
-        let step = reply_from(&mut game, Wind::East, tsumokiri("p9"));
+        let step = reply_from(&mut game, Wind::East, moqie_reply("p9"));
         assert!(has_kaigang(&step));
     }
 
@@ -2135,7 +2135,7 @@ mod tests {
         next(&mut game);
         reply_from(&mut game, Wind::East, dapai);
         next(&mut game);
-        reply_from(&mut game, Wind::South, tsumokiri("m4"));
+        reply_from(&mut game, Wind::South, moqie_reply("m4"));
         game
     }
 
@@ -2147,7 +2147,7 @@ mod tests {
             zimo: &["m1", "m4"],
             ..Param::default()
         });
-        let mut game = before_rong_on_m4(game, tsumokiri("m1"));
+        let mut game = before_rong_on_m4(game, moqie_reply("m1"));
         assert_invalid(&mut game, Wind::East, Reply::Hule);
     }
 
@@ -2160,7 +2160,7 @@ mod tests {
             ..Param::default()
         });
         ju(&mut game).neng_rong[Wind::East] = NengRong::Furiten;
-        let mut game = before_rong_on_m4(game, tsumokiri("z5"));
+        let mut game = before_rong_on_m4(game, moqie_reply("z5"));
         let step = reply_from(&mut game, Wind::East, Reply::Hule);
         assert_eq!(hule_of(&step).menfeng, Wind::East);
     }
@@ -2177,7 +2177,7 @@ mod tests {
         next(&mut game);
         reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m111+1")));
         next(&mut game);
-        reply_from(&mut game, Wind::East, tsumokiri("m4"));
+        reply_from(&mut game, Wind::East, moqie_reply("m4"));
         assert_invalid(&mut game, Wind::North, Reply::Hule);
     }
 
@@ -2210,7 +2210,7 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, tsumokiri("z1"));
+        reply_from(&mut game, Wind::East, moqie_reply("z1"));
         reply_from(&mut game, Wind::South, Reply::Hule);
         next(&mut game);
         assert_eq!(jushu_changbang(&game), (1, 0));
@@ -2253,8 +2253,8 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        tsumokiri_passed(&mut game, Wind::East, "m2");
-        reply_from(&mut game, Wind::South, tsumokiri("m1"));
+        moqie_passed(&mut game, Wind::East, "m2");
+        reply_from(&mut game, Wind::South, moqie_reply("m1"));
         set_reply(
             &mut game,
             [Reply::Hule, Reply::None, Reply::Hule, Reply::None],
@@ -2322,7 +2322,7 @@ mod tests {
         });
         drain(&mut game, 1);
         next(&mut game);
-        reply_from(&mut game, Wind::East, tsumokiri("z7"));
+        reply_from(&mut game, Wind::East, moqie_reply("z7"));
         let pingju = pingju_in(&set_reply(&mut game, daopai).delivered);
         next(&mut game);
         (pingju, jushu_changbang(&game).0)
@@ -2526,7 +2526,7 @@ mod tests {
         next(&mut game);
         let mut step = None;
         for (wind, name) in SEATS.into_iter().zip(["z1", "m1", "p2", "s2"]) {
-            step = Some(tsumokiri_passed(&mut game, wind, name));
+            step = Some(moqie_passed(&mut game, wind, name));
         }
         let pingju = pingju_in(&step.unwrap().delivered);
         assert_eq!(pingju.kind, PingjuKind::NagashiMangan);
@@ -2575,7 +2575,7 @@ mod tests {
     /// 東家が `name` をツモ切りした局面。
     fn after_the_dealers_dapai(mut game: Game, name: &str) -> Game {
         next(&mut game);
-        reply_from(&mut game, Wind::East, tsumokiri(name));
+        reply_from(&mut game, Wind::East, moqie_reply(name));
         game
     }
 
@@ -2742,7 +2742,7 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, tsumokiri("m5"));
+        reply_from(&mut game, Wind::East, moqie_reply("m5"));
         let first = set_reply(
             &mut game,
             [Reply::None, Reply::Hule, Reply::Hule, Reply::Hule],
@@ -2807,7 +2807,7 @@ mod tests {
         let mut game = with_shoupai(Wind::South, notation, &["m1", "z4"]);
         ju(&mut game).diyizimo = Diyizimo::No;
         next(&mut game);
-        tsumokiri_passed(&mut game, Wind::East, "m1");
+        moqie_passed(&mut game, Wind::East, "m1");
         let step = reply_from(&mut game, Wind::South, Reply::Hule);
         assert_eq!(hule_of(&step).menfeng, Wind::South);
     }
