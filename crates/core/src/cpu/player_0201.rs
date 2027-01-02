@@ -401,7 +401,7 @@ mod tests {
 
         fn after_zimo(own_shoupai: &str, zimo: &str) -> Table {
             let mut table = Table::new(own_shoupai);
-            table.draw(zimo);
+            table.zimo(zimo);
             table
         }
 
@@ -409,7 +409,7 @@ mod tests {
             self.player.on_message(message);
         }
 
-        fn draw(&mut self, s: &str) {
+        fn zimo(&mut self, s: &str) {
             self.feed(&zimo(OWN, Some(s)));
         }
 
@@ -561,7 +561,7 @@ mod tests {
     fn select_gang_not_against_a_lizhi_when_not_tenpai() {
         let mut table = Table::new("m123p456s578z1222");
         table.dapai(Wind::West, "z1", DapaiKind::Lizhi);
-        table.draw("z2");
+        table.zimo("z2");
         assert_eq!(table.cpu.select_gang(&table.player), None);
     }
 
@@ -571,14 +571,14 @@ mod tests {
             ..Table::with(Rule::default(), "m26789p24s2449z57", "z5")
         };
         let mut table = table;
-        table.draw("m4");
+        table.zimo("m4");
         assert_eq!(table.cpu.select_dapai(&table.player), hand_dapai("z5"));
     }
 
     #[test]
     fn select_dapai_the_cheaper_tile_among_equals() {
         let mut table = Table::with(Rule::default(), "m188p3346789s113", "z2");
-        table.draw("m0");
+        table.zimo("m0");
         assert_eq!(table.cpu.select_dapai(&table.player), hand_dapai("m1"));
     }
 
@@ -586,7 +586,7 @@ mod tests {
     fn select_dapai_folds_against_a_lizhi_when_two_shanten_or_more() {
         let mut table = Table::new("m23p456s578z11223");
         table.dapai(Wind::North, "p5", DapaiKind::Lizhi);
-        table.draw("z4");
+        table.zimo("z4");
         assert_eq!(table.cpu.select_dapai(&table.player), hand_dapai("p5"));
     }
 
@@ -594,7 +594,7 @@ mod tests {
     fn select_dapai_pushes_a_safe_enough_tile_when_one_shanten() {
         let mut table = Table::new("m123p456s578z1122");
         table.dapai(Wind::North, "p5", DapaiKind::Lizhi);
-        table.draw("z4");
+        table.zimo("z4");
         let (dapai, kind) = table.cpu.select_dapai(&table.player);
         assert_eq!(
             (dapai.pai, dapai.from, kind),
@@ -606,7 +606,7 @@ mod tests {
     fn select_dapai_does_not_push_a_dangerous_tile_when_one_shanten() {
         let mut table = Table::new("m1123p456s578z112");
         table.dapai(Wind::North, "p5", DapaiKind::Lizhi);
-        table.draw("z2");
+        table.zimo("z2");
         assert_eq!(table.cpu.select_dapai(&table.player), hand_dapai("p5"));
     }
 
@@ -614,7 +614,7 @@ mod tests {
     fn select_dapai_declares_lizhi_when_tenpai_against_a_lizhi() {
         let mut table = Table::new("m123p456s5789z112");
         table.dapai(Wind::North, "p5", DapaiKind::Lizhi);
-        table.draw("z2");
+        table.zimo("z2");
         assert_eq!(
             table.cpu.select_dapai(&table.player),
             (
