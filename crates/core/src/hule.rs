@@ -465,8 +465,8 @@ mod tests {
             .collect()
     }
 
-    fn row(item: HudiItem, fu: u8, pai: &str, winning: Option<usize>) -> Row {
-        (item, fu, pai.to_string(), winning)
+    fn row(item: HudiItem, fu: u8, pai: &str, hulepai: Option<usize>) -> Row {
+        (item, fu, pai.to_string(), hulepai)
     }
 
     fn rows_on_rong(h: &str, pai: &str) -> Vec<Row> {
