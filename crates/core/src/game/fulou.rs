@@ -28,7 +28,7 @@ pub(super) fn enter(
         panic!("ツモ牌か副露直後の牌がある");
     };
     ju.shoupai[menfeng] = fulou_shoupai(shoupai, fulou);
-    if matches!(fulou, Call::Daiminkan(_)) {
+    if matches!(fulou, Call::Daminggang(_)) {
         ju.gang = true;
         ju.n_gang = ju.n_gang.increment();
     }
@@ -46,7 +46,7 @@ pub(super) fn enter(
 impl Fulou {
     pub(super) fn is_valid(&self, shared: &Shared, id: PlayerId, reply: Reply) -> bool {
         let menfeng = self.ju.seating.menfeng(id);
-        if matches!(self.fulou, Call::Daiminkan(_)) || menfeng != self.lunban {
+        if matches!(self.fulou, Call::Daminggang(_)) || menfeng != self.lunban {
             return reply == Reply::None;
         }
         match reply {
@@ -60,7 +60,7 @@ impl Fulou {
 
     pub(super) fn next(self, shared: &mut Shared) -> Status {
         let Fulou { ju, lunban, fulou } = self;
-        if matches!(fulou, Call::Daiminkan(_)) {
+        if matches!(fulou, Call::Daminggang(_)) {
             return zimo::gangzimo(ju, lunban, fulou.into(), shared);
         }
         match ju.reply(shared, lunban) {

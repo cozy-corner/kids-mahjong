@@ -402,7 +402,7 @@ mod tests {
     }
 
     #[test]
-    fn the_tiles_of_a_daiminkan_are_counted_once() {
+    fn the_tiles_of_a_daminggang_are_counted_once() {
         let mut table = table();
         table.feed(&dapai(Wind::West, "s5", DapaiKind::Normal));
         table.feed(&fulou(OTHER, "s5505="));

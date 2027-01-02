@@ -73,7 +73,7 @@ impl OpenShoupai {
     fn fulou(&mut self, fulou: Call) {
         self.decrease_bingpai(match fulou {
             Call::Chi(_) | Call::Peng(_) => 2,
-            Call::Daiminkan(_) => 3,
+            Call::Daminggang(_) => 3,
         });
         self.melds.push(fulou.into());
         self.zimo = false;
@@ -469,7 +469,7 @@ mod tests {
         match Fulou::parse(s).unwrap() {
             Fulou::Chi(m) => Call::Chi(m),
             Fulou::Peng(m) => Call::Peng(m),
-            Fulou::Daiminkan(m) => Call::Daiminkan(m),
+            Fulou::Daminggang(m) => Call::Daminggang(m),
             m => panic!("副露ではない: {m}"),
         }
     }

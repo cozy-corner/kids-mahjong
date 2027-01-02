@@ -121,7 +121,7 @@ fn action_dapai(
 }
 
 fn action_fulou(strategy: &impl Strategy, player: &player::Player, fulou: &FulouMessage) -> Reply {
-    if fulou.menfeng != player.menfeng() || matches!(fulou.m, Call::Daiminkan(_)) {
+    if fulou.menfeng != player.menfeng() || matches!(fulou.m, Call::Daminggang(_)) {
         Reply::None
     } else {
         let (dapai, kind) = strategy.select_dapai(player);
@@ -375,7 +375,7 @@ mod tests {
     }
 
     #[test]
-    fn it_does_not_discard_after_its_own_daiminkan() {
+    fn it_does_not_discard_after_its_own_daminggang() {
         let mut cpu = cpu("m123p456s789z1112");
         act(&mut cpu, moqie_message(SOUTH, "z1"));
         assert_eq!(act(&mut cpu, fulou(OWN, "z1111+")), Reply::None);

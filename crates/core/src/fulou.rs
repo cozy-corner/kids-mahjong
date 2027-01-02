@@ -162,19 +162,19 @@ impl fmt::Display for Peng {
 
 /// 大明槓。他家の打牌と、手の内の3枚で作る同じ牌4枚のカン。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct Daiminkan {
+pub struct Daminggang {
     own: [Pai; 3],
     called: Pai,
     from: Relative,
 }
 
-impl Daiminkan {
+impl Daminggang {
     /// 大明槓を作る。`own` は手の内から出した3枚、`called` は取った牌、`from` はその相手。4枚が同じ牌種でなければ `ParseError::InvalidFulou`。
-    pub fn new(mut own: [Pai; 3], called: Pai, from: Relative) -> Result<Daiminkan, ParseError> {
+    pub fn new(mut own: [Pai; 3], called: Pai, from: Relative) -> Result<Daminggang, ParseError> {
         let all = [own[0], own[1], own[2], called];
         same_kind(&all)?;
         own.sort_unstable();
-        Ok(Daiminkan { own, called, from })
+        Ok(Daminggang { own, called, from })
     }
 
     /// 手の内から出した3枚。
@@ -193,7 +193,7 @@ impl Daiminkan {
     }
 }
 
-impl fmt::Display for Daiminkan {
+impl fmt::Display for Daminggang {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.called.kind().suit_letter())?;
         write_pai(f, &self.own)?;
@@ -269,7 +269,7 @@ pub enum Fulou {
     /// ポン。
     Peng(Peng),
     /// 大明槓。
-    Daiminkan(Daiminkan),
+    Daminggang(Daminggang),
     /// 加槓。
     Kakan(Kakan),
     /// 暗槓。
@@ -302,7 +302,7 @@ impl Fulou {
         match (symbol, before.as_slice(), after.as_slice()) {
             (None, &[a, b, c, d], []) => Ok(Fulou::Angang(Angang::new([a, b, c, d])?)),
             (Some(from), &[a, b, c, d], []) => {
-                Ok(Fulou::Daiminkan(Daiminkan::new([a, b, c], d, from)?))
+                Ok(Fulou::Daminggang(Daminggang::new([a, b, c], d, from)?))
             }
             (Some(from), &[a, b, c], rest @ ([] | [_])) if same_kind(&[a, b, c]).is_ok() => {
                 let peng = Peng::new([a, b], c, from)?;
@@ -338,7 +338,7 @@ impl Fulou {
         match self {
             Fulou::Chi(m) => FulouPai::Three([m.called, m.own[0], m.own[1]].map(Pai::from)),
             Fulou::Peng(m) => FulouPai::Three(m.pai()),
-            Fulou::Daiminkan(m) => FulouPai::Four([m.own[0], m.own[1], m.own[2], m.called]),
+            Fulou::Daminggang(m) => FulouPai::Four([m.own[0], m.own[1], m.own[2], m.called]),
             Fulou::Kakan(m) => {
                 let [a, b, c] = m.peng.pai();
                 FulouPai::Four([a, b, c, m.added])
@@ -356,7 +356,7 @@ pub enum Call {
     /// ポン。
     Peng(Peng),
     /// 大明槓。
-    Daiminkan(Daiminkan),
+    Daminggang(Daminggang),
 }
 
 impl From<Chi> for Call {
@@ -371,9 +371,9 @@ impl From<Peng> for Call {
     }
 }
 
-impl From<Daiminkan> for Call {
-    fn from(m: Daiminkan) -> Call {
-        Call::Daiminkan(m)
+impl From<Daminggang> for Call {
+    fn from(m: Daminggang) -> Call {
+        Call::Daminggang(m)
     }
 }
 
@@ -382,7 +382,7 @@ impl From<Call> for Fulou {
         match fulou {
             Call::Chi(m) => Fulou::Chi(m),
             Call::Peng(m) => Fulou::Peng(m),
-            Call::Daiminkan(m) => Fulou::Daiminkan(m),
+            Call::Daminggang(m) => Fulou::Daminggang(m),
         }
     }
 }
@@ -474,7 +474,7 @@ impl fmt::Display for Fulou {
         match self {
             Fulou::Chi(m) => m.fmt(f),
             Fulou::Peng(m) => m.fmt(f),
-            Fulou::Daiminkan(m) => m.fmt(f),
+            Fulou::Daminggang(m) => m.fmt(f),
             Fulou::Kakan(m) => m.fmt(f),
             Fulou::Angang(m) => m.fmt(f),
         }
@@ -517,7 +517,7 @@ mod tests {
     }
 
     #[test]
-    fn daiminkan_and_kakan_keep_the_red_tile_position() {
+    fn daminggang_and_kakan_keep_the_red_tile_position() {
         assert_ne!(Fulou::parse("m5550+"), Fulou::parse("m5505+"));
         assert_ne!(Fulou::parse("m555=0"), Fulou::parse("m555=5"));
         assert_eq!(Fulou::parse("m5505+").unwrap().to_string(), "m5505+");
@@ -587,13 +587,13 @@ mod tests {
 
     /// s0555- : 正常 => s5505-
     #[test]
-    fn the_red_tile_of_a_daiminkan_moves_before_the_called_tile() {
+    fn the_red_tile_of_a_daminggang_moves_before_the_called_tile() {
         assert_eq!(Fulou::parse("s0555-").unwrap().to_string(), "s5505-");
     }
 
     /// s0055- : 正常 => s5005-
     #[test]
-    fn two_red_tiles_of_a_daiminkan_are_ordered() {
+    fn two_red_tiles_of_a_daminggang_are_ordered() {
         assert_eq!(Fulou::parse("s0055-").unwrap().to_string(), "s5005-");
     }
 

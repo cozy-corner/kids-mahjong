@@ -1061,10 +1061,10 @@ mod tests {
         );
     }
 
-    fn daiminkan_order(rule: Rule) -> Vec<&'static str> {
+    fn daminggang_order(rule: Rule) -> Vec<&'static str> {
         let wall = wall(["", "m222p456s789z55m99z6", "", ""], &[(52, "m2")]);
-        let gang = Call::Daiminkan(
-            crate::fulou::Daiminkan::new([pai("m2"); 3], pai("m2"), Relative::Prev).unwrap(),
+        let gang = Call::Daminggang(
+            crate::fulou::Daminggang::new([pai("m2"); 3], pai("m2"), Relative::Prev).unwrap(),
         );
         let south: Behavior = Box::new(move |msg| match msg {
             Message::Dapai(dapai) if dapai.dapai.pai == pai("m2") => {
@@ -1100,7 +1100,7 @@ mod tests {
     #[test]
     fn a_delayed_kan_dora_opens_before_the_next_discard() {
         assert_eq!(
-            daiminkan_order(Rule::default()),
+            daminggang_order(Rule::default()),
             ["fulou", "gangzimo", "kaigang", "dapai"]
         );
     }
@@ -1113,7 +1113,7 @@ mod tests {
             ..Rule::default()
         };
         assert_eq!(
-            daiminkan_order(rule),
+            daminggang_order(rule),
             ["fulou", "kaigang", "gangzimo", "dapai"]
         );
     }
@@ -2589,7 +2589,7 @@ mod tests {
 
     /// カン(不正応答)
     #[test]
-    fn a_daiminkan_of_another_tile_is_rejected() {
+    fn a_daminggang_of_another_tile_is_rejected() {
         let game = with_shoupai(Wind::North, CAN_GANG_M1, &["m2"]);
         let mut game = after_the_dealers_dapai(game, "m2");
         assert_invalid(&mut game, Wind::North, Reply::Fulou(call("m1111+")));
@@ -2597,7 +2597,7 @@ mod tests {
 
     /// 5つめのカンができないこと
     #[test]
-    fn a_fifth_daiminkan_is_rejected() {
+    fn a_fifth_daminggang_is_rejected() {
         let mut game = with_shoupai(Wind::North, CAN_GANG_M1, &["m1"]);
         ju(&mut game).n_gang = NGang::new(4).unwrap();
         let mut game = after_the_dealers_dapai(game, "m1");

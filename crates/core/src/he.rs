@@ -42,7 +42,7 @@ impl He {
         let (kind, from) = match fulou {
             Call::Chi(chi) => (Pai::from(chi.called()).kind(), Relative::Prev),
             Call::Peng(peng) => (peng.pai()[0].kind(), peng.from()),
-            Call::Daiminkan(gang) => (gang.called().kind(), gang.from()),
+            Call::Daminggang(gang) => (gang.called().kind(), gang.from()),
         };
         let last = self.pai.last_mut().expect("河が空");
         assert_eq!(last.dapai.pai.kind(), kind, "直前の捨て牌と違う牌");
@@ -88,7 +88,7 @@ mod tests {
         match Fulou::parse(s).unwrap() {
             Fulou::Chi(m) => Call::Chi(m),
             Fulou::Peng(m) => Call::Peng(m),
-            Fulou::Daiminkan(m) => Call::Daiminkan(m),
+            Fulou::Daminggang(m) => Call::Daminggang(m),
             m => panic!("副露ではない: {m}"),
         }
     }

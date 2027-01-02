@@ -4,7 +4,7 @@ mod dapai;
 
 pub(crate) use dapai::{DapaiResult, try_dapai};
 
-use crate::fulou::{Chi, Daiminkan, Gang, Peng, Relative};
+use crate::fulou::{Chi, Daminggang, Gang, Peng, Relative};
 use crate::hule::{HuleParam, Jicun, Lizhi, LizhiKind, Rong, Win, hule, n_hule_mianzi};
 use crate::pai::{Pai, PaiKind, Zipai};
 use crate::rule::{LizhiAngang, Rule};
@@ -107,17 +107,17 @@ pub fn get_peng_mianzi(
 
 /// 他家の打牌 `pai` を大明槓する候補。ツモ牌か副露直後の牌があれば `None`。
 /// 山が尽きているか、槓が上限に達していれば、候補はない。
-pub fn get_daiminkan_mianzi(
+pub fn get_daminggang_mianzi(
     shoupai: &Shoupai,
     pai: Pai,
     from: Relative,
     paishu: Paishu,
     n_gang: NGang,
-) -> Option<Vec<Daiminkan>> {
+) -> Option<Vec<Daminggang>> {
     let Shoupai::WaitingZimo(shoupai) = shoupai else {
         return None;
     };
-    let mianzi = shoupai.get_daiminkan_mianzi(pai, from);
+    let mianzi = shoupai.get_daminggang_mianzi(pai, from);
     Some(if paishu.is_empty() || n_gang.is_max() {
         Vec::new()
     } else {
@@ -334,7 +334,7 @@ mod tests {
         match Fulou::parse(s).unwrap() {
             Fulou::Chi(m) => Call::Chi(m),
             Fulou::Peng(m) => Call::Peng(m),
-            Fulou::Daiminkan(m) => Call::Daiminkan(m),
+            Fulou::Daminggang(m) => Call::Daminggang(m),
             m => panic!("副露ではない: {m}"),
         }
     }
@@ -507,7 +507,7 @@ mod tests {
         );
         let other = shoupai("m1112p456s789z111");
         assert_eq!(
-            get_daiminkan_mianzi(&other, pai("z1"), Relative::Across, paishu(0), n_gang(0)),
+            get_daminggang_mianzi(&other, pai("z1"), Relative::Across, paishu(0), n_gang(0)),
             Some(Vec::new())
         );
     }
@@ -526,10 +526,10 @@ mod tests {
             Some(Vec::new())
         );
         let other = shoupai("m1112p456s789z111");
-        let daiminkan =
-            |n| get_daiminkan_mianzi(&other, pai("z1"), Relative::Across, paishu(1), n_gang(n));
-        assert_eq!(melds(&daiminkan(3).unwrap()), ["z1111="]);
-        assert_eq!(daiminkan(4), Some(Vec::new()));
+        let daminggang =
+            |n| get_daminggang_mianzi(&other, pai("z1"), Relative::Across, paishu(1), n_gang(n));
+        assert_eq!(melds(&daminggang(3).unwrap()), ["z1111="]);
+        assert_eq!(daminggang(4), Some(Vec::new()));
     }
 
     fn lizhi(rule: &Rule, notation: &str, paishu: u8, defen: i32) -> Vec<String> {

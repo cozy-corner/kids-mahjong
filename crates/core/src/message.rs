@@ -324,7 +324,7 @@ pub(crate) mod testing {
         match Fulou::parse(s).unwrap() {
             Fulou::Chi(m) => Call::Chi(m),
             Fulou::Peng(m) => Call::Peng(m),
-            Fulou::Daiminkan(m) => Call::Daiminkan(m),
+            Fulou::Daminggang(m) => Call::Daminggang(m),
             m => panic!("副露ではない: {m}"),
         }
     }

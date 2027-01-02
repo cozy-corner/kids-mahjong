@@ -3,7 +3,7 @@ use super::ju::{Fengpai, Ju, OTHERS};
 use super::pingju::no_shoupai;
 use super::{Shared, Status, Utterance, fulou, pingju, zimo};
 use crate::choice::{
-    DapaiResult, Diyizimo, NengRong, allow_no_daopai, get_chi_mianzi, get_daiminkan_mianzi,
+    DapaiResult, Diyizimo, NengRong, allow_no_daopai, get_chi_mianzi, get_daminggang_mianzi,
     get_peng_mianzi,
 };
 use crate::fulou::Fulou;
@@ -104,8 +104,8 @@ impl Dapai {
             }
             Reply::Fulou(Call::Peng(peng)) => get_peng_mianzi(shoupai, pai, from, paishu)
                 .is_some_and(|pengs| pengs.contains(&peng)),
-            Reply::Fulou(Call::Daiminkan(gang)) => {
-                get_daiminkan_mianzi(shoupai, pai, from, paishu, self.ju.n_gang)
+            Reply::Fulou(Call::Daminggang(gang)) => {
+                get_daminggang_mianzi(shoupai, pai, from, paishu, self.ju.n_gang)
                     .is_some_and(|mianzi| mianzi.contains(&gang))
             }
             Reply::Gang(_) | Reply::Dapai(..) => false,
@@ -156,7 +156,7 @@ impl Dapai {
         }
         for relative in OTHERS {
             let menfeng = lunban.shift(relative);
-            if let Reply::Fulou(fulou @ (Call::Peng(_) | Call::Daiminkan(_))) =
+            if let Reply::Fulou(fulou @ (Call::Peng(_) | Call::Daminggang(_))) =
                 ju.reply(shared, menfeng)
             {
                 let utterance = match fulou {

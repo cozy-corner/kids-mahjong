@@ -144,7 +144,7 @@ fn sum_fanshu(fanshu: impl IntoIterator<Item = Fanshu>) -> Option<Fanshu> {
 fn is_gang(fulou: &Fulou) -> bool {
     matches!(
         fulou,
-        Fulou::Daiminkan(_) | Fulou::Kakan(_) | Fulou::Angang(_)
+        Fulou::Daminggang(_) | Fulou::Kakan(_) | Fulou::Angang(_)
     )
 }
 

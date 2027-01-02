@@ -248,10 +248,10 @@ impl Strategy for Player0201 {
         }
 
         for gang in player
-            .get_daiminkan_mianzi(shoupai, pai, from)
+            .get_daminggang_mianzi(shoupai, pai, from)
             .unwrap_or_default()
         {
-            let fulou = Call::Daiminkan(gang);
+            let fulou = Call::Daminggang(gang);
             if self.xiangting(
                 player,
                 &suanpai,
@@ -519,14 +519,14 @@ mod tests {
     }
 
     #[test]
-    fn select_fulou_daiminkan_when_the_shanten_stays() {
+    fn select_fulou_daminggang_when_the_shanten_stays() {
         let mut table = Table::new("m123p456s58z11123");
         table.dapai(Wind::West, "z1", DapaiKind::Normal);
         assert_eq!(table.select_fulou(Wind::West, "z1"), Some(call("z1111=")));
     }
 
     #[test]
-    fn select_fulou_not_daiminkan_without_a_hupai() {
+    fn select_fulou_not_daminggang_without_a_hupai() {
         let mut table = Table::new("m123p456s58z12223");
         table.dapai(Wind::West, "z2", DapaiKind::Normal);
         assert_eq!(table.select_fulou(Wind::West, "z2"), None);

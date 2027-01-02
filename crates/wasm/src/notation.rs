@@ -568,7 +568,7 @@ pub fn reply(reply: &Reply) -> Result<mahjong_core::Reply, ParseError> {
         Reply::Fulou { fulou } => Core::Fulou(match Fulou::parse(fulou)? {
             Fulou::Chi(m) => Call::Chi(m),
             Fulou::Peng(m) => Call::Peng(m),
-            Fulou::Daiminkan(m) => Call::Daiminkan(m),
+            Fulou::Daminggang(m) => Call::Daminggang(m),
             _ => return Err(ParseError::InvalidFulou),
         }),
         Reply::Dapai { dapai } => {

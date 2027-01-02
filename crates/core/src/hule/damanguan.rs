@@ -142,7 +142,7 @@ fn called_zipai(fulou: &Fulou) -> Option<(Zipai, Option<Relative>)> {
     let (pai, from) = match fulou {
         Fulou::Chi(_) => return None,
         Fulou::Peng(m) => (m.pai()[0], Some(m.from())),
-        Fulou::Daiminkan(m) => (m.called(), Some(m.from())),
+        Fulou::Daminggang(m) => (m.called(), Some(m.from())),
         Fulou::Kakan(m) => (m.added(), Some(m.peng().from())),
         Fulou::Angang(m) => (m.pai()[0], None),
     };
