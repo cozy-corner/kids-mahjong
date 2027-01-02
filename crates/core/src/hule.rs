@@ -264,24 +264,24 @@ fn regular_result(
         Reading::Yiban(mianzi) => {
             let (hudi, parts) = hudi::get_hudi(
                 mianzi,
-                hule_kind.completion(),
+                hule_kind.hule_from(),
                 param.zhuangfeng,
                 param.menfeng,
                 &param.rule,
             );
-            let hupai = hupai::yiban_hupai(mianzi, hudi, pai_set, hule_kind.completion(), param);
+            let hupai = hupai::yiban_hupai(mianzi, hudi, pai_set, hule_kind.hule_from(), param);
             let list = hudi::hudi_list(
                 hudi.fu,
                 &parts,
                 mianzi,
                 shoupai,
                 hulepai,
-                hule_kind.completion(),
+                hule_kind.hule_from(),
             );
             (hupai, list)
         }
         Reading::Qidui => (
-            hupai::qidui_hupai(pai_set, hule_kind.completion()),
+            hupai::qidui_hupai(pai_set, hule_kind.hule_from()),
             HudiList::qiduizi(),
         ),
     };

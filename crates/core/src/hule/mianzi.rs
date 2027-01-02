@@ -1,4 +1,4 @@
-use super::param::Completion;
+use super::param::HuleFrom;
 use crate::fulou::Fulou;
 use crate::pai::{NPai, PaiKind, Rank, Suit, Zipai};
 use crate::shoupai::PaiCounts;
@@ -91,8 +91,8 @@ impl Mianzi {
         }
     }
 
-    pub(super) fn is_ankezi(&self, completion: Completion) -> bool {
-        let completed_by_rong = self.wait.is_some() && completion == Completion::Rong;
+    pub(super) fn is_ankezi(&self, hule_from: HuleFrom) -> bool {
+        let completed_by_rong = self.wait.is_some() && hule_from == HuleFrom::Rong;
         self.shape.kezi().is_some() && self.exposure == Exposure::Concealed && !completed_by_rong
     }
 }

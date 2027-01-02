@@ -37,16 +37,16 @@ pub enum Hule {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Completion {
+pub(crate) enum HuleFrom {
     Zimo,
     Rong,
 }
 
 impl Hule {
-    pub(crate) fn completion(self) -> Completion {
+    pub(crate) fn hule_from(self) -> HuleFrom {
         match self.rong() {
-            Some(_) => Completion::Rong,
-            None => Completion::Zimo,
+            Some(_) => HuleFrom::Rong,
+            None => HuleFrom::Zimo,
         }
     }
 
