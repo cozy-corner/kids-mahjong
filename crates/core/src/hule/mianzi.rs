@@ -171,9 +171,9 @@ fn add_hulepai(mianzi: &[Mianzi], hulepai: PaiKind) -> Vec<Vec<Mianzi>> {
             continue;
         }
         if let Some(wait) = g.shape.wait(hulepai) {
-            let mut won = mianzi.to_vec();
-            won[i].wait = Some(wait);
-            out.push(won);
+            let mut with_hulepai = mianzi.to_vec();
+            with_hulepai[i].wait = Some(wait);
+            out.push(with_hulepai);
         }
     }
     out
