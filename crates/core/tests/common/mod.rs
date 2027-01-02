@@ -235,7 +235,7 @@ fn hule_kind(rongpai: Option<&str>, h: &RawHupaiFlags) -> Hule {
         (Some(r), false, false, 0) => Hule::Rong(r),
         (Some(r), false, true, 0) => Hule::Qianggang(r),
         (Some(r), false, false, 2) => Hule::Hedilaoyu(r),
-        _ => panic!("hule_kind situation {rongpai:?}"),
+        _ => panic!("hule situation {rongpai:?}"),
     }
 }
 
