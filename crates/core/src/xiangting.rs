@@ -303,7 +303,7 @@ pub fn tingpai(shoupai: &WaitingZimo) -> Vec<Pai> {
 mod tests {
     use super::*;
     use crate::shoupai::Shoupai;
-    use crate::shoupai::testing::waiting_zimo;
+    use crate::shoupai::testing::{self, waiting_zimo};
 
     fn shoupai(s: &str) -> Shoupai {
         Shoupai::from_notation(s).unwrap()
@@ -400,6 +400,15 @@ mod tests {
         assert_eq!(xiangting(&shoupai("m19p19s19z1234567")), sh(0));
         assert_eq!(xiangting(&shoupai("m1188p288s05z1177")), sh(0));
         assert_eq!(xiangting(&shoupai("m123p456s789z2,z111=")), sh(0));
+    }
+
+    #[test]
+    fn a_complete_shoupai_right_after_fulou_is_tingpai() {
+        assert_eq!(xiangting(&shoupai("m123p456s789z22,z111=,")), sh(0));
+        assert_eq!(
+            xiangting(&testing::after_fulou("m123p456s789z22,z111=,")),
+            sh(0)
+        );
     }
 
     #[test]

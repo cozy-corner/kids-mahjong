@@ -675,6 +675,13 @@ mod tests {
     }
 
     #[test]
+    fn xiangting_of_a_complete_shoupai_right_after_fulou() {
+        let table = Table::new("m123p456s789z1123");
+        assert_eq!(table.xiangting("m123p456s789z22,z111=,"), finite(0));
+        assert_eq!(table.xiangting("m234p567s22,m678-,p345-,"), finite(0));
+    }
+
+    #[test]
     fn xiangting_without_open_tanyao() {
         let rule = Rule {
             open_duanyao: false,
