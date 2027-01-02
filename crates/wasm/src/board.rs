@@ -144,7 +144,7 @@ mod tests {
             menfeng,
             dapai: Dapai {
                 pai: pai(s),
-                from: DapaiFrom::Drawn,
+                from: DapaiFrom::Moqie,
             },
             kind: DapaiKind::Normal,
         })
@@ -204,7 +204,7 @@ mod tests {
             menfeng: Wind::East,
             dapai: Dapai {
                 pai: pai("z5"),
-                from: DapaiFrom::Hand,
+                from: DapaiFrom::Shouqie,
             },
             kind: DapaiKind::Normal,
         }));

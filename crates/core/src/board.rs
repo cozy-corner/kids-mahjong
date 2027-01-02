@@ -634,7 +634,7 @@ mod tests {
     fn qipai_resets_the_previous_deal() {
         let mut board = init_board();
         zimo(&mut board, OWN, "m1");
-        dapai(&mut board, OWN, "m1", DapaiFrom::Drawn, DapaiKind::Normal);
+        dapai(&mut board, OWN, "m1", DapaiFrom::Moqie, DapaiKind::Normal);
         board.apply(&Message::Qipai(qipai(OWN_SHOUPAI)));
         assert_eq!(board.he(OWN).iter().count(), 0);
         assert_eq!(board.lunban(), None);
@@ -676,7 +676,7 @@ mod tests {
     fn zimo_after_lizhi_declaration_establishes_lizhi() {
         let mut board = init_board();
         zimo(&mut board, OWN, "m1");
-        dapai(&mut board, OWN, "m1", DapaiFrom::Drawn, DapaiKind::Lizhi);
+        dapai(&mut board, OWN, "m1", DapaiFrom::Moqie, DapaiKind::Lizhi);
         assert_eq!(defen(&board), [20000, 30000, 36000, 10000]);
         zimo(&mut board, Wind::South, "");
         assert_eq!(defen(&board), [20000, 30000, 36000, 9000]);
@@ -688,11 +688,11 @@ mod tests {
     fn dapai_leaves_shoupai_and_goes_to_river() {
         let mut board = init_board();
         zimo(&mut board, OWN, "m1");
-        dapai(&mut board, OWN, "m1", DapaiFrom::Drawn, DapaiKind::Normal);
+        dapai(&mut board, OWN, "m1", DapaiFrom::Moqie, DapaiKind::Normal);
         assert_eq!(board.shoupai(), &shoupai(OWN_SHOUPAI));
         let he: Vec<_> = board.he(OWN).iter().collect();
         assert_eq!(he.len(), 1);
-        assert_eq!(he[0].dapai, dapai_of("m1", DapaiFrom::Drawn));
+        assert_eq!(he[0].dapai, dapai_of("m1", DapaiFrom::Moqie));
         assert_eq!(board.open_shoupai(OWN).bingpai(), 13);
     }
 
@@ -701,7 +701,13 @@ mod tests {
         let mut board = init_board();
         let south = Wind::South;
         zimo(&mut board, south, "");
-        dapai(&mut board, south, "p1", DapaiFrom::Hand, DapaiKind::Normal);
+        dapai(
+            &mut board,
+            south,
+            "p1",
+            DapaiFrom::Shouqie,
+            DapaiKind::Normal,
+        );
         assert!(board.he_len_at_lizhi(south).is_none());
 
         zimo(&mut board, Wind::West, "");
@@ -709,7 +715,7 @@ mod tests {
             &mut board,
             Wind::West,
             "p2",
-            DapaiFrom::Hand,
+            DapaiFrom::Shouqie,
             DapaiKind::Lizhi,
         );
         zimo(&mut board, Wind::North, "");
@@ -717,7 +723,7 @@ mod tests {
             &mut board,
             Wind::North,
             "p3",
-            DapaiFrom::Hand,
+            DapaiFrom::Shouqie,
             DapaiKind::Normal,
         );
 
@@ -736,7 +742,7 @@ mod tests {
             &mut board,
             Wind::South,
             "p4",
-            DapaiFrom::Drawn,
+            DapaiFrom::Moqie,
             DapaiKind::Lizhi,
         );
         assert_eq!(board.he(Wind::South).iter().count(), 1);
@@ -749,7 +755,7 @@ mod tests {
     fn fulou_takes_the_discard_and_moves_turn() {
         let mut board = init_board();
         zimo(&mut board, OWN, "m1");
-        dapai(&mut board, OWN, "m1", DapaiFrom::Drawn, DapaiKind::Normal);
+        dapai(&mut board, OWN, "m1", DapaiFrom::Moqie, DapaiKind::Normal);
         fulou(&mut board, Wind::West, "m111=");
         let he: Vec<_> = board.he(OWN).iter().collect();
         assert_eq!(he[0].called_from, Some(crate::Relative::Across));
@@ -769,7 +775,7 @@ mod tests {
             &mut board,
             Wind::South,
             "m1",
-            DapaiFrom::Drawn,
+            DapaiFrom::Moqie,
             DapaiKind::Normal,
         );
         fulou(&mut board, OWN, "m111-");
@@ -780,7 +786,7 @@ mod tests {
     fn fulou_after_lizhi_declaration_establishes_lizhi() {
         let mut board = init_board();
         zimo(&mut board, OWN, "m1");
-        dapai(&mut board, OWN, "m1", DapaiFrom::Drawn, DapaiKind::Lizhi);
+        dapai(&mut board, OWN, "m1", DapaiFrom::Moqie, DapaiKind::Lizhi);
         fulou(&mut board, Wind::West, "m111=");
         assert_eq!(defen(&board), [20000, 30000, 36000, 9000]);
         assert_eq!(jicun(&board).lizhibang, 5);
@@ -808,7 +814,7 @@ mod tests {
             &mut board,
             Wind::South,
             "p4",
-            DapaiFrom::Drawn,
+            DapaiFrom::Moqie,
             DapaiKind::Normal,
         );
         fulou(&mut board, Wind::West, "p444-");
@@ -816,7 +822,7 @@ mod tests {
             &mut board,
             Wind::West,
             "s1",
-            DapaiFrom::Hand,
+            DapaiFrom::Shouqie,
             DapaiKind::Normal,
         );
         zimo(&mut board, Wind::West, "");
@@ -862,7 +868,7 @@ mod tests {
             &mut board,
             Wind::South,
             "p4",
-            DapaiFrom::Drawn,
+            DapaiFrom::Moqie,
             DapaiKind::Normal,
         );
         board.apply(&hule(
@@ -885,7 +891,7 @@ mod tests {
             &mut board,
             Wind::South,
             "p4",
-            DapaiFrom::Drawn,
+            DapaiFrom::Moqie,
             DapaiKind::Normal,
         );
         board.apply(&hule(
@@ -924,7 +930,7 @@ mod tests {
     fn pingju_after_lizhi_declaration_establishes_lizhi() {
         let mut board = init_board();
         zimo(&mut board, OWN, "m1");
-        dapai(&mut board, OWN, "m1", DapaiFrom::Drawn, DapaiKind::Lizhi);
+        dapai(&mut board, OWN, "m1", DapaiFrom::Moqie, DapaiKind::Lizhi);
         board.apply(&pingju(
             PingjuKind::Exhaustive,
             [None, None, None, None],
@@ -938,7 +944,7 @@ mod tests {
     fn triple_ron_does_not_establish_lizhi() {
         let mut board = init_board();
         zimo(&mut board, OWN, "m1");
-        dapai(&mut board, OWN, "m1", DapaiFrom::Drawn, DapaiKind::Lizhi);
+        dapai(&mut board, OWN, "m1", DapaiFrom::Moqie, DapaiKind::Lizhi);
         board.apply(&pingju(
             PingjuKind::TripleRong,
             [None, None, None, None],
@@ -971,7 +977,7 @@ mod tests {
             &mut board,
             Wind::West,
             "p4",
-            DapaiFrom::Drawn,
+            DapaiFrom::Moqie,
             DapaiKind::Normal,
         );
         board.apply(&hule(
@@ -992,7 +998,7 @@ mod tests {
             &mut board,
             Wind::West,
             "p4",
-            DapaiFrom::Drawn,
+            DapaiFrom::Moqie,
             DapaiKind::Normal,
         );
         board.apply(&hule(
@@ -1014,7 +1020,7 @@ mod tests {
             &mut board,
             Wind::South,
             "p4",
-            DapaiFrom::Drawn,
+            DapaiFrom::Moqie,
             DapaiKind::Normal,
         );
         board.apply(&hule(
@@ -1042,7 +1048,7 @@ mod tests {
             &mut board,
             Wind::South,
             "p4",
-            DapaiFrom::Drawn,
+            DapaiFrom::Moqie,
             DapaiKind::Normal,
         );
         board.apply(&hule(

@@ -414,7 +414,7 @@ mod tests {
         }
 
         fn dapai(&mut self, menfeng: Wind, s: &str, kind: DapaiKind) {
-            self.feed(&testing::dapai(menfeng, s, DapaiFrom::Hand, kind));
+            self.feed(&testing::dapai(menfeng, s, DapaiFrom::Shouqie, kind));
         }
 
         fn xiangting(&self, notation: &str) -> HupaiXiangting {
@@ -444,7 +444,7 @@ mod tests {
         (
             Dapai {
                 pai: pai(s),
-                from: DapaiFrom::Hand,
+                from: DapaiFrom::Shouqie,
             },
             DapaiKind::Normal,
         )
@@ -598,7 +598,7 @@ mod tests {
         let (dapai, kind) = table.cpu.select_dapai(&table.player);
         assert_eq!(
             (dapai.pai, dapai.from, kind),
-            (pai("z4"), DapaiFrom::Drawn, DapaiKind::Normal)
+            (pai("z4"), DapaiFrom::Moqie, DapaiKind::Normal)
         );
     }
 
@@ -620,7 +620,7 @@ mod tests {
             (
                 Dapai {
                     pai: pai("s5"),
-                    from: DapaiFrom::Hand
+                    from: DapaiFrom::Shouqie
                 },
                 DapaiKind::Lizhi
             )

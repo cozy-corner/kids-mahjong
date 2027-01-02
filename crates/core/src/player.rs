@@ -320,7 +320,7 @@ mod tests {
     }
 
     fn hand_dapai(menfeng: Wind, s: &str) -> Message {
-        dapai(menfeng, s, DapaiFrom::Hand, DapaiKind::Normal)
+        dapai(menfeng, s, DapaiFrom::Shouqie, DapaiKind::Normal)
     }
 
     /// 席1が自席。起家も席1で、`jushu` が0なら門風は東。
@@ -388,7 +388,7 @@ mod tests {
             &mut player,
             &[
                 zimo(OWN, Some("z5")),
-                dapai(OWN, "z5", DapaiFrom::Drawn, DapaiKind::Normal),
+                dapai(OWN, "z5", DapaiFrom::Moqie, DapaiKind::Normal),
             ],
         );
         assert_eq!(player.shoupai().to_notation(), "m123p456s789z1234");
@@ -405,7 +405,7 @@ mod tests {
             &mut player,
             &[
                 zimo(own, Some("z5")),
-                dapai(own, "z5", DapaiFrom::Drawn, DapaiKind::Normal),
+                dapai(own, "z5", DapaiFrom::Moqie, DapaiKind::Normal),
             ],
         );
         assert_eq!(player.diyizimo(), Diyizimo::No);
@@ -418,7 +418,7 @@ mod tests {
             &mut player,
             &[
                 zimo(OWN, Some("p0")),
-                dapai(OWN, "p0", DapaiFrom::Drawn, DapaiKind::Normal),
+                dapai(OWN, "p0", DapaiFrom::Moqie, DapaiKind::Normal),
             ],
         );
         assert_eq!(player.neng_rong(), NengRong::Furiten);
@@ -433,7 +433,7 @@ mod tests {
             &mut player,
             &[
                 zimo(OWN, Some("z3")),
-                dapai(OWN, "z3", DapaiFrom::Drawn, DapaiKind::Normal),
+                dapai(OWN, "z3", DapaiFrom::Moqie, DapaiKind::Normal),
             ],
         );
         assert_eq!(player.neng_rong(), NengRong::Yes);
@@ -447,7 +447,7 @@ mod tests {
             &mut player,
             &[
                 zimo(OWN, Some("z3")),
-                dapai(OWN, "z3", DapaiFrom::Drawn, DapaiKind::Lizhi),
+                dapai(OWN, "z3", DapaiFrom::Moqie, DapaiKind::Lizhi),
             ],
         );
         assert_eq!(player.neng_rong(), NengRong::Yes);
@@ -462,7 +462,7 @@ mod tests {
             &mut player,
             &[
                 zimo(OWN, Some("z3")),
-                dapai(OWN, "z3", DapaiFrom::Drawn, DapaiKind::Normal),
+                dapai(OWN, "z3", DapaiFrom::Moqie, DapaiKind::Normal),
             ],
         );
         assert_eq!(player.neng_rong(), NengRong::Furiten);
@@ -575,7 +575,7 @@ mod tests {
             &mut furiten,
             &[
                 zimo(OWN, Some("p0")),
-                dapai(OWN, "p0", DapaiFrom::Drawn, DapaiKind::Normal),
+                dapai(OWN, "p0", DapaiFrom::Moqie, DapaiKind::Normal),
             ],
         );
         assert_eq!(furiten.neng_rong(), NengRong::Furiten);
@@ -590,7 +590,7 @@ mod tests {
         feed(
             &mut player,
             &[
-                dapai(OWN, "m2", DapaiFrom::Drawn, DapaiKind::Normal),
+                dapai(OWN, "m2", DapaiFrom::Moqie, DapaiKind::Normal),
                 zimo(OWN, Some("m3")),
             ],
         );

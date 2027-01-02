@@ -153,7 +153,7 @@ mod tests {
         }
 
         fn dapai(&mut self, menfeng: Wind, s: &str, kind: DapaiKind) {
-            self.feed(&testing::dapai(menfeng, s, DapaiFrom::Hand, kind));
+            self.feed(&testing::dapai(menfeng, s, DapaiFrom::Shouqie, kind));
         }
     }
 
@@ -163,7 +163,7 @@ mod tests {
     }
 
     fn from_hand(s: &str) -> (Pai, DapaiFrom, DapaiKind) {
-        (pai(s), DapaiFrom::Hand, DapaiKind::Normal)
+        (pai(s), DapaiFrom::Shouqie, DapaiKind::Normal)
     }
 
     fn rong(s: &str) -> Rong {
@@ -269,7 +269,7 @@ mod tests {
         table.zimo("z4");
         assert_eq!(
             selected(&table),
-            (pai("z4"), DapaiFrom::Drawn, DapaiKind::Normal)
+            (pai("z4"), DapaiFrom::Moqie, DapaiKind::Normal)
         );
     }
 
@@ -288,7 +288,7 @@ mod tests {
         table.zimo("z2");
         assert_eq!(
             selected(&table),
-            (pai("s5"), DapaiFrom::Hand, DapaiKind::Lizhi)
+            (pai("s5"), DapaiFrom::Shouqie, DapaiKind::Lizhi)
         );
     }
 
