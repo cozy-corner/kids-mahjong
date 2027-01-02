@@ -368,7 +368,7 @@ mod tests {
     }
 
     #[test]
-    fn a_draw_updates_the_shoupai_and_only_a_lingshang_draw_counts_a_kan() {
+    fn a_draw_updates_the_shoupai_and_only_a_lingshang_draw_counts_a_gang() {
         let mut player = player(0, "m123p456s789z1234");
         player.on_message(&zimo(OWN, Some("z5")));
         assert_eq!(player.shoupai().to_notation(), "m123p456s789z12345");
@@ -509,7 +509,7 @@ mod tests {
     }
 
     #[test]
-    fn a_kan_ends_the_first_round_of_draws() {
+    fn a_gang_ends_the_first_round_of_draws() {
         let mut player = player(1, "m123p456s789z1234");
         player.on_message(&gang(OTHER, "m9999"));
         assert_eq!(player.diyizimo(), Diyizimo::No);

@@ -318,7 +318,7 @@ mod tests {
     }
 
     #[test]
-    fn no_kan_is_offered_after_four_kans() {
+    fn no_gang_is_offered_after_four_gangs() {
         let mut player = dealt(Rule::default(), "m123p456s789z1112");
         for _ in 0..4 {
             player.on_message(&Message::Gangzimo(Zimo {
@@ -356,7 +356,7 @@ mod tests {
     }
 
     #[test]
-    fn an_added_kan_can_be_robbed() {
+    fn an_added_gang_can_be_robbed() {
         let mut player = dealt(Rule::default(), "m23p456s789z11122");
         let peng = peng("m444=");
         let jiagang = jiagang("m444=4");

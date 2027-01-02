@@ -2448,7 +2448,7 @@ mod tests {
 
     /// 加槓できるメンツが複数の場合 / 暗槓と加槓が同時にできる場合
     #[test]
-    fn get_gang_mianzi_lists_several_kans() {
+    fn get_gang_mianzi_lists_several_gangs() {
         assert_eq!(
             own_gang("m1p4s789z123,m111+,p444="),
             canon(&["m111+1", "p444=4"])
@@ -2557,7 +2557,7 @@ mod tests {
 
     /// 副露面子を正規化してインスタンスを生成すること(カン)
     #[test]
-    fn a_kan_in_a_shoupai_is_normalized() {
+    fn a_gang_in_a_shoupai_is_normalized() {
         for (given, want) in [
             ("s0555=", "s5505="),
             ("s0050=", "s5000="),

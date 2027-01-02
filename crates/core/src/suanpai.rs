@@ -413,7 +413,7 @@ mod tests {
     }
 
     #[test]
-    fn the_tiles_of_a_kan_are_counted_once() {
+    fn the_tiles_of_a_gang_are_counted_once() {
         let mut own = table_with("s5550z555566667");
         own.feed(&zimo(OWN, Some("z2")));
         own.feed(&gang(OWN, "s5550"));

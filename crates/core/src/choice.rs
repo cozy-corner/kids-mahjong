@@ -360,7 +360,7 @@ mod tests {
         candidates.iter().map(T::to_string).collect()
     }
 
-    fn kans(candidates: &[Gang]) -> Vec<String> {
+    fn gangs(candidates: &[Gang]) -> Vec<String> {
         candidates
             .iter()
             .map(|&k| Fulou::from(k).to_string())
@@ -491,7 +491,7 @@ mod tests {
             let rule = rule_with(|r| r.lizhi_angang = level);
             for (h, expected) in cases.iter().zip(expected) {
                 let found = get_gang_mianzi(&rule, h, paishu(1), n_gang(0)).unwrap();
-                assert_eq!(kans(&found), expected, "{level:?} {}", h.to_notation());
+                assert_eq!(gangs(&found), expected, "{level:?} {}", h.to_notation());
             }
         }
     }
@@ -514,11 +514,11 @@ mod tests {
 
     /// カンが4つ目に達していたら、これ以上カンできない
     #[test]
-    fn get_gang_mianzi_stops_at_the_fourth_kan() {
+    fn get_gang_mianzi_stops_at_the_fourth_gang() {
         let rule = Rule::default();
         let own = shoupai("m1112p456s789z111z1");
         assert_eq!(
-            kans(&get_gang_mianzi(&rule, &own, paishu(1), n_gang(3)).unwrap()),
+            gangs(&get_gang_mianzi(&rule, &own, paishu(1), n_gang(3)).unwrap()),
             ["z1111"]
         );
         assert_eq!(

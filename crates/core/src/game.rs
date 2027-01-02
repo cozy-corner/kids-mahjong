@@ -689,7 +689,7 @@ mod tests {
 
     /// 暗槓: カンドラが開き、嶺上牌をツモる。
     #[test]
-    fn angang_opens_a_kan_dora_and_draws_from_the_dead_wall() {
+    fn angang_opens_a_gang_baopai_and_draws_from_the_dead_wall() {
         let wall = wall(["z111m123456p123s5", "", "", ""], &[(52, "z1")]);
         let angang = Gang::Angang(crate::fulou::Angang::new([pai("z1"); 4]).unwrap());
         let east: Behavior = Box::new(move |msg| match msg {
@@ -1098,7 +1098,7 @@ mod tests {
 
     /// カンドラ後乗せ: 大明槓のカンドラは、嶺上牌の次の打牌の前に開く。
     #[test]
-    fn a_delayed_kan_dora_opens_before_the_next_discard() {
+    fn a_delayed_gang_baopai_opens_before_the_next_discard() {
         assert_eq!(
             daminggang_order(Rule::default()),
             ["fulou", "gangzimo", "kaigang", "dapai"]
@@ -1107,7 +1107,7 @@ mod tests {
 
     /// カンドラ後乗せなし: 大明槓のカンドラは、嶺上牌をツモる前に開く。
     #[test]
-    fn an_immediate_kan_dora_opens_before_the_lingshang_draw() {
+    fn an_immediate_gang_baopai_opens_before_the_lingshang_draw() {
         let rule = Rule {
             gang_baopai_delayed: false,
             ..Rule::default()
@@ -1364,7 +1364,7 @@ mod tests {
 
     /// 四開槓: 4人が1つずつ槓して、4つ目の槓のあとの打牌で流局する。
     #[test]
-    fn four_kans_by_different_seats_end_the_round_as_no_game() {
+    fn four_gangs_by_different_seats_end_the_round_as_no_game() {
         let mut game = game(four_gang_wall(), four_gang_players());
         let pingju = pingju_in(&run(&mut game).delivered);
         assert_eq!(pingju.kind, PingjuKind::FourGang);
@@ -1373,7 +1373,7 @@ mod tests {
 
     /// 途中流局なしでは、四開槓にならない。
     #[test]
-    fn four_kans_do_not_happen_without_abortive_draws() {
+    fn four_gangs_do_not_happen_without_abortive_draws() {
         let mut game = game_with(
             without_abortive_draws(),
             four_gang_wall(),
@@ -1403,7 +1403,7 @@ mod tests {
 
     /// 四槓子の可能性: 1人が4つの槓をしても、四開槓にならない。
     #[test]
-    fn four_kans_by_one_seat_do_not_end_the_round() {
+    fn four_gangs_by_one_seat_do_not_end_the_round() {
         let wall = wall(
             ["z111z222z333z444m1", "", "", ""],
             &[(52, "z1"), (135, "z2"), (134, "z3"), (133, "z4")],
@@ -1749,7 +1749,7 @@ mod tests {
 
     /// 槍槓
     #[test]
-    fn robbing_a_kan_scores_qianggang() {
+    fn robbing_a_gang_scores_qianggang() {
         let mut game = init_game(Param {
             shoupai: ["m1p1379s1379z3,m111=", "", "m23p456s789z11222", ""],
             zimo: &["z7"],
@@ -1763,7 +1763,7 @@ mod tests {
 
     /// 槍槓でダブロン
     #[test]
-    fn robbing_a_kan_twice_scores_qianggang_for_both() {
+    fn robbing_a_gang_twice_scores_qianggang_for_both() {
         let mut game = init_game(Param {
             shoupai: [
                 "m1p1379s1379z5,m111=",
@@ -1951,7 +1951,7 @@ mod tests {
 
     /// 一発がなくなること
     #[test]
-    fn a_kan_ends_yifa() {
+    fn a_gang_ends_yifa() {
         let mut game = init_game(Param {
             shoupai: [TINGPAI_Z1_Z2, "m444p1379s1379z34", "", ""],
             zimo: &["m9", "m4"],
@@ -1990,7 +1990,7 @@ mod tests {
 
     /// 第一ツモ巡でなくなること
     #[test]
-    fn a_kan_ends_the_first_round_of_draws() {
+    fn a_gang_ends_the_first_round_of_draws() {
         let mut game = init_game(Param {
             shoupai: ["m333p1379s1379z34", NINE_KINDS_WAITING, "", ""],
             zimo: &["m3", "m5"],
@@ -2064,7 +2064,7 @@ mod tests {
 
     /// 加槓後の打牌で開槓されること
     #[test]
-    fn the_discard_after_a_jiagang_opens_the_kan_dora() {
+    fn the_discard_after_a_jiagang_opens_the_gang_baopai() {
         let (mut game, _) = after_jiagang(Rule::default());
         let step = reply_from(&mut game, Wind::East, tsumokiri("p9"));
         assert!(has_kaigang(&step));
@@ -2072,14 +2072,14 @@ mod tests {
 
     /// 加槓の場合、即座には開槓されないこと
     #[test]
-    fn a_jiagang_does_not_open_the_kan_dora_at_once() {
+    fn a_jiagang_does_not_open_the_gang_baopai_at_once() {
         let (_, step) = after_jiagang(Rule::default());
         assert!(!has_kaigang(&step));
     }
 
     /// カンドラ後乗せではない場合、加槓も即座に開槓されること
     #[test]
-    fn a_jiagang_opens_the_kan_dora_at_once_without_delay() {
+    fn a_jiagang_opens_the_gang_baopai_at_once_without_delay() {
         let rule = Rule {
             gang_baopai_delayed: false,
             ..Rule::default()
@@ -2090,7 +2090,7 @@ mod tests {
 
     /// 後乗せの槓が開槓されること
     #[test]
-    fn a_second_jiagang_opens_the_delayed_kan_dora() {
+    fn a_second_jiagang_opens_the_delayed_gang_baopai() {
         let mut game = init_game(Param {
             shoupai: ["m123p456z7,s222+,z111=", "", "", ""],
             zimo: &["z1"],
@@ -2107,7 +2107,7 @@ mod tests {
 
     /// カンドラなしの場合、開槓しないこと
     #[test]
-    fn no_kan_dora_is_opened_without_the_rule() {
+    fn no_gang_baopai_is_opened_without_the_rule() {
         let rule = Rule {
             gang_baopai: false,
             ..Rule::default()
