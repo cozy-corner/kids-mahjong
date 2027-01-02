@@ -200,7 +200,7 @@ fn is_tingpai_after(shoupai: &Shoupai, dapai: Dapai) -> bool {
 }
 
 fn can_declare_lizhi(rule: &Rule, shoupai: &Shoupai, paishu: Paishu, defen: i32) -> bool {
-    shoupai.has_zimo()
+    shoupai.has_zimo_state()
         && !shoupai.is_lizhi()
         && shoupai.is_menqian()
         && (rule.lizhi_without_draw || paishu.get() >= 4)

@@ -1145,7 +1145,7 @@ pub(crate) trait ShoupaiCounts: ShoupaiView {
         &self.bingpai().counts
     }
 
-    fn has_zimo(&self) -> bool {
+    fn has_zimo_state(&self) -> bool {
         self.zimo_state().is_some()
     }
 
