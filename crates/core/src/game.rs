@@ -716,15 +716,15 @@ mod tests {
 
     /// 搶槓: 加槓に、待っている北家がロンする。嶺上牌はツモられない。
     #[test]
-    fn a_kakan_can_be_robbed() {
+    fn a_jiagang_can_be_robbed() {
         let wall = wall(
             ["", "m22p456s789z55m99z6", "", "m13p456s789z666z22"],
             &[(52, "m2"), (56, "m2")],
         );
         let peng =
             Call::Peng(crate::fulou::Peng::new([pai("m2"); 2], pai("m2"), Relative::Prev).unwrap());
-        let kakan = Gang::Kakan(
-            crate::fulou::Kakan::new(
+        let jiagang = Gang::Jiagang(
+            crate::fulou::Jiagang::new(
                 crate::fulou::Peng::new([pai("m2"); 2], pai("m2"), Relative::Prev).unwrap(),
                 pai("m2"),
             )
@@ -743,7 +743,7 @@ mod tests {
             )),
             Message::Zimo(ZimoMessage {
                 pai: Some(drawn), ..
-            }) if *drawn == pai("m2") => Response::Reply(Reply::Gang(kakan)),
+            }) if *drawn == pai("m2") => Response::Reply(Reply::Gang(jiagang)),
             _ => tsumogiri(msg),
         });
         let north: Behavior = Box::new(|msg| match msg {
@@ -2045,13 +2045,13 @@ mod tests {
         assert_next_zimo(&after_diyizimo(game, ["z1"; 4]));
     }
 
-    const BEFORE_KAKAN: &str = "m123p456z1122,s333=";
+    const BEFORE_JIAGANG: &str = "m123p456z1122,s333=";
 
     /// 東家が加槓して、嶺上牌の通知が届いた状態と、その通知。
-    fn after_kakan(rule: Rule) -> (Game, Step) {
+    fn after_jiagang(rule: Rule) -> (Game, Step) {
         let mut game = init_game(Param {
             rule,
-            shoupai: [BEFORE_KAKAN, "", "", ""],
+            shoupai: [BEFORE_JIAGANG, "", "", ""],
             zimo: &["s3"],
             gangzimo: &["p9"],
             ..Param::default()
@@ -2064,33 +2064,33 @@ mod tests {
 
     /// 加槓後の打牌で開槓されること
     #[test]
-    fn the_discard_after_a_kakan_opens_the_kan_dora() {
-        let (mut game, _) = after_kakan(Rule::default());
+    fn the_discard_after_a_jiagang_opens_the_kan_dora() {
+        let (mut game, _) = after_jiagang(Rule::default());
         let step = reply_from(&mut game, Wind::East, tsumokiri("p9"));
         assert!(has_kaigang(&step));
     }
 
     /// 加槓の場合、即座には開槓されないこと
     #[test]
-    fn a_kakan_does_not_open_the_kan_dora_at_once() {
-        let (_, step) = after_kakan(Rule::default());
+    fn a_jiagang_does_not_open_the_kan_dora_at_once() {
+        let (_, step) = after_jiagang(Rule::default());
         assert!(!has_kaigang(&step));
     }
 
     /// カンドラ後乗せではない場合、加槓も即座に開槓されること
     #[test]
-    fn a_kakan_opens_the_kan_dora_at_once_without_delay() {
+    fn a_jiagang_opens_the_kan_dora_at_once_without_delay() {
         let rule = Rule {
             gang_baopai_delayed: false,
             ..Rule::default()
         };
-        let (_, step) = after_kakan(rule);
+        let (_, step) = after_jiagang(rule);
         assert!(has_kaigang(&step));
     }
 
     /// 後乗せの槓が開槓されること
     #[test]
-    fn a_second_kakan_opens_the_delayed_kan_dora() {
+    fn a_second_jiagang_opens_the_delayed_kan_dora() {
         let mut game = init_game(Param {
             shoupai: ["m123p456z7,s222+,z111=", "", "", ""],
             zimo: &["z1"],
@@ -2545,7 +2545,7 @@ mod tests {
 
     /// カン(不正応答)
     #[test]
-    fn a_kakan_without_the_tile_is_rejected() {
+    fn a_jiagang_without_the_tile_is_rejected() {
         let mut game = init_game(Param {
             shoupai: [WITH_PENG_OF_S8, "", "", ""],
             zimo: &["s7"],
@@ -2557,7 +2557,7 @@ mod tests {
 
     /// 5つめのカンができないこと
     #[test]
-    fn a_fifth_kakan_is_rejected() {
+    fn a_fifth_jiagang_is_rejected() {
         let mut game = init_game(Param {
             shoupai: [WITH_PENG_OF_S8, "", "", ""],
             zimo: &["s8"],
@@ -2691,7 +2691,7 @@ mod tests {
 
     /// 応答なし
     #[test]
-    fn an_unrobbed_kakan_goes_on_to_the_replacement_draw() {
+    fn an_unrobbed_jiagang_goes_on_to_the_replacement_draw() {
         let mut game = with_shoupai(Wind::East, "m45p456s11789,m111+", &["m1"]);
         next(&mut game);
         reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m111+1")));
@@ -2773,7 +2773,7 @@ mod tests {
 
     /// ダブロン
     #[test]
-    fn a_kakan_can_be_robbed_by_two_seats() {
+    fn a_jiagang_can_be_robbed_by_two_seats() {
         assert_eq!(double_qianggang(Rule::default()), [Wind::South, Wind::West]);
     }
 

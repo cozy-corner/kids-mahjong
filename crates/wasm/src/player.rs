@@ -125,7 +125,7 @@ fn dapai_reply(dapai: Dapai, kind: DapaiKind) -> Reply {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{chi, kakan, peng};
+    use crate::testing::{chi, jiagang, peng};
     use mahjong_core::rule::Rule;
     use mahjong_core::{
         DapaiFrom, Jicun, Jushu, Kaiju, Pai, PlayerId, Qipai, Round, Seats, Shoupai, Wind, Zimo,
@@ -359,7 +359,7 @@ mod tests {
     fn an_added_kan_can_be_robbed() {
         let mut player = dealt(Rule::default(), "m23p456s789z11122");
         let peng = peng("m444=");
-        let kakan = kakan("m444=4");
+        let jiagang = jiagang("m444=4");
         act(&mut player, zimo(Wind::North, None));
         act(&mut player, dapai(Wind::North, "m4"));
         act(
@@ -375,7 +375,7 @@ mod tests {
         act(&mut player, zimo(Wind::South, None));
         let message = Message::Gang(mahjong_core::GangMessage {
             menfeng: Wind::South,
-            m: kakan.into(),
+            m: jiagang.into(),
         });
         let seen = act(&mut player, message);
         assert_eq!(seen, [HULE, NONE]);

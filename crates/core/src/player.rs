@@ -107,8 +107,8 @@ impl Player {
 
     fn after_gang(&mut self, gang: &GangMessage) {
         self.diyizimo = Diyizimo::No;
-        if let (true, Gang::Kakan(kakan)) = (gang.menfeng != self.menfeng(), gang.m)
-            && self.is_waiting_on(kakan.added())
+        if let (true, Gang::Jiagang(jiagang)) = (gang.menfeng != self.menfeng(), gang.m)
+            && self.is_waiting_on(jiagang.added())
         {
             self.neng_rong = NengRong::Furiten;
         }
@@ -207,7 +207,7 @@ impl Player {
                 })
             }
             Message::Gang(gang) if gang.menfeng != own => match gang.m {
-                Gang::Kakan(kakan) => Some(Win::Qianggang(rong(kakan.added(), gang.menfeng))),
+                Gang::Jiagang(jiagang) => Some(Win::Qianggang(rong(jiagang.added(), gang.menfeng))),
                 Gang::Angang(_) => None,
             },
             _ => None,
@@ -516,7 +516,7 @@ mod tests {
     }
 
     #[test]
-    fn missing_the_added_tile_of_a_kakan_makes_the_player_furiten() {
+    fn missing_the_added_tile_of_a_jiagang_makes_the_player_furiten() {
         let mut player = player(0, "m34p456s788z11222");
         feed(
             &mut player,

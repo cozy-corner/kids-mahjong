@@ -331,7 +331,7 @@ pub(crate) mod testing {
 
     pub(crate) fn gang_of(s: &str) -> crate::fulou::Gang {
         match Fulou::parse(s).unwrap() {
-            Fulou::Kakan(m) => crate::fulou::Gang::Kakan(m),
+            Fulou::Jiagang(m) => crate::fulou::Gang::Jiagang(m),
             Fulou::Angang(m) => crate::fulou::Gang::Angang(m),
             m => panic!("カンではない: {m}"),
         }

@@ -46,9 +46,9 @@ impl Gang {
         }
         match (reply, self.gang) {
             (Reply::None, _) => true,
-            (Reply::Hule, crate::fulou::Gang::Kakan(kakan)) => {
+            (Reply::Hule, crate::fulou::Gang::Jiagang(jiagang)) => {
                 self.ju
-                    .allow_hule(shared, menfeng, self.lunban, Cause::Qianggang(kakan))
+                    .allow_hule(shared, menfeng, self.lunban, Cause::Qianggang(jiagang))
             }
             _ => false,
         }
@@ -60,17 +60,17 @@ impl Gang {
             lunban,
             gang,
         } = self;
-        let crate::fulou::Gang::Kakan(kakan) = gang else {
+        let crate::fulou::Gang::Jiagang(jiagang) = gang else {
             return zimo::gangzimo(ju, lunban, gang.into(), shared);
         };
-        let hule = ju.collect_rong(shared, lunban, kakan.added());
+        let hule = ju.collect_rong(shared, lunban, jiagang.added());
         for &wind in &hule {
             shared.say(wind, Utterance::Rong);
         }
         if hule.is_empty() {
             zimo::gangzimo(ju, lunban, gang.into(), shared)
         } else {
-            hule::start(ju, lunban, Cause::Qianggang(kakan), hule, shared)
+            hule::start(ju, lunban, Cause::Qianggang(jiagang), hule, shared)
         }
     }
 }

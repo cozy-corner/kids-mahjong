@@ -127,7 +127,7 @@ impl Ju {
                     Win::Rong(rong)
                 }
             }
-            Cause::Qianggang(kakan) => Win::Qianggang(rong_on(kakan.added())),
+            Cause::Qianggang(jiagang) => Win::Qianggang(rong_on(jiagang.added())),
         }
     }
 

@@ -203,18 +203,18 @@ impl fmt::Display for Daminggang {
 
 /// 加槓。ポンした3枚に、手の内の1枚を加えたカン。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct Kakan {
+pub struct Jiagang {
     peng: Peng,
     added: Pai,
 }
 
-impl Kakan {
+impl Jiagang {
     /// 加槓を作る。`added` がポンの牌と同じ牌種でなければ `ParseError::InvalidFulou`。
-    pub fn new(peng: Peng, added: Pai) -> Result<Kakan, ParseError> {
+    pub fn new(peng: Peng, added: Pai) -> Result<Jiagang, ParseError> {
         if added.kind() != peng.called.kind() {
             return Err(ParseError::InvalidFulou);
         }
-        Ok(Kakan { peng, added })
+        Ok(Jiagang { peng, added })
     }
 
     /// 加槓のもとになったポン。
@@ -228,7 +228,7 @@ impl Kakan {
     }
 }
 
-impl fmt::Display for Kakan {
+impl fmt::Display for Jiagang {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}{}", self.peng, self.added.digit())
     }
@@ -271,7 +271,7 @@ pub enum Fulou {
     /// 大明槓。
     Daminggang(Daminggang),
     /// 加槓。
-    Kakan(Kakan),
+    Jiagang(Jiagang),
     /// 暗槓。
     Angang(Angang),
 }
@@ -307,7 +307,7 @@ impl Fulou {
             (Some(from), &[a, b, c], rest @ ([] | [_])) if same_kind(&[a, b, c]).is_ok() => {
                 let peng = Peng::new([a, b], c, from)?;
                 match rest {
-                    [added] => Ok(Fulou::Kakan(Kakan::new(peng, *added)?)),
+                    [added] => Ok(Fulou::Jiagang(Jiagang::new(peng, *added)?)),
                     _ => Ok(Fulou::Peng(peng)),
                 }
             }
@@ -339,7 +339,7 @@ impl Fulou {
             Fulou::Chi(m) => FulouPai::Three([m.called, m.own[0], m.own[1]].map(Pai::from)),
             Fulou::Peng(m) => FulouPai::Three(m.pai()),
             Fulou::Daminggang(m) => FulouPai::Four([m.own[0], m.own[1], m.own[2], m.called]),
-            Fulou::Kakan(m) => {
+            Fulou::Jiagang(m) => {
                 let [a, b, c] = m.peng.pai();
                 FulouPai::Four([a, b, c, m.added])
             }
@@ -391,14 +391,14 @@ impl From<Call> for Fulou {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Gang {
     /// 加槓。
-    Kakan(Kakan),
+    Jiagang(Jiagang),
     /// 暗槓。
     Angang(Angang),
 }
 
-impl From<Kakan> for Gang {
-    fn from(m: Kakan) -> Gang {
-        Gang::Kakan(m)
+impl From<Jiagang> for Gang {
+    fn from(m: Jiagang) -> Gang {
+        Gang::Jiagang(m)
     }
 }
 
@@ -411,7 +411,7 @@ impl From<Angang> for Gang {
 impl From<Gang> for Fulou {
     fn from(gang: Gang) -> Fulou {
         match gang {
-            Gang::Kakan(m) => Fulou::Kakan(m),
+            Gang::Jiagang(m) => Fulou::Jiagang(m),
             Gang::Angang(m) => Fulou::Angang(m),
         }
     }
@@ -475,7 +475,7 @@ impl fmt::Display for Fulou {
             Fulou::Chi(m) => m.fmt(f),
             Fulou::Peng(m) => m.fmt(f),
             Fulou::Daminggang(m) => m.fmt(f),
-            Fulou::Kakan(m) => m.fmt(f),
+            Fulou::Jiagang(m) => m.fmt(f),
             Fulou::Angang(m) => m.fmt(f),
         }
     }
@@ -517,7 +517,7 @@ mod tests {
     }
 
     #[test]
-    fn daminggang_and_kakan_keep_the_red_tile_position() {
+    fn daminggang_and_jiagang_keep_the_red_tile_position() {
         assert_ne!(Fulou::parse("m5550+"), Fulou::parse("m5505+"));
         assert_ne!(Fulou::parse("m555=0"), Fulou::parse("m555=5"));
         assert_eq!(Fulou::parse("m5505+").unwrap().to_string(), "m5505+");
@@ -570,18 +570,18 @@ mod tests {
         assert!(Peng::new([t("m1"), t("m1")], t("m2"), Relative::Next).is_err());
         assert!(Angang::new([t("z1"), t("z1"), t("z1"), t("z2")]).is_err());
         let peng = Peng::new([t("m1"), t("m1")], t("m1"), Relative::Next).unwrap();
-        assert!(Kakan::new(peng, t("m2")).is_err());
+        assert!(Jiagang::new(peng, t("m2")).is_err());
     }
 
     /// p055=0 : 正常 => p505=0
     #[test]
-    fn the_red_tile_of_a_kakan_moves_before_the_called_tile() {
+    fn the_red_tile_of_a_jiagang_moves_before_the_called_tile() {
         assert_eq!(Fulou::parse("p055=0").unwrap().to_string(), "p505=0");
     }
 
     /// p000=0 : 正常 => p000=0
     #[test]
-    fn a_kakan_of_red_tiles_is_kept() {
+    fn a_jiagang_of_red_tiles_is_kept() {
         assert_eq!(Fulou::parse("p000=0").unwrap().to_string(), "p000=0");
     }
 
