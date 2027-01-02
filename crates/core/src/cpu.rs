@@ -209,7 +209,7 @@ mod tests {
         testing::dapai(menfeng, s, DapaiFrom::Moqie, DapaiKind::Normal)
     }
 
-    fn hand_dapai(s: &str) -> Reply {
+    fn shouqie_dapai(s: &str) -> Reply {
         Reply::Dapai(
             Dapai {
                 pai: pai(s),
@@ -302,7 +302,7 @@ mod tests {
     #[test]
     fn it_discards() {
         let mut cpu = cpu("m26789p24s2449z57");
-        assert_eq!(act(&mut cpu, zimo(OWN, Some("m4"))), hand_dapai("z7"));
+        assert_eq!(act(&mut cpu, zimo(OWN, Some("m4"))), shouqie_dapai("z7"));
     }
 
     #[test]
@@ -375,7 +375,7 @@ mod tests {
     fn it_discards_after_its_own_call() {
         let mut cpu = cpu("m123p456s789z1123");
         act(&mut cpu, moqie_message(SOUTH, "z1"));
-        assert_eq!(act(&mut cpu, fulou(OWN, "z111+")), hand_dapai("z3"));
+        assert_eq!(act(&mut cpu, fulou(OWN, "z111+")), shouqie_dapai("z3"));
         assert_eq!(remaining(&cpu, "z1"), 1);
     }
 

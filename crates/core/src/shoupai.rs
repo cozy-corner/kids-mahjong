@@ -1919,7 +1919,7 @@ mod tests {
     }
 
     #[test]
-    fn dapai_discards_the_zimo_pai_from_the_hand_when_it_has_another() {
+    fn dapai_takes_shouqie_of_the_zimo_pai_when_it_has_another() {
         let h = after("m123p456s789z11233", |h| {
             h.dapai(dapai_of("z3"), DapaiKind::Normal)
         });
@@ -2087,7 +2087,7 @@ mod tests {
 
     /// 手出しとツモ切りを区別すること
     #[test]
-    fn get_dapai_tells_moqie_from_the_hand() {
+    fn get_dapai_tells_moqie_from_shouqie() {
         assert_eq!(
             dapai_list(&shoupai("m123p45s789z11123p5"), Kuikae::Forbidden),
             strs(&[

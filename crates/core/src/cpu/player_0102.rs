@@ -162,7 +162,7 @@ mod tests {
         (dapai.pai, dapai.from, kind)
     }
 
-    fn from_hand(s: &str) -> (Pai, DapaiFrom, DapaiKind) {
+    fn shouqie_dapai(s: &str) -> (Pai, DapaiFrom, DapaiKind) {
         (pai(s), DapaiFrom::Shouqie, DapaiKind::Normal)
     }
 
@@ -244,14 +244,14 @@ mod tests {
     fn select_dapai_the_rightmost_of_the_most_waits() {
         let mut table = Table::with("m26789p24s2449z57", "z5");
         table.zimo("m4");
-        assert_eq!(selected(&table), from_hand("z5"));
+        assert_eq!(selected(&table), shouqie_dapai("z5"));
     }
 
     #[test]
     fn select_dapai_the_cheaper_tile_among_equals() {
         let mut table = Table::with("m188p3346789s113", "z2");
         table.zimo("m0");
-        assert_eq!(selected(&table), from_hand("m1"));
+        assert_eq!(selected(&table), shouqie_dapai("m1"));
     }
 
     #[test]
@@ -259,7 +259,7 @@ mod tests {
         let mut table = Table::new("m23p456s578z11223");
         table.dapai(Wind::North, "p5", DapaiKind::Lizhi);
         table.zimo("z4");
-        assert_eq!(selected(&table), from_hand("p5"));
+        assert_eq!(selected(&table), shouqie_dapai("p5"));
     }
 
     #[test]
@@ -278,7 +278,7 @@ mod tests {
         let mut table = Table::new("m1123p456s578z112");
         table.dapai(Wind::North, "p5", DapaiKind::Lizhi);
         table.zimo("z2");
-        assert_eq!(selected(&table), from_hand("p5"));
+        assert_eq!(selected(&table), shouqie_dapai("p5"));
     }
 
     #[test]
@@ -313,7 +313,7 @@ mod tests {
     #[test]
     fn select_dapai_after_a_draw() {
         let table = Table::after_zimo("m26789p24s2449z57", "m4");
-        assert_eq!(selected(&table), from_hand("z7"));
+        assert_eq!(selected(&table), shouqie_dapai("z7"));
     }
 
     /// 打牌すること
@@ -322,6 +322,6 @@ mod tests {
         let mut table = Table::new("m123p456s789z1123");
         table.dapai(Wind::South, "z1", DapaiKind::Normal);
         table.feed(&testing::fulou(OWN, "z111+"));
-        assert_eq!(selected(&table), from_hand("z3"));
+        assert_eq!(selected(&table), shouqie_dapai("z3"));
     }
 }
