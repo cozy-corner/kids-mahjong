@@ -416,7 +416,7 @@ mod tests {
     }
 
     #[test]
-    fn it_does_not_win_by_qianggang_on_an_ankan() {
+    fn it_does_not_win_by_qianggang_on_an_angang() {
         let mut cpu = cpu("m13p456s789z11,z222=");
         act(&mut cpu, zimo(SOUTH, None));
         assert_eq!(act(&mut cpu, gang(SOUTH, "m2222")), Reply::None);

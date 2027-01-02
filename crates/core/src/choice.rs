@@ -7,7 +7,7 @@ pub(crate) use dapai::{DapaiResult, try_dapai};
 use crate::fulou::{Chi, Daiminkan, Gang, Peng, Relative};
 use crate::hule::{HuleParam, Jicun, Lizhi, LizhiKind, Rong, Win, hule, n_hule_mianzi};
 use crate::pai::{Pai, PaiKind, Zipai};
-use crate::rule::{LizhiAnkan, Rule};
+use crate::rule::{LizhiAngang, Rule};
 use crate::seat::Wind;
 use crate::shan::Paishu;
 use crate::shoupai::{
@@ -126,7 +126,7 @@ pub fn get_daiminkan_mianzi(
 }
 
 /// ツモ牌のあとの加槓・暗槓の候補。ツモ牌がない、または副露の直後なら `None`。
-/// 山が尽きているか、槓が上限に達していれば、候補はない。リーチ後の暗槓は、`rule.lizhi_ankan` に従う。
+/// 山が尽きているか、槓が上限に達していれば、候補はない。リーチ後の暗槓は、`rule.lizhi_angang` に従う。
 pub fn get_gang_mianzi(
     rule: &Rule,
     shoupai: &Shoupai,
@@ -140,7 +140,7 @@ pub fn get_gang_mianzi(
     let Some(&first) = mianzi.first() else {
         return Some(mianzi);
     };
-    if shoupai.is_lizhi() && !allows_lizhi_ankan(rule, shoupai, first) {
+    if shoupai.is_lizhi() && !allows_lizhi_angang(rule, shoupai, first) {
         return Some(Vec::new());
     }
     Some(if paishu.is_empty() || n_gang.is_max() {
@@ -150,14 +150,14 @@ pub fn get_gang_mianzi(
     })
 }
 
-fn allows_lizhi_ankan(rule: &Rule, shoupai: &AfterZimo, gang: Gang) -> bool {
-    match rule.lizhi_ankan {
-        LizhiAnkan::Forbidden => false,
-        LizhiAnkan::KeepShape => {
+fn allows_lizhi_angang(rule: &Rule, shoupai: &AfterZimo, gang: Gang) -> bool {
+    match rule.lizhi_angang {
+        LizhiAngang::Forbidden => false,
+        LizhiAngang::KeepShape => {
             hule_mianzi_total(&after_moqie(shoupai))
                 <= hule_mianzi_total(&after_gang(shoupai, gang))
         }
-        LizhiAnkan::KeepWaits => {
+        LizhiAngang::KeepWaits => {
             let after_gang = after_gang(shoupai, gang);
             if xiangting(&after_gang).get() > 0 {
                 return false;
@@ -475,20 +475,20 @@ mod tests {
         ];
         let expected = [
             (
-                LizhiAnkan::Forbidden,
+                LizhiAngang::Forbidden,
                 [vec![], vec![], vec![], vec![], vec![]],
             ),
             (
-                LizhiAnkan::KeepShape,
+                LizhiAngang::KeepShape,
                 [vec!["z1111"], vec![], vec![], vec![], vec![]],
             ),
             (
-                LizhiAnkan::KeepWaits,
+                LizhiAngang::KeepWaits,
                 [vec!["z1111"], vec![], vec!["s3333"], vec!["s1111"], vec![]],
             ),
         ];
         for (level, expected) in expected {
-            let rule = rule_with(|r| r.lizhi_ankan = level);
+            let rule = rule_with(|r| r.lizhi_angang = level);
             for (h, expected) in cases.iter().zip(expected) {
                 let found = get_gang_mianzi(&rule, h, paishu(1), n_gang(0)).unwrap();
                 assert_eq!(kans(&found), expected, "{level:?} {}", h.to_notation());

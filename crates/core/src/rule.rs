@@ -128,7 +128,7 @@ pub enum Extension {
 
 /// リーチ後の暗槓の許可の範囲。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LizhiAnkan {
+pub enum LizhiAngang {
     /// リーチ後の暗槓を禁止する。
     Forbidden,
     /// 牌姿（面子の分解）が変わらない暗槓だけ許可する。
@@ -241,7 +241,7 @@ pub struct Rule {
     /// 自分にツモ番が残っていなくても、リーチを認めるか。
     pub lizhi_without_draw: bool,
     /// リーチ後の暗槓の許可の範囲。
-    pub lizhi_ankan: LizhiAnkan,
+    pub lizhi_angang: LizhiAngang,
     /// 複数の役満の複合を認めるか。
     pub damanguan_compound: bool,
     /// ダブル役満（役満の倍数を2倍にする役）を認めるか。
@@ -284,7 +284,7 @@ impl Default for Rule {
             gang_fubaopai: true,
             gang_baopai_delayed: true,
             lizhi_without_draw: false,
-            lizhi_ankan: LizhiAnkan::KeepWaits,
+            lizhi_angang: LizhiAngang::KeepWaits,
             damanguan_compound: true,
             double_damanguan: true,
             counted_damanguan: true,
@@ -332,7 +332,7 @@ mod tests {
         assert!(r.gang_fubaopai);
         assert!(r.gang_baopai_delayed);
         assert!(!r.lizhi_without_draw);
-        assert_eq!(r.lizhi_ankan, LizhiAnkan::KeepWaits);
+        assert_eq!(r.lizhi_angang, LizhiAngang::KeepWaits);
         assert!(r.damanguan_compound);
         assert!(r.double_damanguan);
         assert!(r.counted_damanguan);

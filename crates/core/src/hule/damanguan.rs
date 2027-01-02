@@ -144,7 +144,7 @@ fn called_zipai(fulou: &Fulou) -> Option<(Zipai, Option<Relative>)> {
         Fulou::Peng(m) => (m.pai()[0], Some(m.from())),
         Fulou::Daiminkan(m) => (m.called(), Some(m.from())),
         Fulou::Kakan(m) => (m.added(), Some(m.peng().from())),
-        Fulou::Ankan(m) => (m.pai()[0], None),
+        Fulou::Angang(m) => (m.pai()[0], None),
     };
     match pai.kind() {
         PaiKind::Zipai(zipai) => Some((zipai, from)),
@@ -541,7 +541,7 @@ mod tests {
     }
 
     #[test]
-    fn ankan_makes_no_pao() {
+    fn angang_makes_no_pao() {
         let r = baojia_hule(
             "m2234,z555+,z666+,z7777",
             Some(("m5", Relative::Across)),

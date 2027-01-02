@@ -1,6 +1,6 @@
 //! 手牌の型と、その表記の読み書き。
 
-use crate::fulou::{Ankan, Call, Chi, Daiminkan, Fulou, Gang, Kakan, NFulou, Peng, Relative};
+use crate::fulou::{Angang, Call, Chi, Daiminkan, Fulou, Gang, Kakan, NFulou, Peng, Relative};
 use crate::pai::{N_KIND, NPai, Pai, PaiKind, ParseError, Rank, Shupai, Suit, ZIPAI_LETTER, Zipai};
 use crate::rule::Kuikae;
 use std::ops::{Index, IndexMut};
@@ -422,10 +422,10 @@ impl Bingpai {
         gang.into_iter().collect()
     }
 
-    fn ankan_of(&self, kind: PaiKind) -> Option<Ankan> {
+    fn angang_of(&self, kind: PaiKind) -> Option<Angang> {
         <[Pai; 4]>::try_from(self.pai_of(kind))
             .ok()
-            .and_then(|pai| Ankan::new(pai).ok())
+            .and_then(|pai| Angang::new(pai).ok())
     }
 
     fn kakan_of(&self, melds: &[Fulou], kind: PaiKind) -> Vec<Gang> {
@@ -452,7 +452,7 @@ impl Bingpai {
         let mut mianzi = Vec::new();
         for kind in PaiKind::all() {
             if self.counts[kind].get() == 4 {
-                mianzi.extend(self.ankan_of(kind).map(Gang::from));
+                mianzi.extend(self.angang_of(kind).map(Gang::from));
             } else {
                 mianzi.extend(self.kakan_of(melds, kind));
             }
@@ -549,7 +549,7 @@ impl OpenMelds {
     fn new(melds: Vec<Fulou>) -> Option<OpenMelds> {
         melds
             .iter()
-            .any(|m| !matches!(m, Fulou::Ankan(_)))
+            .any(|m| !matches!(m, Fulou::Angang(_)))
             .then_some(OpenMelds(melds))
     }
 }
@@ -558,22 +558,25 @@ fn open_melds(melds: Vec<Fulou>) -> OpenMelds {
     OpenMelds::new(melds).expect("鳴いた面子がある")
 }
 
-fn ankan_melds(ankans: &[Ankan]) -> Vec<Fulou> {
-    ankans.iter().map(|&a| Fulou::from(Gang::from(a))).collect()
+fn angang_melds(angangs: &[Angang]) -> Vec<Fulou> {
+    angangs
+        .iter()
+        .map(|&a| Fulou::from(Gang::from(a)))
+        .collect()
 }
 
 /// 鳴いていない手牌。副露は暗槓だけで、リーチを宣言できる。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MenqianShoupai {
     bingpai: Bingpai,
-    ankans: Vec<Ankan>,
+    angangs: Vec<Angang>,
 }
 
 /// リーチをかけた手牌。副露は暗槓だけで、他家の打牌を副露できない。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LizhiShoupai {
     bingpai: Bingpai,
-    ankans: Vec<Ankan>,
+    angangs: Vec<Angang>,
 }
 
 /// 鳴いた手牌。リーチできない。
@@ -656,14 +659,14 @@ impl Shoupai {
             }
         }
 
-        let ankans: Option<Vec<Ankan>> = melds
+        let angangs: Option<Vec<Angang>> = melds
             .iter()
             .map(|m| match m {
-                Fulou::Ankan(a) => Some(*a),
+                Fulou::Angang(a) => Some(*a),
                 _ => None,
             })
             .collect();
-        if lizhi && (ankans.is_none() || drawn_fulou) {
+        if lizhi && (angangs.is_none() || drawn_fulou) {
             return Err(ParseError::InvalidFulou);
         }
 
@@ -707,9 +710,9 @@ impl Shoupai {
             }));
         }
 
-        let waiting = match ankans {
-            Some(ankans) if lizhi => WaitingZimo::Lizhi(LizhiShoupai { bingpai, ankans }),
-            Some(ankans) => WaitingZimo::Menqian(MenqianShoupai { bingpai, ankans }),
+        let waiting = match angangs {
+            Some(angangs) if lizhi => WaitingZimo::Lizhi(LizhiShoupai { bingpai, angangs }),
+            Some(angangs) => WaitingZimo::Menqian(MenqianShoupai { bingpai, angangs }),
             None => WaitingZimo::Fulou(FulouShoupai {
                 bingpai,
                 melds: open_melds(melds),
@@ -735,7 +738,7 @@ impl WaitingZimo {
         }
         WaitingZimo::Menqian(MenqianShoupai {
             bingpai,
-            ankans: Vec::new(),
+            angangs: Vec::new(),
         })
     }
 
@@ -751,7 +754,7 @@ impl WaitingZimo {
     /// 副露できる手牌の、手の内の牌と副露の数。リーチ中は `None`。
     fn openable(&self) -> Option<(&Bingpai, usize)> {
         match self {
-            WaitingZimo::Menqian(shoupai) => Some((&shoupai.bingpai, shoupai.ankans.len())),
+            WaitingZimo::Menqian(shoupai) => Some((&shoupai.bingpai, shoupai.angangs.len())),
             WaitingZimo::Fulou(shoupai) => Some((&shoupai.bingpai, shoupai.melds.0.len())),
             WaitingZimo::Lizhi(_) => None,
         }
@@ -812,7 +815,7 @@ impl AfterZimo {
             AfterZimo::Lizhi(shoupai) => shoupai
                 .shoupai
                 .bingpai
-                .ankan_of(shoupai.pai.kind())
+                .angang_of(shoupai.pai.kind())
                 .map(Gang::from)
                 .into_iter()
                 .collect(),
@@ -852,7 +855,7 @@ impl MenqianShoupai {
 
     /// チー・ポン・大明槓で副露する。手の内にない牌を使う場合は panic する。
     pub fn fulou(self, fulou: Call) -> Shoupai {
-        open(self.bingpai, ankan_melds(&self.ankans), fulou)
+        open(self.bingpai, angang_melds(&self.angangs), fulou)
     }
 }
 
@@ -883,21 +886,24 @@ impl ZimoShoupai<MenqianShoupai> {
         let zimo = self.pai;
         let MenqianShoupai {
             mut bingpai,
-            ankans,
+            angangs,
         } = self.shoupai;
         let pai = dapai.pai(&bingpai, zimo);
         assert!(bingpai.decrease(pai), "手の内にない牌");
         match kind {
-            DapaiKind::Normal => WaitingZimo::Menqian(MenqianShoupai { bingpai, ankans }),
-            DapaiKind::Lizhi => WaitingZimo::Lizhi(LizhiShoupai { bingpai, ankans }),
+            DapaiKind::Normal => WaitingZimo::Menqian(MenqianShoupai { bingpai, angangs }),
+            DapaiKind::Lizhi => WaitingZimo::Lizhi(LizhiShoupai { bingpai, angangs }),
         }
     }
 
     /// 暗槓する。手の内にない牌を使う場合は panic する。
-    pub fn gang(self, ankan: Ankan) -> MenqianShoupai {
+    pub fn gang(self, angang: Angang) -> MenqianShoupai {
         let mut shoupai = self.shoupai;
-        assert!(shoupai.bingpai.decrease_all(&ankan.pai()), "手の内にない牌");
-        shoupai.ankans.push(ankan);
+        assert!(
+            shoupai.bingpai.decrease_all(&angang.pai()),
+            "手の内にない牌"
+        );
+        shoupai.angangs.push(angang);
         shoupai
     }
 }
@@ -916,8 +922,11 @@ impl ZimoShoupai<FulouShoupai> {
     pub fn gang(self, gang: Gang) -> FulouShoupai {
         let mut shoupai = self.shoupai;
         match gang {
-            Gang::Ankan(ankan) => {
-                assert!(shoupai.bingpai.decrease_all(&ankan.pai()), "手の内にない牌");
+            Gang::Angang(angang) => {
+                assert!(
+                    shoupai.bingpai.decrease_all(&angang.pai()),
+                    "手の内にない牌"
+                );
                 shoupai.melds.0.push(gang.into());
             }
             Gang::Kakan(kakan) => {
@@ -953,12 +962,15 @@ impl ZimoShoupai<LizhiShoupai> {
     /// ツモ牌を暗槓する。ツモ牌と同じ牌が手の内に4枚なければ panic する。
     pub fn gang(self) -> LizhiShoupai {
         let mut shoupai = self.shoupai;
-        let ankan = shoupai
+        let angang = shoupai
             .bingpai
-            .ankan_of(self.pai.kind())
+            .angang_of(self.pai.kind())
             .expect("ツモ牌が4枚ない");
-        assert!(shoupai.bingpai.decrease_all(&ankan.pai()), "手の内にない牌");
-        shoupai.ankans.push(ankan);
+        assert!(
+            shoupai.bingpai.decrease_all(&angang.pai()),
+            "手の内にない牌"
+        );
+        shoupai.angangs.push(angang);
         shoupai
     }
 }
@@ -1022,17 +1034,17 @@ pub(crate) fn fulou_shoupai(shoupai: WaitingZimo, fulou: Call) -> Shoupai {
 pub(crate) fn gang_shoupai(shoupai: AfterZimo, gang: Gang) -> WaitingZimo {
     match shoupai {
         AfterZimo::Menqian(shoupai) => match gang {
-            Gang::Ankan(ankan) => shoupai.gang(ankan).into(),
+            Gang::Angang(angang) => shoupai.gang(angang).into(),
             Gang::Kakan(_) => panic!("元のポンがない"),
         },
         AfterZimo::Fulou(shoupai) => shoupai.gang(gang).into(),
         AfterZimo::Lizhi(shoupai) => {
-            let ankan = shoupai
+            let angang = shoupai
                 .shoupai
                 .bingpai
-                .ankan_of(shoupai.pai.kind())
+                .angang_of(shoupai.pai.kind())
                 .map(Gang::from);
-            assert_eq!(Some(gang), ankan, "リーチ中はツモ牌の暗槓だけ");
+            assert_eq!(Some(gang), angang, "リーチ中はツモ牌の暗槓だけ");
             shoupai.gang().into()
         }
     }
@@ -1054,7 +1066,7 @@ pub trait ShoupaiView: Sealed {
     fn is_menqian(&self) -> bool {
         self.meld_list()
             .iter()
-            .all(|m| matches!(m, Fulou::Ankan(_)))
+            .all(|m| matches!(m, Fulou::Angang(_)))
     }
 
     /// ツモった牌。ツモ牌がない手牌と、副露直後の手牌は `None`。
@@ -1138,11 +1150,11 @@ impl Sealed for MenqianShoupai {
     }
 
     fn meld_list(&self) -> Vec<Fulou> {
-        ankan_melds(&self.ankans)
+        angang_melds(&self.angangs)
     }
 
     fn meld_len(&self) -> usize {
-        self.ankans.len()
+        self.angangs.len()
     }
 
     fn drawn(&self) -> Option<Drawn> {
@@ -1162,11 +1174,11 @@ impl Sealed for LizhiShoupai {
     }
 
     fn meld_list(&self) -> Vec<Fulou> {
-        ankan_melds(&self.ankans)
+        angang_melds(&self.angangs)
     }
 
     fn meld_len(&self) -> usize {
-        self.ankans.len()
+        self.angangs.len()
     }
 
     fn drawn(&self) -> Option<Drawn> {
@@ -1734,7 +1746,7 @@ mod tests {
     fn gang_of(s: &str) -> Gang {
         match fulou(s) {
             Fulou::Kakan(m) => Gang::Kakan(m),
-            Fulou::Ankan(m) => Gang::Ankan(m),
+            Fulou::Angang(m) => Gang::Angang(m),
             m => panic!("カンではない: {m}"),
         }
     }
@@ -1900,7 +1912,7 @@ mod tests {
 
     /// 暗槓だけの手牌でリーチできること
     #[test]
-    fn lizhi_is_allowed_with_ankan() {
+    fn lizhi_is_allowed_with_angang() {
         let h = after("m123p456s789z11,z7777", |h| {
             h.dapai(dapai_of("z1"), DapaiKind::Lizhi)
         });
@@ -1949,7 +1961,7 @@ mod tests {
 
     /// 萬子・筒子・索子・字牌・赤牌で暗槓・加槓できること
     #[test]
-    fn gang_makes_ankan_and_kakan_of_every_kind() {
+    fn gang_makes_angang_and_kakan_of_every_kind() {
         for (start, notation, expected) in [
             ("m1111p456s789z4567", "m1111", "p456s789z4567,m1111"),
             ("m1p456s789z4567,m111+", "m111+1", "p456s789z4567,m111+1"),
@@ -1970,7 +1982,7 @@ mod tests {
 
     /// リーチ後もツモ牌の暗槓ができること
     #[test]
-    fn ankan_is_allowed_in_lizhi() {
+    fn angang_is_allowed_in_lizhi() {
         let h = after("m111p456s789z4567m1*", |h| h.gang(gang_of("m1111")));
         assert_eq!(h, shoupai("p456s789z4567*,m1111"));
         assert!(h.is_lizhi());
@@ -1978,7 +1990,7 @@ mod tests {
 
     /// 手牌に4枚ない牌で暗槓できないこと
     #[test]
-    fn ankan_needs_four_tiles() {
+    fn angang_needs_four_tiles() {
         assert!(panics("m1112p456s789z4567", |h| h.gang(gang_of("m1111"))));
     }
 
@@ -2005,7 +2017,7 @@ mod tests {
 
     /// 副露がない場合、メンゼンと判定すること / 副露がある場合、メンゼンと判定しないこと / 暗カンを副露と判定しないこと
     #[test]
-    fn menqian_ignores_only_ankan() {
+    fn menqian_ignores_only_angang() {
         assert!(shoupai("m123p0s789z4567").is_menqian());
         assert!(!shoupai("p0s789z4567,m123-").is_menqian());
         assert!(shoupai("m123p0s789,z1111").is_menqian());
@@ -2383,7 +2395,7 @@ mod tests {
 
     /// 暗槓できるメンツがない場合 / 萬子・筒子・索子・字牌で暗槓できること / 暗槓できるメンツが複数の場合
     #[test]
-    fn get_gang_mianzi_makes_an_ankan() {
+    fn get_gang_mianzi_makes_an_angang() {
         assert_eq!(own_gang("m123p456s789z12345"), strs(&[]));
         for (s, expected) in [
             ("m1111p456s789z1234", "m1111"),
@@ -2398,7 +2410,7 @@ mod tests {
 
     /// 赤牌入りで暗槓できること
     #[test]
-    fn get_gang_mianzi_makes_an_ankan_with_red_tiles() {
+    fn get_gang_mianzi_makes_an_angang_with_red_tiles() {
         for (s, expected) in [
             ("m123p0555s789z1234", "p5550"),
             ("m123p0055s789z1234", "p5500"),
@@ -2591,7 +2603,7 @@ mod tests {
     }
 
     #[test]
-    fn ankan_only_shoupai_is_menqian() {
+    fn angang_only_shoupai_is_menqian() {
         assert!(matches!(
             testing::after_zimo("m123p456s789z12,z3333"),
             AfterZimo::Menqian(_)

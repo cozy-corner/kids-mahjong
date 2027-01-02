@@ -43,7 +43,7 @@ impl Shape {
     fn is_menqian(&self) -> bool {
         self.melds
             .iter()
-            .all(|fulou| matches!(fulou, Fulou::Ankan(_)))
+            .all(|fulou| matches!(fulou, Fulou::Angang(_)))
     }
 
     fn xiangting(&self) -> Xiangting {

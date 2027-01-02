@@ -208,7 +208,7 @@ impl Player {
             }
             Message::Gang(gang) if gang.menfeng != own => match gang.m {
                 Gang::Kakan(kakan) => Some(Win::Qianggang(rong(kakan.added(), gang.menfeng))),
-                Gang::Ankan(_) => None,
+                Gang::Angang(_) => None,
             },
             _ => None,
         }
@@ -536,7 +536,7 @@ mod tests {
     }
 
     #[test]
-    fn an_ankan_is_not_a_chance_to_win() {
+    fn an_angang_is_not_a_chance_to_win() {
         let mut player = player(0, "m34p456s789z11222");
         player.on_message(&gang(OTHER, "m5555"));
         assert_eq!(player.neng_rong(), NengRong::Yes);

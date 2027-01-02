@@ -236,16 +236,16 @@ impl fmt::Display for Kakan {
 
 /// 暗槓。手の内の同じ牌4枚で作る、他家の牌を使わないカン。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct Ankan {
+pub struct Angang {
     pai: [Pai; 4],
 }
 
-impl Ankan {
+impl Angang {
     /// 暗槓を作る。4枚が同じ牌種でなければ `ParseError::InvalidFulou`。
-    pub fn new(mut pai: [Pai; 4]) -> Result<Ankan, ParseError> {
+    pub fn new(mut pai: [Pai; 4]) -> Result<Angang, ParseError> {
         same_kind(&pai)?;
         pai.sort_unstable();
-        Ok(Ankan { pai })
+        Ok(Angang { pai })
     }
 
     /// カンした4枚を返す。
@@ -254,7 +254,7 @@ impl Ankan {
     }
 }
 
-impl fmt::Display for Ankan {
+impl fmt::Display for Angang {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.pai[0].kind().suit_letter())?;
         write_pai(f, &self.pai)
@@ -273,7 +273,7 @@ pub enum Fulou {
     /// 加槓。
     Kakan(Kakan),
     /// 暗槓。
-    Ankan(Ankan),
+    Angang(Angang),
 }
 
 impl Fulou {
@@ -300,7 +300,7 @@ impl Fulou {
         let after = after.iter().map(pai).collect::<Result<Vec<_>, _>>()?;
 
         match (symbol, before.as_slice(), after.as_slice()) {
-            (None, &[a, b, c, d], []) => Ok(Fulou::Ankan(Ankan::new([a, b, c, d])?)),
+            (None, &[a, b, c, d], []) => Ok(Fulou::Angang(Angang::new([a, b, c, d])?)),
             (Some(from), &[a, b, c, d], []) => {
                 Ok(Fulou::Daiminkan(Daiminkan::new([a, b, c], d, from)?))
             }
@@ -343,7 +343,7 @@ impl Fulou {
                 let [a, b, c] = m.peng.pai();
                 FulouPai::Four([a, b, c, m.added])
             }
-            Fulou::Ankan(m) => FulouPai::Four(m.pai),
+            Fulou::Angang(m) => FulouPai::Four(m.pai),
         }
     }
 }
@@ -393,7 +393,7 @@ pub enum Gang {
     /// 加槓。
     Kakan(Kakan),
     /// 暗槓。
-    Ankan(Ankan),
+    Angang(Angang),
 }
 
 impl From<Kakan> for Gang {
@@ -402,9 +402,9 @@ impl From<Kakan> for Gang {
     }
 }
 
-impl From<Ankan> for Gang {
-    fn from(m: Ankan) -> Gang {
-        Gang::Ankan(m)
+impl From<Angang> for Gang {
+    fn from(m: Angang) -> Gang {
+        Gang::Angang(m)
     }
 }
 
@@ -412,7 +412,7 @@ impl From<Gang> for Fulou {
     fn from(gang: Gang) -> Fulou {
         match gang {
             Gang::Kakan(m) => Fulou::Kakan(m),
-            Gang::Ankan(m) => Fulou::Ankan(m),
+            Gang::Angang(m) => Fulou::Angang(m),
         }
     }
 }
@@ -476,7 +476,7 @@ impl fmt::Display for Fulou {
             Fulou::Peng(m) => m.fmt(f),
             Fulou::Daiminkan(m) => m.fmt(f),
             Fulou::Kakan(m) => m.fmt(f),
-            Fulou::Ankan(m) => m.fmt(f),
+            Fulou::Angang(m) => m.fmt(f),
         }
     }
 }
@@ -568,7 +568,7 @@ mod tests {
         assert!(Chi::new(n("m1"), [n("m2"), n("m4")]).is_err());
         assert!(Chi::new(n("m3"), [n("m1"), n("m2")]).is_ok());
         assert!(Peng::new([t("m1"), t("m1")], t("m2"), Relative::Next).is_err());
-        assert!(Ankan::new([t("z1"), t("z1"), t("z1"), t("z2")]).is_err());
+        assert!(Angang::new([t("z1"), t("z1"), t("z1"), t("z2")]).is_err());
         let peng = Peng::new([t("m1"), t("m1")], t("m1"), Relative::Next).unwrap();
         assert!(Kakan::new(peng, t("m2")).is_err());
     }
@@ -599,13 +599,13 @@ mod tests {
 
     /// s0005 : 正常 => s5000
     #[test]
-    fn an_ankan_puts_the_plain_five_first() {
+    fn an_angang_puts_the_plain_five_first() {
         assert_eq!(Fulou::parse("s0005").unwrap().to_string(), "s5000");
     }
 
     /// s0000 : 正常 => s0000
     #[test]
-    fn an_ankan_of_red_tiles_is_kept() {
+    fn an_angang_of_red_tiles_is_kept() {
         assert_eq!(Fulou::parse("s0000").unwrap().to_string(), "s0000");
     }
 

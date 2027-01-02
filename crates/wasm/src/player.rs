@@ -346,7 +346,7 @@ mod tests {
     }
 
     #[test]
-    fn a_drawn_tile_offers_zimo_and_ankan() {
+    fn a_drawn_tile_offers_zimo_and_angang() {
         let mut player = dealt(Rule::default(), "m123p456s789z1112");
         let seen = act(&mut player, zimo(Wind::East, Some("z1")));
         assert!(seen.contains(&gang("z1111")));

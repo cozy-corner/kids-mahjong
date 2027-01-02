@@ -160,7 +160,7 @@ fn fulou_mianzi(fulou: &Fulou) -> Mianzi {
         Fulou::Peng(m) => Mianzi::open(Shape::Kezi(m.pai()[0].kind())),
         Fulou::Daiminkan(m) => Mianzi::open(Shape::Gangzi(m.called().kind())),
         Fulou::Kakan(m) => Mianzi::open(Shape::Gangzi(m.added().kind())),
-        Fulou::Ankan(m) => Mianzi::concealed(Shape::Gangzi(m.pai()[0].kind())),
+        Fulou::Angang(m) => Mianzi::concealed(Shape::Gangzi(m.pai()[0].kind())),
     }
 }
 
