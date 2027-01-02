@@ -40,15 +40,17 @@ fn action_zimo(player: &Player, gangzimo: bool) -> Vec<Reply> {
                 gang: notation::mianzi(gang),
             }),
     );
-    let zimo = player.get_dapai(shoupai).unwrap_or_default();
+    let dapai = player.get_dapai(shoupai).unwrap_or_default();
     if shoupai.is_lizhi() {
         replies.extend(
-            zimo.last()
+            dapai
+                .last()
                 .map(|&dapai| dapai_reply(dapai, DapaiKind::Normal)),
         );
     } else {
         replies.extend(
-            zimo.into_iter()
+            dapai
+                .into_iter()
                 .map(|dapai| dapai_reply(dapai, DapaiKind::Normal)),
         );
         replies.extend(
