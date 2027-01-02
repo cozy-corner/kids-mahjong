@@ -15,13 +15,13 @@ pub(super) struct Pingju {
     no_game: bool,
 }
 
-/// 流し満貫の点数の増減。`hule` の席が満貫を得る。
-fn nagashi_mangan_fenpei(hule: Feng) -> Seats<i32> {
+/// 流し満貫の点数の増減。`nagashi_feng` の席が満貫を得る。
+fn nagashi_mangan_fenpei(nagashi_feng: Feng) -> Seats<i32> {
     let mut fenpei = Seats::from([0; 4]);
     for feng in Feng::ALL {
-        fenpei[feng] = if hule == Feng::East {
-            if feng == hule { 12000 } else { -4000 }
-        } else if feng == hule {
+        fenpei[feng] = if nagashi_feng == Feng::East {
+            if feng == nagashi_feng { 12000 } else { -4000 }
+        } else if feng == nagashi_feng {
             8000
         } else if feng == Feng::East {
             -4000
@@ -46,12 +46,12 @@ fn is_nagashi_mangan(ju: &Ju, feng: Feng) -> bool {
 /// 流し満貫の席があれば、その点数の増減。複数の席が成立すれば合算する。
 fn nagashi_mangan(ju: &Ju) -> Option<Seats<i32>> {
     let mut total = None;
-    for hule in Feng::ALL {
-        if !is_nagashi_mangan(ju, hule) {
+    for nagashi_feng in Feng::ALL {
+        if !is_nagashi_mangan(ju, nagashi_feng) {
             continue;
         }
         let total = total.get_or_insert(Seats::from([0; 4]));
-        let one = nagashi_mangan_fenpei(hule);
+        let one = nagashi_mangan_fenpei(nagashi_feng);
         for feng in Feng::ALL {
             total[feng] += one[feng];
         }
