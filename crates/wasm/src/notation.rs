@@ -810,7 +810,7 @@ pub fn rule(rule: &Rule) -> Result<CoreRule, RuleError> {
             default.lianzhuang,
             |n| match n {
                 0 => Some(Lianzhuang::None),
-                1 => Some(Lianzhuang::Win),
+                1 => Some(Lianzhuang::Hule),
                 2 => Some(Lianzhuang::Tingpai),
                 3 => Some(Lianzhuang::Noten),
                 _ => None,

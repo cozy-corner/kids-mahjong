@@ -2461,7 +2461,7 @@ mod tests {
     /// ノーテン罰なしで和了連荘のルールの場合、リーチ者以外は手牌を開かないこと
     #[test]
     fn without_the_penalty_and_with_hule_continuation_only_lizhi_shows() {
-        let rule = without_noten_penalty(Lianzhuang::Win);
+        let rule = without_noten_penalty(Lianzhuang::Hule);
         let (pingju, _) = exhausted_pingju(rule, LIZHI_AND_FULOU, SILENT);
         assert_eq!(shown_seats(&pingju), [Feng::South]);
     }
@@ -2491,7 +2491,7 @@ mod tests {
     /// 和了連荘の場合、親のテンパイでも輪荘すること
     #[test]
     fn a_tenpai_dealer_rotates_with_hule_continuation() {
-        let rule = continuation(Lianzhuang::Win);
+        let rule = continuation(Lianzhuang::Hule);
         let (_, jushu) = exhausted_pingju(rule, DEALER_AND_NORTH_TINGPAI, SILENT);
         assert_eq!(jushu, 1);
     }
