@@ -1,8 +1,8 @@
 //! 向聴数と待ち牌の計算。
 
-use crate::fulou::NFulou;
-use crate::pai::{NPai, Pai, PaiKind, Suit, Zipai};
-use crate::shoupai::{PaiCounts, ShoupaiCounts, ShoupaiView, WaitingZimo};
+use crate::pai::{NPai, Pai, PaiKind};
+use crate::shoupai::{ShoupaiView, WaitingZimo};
+pub(crate) use shape::XiangtingShape;
 
 /// 向聴数。聴牌になるまでに必要な、牌の入れ替えの最少回数。和了形は -1、聴牌は 0。範囲は -1〜13。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -10,8 +10,8 @@ pub struct Xiangting(i8);
 
 impl Xiangting {
     const THIRTEEN: Xiangting = Xiangting(13);
-    const COMPLETE: Xiangting = Xiangting(-1);
-    const TINGPAI: Xiangting = Xiangting(0);
+    pub(crate) const COMPLETE: Xiangting = Xiangting(-1);
+    pub(crate) const TINGPAI: Xiangting = Xiangting(0);
 
     /// `n` から向聴数を作る。-1〜13 の範囲外なら `None`。
     pub fn new(n: i8) -> Option<Xiangting> {
@@ -153,146 +153,165 @@ fn mianzi(suit: &mut [u8; SUIT_LEN], n: usize) -> Split {
     max
 }
 
-fn mianzi_all(counts: &PaiCounts, n_fulou: NFulou, has_jiangpai: bool) -> Xiangting {
-    let mut splits = [Split::default(); 3];
-    for (split, suit) in splits.iter_mut().zip(Suit::ALL) {
-        *split = mianzi(&mut counts.suit_counts(suit), 0);
-    }
+mod shape {
+    use super::{Groups, Split, Xiangting, calc_xiangting, mianzi};
+    use crate::fulou::NFulou;
+    use crate::pai::{NPai, PaiKind, Suit, Zipai};
+    use crate::shoupai::{PaiCounts, ShoupaiCounts, ShoupaiView};
 
-    let mut z = Groups::default();
-    for zipai in Zipai::ALL {
-        match counts[PaiKind::Zipai(zipai)].get() {
-            3.. => z.mianzi += 1,
-            2 => z.dazi += 1,
-            1 => z.guli += 1,
-            0 => {}
+    fn mianzi_all(counts: &PaiCounts, n_fulou: NFulou, has_jiangpai: bool) -> Xiangting {
+        let mut splits = [Split::default(); 3];
+        for (split, suit) in splits.iter_mut().zip(Suit::ALL) {
+            *split = mianzi(&mut counts.suit_counts(suit), 0);
         }
-    }
 
-    let mut min = Xiangting::THIRTEEN;
-    for m in [splits[0].a, splits[0].b] {
-        for p in [splits[1].a, splits[1].b] {
-            for s in [splits[2].a, splits[2].b] {
-                let after_fulou = Groups {
-                    mianzi: n_fulou.get(),
-                    ..Groups::default()
-                };
-                let x = after_fulou + m + p + s + z;
-                min = min.min(calc_xiangting(x.mianzi, x.dazi, x.guli, has_jiangpai));
+        let mut z = Groups::default();
+        for zipai in Zipai::ALL {
+            match counts[PaiKind::Zipai(zipai)].get() {
+                3.. => z.mianzi += 1,
+                2 => z.dazi += 1,
+                1 => z.guli += 1,
+                0 => {}
             }
         }
-    }
-    min
-}
 
-fn yiban(counts: &PaiCounts, n_fulou: NFulou, after_fulou: bool) -> Xiangting {
-    let mut min = mianzi_all(counts, n_fulou, false);
-    for kind in PaiKind::all() {
-        let mut work = *counts;
-        if let Some(rest) = work[kind].checked_sub(NPai::TWO) {
-            work[kind] = rest;
-            min = min.min(mianzi_all(&work, n_fulou, true));
-        }
-    }
-    if min == Xiangting::COMPLETE && after_fulou {
-        return Xiangting::TINGPAI;
-    }
-    min
-}
-
-fn guoshi(counts: &PaiCounts) -> Xiangting {
-    let mut kinds = 0;
-    let mut has_jiangpai = false;
-    for (kind, c) in counts.iter() {
-        if kind.is_yaojiu() {
-            if c >= NPai::ONE {
-                kinds += 1;
+        let mut min = Xiangting::THIRTEEN;
+        for m in [splits[0].a, splits[0].b] {
+            for p in [splits[1].a, splits[1].b] {
+                for s in [splits[2].a, splits[2].b] {
+                    let after_fulou = Groups {
+                        mianzi: n_fulou.get(),
+                        ..Groups::default()
+                    };
+                    let x = after_fulou + m + p + s + z;
+                    min = min.min(calc_xiangting(x.mianzi, x.dazi, x.guli, has_jiangpai));
+                }
             }
+        }
+        min
+    }
+
+    fn yiban(counts: &PaiCounts, n_fulou: NFulou) -> Xiangting {
+        let mut min = mianzi_all(counts, n_fulou, false);
+        for kind in PaiKind::all() {
+            let mut work = *counts;
+            if let Some(rest) = work[kind].checked_sub(NPai::TWO) {
+                work[kind] = rest;
+                min = min.min(mianzi_all(&work, n_fulou, true));
+            }
+        }
+        min
+    }
+
+    fn guoshi(counts: &PaiCounts) -> Xiangting {
+        let mut kinds = 0;
+        let mut has_jiangpai = false;
+        for (kind, c) in counts.iter() {
+            if kind.is_yaojiu() {
+                if c >= NPai::ONE {
+                    kinds += 1;
+                }
+                if c >= NPai::TWO {
+                    has_jiangpai = true;
+                }
+            }
+        }
+        Xiangting::THIRTEEN.lowered_by(kinds + u8::from(has_jiangpai))
+    }
+
+    fn qidui(counts: &PaiCounts) -> Xiangting {
+        let mut duizi = 0;
+        let mut guli = 0;
+        for (_, c) in counts.iter() {
             if c >= NPai::TWO {
-                has_jiangpai = true;
+                duizi += 1;
+            } else if c == NPai::ONE {
+                guli += 1;
             }
         }
+        duizi = duizi.min(7);
+        if duizi + guli > 7 {
+            guli = 7 - duizi;
+        }
+        Xiangting::THIRTEEN.lowered_by(duizi * 2 + guli)
     }
-    Xiangting::THIRTEEN.lowered_by(kinds + u8::from(has_jiangpai))
-}
 
-fn qidui(counts: &PaiCounts) -> Xiangting {
-    let mut duizi = 0;
-    let mut guli = 0;
-    for (_, c) in counts.iter() {
-        if c >= NPai::TWO {
-            duizi += 1;
-        } else if c == NPai::ONE {
-            guli += 1;
+    /// 向聴数を数える形。手の内の牌の枚数は書き換えられるが、副露の数と状態は元の手牌のまま。
+    pub(crate) struct XiangtingShape<'a, S> {
+        counts: PaiCounts,
+        shoupai: &'a S,
+    }
+
+    impl<'a, S: ShoupaiView> XiangtingShape<'a, S> {
+        pub(crate) fn of(shoupai: &'a S) -> Self {
+            XiangtingShape {
+                counts: *shoupai.kind_counts(),
+                shoupai,
+            }
+        }
+
+        pub(crate) fn counts(&self) -> &PaiCounts {
+            &self.counts
+        }
+
+        pub(crate) fn with(&self, edit: impl FnOnce(&mut PaiCounts)) -> Self {
+            let mut counts = self.counts;
+            edit(&mut counts);
+            XiangtingShape { counts, ..*self }
+        }
+
+        pub(crate) fn yiban(&self) -> Xiangting {
+            self.shoupai
+                .adjust_xiangting(yiban(&self.counts, self.shoupai.n_fulou()))
+        }
+
+        pub(crate) fn guoshi(&self) -> Option<Xiangting> {
+            (self.shoupai.n_fulou().get() == 0).then(|| guoshi(&self.counts))
+        }
+
+        pub(crate) fn qidui(&self) -> Option<Xiangting> {
+            (self.shoupai.n_fulou().get() == 0).then(|| qidui(&self.counts))
+        }
+
+        pub(crate) fn xiangting(&self) -> Xiangting {
+            [self.guoshi(), self.qidui()]
+                .into_iter()
+                .flatten()
+                .fold(self.yiban(), Xiangting::min)
         }
     }
-    duizi = duizi.min(7);
-    if duizi + guli > 7 {
-        guli = 7 - duizi;
-    }
-    Xiangting::THIRTEEN.lowered_by(duizi * 2 + guli)
 }
 
 /// 面子と雀頭で作る一般形の向聴数を返す。
 pub fn xiangting_yiban(shoupai: &impl ShoupaiView) -> Xiangting {
-    yiban(
-        shoupai.kind_counts(),
-        shoupai.n_fulou(),
-        shoupai.is_after_fulou(),
-    )
+    XiangtingShape::of(shoupai).yiban()
 }
 
 /// 国士無双の向聴数を返す。副露があれば `None`。
 pub fn xiangting_guoshi(shoupai: &impl ShoupaiView) -> Option<Xiangting> {
-    shoupai
-        .fulou_list()
-        .is_empty()
-        .then(|| guoshi(shoupai.kind_counts()))
+    XiangtingShape::of(shoupai).guoshi()
 }
 
 /// 七対子の向聴数を返す。副露があれば `None`。
 pub fn xiangting_qidui(shoupai: &impl ShoupaiView) -> Option<Xiangting> {
-    shoupai
-        .fulou_list()
-        .is_empty()
-        .then(|| qidui(shoupai.kind_counts()))
+    XiangtingShape::of(shoupai).qidui()
 }
 
 /// 一般形・国士無双・七対子のうち、最も小さい向聴数を返す。
 pub fn xiangting(shoupai: &impl ShoupaiView) -> Xiangting {
-    xiangting_counts(
-        shoupai.kind_counts(),
-        shoupai.n_fulou(),
-        shoupai.is_after_fulou(),
-    )
-}
-
-/// 手の内の牌の枚数と副露の数から、一般形・国士無双・七対子のうち最も小さい向聴数を返す。手牌から牌を抜き差しした形の向聴数を求めるときに使う。
-pub(crate) fn xiangting_counts(
-    counts: &PaiCounts,
-    n_fulou: NFulou,
-    after_fulou: bool,
-) -> Xiangting {
-    let mut min = yiban(counts, n_fulou, after_fulou);
-    if n_fulou.get() == 0 {
-        min = min.min(guoshi(counts)).min(qidui(counts));
-    }
-    min
+    XiangtingShape::of(shoupai).xiangting()
 }
 
 /// ツモ待ちの手牌の待ち牌を返す。引くと向聴数が下がる牌の種類を並べる。
 pub fn tingpai(shoupai: &WaitingZimo) -> Vec<Pai> {
-    let n_fulou = shoupai.n_fulou();
-    let counts = *shoupai.kind_counts();
-    let current = xiangting_counts(&counts, n_fulou, false);
+    let shape = XiangtingShape::of(shoupai);
+    let current = shape.xiangting();
     let mut waits = Vec::new();
     for kind in PaiKind::all() {
-        let mut with = counts;
-        let Some(more) = with[kind].checked_add(NPai::ONE) else {
+        let Some(more) = shape.counts()[kind].checked_add(NPai::ONE) else {
             continue;
         };
-        with[kind] = more;
-        if xiangting_counts(&with, n_fulou, false) < current {
+        if shape.with(|counts| counts[kind] = more).xiangting() < current {
             waits.push(Pai::plain(kind));
         }
     }
@@ -303,7 +322,7 @@ pub fn tingpai(shoupai: &WaitingZimo) -> Vec<Pai> {
 mod tests {
     use super::*;
     use crate::shoupai::Shoupai;
-    use crate::shoupai::testing::waiting_zimo;
+    use crate::shoupai::testing::{self, waiting_zimo};
 
     fn shoupai(s: &str) -> Shoupai {
         Shoupai::from_notation(s).unwrap()
@@ -400,6 +419,15 @@ mod tests {
         assert_eq!(xiangting(&shoupai("m19p19s19z1234567")), sh(0));
         assert_eq!(xiangting(&shoupai("m1188p288s05z1177")), sh(0));
         assert_eq!(xiangting(&shoupai("m123p456s789z2,z111=")), sh(0));
+    }
+
+    #[test]
+    fn a_complete_shoupai_right_after_fulou_is_tingpai() {
+        assert_eq!(xiangting(&shoupai("m123p456s789z22,z111=,")), sh(0));
+        assert_eq!(
+            xiangting(&testing::after_fulou("m123p456s789z22,z111=,")),
+            sh(0)
+        );
     }
 
     #[test]

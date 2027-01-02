@@ -5,6 +5,7 @@ use crate::fulou::{
 };
 use crate::pai::{N_KIND, NPai, Pai, PaiKind, ParseError, Rank, Shupai, Suit, ZIPAI_LETTER, Zipai};
 use crate::rule::Kuikae;
+use crate::xiangting::Xiangting;
 use std::ops::{Index, IndexMut};
 
 const FULL_SHOUPAI: usize = 14;
@@ -235,6 +236,7 @@ impl ChiOrPeng {
 
 mod sealed {
     use super::{Fulou, HongpaiCounts, Pai, PaiCounts};
+    use crate::xiangting::Xiangting;
 
     /// 手の内の牌。ツモ牌も含む。
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -255,6 +257,7 @@ mod sealed {
         fn fulou_len(&self) -> usize;
         fn zimo_state(&self) -> Option<Zimo>;
         fn lizhi(&self) -> bool;
+        fn adjust_xiangting(&self, xiangting: Xiangting) -> Xiangting;
     }
 }
 
@@ -1152,10 +1155,6 @@ pub(crate) trait ShoupaiCounts: ShoupaiView {
     fn awaits_pai(&self) -> bool {
         self.zimo_state().is_none() && capacity(self.n_fulou()) == self.kind_counts().total() + 1
     }
-
-    fn is_after_fulou(&self) -> bool {
-        self.zimo_state() == Some(Zimo::Fulou)
-    }
 }
 
 impl<T: ShoupaiView> ShoupaiCounts for T {}
@@ -1179,6 +1178,10 @@ impl Sealed for MenqianShoupai {
 
     fn lizhi(&self) -> bool {
         false
+    }
+
+    fn adjust_xiangting(&self, xiangting: Xiangting) -> Xiangting {
+        xiangting
     }
 }
 
@@ -1204,6 +1207,10 @@ impl Sealed for LizhiShoupai {
     fn lizhi(&self) -> bool {
         true
     }
+
+    fn adjust_xiangting(&self, xiangting: Xiangting) -> Xiangting {
+        xiangting
+    }
 }
 
 impl ShoupaiView for LizhiShoupai {}
@@ -1228,6 +1235,10 @@ impl Sealed for FulouShoupai {
     fn lizhi(&self) -> bool {
         false
     }
+
+    fn adjust_xiangting(&self, xiangting: Xiangting) -> Xiangting {
+        xiangting
+    }
 }
 
 impl ShoupaiView for FulouShoupai {}
@@ -1251,6 +1262,10 @@ impl<S: Sealed> Sealed for ZimoShoupai<S> {
 
     fn lizhi(&self) -> bool {
         self.shoupai.lizhi()
+    }
+
+    fn adjust_xiangting(&self, xiangting: Xiangting) -> Xiangting {
+        xiangting
     }
 }
 
@@ -1277,6 +1292,14 @@ impl Sealed for AfterFulou {
 
     fn lizhi(&self) -> bool {
         false
+    }
+
+    fn adjust_xiangting(&self, xiangting: Xiangting) -> Xiangting {
+        if xiangting == Xiangting::COMPLETE {
+            Xiangting::TINGPAI
+        } else {
+            xiangting
+        }
     }
 }
 
@@ -1322,6 +1345,10 @@ impl Sealed for WaitingZimo {
             WaitingZimo::Lizhi(shoupai) => shoupai.lizhi(),
         }
     }
+
+    fn adjust_xiangting(&self, xiangting: Xiangting) -> Xiangting {
+        xiangting
+    }
 }
 
 impl ShoupaiView for WaitingZimo {}
@@ -1366,6 +1393,10 @@ impl Sealed for AfterZimo {
             AfterZimo::Lizhi(shoupai) => shoupai.lizhi(),
         }
     }
+
+    fn adjust_xiangting(&self, xiangting: Xiangting) -> Xiangting {
+        xiangting
+    }
 }
 
 impl ShoupaiView for AfterZimo {}
@@ -1408,6 +1439,14 @@ impl Sealed for Shoupai {
             Shoupai::WaitingZimo(shoupai) => shoupai.lizhi(),
             Shoupai::AfterZimo(shoupai) => shoupai.lizhi(),
             Shoupai::AfterFulou(shoupai) => shoupai.lizhi(),
+        }
+    }
+
+    fn adjust_xiangting(&self, xiangting: Xiangting) -> Xiangting {
+        match self {
+            Shoupai::WaitingZimo(shoupai) => shoupai.adjust_xiangting(xiangting),
+            Shoupai::AfterZimo(shoupai) => shoupai.adjust_xiangting(xiangting),
+            Shoupai::AfterFulou(shoupai) => shoupai.adjust_xiangting(xiangting),
         }
     }
 }
