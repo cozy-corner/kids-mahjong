@@ -440,7 +440,7 @@ mod tests {
         }
     }
 
-    fn hand_dapai(s: &str) -> (Dapai, DapaiKind) {
+    fn shouqie_dapai(s: &str) -> (Dapai, DapaiKind) {
         (
             Dapai {
                 pai: pai(s),
@@ -572,14 +572,14 @@ mod tests {
         };
         let mut table = table;
         table.zimo("m4");
-        assert_eq!(table.cpu.select_dapai(&table.player), hand_dapai("z5"));
+        assert_eq!(table.cpu.select_dapai(&table.player), shouqie_dapai("z5"));
     }
 
     #[test]
     fn select_dapai_the_cheaper_tile_among_equals() {
         let mut table = Table::with(Rule::default(), "m188p3346789s113", "z2");
         table.zimo("m0");
-        assert_eq!(table.cpu.select_dapai(&table.player), hand_dapai("m1"));
+        assert_eq!(table.cpu.select_dapai(&table.player), shouqie_dapai("m1"));
     }
 
     #[test]
@@ -587,7 +587,7 @@ mod tests {
         let mut table = Table::new("m23p456s578z11223");
         table.dapai(Wind::North, "p5", DapaiKind::Lizhi);
         table.zimo("z4");
-        assert_eq!(table.cpu.select_dapai(&table.player), hand_dapai("p5"));
+        assert_eq!(table.cpu.select_dapai(&table.player), shouqie_dapai("p5"));
     }
 
     #[test]
@@ -607,7 +607,7 @@ mod tests {
         let mut table = Table::new("m1123p456s578z112");
         table.dapai(Wind::North, "p5", DapaiKind::Lizhi);
         table.zimo("z2");
-        assert_eq!(table.cpu.select_dapai(&table.player), hand_dapai("p5"));
+        assert_eq!(table.cpu.select_dapai(&table.player), shouqie_dapai("p5"));
     }
 
     #[test]

@@ -74,7 +74,7 @@ mod tests {
     }
 
     #[test]
-    fn try_dapai_takes_a_discard_from_the_hand_after_a_draw_or_a_call() {
+    fn try_dapai_takes_shouqie_after_a_draw_or_a_call() {
         for (shoupai, expected) in [
             ("m123p456s789z11223", "m123p456s789z1123"),
             ("m123p456s789z23,z111=,", "m123p456s789z3,z111="),

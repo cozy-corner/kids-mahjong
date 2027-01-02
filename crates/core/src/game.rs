@@ -1905,7 +1905,7 @@ mod tests {
         assert_eq!(game.step(Some((id, reply))), Err(StepError::InvalidReply));
     }
 
-    fn from_hand(name: &str) -> Reply {
+    fn shouqie_dapai(name: &str) -> Reply {
         dapai(name, DapaiFrom::Shouqie, DapaiKind::Normal)
     }
 
@@ -1948,7 +1948,7 @@ mod tests {
         next(&mut game);
         reply_from(&mut game, Wind::East, lizhi("m3"));
         reply_from(&mut game, Wind::South, Reply::Fulou(fulou_mianzi("m123-")));
-        reply_from(&mut game, Wind::South, from_hand("z1"));
+        reply_from(&mut game, Wind::South, shouqie_dapai("z1"));
         let hupai = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
         assert!(!hupai.contains(&HupaiName::Yifa), "{hupai:?}");
     }
@@ -1987,7 +1987,7 @@ mod tests {
         next(&mut game);
         reply_from(&mut game, Wind::East, moqie_reply("m3"));
         reply_from(&mut game, Wind::South, Reply::Fulou(fulou_mianzi("m123-")));
-        reply_from(&mut game, Wind::South, from_hand("z4"));
+        reply_from(&mut game, Wind::South, shouqie_dapai("z4"));
         next(&mut game);
         assert_invalid(&mut game, Wind::West, Reply::Daopai);
     }
@@ -2300,7 +2300,7 @@ mod tests {
             ..Param::default()
         });
         next(&mut game);
-        reply_from(&mut game, Wind::East, from_hand("z1"));
+        reply_from(&mut game, Wind::East, shouqie_dapai("z1"));
         reply_from(&mut game, Wind::South, Reply::Hule);
         next(&mut game);
         assert_eq!(defen_of(&game), [23100, 27900, 25000, 24000]);
@@ -2664,7 +2664,7 @@ mod tests {
         let game = with_shoupai(Wind::South, "m23456p456s889z11", &["m1"]);
         let mut game = after_the_dealers_dapai(game, "m1");
         reply_from(&mut game, Wind::South, Reply::Fulou(fulou_mianzi("m1-23")));
-        assert_invalid(&mut game, Wind::South, from_hand("m4"));
+        assert_invalid(&mut game, Wind::South, shouqie_dapai("m4"));
     }
 
     /// ロン和了(不正応答)
