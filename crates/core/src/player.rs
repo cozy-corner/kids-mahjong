@@ -538,7 +538,7 @@ mod tests {
     }
 
     #[test]
-    fn an_angang_is_not_a_chance_to_win() {
+    fn an_angang_is_not_a_chance_to_hule() {
         let mut player = player(0, "m34p456s789z11222");
         player.on_message(&gang(OTHER, "m5555"));
         assert_eq!(player.neng_rong(), NengRong::Yes);
@@ -568,7 +568,7 @@ mod tests {
     }
 
     #[test]
-    fn a_furiten_player_cannot_win_by_ron() {
+    fn a_furiten_player_cannot_hule_by_ron() {
         let clean = player(0, "m123p46s789z11122");
         assert!(clean.allow_hule(clean.shoupai(), rong("p5")));
 

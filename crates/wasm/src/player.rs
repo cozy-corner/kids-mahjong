@@ -262,7 +262,7 @@ mod tests {
     }
 
     #[test]
-    fn a_furiten_shoupai_cannot_win_by_discard() {
+    fn a_furiten_shoupai_cannot_hule_by_discard() {
         let mut player = dealt(Rule::default(), "m123p456s789z1112");
         let seen = act(&mut player, dapai(Feng::South, "z2"));
         assert!(seen.contains(&HULE));

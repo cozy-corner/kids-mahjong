@@ -285,7 +285,7 @@ mod tests {
     use crate::pai::Pai;
     use crate::rng::Seed;
     use crate::rule::Lianzhuang;
-    use crate::rule::{GameLength, Rule, SimultaneousWins};
+    use crate::rule::{GameLength, Rule, SimultaneousHule};
     use crate::seat::Players;
     use crate::shoupai::Dapai;
     use crate::shoupai::DapaiFrom;
@@ -438,7 +438,7 @@ mod tests {
 
     /// 天和: 親が最初のツモで和了する。
     #[test]
-    fn tianhu_ends_the_round_with_a_win_by_the_dealer() {
+    fn tianhu_ends_the_round_with_a_hule_by_the_dealer() {
         let hule_on_zimo: Behavior = Box::new(|msg| match msg {
             Message::Zimo(zimo) if zimo.pai.is_some() => Response::Reply(Reply::Hule),
             _ => Response::Reply(Reply::None),
@@ -450,18 +450,18 @@ mod tests {
             ..
         } = run(&mut game);
         assert_eq!(utterances, [(Feng::East, Utterance::Zimo)]);
-        let wins = hules(&delivered);
-        assert_eq!(wins.len(), 1);
-        assert_eq!(wins[0].menfeng, Feng::East);
-        assert_eq!(wins[0].baojia, None);
-        let fenpei = wins[0].result.fenpei;
+        let hules = hules(&delivered);
+        assert_eq!(hules.len(), 1);
+        assert_eq!(hules[0].menfeng, Feng::East);
+        assert_eq!(hules[0].baojia, None);
+        let fenpei = hules[0].result.fenpei;
         assert_eq!(Feng::ALL.map(|w| fenpei[w]).iter().sum::<i32>(), 0);
         assert_eq!(game.shared.defen[EAST], 25000 + fenpei[Feng::East]);
     }
 
     /// 一局戦は、親が和了すると連荘せず、終局する。
     #[test]
-    fn a_win_ends_a_one_round_match() {
+    fn a_hule_ends_a_one_round_match() {
         let hule_on_zimo: Behavior = Box::new(|msg| match msg {
             Message::Zimo(zimo) if zimo.pai.is_some() => Response::Reply(Reply::Hule),
             _ => Response::Reply(Reply::None),
@@ -510,7 +510,7 @@ mod tests {
     /// 白のポンで聴牌している配牌。p1・p4 を待つ。
     const WAITS_P1_P4: &str = "m123456z555p23s11";
 
-    fn wins_on_dapai() -> Behavior {
+    fn hule_on_dapai() -> Behavior {
         Box::new(|msg| match msg {
             Message::Dapai(_) => Response::Reply(Reply::Hule),
             _ => Response::Reply(Reply::None),
@@ -519,15 +519,15 @@ mod tests {
 
     /// ロン: 親の打牌を、聴牌した南家がロンする。
     #[test]
-    fn ron_pays_from_the_discarder_to_the_winner() {
+    fn ron_pays_from_the_discarder_to_the_hule() {
         let wall = wall(["", WAITS_P1_P4, "", ""], &[(52, "p4")]);
-        let mut game = game(wall, [cpu(), wins_on_dapai(), cpu(), cpu()]);
+        let mut game = game(wall, [cpu(), hule_on_dapai(), cpu(), cpu()]);
         let delivered = run(&mut game).delivered;
-        let wins = hules(&delivered);
-        assert_eq!(wins.len(), 1);
-        assert_eq!(wins[0].menfeng, Feng::South);
-        assert_eq!(wins[0].baojia, Some(Feng::East));
-        let fenpei = wins[0].result.fenpei;
+        let hules = hules(&delivered);
+        assert_eq!(hules.len(), 1);
+        assert_eq!(hules[0].menfeng, Feng::South);
+        assert_eq!(hules[0].baojia, Some(Feng::East));
+        let fenpei = hules[0].result.fenpei;
         assert!(fenpei[Feng::South] > 0 && fenpei[Feng::East] < 0);
         assert_eq!(game.shared.defen[SOUTH], 25000 + fenpei[Feng::South]);
     }
@@ -568,7 +568,7 @@ mod tests {
         });
         let shoupai = ["m123456p123s789z1", "m123456p123z555z2", "", ""];
         let wall = wall(shoupai, &[(52, "z2")]);
-        let mut game = game(wall, [east, wins_on_dapai(), cpu(), cpu()]);
+        let mut game = game(wall, [east, hule_on_dapai(), cpu(), cpu()]);
         let Step {
             delivered,
             utterances,
@@ -581,11 +581,11 @@ mod tests {
                 (Feng::South, Utterance::Rong)
             ]
         );
-        let wins = hules(&delivered);
-        assert_eq!(wins.len(), 1);
-        assert_eq!(wins[0].menfeng, Feng::South);
+        let hules = hules(&delivered);
+        assert_eq!(hules.len(), 1);
+        assert_eq!(hules[0].menfeng, Feng::South);
         assert_eq!(game.shared.round.jicun.lizhibang, 0);
-        let fenpei = wins[0].result.fenpei;
+        let fenpei = hules[0].result.fenpei;
         assert_eq!(game.shared.defen[EAST], 25000 + fenpei[Feng::East]);
     }
 
@@ -638,10 +638,10 @@ mod tests {
         game.step(None).unwrap();
         let step = game.step(Some((west, Reply::Hule))).unwrap();
         assert!(is_next_round(&step.state));
-        let wins = hules(&step.delivered);
-        assert_eq!(wins.len(), 1);
-        assert_eq!(wins[0].menfeng, Feng::West);
-        assert_eq!(wins[0].baojia, Some(Feng::South));
+        let hules = hules(&step.delivered);
+        assert_eq!(hules.len(), 1);
+        assert_eq!(hules[0].menfeng, Feng::West);
+        assert_eq!(hules[0].baojia, Some(Feng::South));
     }
 
     fn messages_for(delivered: &[(PlayerId, Message)], id: PlayerId) -> Vec<&Message> {
@@ -769,10 +769,10 @@ mod tests {
         );
         let seen = messages_for(&delivered, EAST);
         assert!(!seen.iter().any(|m| matches!(m, Message::Gangzimo(_))));
-        let wins = hules(&delivered);
-        assert_eq!(wins.len(), 1);
-        assert_eq!(wins[0].menfeng, Feng::North);
-        assert_eq!(wins[0].baojia, Some(Feng::South));
+        let hules = hules(&delivered);
+        assert_eq!(hules.len(), 1);
+        assert_eq!(hules[0].menfeng, Feng::North);
+        assert_eq!(hules[0].baojia, Some(Feng::South));
     }
 
     fn pending_on_own_zimo() -> Behavior {
@@ -914,10 +914,10 @@ mod tests {
 
     /// ダブロン: 2人が和了し、積み棒と供託は1人目だけが受け取る。
     #[test]
-    fn a_double_ron_gives_the_jicun_to_the_first_winner_only() {
+    fn a_double_ron_gives_the_jicun_to_the_first_hule_only() {
         let mut game = with_jicun(game(
             two_hule_wall(),
-            [cpu(), wins_on_dapai(), wins_on_dapai(), cpu()],
+            [cpu(), hule_on_dapai(), hule_on_dapai(), cpu()],
         ));
         let Step {
             delivered,
@@ -931,26 +931,26 @@ mod tests {
                 (Feng::West, Utterance::Rong)
             ]
         );
-        let wins = hules(&delivered);
-        assert_eq!(wins.len(), 2);
-        assert_eq!(wins[0].menfeng, Feng::South);
-        assert_eq!(wins[1].menfeng, Feng::West);
-        let first = wins[0].result.fenpei[Feng::South];
-        let second = wins[1].result.fenpei[Feng::West];
+        let hules = hules(&delivered);
+        assert_eq!(hules.len(), 2);
+        assert_eq!(hules[0].menfeng, Feng::South);
+        assert_eq!(hules[1].menfeng, Feng::West);
+        let first = hules[0].result.fenpei[Feng::South];
+        let second = hules[1].result.fenpei[Feng::West];
         assert_eq!(first - second, 1000 + 300);
         assert_eq!(game.shared.round.jicun.lizhibang, 0);
     }
 
     /// ダブロンの発声は、1人目の和了の通知と同じ `step` で、全員ぶん返る。
     #[test]
-    fn a_double_ron_is_called_before_the_first_win_is_answered() {
+    fn a_double_ron_is_called_before_the_first_hule_is_answered() {
         let dealer: Behavior = Box::new(|msg| match msg {
             Message::Hule(_) => Response::Pending,
             _ => moqie(msg),
         });
         let mut game = game(
             two_hule_wall(),
-            [dealer, wins_on_dapai(), wins_on_dapai(), cpu()],
+            [dealer, hule_on_dapai(), hule_on_dapai(), cpu()],
         );
         let step = game.step(None).unwrap();
         assert_eq!(hules(&step.delivered).len(), 1);
@@ -968,15 +968,15 @@ mod tests {
 
     /// 頭ハネ: 同時にロンが重なっても、打牌した席に近い1人だけが和了する。
     #[test]
-    fn head_bump_lets_only_the_nearest_winner_win() {
+    fn head_bump_lets_only_the_nearest_hule_hule() {
         let rule = Rule {
-            simultaneous_wins: SimultaneousWins::HeadBump,
+            simultaneous_hule: SimultaneousHule::HeadBump,
             ..Rule::default()
         };
         let mut game = game_with(
             rule,
             two_hule_wall(),
-            [cpu(), wins_on_dapai(), wins_on_dapai(), cpu()],
+            [cpu(), hule_on_dapai(), hule_on_dapai(), cpu()],
         );
         let Step {
             delivered,
@@ -984,9 +984,9 @@ mod tests {
             ..
         } = run(&mut game);
         assert_eq!(utterances, [(Feng::South, Utterance::Rong)]);
-        let wins = hules(&delivered);
-        assert_eq!(wins.len(), 1);
-        assert_eq!(wins[0].menfeng, Feng::South);
+        let hules = hules(&delivered);
+        assert_eq!(hules.len(), 1);
+        assert_eq!(hules[0].menfeng, Feng::South);
     }
 
     fn east_lizhi_then_zimo() -> Behavior {
@@ -1017,9 +1017,9 @@ mod tests {
     fn double_lizhi_and_yifa_are_scored() {
         let wall = wall(["m123456p123s789z1", "", "", ""], &[(52, "z2"), (56, "z1")]);
         let mut game = game(wall, [east_lizhi_then_zimo(), cpu(), cpu(), cpu()]);
-        let wins = hules(&run(&mut game).delivered);
-        assert_eq!(wins.len(), 1);
-        let hupai: Vec<_> = wins[0].result.hupai.iter().map(|(y, _)| *y).collect();
+        let hules = hules(&run(&mut game).delivered);
+        assert_eq!(hules.len(), 1);
+        let hupai: Vec<_> = hules[0].result.hupai.iter().map(|(y, _)| *y).collect();
         assert!(hupai.contains(&HupaiName::DoubleLizhi), "{hupai:?}");
         assert!(hupai.contains(&HupaiName::Yifa), "{hupai:?}");
         assert_eq!(game.shared.round.jicun.lizhibang, 0);
@@ -1427,7 +1427,7 @@ mod tests {
         let shoupai = ["", WAITS_P1_P4, "m123456p23s11z666", "m123456p23z11z777"];
         let mut game = game(
             wall(shoupai, &[(52, "p4")]),
-            [cpu(), wins_on_dapai(), wins_on_dapai(), wins_on_dapai()],
+            [cpu(), hule_on_dapai(), hule_on_dapai(), hule_on_dapai()],
         );
         let Step {
             delivered,
@@ -1453,7 +1453,7 @@ mod tests {
         let mut game = game_with(
             without_abortive_draws(),
             wall(shoupai, &[(52, "p4")]),
-            [cpu(), wins_on_dapai(), wins_on_dapai(), wins_on_dapai()],
+            [cpu(), hule_on_dapai(), hule_on_dapai(), hule_on_dapai()],
         );
         assert_eq!(
             pingju_in(&run(&mut game).delivered).kind,
@@ -1695,9 +1695,9 @@ mod tests {
     }
 
     fn hule_of(step: &Step) -> Hule {
-        let wins = hules(&step.delivered);
-        assert_eq!(wins.len(), 1, "{:?}", step.delivered);
-        wins[0].clone()
+        let hules = hules(&step.delivered);
+        assert_eq!(hules.len(), 1, "{:?}", step.delivered);
+        hules[0].clone()
     }
 
     fn hupai_of(step: &Step) -> Vec<HupaiName> {
@@ -1803,7 +1803,7 @@ mod tests {
 
     /// 嶺上開花
     #[test]
-    fn a_win_on_the_replacement_tile_scores_lingshang() {
+    fn a_hule_on_the_replacement_tile_scores_lingshang() {
         let game = init_game(Param {
             shoupai: [BEFORE_LINGSHANG, "", "", ""],
             zimo: &["m4"],
@@ -1816,7 +1816,7 @@ mod tests {
 
     /// 最終牌で嶺上開花
     #[test]
-    fn a_win_on_the_last_replacement_tile_is_not_haidimoyue() {
+    fn a_hule_on_the_last_replacement_tile_is_not_haidimoyue() {
         let mut game = init_game(Param {
             shoupai: [BEFORE_LINGSHANG, "", "", ""],
             gangzimo: &["s9"],
@@ -1834,7 +1834,7 @@ mod tests {
 
     /// 海底摸月
     #[test]
-    fn a_win_on_the_last_draw_scores_haidimoyue() {
+    fn a_hule_on_the_last_draw_scores_haidimoyue() {
         let mut game = init_game(Param {
             shoupai: [TINGPAI_Z1_Z2, "", "", ""],
             placed: &[(121, "z2")],
@@ -1851,7 +1851,7 @@ mod tests {
 
     /// 河底撈魚
     #[test]
-    fn a_win_on_the_last_discard_scores_hedilaoyu() {
+    fn a_hule_on_the_last_discard_scores_hedilaoyu() {
         let mut game = init_game(Param {
             shoupai: ["", "", TINGPAI_Z1_Z2, ""],
             placed: &[(121, "z2")],
@@ -2203,7 +2203,7 @@ mod tests {
 
     /// 子の和了は輪荘
     #[test]
-    fn a_non_dealers_win_rotates_the_dealer() {
+    fn a_non_dealers_hule_rotates_the_dealer() {
         let mut game = init_game(Param {
             shoupai: ["", TINGPAI_Z1_Z2, "", ""],
             zimo: &["z1"],
@@ -2218,13 +2218,13 @@ mod tests {
 
     /// 親の和了は連荘
     #[test]
-    fn the_dealers_win_keeps_the_dealer() {
+    fn the_dealers_hule_keeps_the_dealer() {
         assert_eq!(jushu_changbang(&after_dealer_zimo(Rule::default())), (0, 1));
     }
 
     /// 連荘なしの場合は親の和了があっても輪荘
     #[test]
-    fn the_dealers_win_rotates_without_continuation() {
+    fn the_dealers_hule_rotates_without_continuation() {
         let rule = Rule {
             lianzhuang: Lianzhuang::None,
             ..Rule::default()
@@ -2460,7 +2460,7 @@ mod tests {
 
     /// ノーテン罰なしで和了連荘のルールの場合、リーチ者以外は手牌を開かないこと
     #[test]
-    fn without_the_penalty_and_with_win_continuation_only_lizhi_shows() {
+    fn without_the_penalty_and_with_hule_continuation_only_lizhi_shows() {
         let rule = without_noten_penalty(Lianzhuang::Win);
         let (pingju, _) = exhausted_pingju(rule, LIZHI_AND_FULOU, SILENT);
         assert_eq!(shown_seats(&pingju), [Feng::South]);
@@ -2490,7 +2490,7 @@ mod tests {
 
     /// 和了連荘の場合、親のテンパイでも輪荘すること
     #[test]
-    fn a_tenpai_dealer_rotates_with_win_continuation() {
+    fn a_tenpai_dealer_rotates_with_hule_continuation() {
         let rule = continuation(Lianzhuang::Win);
         let (_, jushu) = exhausted_pingju(rule, DEALER_AND_NORTH_TINGPAI, SILENT);
         assert_eq!(jushu, 1);
@@ -2712,17 +2712,17 @@ mod tests {
         let mut hule = vec![hule_of(&first).menfeng];
         loop {
             let step = next(game);
-            let wins = hules(&step.delivered);
-            if wins.is_empty() {
+            let hules = hules(&step.delivered);
+            if hules.is_empty() {
                 return hule;
             }
-            hule.push(wins[0].menfeng);
+            hule.push(hules[0].menfeng);
         }
     }
 
-    fn rule_with_wins(simultaneous_wins: SimultaneousWins) -> Rule {
+    fn rule_with_hule(simultaneous_hule: SimultaneousHule) -> Rule {
         Rule {
-            simultaneous_wins,
+            simultaneous_hule,
             ..Rule::default()
         }
     }
@@ -2731,7 +2731,7 @@ mod tests {
     #[test]
     fn triple_ron_can_be_allowed_by_the_rule() {
         let mut game = init_game(Param {
-            rule: rule_with_wins(SimultaneousWins::Triple),
+            rule: rule_with_hule(SimultaneousHule::Triple),
             shoupai: [
                 "",
                 "m23446p45688s345",
@@ -2784,7 +2784,7 @@ mod tests {
     /// ダブロンを頭ハネに変更できること
     #[test]
     fn head_bump_applies_to_qianggang() {
-        let rule = rule_with_wins(SimultaneousWins::HeadBump);
+        let rule = rule_with_hule(SimultaneousHule::HeadBump);
         assert_eq!(double_qianggang(rule), [Feng::South]);
     }
 

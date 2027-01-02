@@ -114,7 +114,7 @@ fn action_dapai(
         };
     }
     let from = relative(own, dapai.menfeng);
-    if wins_by_rong(strategy, player, msg) {
+    if hule_by_rong(strategy, player, msg) {
         Reply::Hule
     } else if let Some(fulou) = strategy.select_fulou(player, dapai.dapai.pai, from) {
         Reply::Fulou(fulou)
@@ -140,7 +140,7 @@ fn action_gang(
     gang: &GangMessage,
     msg: &Message,
 ) -> Reply {
-    if gang.menfeng != player.menfeng() && wins_by_rong(strategy, player, msg) {
+    if gang.menfeng != player.menfeng() && hule_by_rong(strategy, player, msg) {
         Reply::Hule
     } else {
         Reply::None
@@ -151,7 +151,7 @@ fn declares_daopai(strategy: &impl Strategy, player: &player::Player) -> bool {
     strategy.select_daopai(player) && player.allow_no_daopai(player.shoupai())
 }
 
-fn wins_by_rong(strategy: &impl Strategy, player: &player::Player, msg: &Message) -> bool {
+fn hule_by_rong(strategy: &impl Strategy, player: &player::Player, msg: &Message) -> bool {
     player
         .rong_hule(msg)
         .is_some_and(|hule_kind| strategy.select_hule(player, hule_kind))
@@ -269,13 +269,13 @@ mod tests {
     }
 
     #[test]
-    fn it_wins_by_tsumo() {
+    fn it_hule_by_tsumo() {
         let mut cpu = cpu("m123p456s789z1122");
         assert_eq!(act(&mut cpu, zimo(OWN, Some("z2"))), Reply::Hule);
     }
 
     #[test]
-    fn it_wins_by_lingshang() {
+    fn it_hule_by_lingshang() {
         let mut cpu = cpu("m123p456s789z1,z222=2");
         let lingshang = Message::Gangzimo(Zimo {
             menfeng: OWN,
@@ -321,7 +321,7 @@ mod tests {
     }
 
     #[test]
-    fn it_wins_by_ron() {
+    fn it_hule_by_ron() {
         let mut cpu = cpu("m123p456s789z1122");
         assert_eq!(act(&mut cpu, moqie_message(SOUTH, "z1")), Reply::Hule);
     }
@@ -410,7 +410,7 @@ mod tests {
     }
 
     #[test]
-    fn it_wins_by_qianggang() {
+    fn it_hule_by_qianggang() {
         let mut cpu = cpu("m13p456s789z12,z222=");
         act(&mut cpu, moqie_message(WEST, "m2"));
         act(&mut cpu, fulou(SOUTH, "m222+"));
@@ -421,7 +421,7 @@ mod tests {
     }
 
     #[test]
-    fn it_does_not_win_by_qianggang_on_an_angang() {
+    fn it_does_not_hule_by_qianggang_on_an_angang() {
         let mut cpu = cpu("m13p456s789z11,z222=");
         act(&mut cpu, zimo(SOUTH, None));
         assert_eq!(act(&mut cpu, gang(SOUTH, "m2222")), Reply::None);

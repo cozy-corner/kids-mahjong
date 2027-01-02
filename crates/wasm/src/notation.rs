@@ -3,7 +3,7 @@
 use mahjong_core::pai::NPai;
 use mahjong_core::rule::{
     Extension, GameLength, Hongpai as CoreHongpai, Kuikae, Lianzhuang, LizhiAngang, RankPoint,
-    RankPoints, Rule as CoreRule, SimultaneousWins, StartingDefen,
+    RankPoints, Rule as CoreRule, SimultaneousHule, StartingDefen,
 };
 use mahjong_core::{
     Damanguan, Dapai, DapaiFrom, DapaiKind, FanpaiKind, Feng, Fulou, FulouMianzi, Gang, GuoshiWait,
@@ -653,7 +653,7 @@ pub struct Rule {
     #[serde(rename = "ノーテン罰あり", skip_serializing_if = "Option::is_none")]
     pub noten_penalty: Option<bool>,
     #[serde(rename = "最大同時和了数", skip_serializing_if = "Option::is_none")]
-    pub simultaneous_wins: Option<u8>,
+    pub simultaneous_hule: Option<u8>,
     #[serde(rename = "連荘方式", skip_serializing_if = "Option::is_none")]
     pub lianzhuang: Option<u8>,
     #[serde(rename = "トビ終了あり", skip_serializing_if = "Option::is_none")]
@@ -793,14 +793,14 @@ pub fn rule(rule: &Rule) -> Result<CoreRule, RuleError> {
             4 => Some(GameLength::Full),
             _ => None,
         })?,
-        simultaneous_wins: item(
+        simultaneous_hule: item(
             "最大同時和了数",
-            rule.simultaneous_wins,
-            default.simultaneous_wins,
+            rule.simultaneous_hule,
+            default.simultaneous_hule,
             |n| match n {
-                1 => Some(SimultaneousWins::HeadBump),
-                2 => Some(SimultaneousWins::Double),
-                3 => Some(SimultaneousWins::Triple),
+                1 => Some(SimultaneousHule::HeadBump),
+                2 => Some(SimultaneousHule::Double),
+                3 => Some(SimultaneousHule::Triple),
                 _ => None,
             },
         )?,
@@ -878,7 +878,7 @@ mod tests {
     use mahjong_core::pai::NPai;
     use mahjong_core::rule::{
         Extension, GameLength, Hongpai, Kuikae, Lianzhuang, LizhiAngang, RankPoints, Rule,
-        SimultaneousWins, StartingDefen,
+        SimultaneousHule, StartingDefen,
     };
     use mahjong_core::{
         GangMessage, Hule, HuleMessage, HuleParam, HuleResult, Jicun, Jieju, Jushu, Kaigang, Kaiju,
@@ -1202,7 +1202,7 @@ mod tests {
             nagashi_mangan: false,
             noten_declaration: true,
             noten_penalty: false,
-            simultaneous_wins: SimultaneousWins::HeadBump,
+            simultaneous_hule: SimultaneousHule::HeadBump,
             lianzhuang: Lianzhuang::Noten,
             end_on_bust: false,
             stop_at_last_round: false,

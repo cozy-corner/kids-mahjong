@@ -846,7 +846,7 @@ mod tests {
 
     /// hule(hule)
     #[test]
-    fn hule_reveals_the_winning_shoupai_and_fubaopai() {
+    fn hule_reveals_the_hule_shoupai_and_fubaopai() {
         let mut board = init_board();
         zimo(&mut board, OWN, "m1");
         board.apply(&Message::Hule(Hule {
@@ -970,7 +970,7 @@ mod tests {
     }
 
     #[test]
-    fn last_resets_changbang_after_a_non_dealer_win() {
+    fn last_resets_changbang_after_a_non_dealer_hule() {
         let mut board = init_board();
         zimo(&mut board, Feng::West, "");
         dapai(
@@ -991,7 +991,7 @@ mod tests {
     }
 
     #[test]
-    fn last_adds_changbang_after_a_dealer_win() {
+    fn last_adds_changbang_after_a_dealer_hule() {
         let mut board = init_board();
         zimo(&mut board, Feng::West, "");
         dapai(
@@ -1084,7 +1084,7 @@ mod tests {
     }
 
     #[test]
-    fn last_does_nothing_without_a_win_or_draw() {
+    fn last_does_nothing_without_a_hule_or_draw() {
         let mut board = init_board();
         board.last();
         assert_eq!(defen(&board), [20000, 30000, 36000, 10000]);
