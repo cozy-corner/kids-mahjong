@@ -1060,7 +1060,7 @@ mod tests {
         assert_eq!(json_of(kaigang), json!({"kaigang": {"baopai": "z7"}}));
     }
 
-    fn rong_result(shoupai: &str, win: &str) -> HuleResult {
+    fn rong_result(shoupai: &str, hulepai: &str) -> HuleResult {
         let param = HuleParam::new(
             Rule::default(),
             Feng::East,
@@ -1071,7 +1071,7 @@ mod tests {
         )
         .unwrap();
         let hule_kind = Hule::Rong(Rong {
-            pai: pai(win),
+            pai: pai(hulepai),
             from: Relative::Across,
         });
         hule(

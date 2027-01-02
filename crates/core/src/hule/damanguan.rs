@@ -109,11 +109,11 @@ pub(super) fn damanguan(reading: &Reading, pai: &PaiSet, hule_kind: Hule) -> Opt
     Damanguan::from_list(hupai)
 }
 
-fn guoshiwushuang(counts: &PaiCounts, win: PaiKind) -> Option<(HupaiName, DamanguanMultiple)> {
+fn guoshiwushuang(counts: &PaiCounts, hulepai: PaiKind) -> Option<(HupaiName, DamanguanMultiple)> {
     let yaojiu = || PaiKind::all().filter(|k| k.is_yaojiu());
     let duizi = yaojiu().filter(|k| counts[*k].get() == 2).count();
     let shape = duizi == 1 && yaojiu().all(|k| matches!(counts[k].get(), 1 | 2));
-    let entry = if counts[win].get() == 2 {
+    let entry = if counts[hulepai].get() == 2 {
         (HupaiName::Guoshiwushuang(GuoshiWait::Thirteen), DOUBLE)
     } else {
         (HupaiName::Guoshiwushuang(GuoshiWait::Single), SINGLE)
@@ -121,9 +121,9 @@ fn guoshiwushuang(counts: &PaiCounts, win: PaiKind) -> Option<(HupaiName, Damang
     shape.then_some(entry)
 }
 
-fn jiulianbaodeng(counts: &PaiCounts, win: PaiKind) -> Option<(HupaiName, DamanguanMultiple)> {
+fn jiulianbaodeng(counts: &PaiCounts, hulepai: PaiKind) -> Option<(HupaiName, DamanguanMultiple)> {
     const PURE: [u8; 9] = [3, 1, 1, 1, 1, 1, 1, 1, 3];
-    let PaiKind::Shupai(suit, rank) = win else {
+    let PaiKind::Shupai(suit, rank) = hulepai else {
         return None;
     };
     let mut suit_counts = counts.suit_counts(suit);
@@ -174,12 +174,12 @@ pub(super) fn baojia(fulou: &[Fulou], hupai: HupaiName) -> Option<Relative> {
 pub(super) fn shape_damanguan(
     counts: &PaiCounts,
     fulou: &[Fulou],
-    win: PaiKind,
+    hulepai: PaiKind,
 ) -> Option<(HupaiName, DamanguanMultiple)> {
     if !fulou.is_empty() {
         return None;
     }
-    guoshiwushuang(counts, win).or_else(|| jiulianbaodeng(counts, win))
+    guoshiwushuang(counts, hulepai).or_else(|| jiulianbaodeng(counts, hulepai))
 }
 
 #[cfg(test)]

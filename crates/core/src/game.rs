@@ -2141,7 +2141,7 @@ mod tests {
 
     /// テンパイ時に和了牌が河にある場合、フリテンとなること
     #[test]
-    fn a_winning_tile_in_the_own_river_makes_the_seat_furiten() {
+    fn a_hulepai_in_the_own_river_makes_the_seat_furiten() {
         let game = init_game(Param {
             shoupai: [TINGPAI_M1_M4, "", "", ""],
             zimo: &["m1", "m4"],
@@ -2535,7 +2535,7 @@ mod tests {
 
     /// ツモ和了(不正応答)
     #[test]
-    fn a_tsumo_without_a_winning_tile_is_rejected() {
+    fn a_tsumo_without_a_hulepai_is_rejected() {
         let mut game = init_game(Param {
             shoupai: [TINGPAI_Z1_Z2, "", "", ""],
             zimo: &["z3"],

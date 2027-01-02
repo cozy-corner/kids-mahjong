@@ -273,9 +273,9 @@ fn kinds(shape: Shape) -> Vec<PaiKind> {
     }
 }
 
-fn concealed_mianzi(shape: Shape, pool: &mut Vec<Pai>, mut win: Option<Pai>) -> Vec<Pai> {
+fn concealed_mianzi(shape: Shape, pool: &mut Vec<Pai>, mut hulepai: Option<Pai>) -> Vec<Pai> {
     let mut kinds = kinds(shape);
-    let win_at = win.map(|w| {
+    let hulepai_at = hulepai.map(|w| {
         let at = kinds
             .iter()
             .rposition(|&k| k == w.kind())
@@ -290,7 +290,7 @@ fn concealed_mianzi(shape: Shape, pool: &mut Vec<Pai>, mut win: Option<Pai>) -> 
             pool.remove(at.expect("the hand holds every concealed mianzi"))
         })
         .collect();
-    if let (Some(at), Some(w)) = (win_at, win.take()) {
+    if let (Some(at), Some(w)) = (hulepai_at, hulepai.take()) {
         pai.insert(at, w);
     }
     pai
@@ -326,7 +326,7 @@ pub(super) fn hudi_list(
                 };
             };
             let m = mianzi[i];
-            let win = m.wait.map(|_| hulepai);
+            let hulepai = m.wait.map(|_| hulepai);
             let pai = taken[i]
                 .get_or_insert_with(|| match i.checked_sub(first_fulou) {
                     Some(m) => {
@@ -334,14 +334,14 @@ pub(super) fn hudi_list(
                         pai.sort_by_key(|t| (t.kind(), !t.is_hongpai()));
                         pai
                     }
-                    None => concealed_mianzi(m.shape, &mut pool, win),
+                    None => concealed_mianzi(m.shape, &mut pool, hulepai),
                 })
                 .clone();
             let marked = matches!(
                 p.item,
                 HudiItem::Kanzhang | HudiItem::Bianzhang | HudiItem::Danqi | HudiItem::RongKezi
             );
-            let hulepai = win.filter(|_| marked).map(|w| {
+            let hulepai = hulepai.filter(|_| marked).map(|w| {
                 pai.iter()
                     .rposition(|&t| t == w)
                     .expect("the waiting mianzi holds the hulepai tile")
@@ -372,10 +372,10 @@ mod tests {
     use crate::shoupai::Shoupai;
     use crate::shoupai::ShoupaiCounts;
 
-    fn fu_list(shoupai: &str, win: &str, completion: Completion, rule: &Rule) -> Vec<u8> {
+    fn fu_list(shoupai: &str, hulepai: &str, completion: Completion, rule: &Rule) -> Vec<u8> {
         let shoupai = Shoupai::from_notation(shoupai).unwrap();
-        let win = Pai::parse(win).unwrap().kind();
-        hule_mianzi_yiban(shoupai.kind_counts(), &shoupai.fulou_list(), win)
+        let hulepai = Pai::parse(hulepai).unwrap().kind();
+        hule_mianzi_yiban(shoupai.kind_counts(), &shoupai.fulou_list(), hulepai)
             .iter()
             .map(|g| {
                 get_hudi(g, completion, Feng::East, Feng::East, rule)
@@ -404,8 +404,8 @@ mod tests {
             [20]
         );
         let shoupai = Shoupai::from_notation("m2366p234456s789m4").unwrap();
-        let win = Pai::parse("m4").unwrap().kind();
-        let g = &hule_mianzi_yiban(shoupai.kind_counts(), &shoupai.fulou_list(), win)[0];
+        let hulepai = Pai::parse("m4").unwrap().kind();
+        let g = &hule_mianzi_yiban(shoupai.kind_counts(), &shoupai.fulou_list(), hulepai)[0];
         let (rong, _) = get_hudi(g, Completion::Rong, Feng::East, Feng::South, &rule);
         assert_eq!((rong.fu.get(), rong.pinghu), (30, true));
     }

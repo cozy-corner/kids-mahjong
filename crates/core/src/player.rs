@@ -414,7 +414,7 @@ mod tests {
     }
 
     #[test]
-    fn a_discard_of_a_winning_tile_makes_the_player_furiten() {
+    fn a_discard_of_a_hulepai_makes_the_player_furiten() {
         let mut player = player(0, "m123p46s789z11222");
         feed(
             &mut player,
@@ -427,7 +427,7 @@ mod tests {
     }
 
     #[test]
-    fn a_discard_releases_the_furiten_when_the_winning_tiles_are_not_in_the_river() {
+    fn a_discard_releases_the_furiten_when_the_hulepai_are_not_in_the_river() {
         let mut player = player(0, "m123p456s789z1122");
         feed(&mut player, &[shouqie_dapai(OTHER, "z1")]);
         assert_eq!(player.neng_rong(), NengRong::Furiten);
@@ -471,7 +471,7 @@ mod tests {
     }
 
     #[test]
-    fn missing_a_winning_tile_makes_the_player_furiten() {
+    fn missing_a_hulepai_makes_the_player_furiten() {
         let mut player = player(0, "m123p46s789z11122");
         player.on_message(&shouqie_dapai(OTHER, "p0"));
         assert_eq!(player.neng_rong(), NengRong::Furiten);
@@ -495,7 +495,7 @@ mod tests {
     }
 
     #[test]
-    fn a_discard_that_is_not_a_winning_tile_is_not_missed() {
+    fn a_discard_that_is_not_a_hulepai_is_not_missed() {
         let mut player = player(0, "m123p46s789z11122");
         player.on_message(&shouqie_dapai(OTHER, "p1"));
         assert_eq!(player.neng_rong(), NengRong::Yes);

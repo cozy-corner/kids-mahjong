@@ -373,16 +373,16 @@ fn damanguan_result(
     }
 }
 
-/// 手牌に `win` を足した和了形の、面子の分け方の数。一般形・七対子・国士無双・九蓮宝燈を数える。`win` を足すと同じ牌が5枚になるなら0。
-pub(crate) fn n_hule_mianzi(shoupai: &impl ShoupaiView, win: PaiKind) -> usize {
+/// 手牌に `hulepai` を足した和了形の、面子の分け方の数。一般形・七対子・国士無双・九蓮宝燈を数える。`hulepai` を足すと同じ牌が5枚になるなら0。
+pub(crate) fn n_hule_mianzi(shoupai: &impl ShoupaiView, hulepai: PaiKind) -> usize {
     let mut counts = *shoupai.kind_counts();
-    let Some(more) = counts[win].checked_add(NPai::ONE) else {
+    let Some(more) = counts[hulepai].checked_add(NPai::ONE) else {
         return 0;
     };
-    counts[win] = more;
+    counts[hulepai] = more;
     let fulou = shoupai.fulou_list();
-    let shape = damanguan::shape_damanguan(&counts, &fulou, win);
-    mianzi::hule_mianzi(&counts, &fulou, win).len() + usize::from(shape.is_some())
+    let shape = damanguan::shape_damanguan(&counts, &fulou, hulepai);
+    mianzi::hule_mianzi(&counts, &fulou, hulepai).len() + usize::from(shape.is_some())
 }
 
 #[cfg(test)]
@@ -576,7 +576,7 @@ mod tests {
     }
 
     #[test]
-    fn the_winning_tile_is_marked_only_in_the_wait() {
+    fn the_hulepai_is_marked_only_in_the_wait() {
         use HudiItem::*;
         // 嵌張と双碰がどちらも50符の同点で、先に見つかる嵌張の読みが残る。
         assert_eq!(
@@ -996,9 +996,9 @@ mod tests {
         assert_eq!(r.fenpei, Seats::from([-16000, 32000, -8000, -8000]));
     }
 
-    fn n_mianzi(shoupai: &str, win: &str) -> usize {
+    fn n_mianzi(shoupai: &str, hulepai: &str) -> usize {
         let shoupai = Shoupai::from_notation(shoupai).unwrap();
-        n_hule_mianzi(&shoupai, Pai::parse(win).unwrap().kind())
+        n_hule_mianzi(&shoupai, Pai::parse(hulepai).unwrap().kind())
     }
 
     #[test]
@@ -1024,14 +1024,14 @@ mod tests {
     #[test]
     fn n_hule_mianzi_counts_chuuren_on_top_of_yiban_readings() {
         let shoupai = Shoupai::from_notation("m1112345678999").unwrap();
-        let win = Pai::parse("m5").unwrap().kind();
+        let hulepai = Pai::parse("m5").unwrap().kind();
         let mut counts = *shoupai.kind_counts();
-        counts[win] = counts[win].checked_add(NPai::ONE).unwrap();
+        counts[hulepai] = counts[hulepai].checked_add(NPai::ONE).unwrap();
         assert_eq!(
-            mianzi::hule_mianzi_yiban(&counts, &shoupai.fulou_list(), win).len(),
+            mianzi::hule_mianzi_yiban(&counts, &shoupai.fulou_list(), hulepai).len(),
             1
         );
-        assert_eq!(n_hule_mianzi(&shoupai, win), 2);
+        assert_eq!(n_hule_mianzi(&shoupai, hulepai), 2);
     }
 
     fn seats_param(rule: Rule, round: Feng, seat: Feng, baopai: &str) -> HuleParam {

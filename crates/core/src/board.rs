@@ -861,7 +861,7 @@ mod tests {
     }
 
     #[test]
-    fn hule_by_ron_reveals_the_shoupai_without_the_winning_tile() {
+    fn hule_by_ron_reveals_the_shoupai_without_the_hulepai() {
         let mut board = init_board();
         zimo(&mut board, Feng::South, "");
         dapai(
