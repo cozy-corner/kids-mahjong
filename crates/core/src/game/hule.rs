@@ -3,7 +3,7 @@ use std::collections::VecDeque;
 use super::ju::Ju;
 use super::last;
 use super::{Shared, Status};
-use crate::fulou::Kakan;
+use crate::fulou::Jiagang;
 use crate::hule::{HuleParam, Lizhi, Win};
 use crate::message::{self, Message, Reply};
 use crate::pai::Pai;
@@ -16,7 +16,7 @@ pub(super) enum Cause {
     Zimo,
     Lingshang,
     Dapai(Pai),
-    Qianggang(Kakan),
+    Qianggang(Jiagang),
 }
 
 /// 和了を通知して、返答を待つ状態。

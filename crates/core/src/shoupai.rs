@@ -1,6 +1,6 @@
 //! 手牌の型と、その表記の読み書き。
 
-use crate::fulou::{Angang, Call, Chi, Daminggang, Fulou, Gang, Kakan, NFulou, Peng, Relative};
+use crate::fulou::{Angang, Call, Chi, Daminggang, Fulou, Gang, Jiagang, NFulou, Peng, Relative};
 use crate::pai::{N_KIND, NPai, Pai, PaiKind, ParseError, Rank, Shupai, Suit, ZIPAI_LETTER, Zipai};
 use crate::rule::Kuikae;
 use std::ops::{Index, IndexMut};
@@ -428,7 +428,7 @@ impl Bingpai {
             .and_then(|pai| Angang::new(pai).ok())
     }
 
-    fn kakan_of(&self, melds: &[Fulou], kind: PaiKind) -> Vec<Gang> {
+    fn jiagang_of(&self, melds: &[Fulou], kind: PaiKind) -> Vec<Gang> {
         if self.counts[kind].get() == 0 {
             return Vec::new();
         }
@@ -441,7 +441,9 @@ impl Bingpai {
         melds
             .iter()
             .filter_map(|fulou| match fulou {
-                Fulou::Peng(peng) if peng.pai()[0].kind() == kind => Kakan::new(*peng, added).ok(),
+                Fulou::Peng(peng) if peng.pai()[0].kind() == kind => {
+                    Jiagang::new(*peng, added).ok()
+                }
                 _ => None,
             })
             .map(Gang::from)
@@ -454,7 +456,7 @@ impl Bingpai {
             if self.counts[kind].get() == 4 {
                 mianzi.extend(self.angang_of(kind).map(Gang::from));
             } else {
-                mianzi.extend(self.kakan_of(melds, kind));
+                mianzi.extend(self.jiagang_of(melds, kind));
             }
         }
         mianzi
@@ -929,14 +931,14 @@ impl ZimoShoupai<FulouShoupai> {
                 );
                 shoupai.melds.0.push(gang.into());
             }
-            Gang::Kakan(kakan) => {
+            Gang::Jiagang(jiagang) => {
                 let index = shoupai
                     .melds
                     .0
                     .iter()
-                    .position(|m| *m == Fulou::Peng(kakan.peng()))
+                    .position(|m| *m == Fulou::Peng(jiagang.peng()))
                     .expect("元のポンがない");
-                assert!(shoupai.bingpai.decrease(kakan.added()), "手の内にない牌");
+                assert!(shoupai.bingpai.decrease(jiagang.added()), "手の内にない牌");
                 shoupai.melds.0[index] = gang.into();
             }
         }
@@ -1035,7 +1037,7 @@ pub(crate) fn gang_shoupai(shoupai: AfterZimo, gang: Gang) -> WaitingZimo {
     match shoupai {
         AfterZimo::Menqian(shoupai) => match gang {
             Gang::Angang(angang) => shoupai.gang(angang).into(),
-            Gang::Kakan(_) => panic!("元のポンがない"),
+            Gang::Jiagang(_) => panic!("元のポンがない"),
         },
         AfterZimo::Fulou(shoupai) => shoupai.gang(gang).into(),
         AfterZimo::Lizhi(shoupai) => {
@@ -1745,7 +1747,7 @@ mod tests {
 
     fn gang_of(s: &str) -> Gang {
         match fulou(s) {
-            Fulou::Kakan(m) => Gang::Kakan(m),
+            Fulou::Jiagang(m) => Gang::Jiagang(m),
             Fulou::Angang(m) => Gang::Angang(m),
             m => panic!("カンではない: {m}"),
         }
@@ -1961,7 +1963,7 @@ mod tests {
 
     /// 萬子・筒子・索子・字牌・赤牌で暗槓・加槓できること
     #[test]
-    fn gang_makes_angang_and_kakan_of_every_kind() {
+    fn gang_makes_angang_and_jiagang_of_every_kind() {
         for (start, notation, expected) in [
             ("m1111p456s789z4567", "m1111", "p456s789z4567,m1111"),
             ("m1p456s789z4567,m111+", "m111+1", "p456s789z4567,m111+1"),
@@ -1996,7 +1998,7 @@ mod tests {
 
     /// 手牌にない牌で加槓できないこと
     #[test]
-    fn kakan_needs_the_added_tile() {
+    fn jiagang_needs_the_added_tile() {
         for (start, notation) in [
             ("m13p456s789z567,m222=", "m222=2"),
             ("m10p456s789z567,m555=", "m555=5"),
@@ -2011,7 +2013,7 @@ mod tests {
 
     /// 明刻がない牌で加槓できないこと
     #[test]
-    fn kakan_needs_a_peng() {
+    fn jiagang_needs_a_peng() {
         assert!(panics("m12p456s789z567,m222=", |h| h.gang(gang_of("m111=1"))));
     }
 
@@ -2430,7 +2432,7 @@ mod tests {
 
     /// 加槓できるメンツがない場合 / 萬子・筒子・索子・字牌・赤牌・赤牌入りで加槓できること
     #[test]
-    fn get_gang_mianzi_makes_a_kakan() {
+    fn get_gang_mianzi_makes_a_jiagang() {
         assert_eq!(own_gang("m123p456s789z12,z777+"), strs(&[]));
         for (s, expected) in [
             ("m1p456s789z1234,m111+", "m111+1"),

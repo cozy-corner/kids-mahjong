@@ -561,7 +561,7 @@ pub fn reply(reply: &Reply) -> Result<mahjong_core::Reply, ParseError> {
         Reply::Hule { .. } => Core::Hule,
         Reply::Daopai { .. } => Core::Daopai,
         Reply::Gang { gang } => Core::Gang(match Fulou::parse(gang)? {
-            Fulou::Kakan(m) => Gang::Kakan(m),
+            Fulou::Jiagang(m) => Gang::Jiagang(m),
             Fulou::Angang(m) => Gang::Angang(m),
             _ => return Err(ParseError::InvalidFulou),
         }),

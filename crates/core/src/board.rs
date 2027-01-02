@@ -86,12 +86,12 @@ impl OpenShoupai {
                 self.decrease_bingpai(4);
                 self.melds.push(gang.into());
             }
-            Gang::Kakan(kakan) => {
+            Gang::Jiagang(jiagang) => {
                 self.decrease_bingpai(1);
                 let index = self
                     .melds
                     .iter()
-                    .position(|m| *m == Fulou::Peng(kakan.peng()))
+                    .position(|m| *m == Fulou::Peng(jiagang.peng()))
                     .expect("元のポンがない");
                 self.melds[index] = gang.into();
             }
@@ -476,7 +476,7 @@ mod tests {
 
     fn gang_of(s: &str) -> Gang {
         match Fulou::parse(s).unwrap() {
-            Fulou::Kakan(m) => Gang::Kakan(m),
+            Fulou::Jiagang(m) => Gang::Jiagang(m),
             Fulou::Angang(m) => Gang::Angang(m),
             m => panic!("カンではない: {m}"),
         }
@@ -801,7 +801,7 @@ mod tests {
     }
 
     #[test]
-    fn kakan_replaces_the_peng_in_an_open_shoupai() {
+    fn jiagang_replaces_the_peng_in_an_open_shoupai() {
         let mut board = init_board();
         zimo(&mut board, Wind::South, "");
         dapai(

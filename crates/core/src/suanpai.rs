@@ -426,12 +426,12 @@ mod tests {
             [0, 4, 4, 4, 4, 0, 4, 4, 4, 4]
         );
 
-        let mut kakan = table();
-        kakan.feed(&dapai(Wind::West, "s5", DapaiKind::Normal));
-        kakan.feed(&fulou(OTHER, "s555+"));
-        kakan.feed(&gang(OTHER, "s555+0"));
+        let mut jiagang = table();
+        jiagang.feed(&dapai(Wind::West, "s5", DapaiKind::Normal));
+        jiagang.feed(&fulou(OTHER, "s555+"));
+        jiagang.feed(&gang(OTHER, "s555+0"));
         assert_eq!(
-            counts(&kakan.suanpai(), 's'),
+            counts(&jiagang.suanpai(), 's'),
             [0, 4, 4, 4, 4, 0, 4, 4, 4, 4]
         );
     }
