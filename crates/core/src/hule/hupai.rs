@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use super::hudi::Hudi;
 use super::mianzi::{Mianzi, Shape};
-use super::param::{Completion, Hule, HuleParam, LizhiKind};
+use super::param::{Hule, HuleFrom, HuleParam, LizhiKind};
 use super::sum_fanshu;
 use crate::hupai::{FanpaiKind, Fanshu, Haidi, HupaiName, Sanyuanpai};
 use crate::pai::{Pai, PaiKind, Rank, Suit, Zipai};
@@ -207,7 +207,7 @@ pub(super) fn yiban_hupai(
     mianzi: &[Mianzi],
     hudi: Hudi,
     pai: &PaiSet,
-    completion: Completion,
+    hule_from: HuleFrom,
     param: &HuleParam,
 ) -> FanshuList {
     let menqian = hudi.menqian;
@@ -223,7 +223,7 @@ pub(super) fn yiban_hupai(
         .iter()
         .any(|g| matches!(g.shape, Shape::Jiangpai(PaiKind::Zipai(h)) if h.is_sanyuanpai()));
 
-    let zimo = completion == Completion::Zimo;
+    let zimo = hule_from == HuleFrom::Zimo;
     let mut hupai: FanshuList = when(menqian && zimo, HupaiName::Menqianqing, ONE)
         .into_iter()
         .collect();
@@ -261,7 +261,7 @@ pub(super) fn yiban_hupai(
             ),
             when(kezi(mianzi).count() == 4, HupaiName::Duiduihu, TWO),
             when(
-                mianzi.iter().filter(|g| g.is_ankezi(completion)).count() == 3,
+                mianzi.iter().filter(|g| g.is_ankezi(hule_from)).count() == 3,
                 HupaiName::Sananke,
                 TWO,
             ),
@@ -294,9 +294,9 @@ pub(super) fn yiban_hupai(
     hupai
 }
 
-pub(super) fn qidui_hupai(pai: &PaiSet, completion: Completion) -> FanshuList {
+pub(super) fn qidui_hupai(pai: &PaiSet, hule_from: HuleFrom) -> FanshuList {
     [
-        when(completion == Completion::Zimo, HupaiName::Menqianqing, ONE),
+        when(hule_from == HuleFrom::Zimo, HupaiName::Menqianqing, ONE),
         when(pai.all_simple, HupaiName::Duanyaojiu, ONE),
         Some((HupaiName::Qiduizi, TWO)),
         when(pai.hunlaotou(), HupaiName::Hunlaotou, TWO),

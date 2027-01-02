@@ -1,5 +1,5 @@
 use super::mianzi::{Exposure, Mianzi, Shape, Wait};
-use super::param::Completion;
+use super::param::HuleFrom;
 use crate::fulou::Fulou;
 use crate::pai::{Pai, PaiKind, Rank};
 use crate::rule::Rule;
@@ -190,7 +190,7 @@ fn sum(parts: &[Part]) -> u8 {
 
 pub(super) fn get_hudi(
     mianzi: &[Mianzi],
-    completion: Completion,
+    hule_from: HuleFrom,
     zhuangfeng: Feng,
     menfeng: Feng,
     rule: &Rule,
@@ -213,7 +213,7 @@ pub(super) fn get_hudi(
                 if g.shape.has_yaojiu() {
                     fu *= 2;
                 }
-                let item = if g.is_ankezi(completion) {
+                let item = if g.is_ankezi(hule_from) {
                     fu *= 2;
                     HudiItem::Ankezi
                 } else if g.exposure == Exposure::Open {
@@ -238,17 +238,17 @@ pub(super) fn get_hudi(
     parts.extend(jiangpai);
     parts.extend(waits);
     let pinghu = menqian && sum(&parts) == 20;
-    let by_completion = match completion {
-        Completion::Zimo if !pinghu => Some((HudiItem::Zimo, 2)),
-        Completion::Zimo => None,
-        Completion::Rong if menqian => Some((HudiItem::MenqianRong, 10)),
-        Completion::Rong => None,
+    let by_hule_from = match hule_from {
+        HuleFrom::Zimo if !pinghu => Some((HudiItem::Zimo, 2)),
+        HuleFrom::Zimo => None,
+        HuleFrom::Rong if menqian => Some((HudiItem::MenqianRong, 10)),
+        HuleFrom::Rong => None,
     };
-    if let Some((item, fu)) = by_completion {
+    if let Some((item, fu)) = by_hule_from {
         parts.insert(1, part(item, fu, None));
     }
     // 鳴いて符がないロンは、20符ではなく30符にする。
-    let open_rong_without_fu = completion == Completion::Rong && !menqian && sum(&parts) == 20;
+    let open_rong_without_fu = hule_from == HuleFrom::Rong && !menqian && sum(&parts) == 20;
     let fu = if open_rong_without_fu {
         30
     } else {
@@ -303,10 +303,10 @@ pub(super) fn hudi_list(
     mianzi: &[Mianzi],
     shoupai: &impl ShoupaiView,
     hulepai: Pai,
-    completion: Completion,
+    hule_from: HuleFrom,
 ) -> HudiList {
     let mut pool = shoupai.bingpai_pai();
-    if completion == Completion::Zimo {
+    if hule_from == HuleFrom::Zimo {
         let at = pool.iter().position(|&t| t == hulepai);
         pool.remove(at.expect("the hand holds the drawn tile"));
     }
@@ -372,13 +372,13 @@ mod tests {
     use crate::shoupai::Shoupai;
     use crate::shoupai::ShoupaiCounts;
 
-    fn fu_list(shoupai: &str, hulepai: &str, completion: Completion, rule: &Rule) -> Vec<u8> {
+    fn fu_list(shoupai: &str, hulepai: &str, hule_from: HuleFrom, rule: &Rule) -> Vec<u8> {
         let shoupai = Shoupai::from_notation(shoupai).unwrap();
         let hulepai = Pai::parse(hulepai).unwrap().kind();
         hule_mianzi_yiban(shoupai.kind_counts(), &shoupai.fulou_list(), hulepai)
             .iter()
             .map(|g| {
-                get_hudi(g, completion, Feng::East, Feng::East, rule)
+                get_hudi(g, hule_from, Feng::East, Feng::East, rule)
                     .0
                     .fu
                     .get()
@@ -400,13 +400,13 @@ mod tests {
     fn pinghu_shape() {
         let rule = Rule::default();
         assert_eq!(
-            fu_list("m2366p234456s789m4", "m4", Completion::Zimo, &rule),
+            fu_list("m2366p234456s789m4", "m4", HuleFrom::Zimo, &rule),
             [20]
         );
         let shoupai = Shoupai::from_notation("m2366p234456s789m4").unwrap();
         let hulepai = Pai::parse("m4").unwrap().kind();
         let g = &hule_mianzi_yiban(shoupai.kind_counts(), &shoupai.fulou_list(), hulepai)[0];
-        let (rong, _) = get_hudi(g, Completion::Rong, Feng::East, Feng::South, &rule);
+        let (rong, _) = get_hudi(g, HuleFrom::Rong, Feng::East, Feng::South, &rule);
         assert_eq!((rong.fu.get(), rong.pinghu), (30, true));
     }
 
@@ -414,15 +414,15 @@ mod tests {
     fn waits_and_triplets() {
         let rule = Rule::default();
         assert_eq!(
-            fu_list("m1366p456s789z111m2", "m2", Completion::Zimo, &rule),
+            fu_list("m1366p456s789z111m2", "m2", HuleFrom::Zimo, &rule),
             [40]
         );
         assert_eq!(
-            fu_list("m1266p456s789z111m3", "m3", Completion::Rong, &rule),
+            fu_list("m1266p456s789z111m3", "m3", HuleFrom::Rong, &rule),
             [40]
         );
         assert_eq!(
-            fu_list("m11234p456s789z11z1", "z1", Completion::Rong, &rule),
+            fu_list("m11234p456s789z11z1", "z1", HuleFrom::Rong, &rule),
             [40]
         );
     }
@@ -431,12 +431,12 @@ mod tests {
     fn double_feng_pair() {
         let mut rule = Rule::default();
         assert_eq!(
-            fu_list("m222234p456s789z1z1", "z1", Completion::Zimo, &rule),
+            fu_list("m222234p456s789z1z1", "z1", HuleFrom::Zimo, &rule),
             [40]
         );
         rule.double_feng_jiangpai_two_fu = true;
         assert_eq!(
-            fu_list("m222234p456s789z1z1", "z1", Completion::Zimo, &rule),
+            fu_list("m222234p456s789z1z1", "z1", HuleFrom::Zimo, &rule),
             [30]
         );
     }
@@ -445,11 +445,11 @@ mod tests {
     fn open_shoupai() {
         let rule = Rule::default();
         assert_eq!(
-            fu_list("m2366p456789m4,s7-89", "m4", Completion::Rong, &rule),
+            fu_list("m2366p456789m4,s7-89", "m4", HuleFrom::Rong, &rule),
             [30]
         );
         assert_eq!(
-            fu_list("m2366p456789m4,z1111+", "m4", Completion::Zimo, &rule),
+            fu_list("m2366p456789m4,z1111+", "m4", HuleFrom::Zimo, &rule),
             [40]
         );
     }

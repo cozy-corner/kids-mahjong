@@ -1,6 +1,6 @@
 use super::hupai::{PaiSet, kezi, n_gangzi};
 use super::mianzi::{Mianzi, Reading, Shape};
-use super::param::{Completion, Hule};
+use super::param::{Hule, HuleFrom};
 use crate::fulou::{Fulou, Relative};
 use crate::hupai::{DamanguanMultiple, GuoshiWait, HupaiName, JiulianWait, SiankeWait, Sixihu};
 use crate::pai::{PaiKind, Zipai};
@@ -54,9 +54,9 @@ fn jiangpai_is(mianzi: &[Mianzi], pick: fn(Zipai) -> bool) -> bool {
         .any(|g| matches!(g.shape, Shape::Jiangpai(PaiKind::Zipai(h)) if pick(h)))
 }
 
-fn yiban_damanguan(mianzi: &[Mianzi], completion: Completion) -> DamanguanList {
+fn yiban_damanguan(mianzi: &[Mianzi], hule_from: HuleFrom) -> DamanguanList {
     let mut hupai = Vec::new();
-    if mianzi.iter().filter(|g| g.is_ankezi(completion)).count() == 4 {
+    if mianzi.iter().filter(|g| g.is_ankezi(hule_from)).count() == 4 {
         let danqi = mianzi
             .iter()
             .any(|g| matches!(g.shape, Shape::Jiangpai(_)) && g.wait.is_some());
@@ -89,7 +89,7 @@ fn tianhu(hule_kind: Hule) -> Option<Entry> {
 pub(super) fn damanguan(reading: &Reading, pai: &PaiSet, hule_kind: Hule) -> Option<Damanguan> {
     let mut hupai: DamanguanList = tianhu(hule_kind).into_iter().collect();
     if let Reading::Yiban(mianzi) = reading {
-        hupai.extend(yiban_damanguan(mianzi, hule_kind.completion()));
+        hupai.extend(yiban_damanguan(mianzi, hule_kind.hule_from()));
     }
     hupai.extend(
         [
