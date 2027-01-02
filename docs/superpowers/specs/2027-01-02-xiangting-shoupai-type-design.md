@@ -39,13 +39,16 @@ impl<'a, S: ShoupaiView> XiangtingShape<'a, S> {
     fn of(shoupai: &'a S) -> Self;
     fn counts(&self) -> &PaiCounts;
     fn with(&self, edit: impl FnOnce(&mut PaiCounts)) -> Self;  // 手牌は同じ
+    fn yiban(&self) -> Xiangting;
+    fn guoshi(&self) -> Option<Xiangting>;
+    fn qidui(&self) -> Option<Xiangting>;
     fn xiangting(&self) -> Xiangting;                           // 3つの形の最小
 }
 ```
 
 - フィールドは非公開。作る方法は `of` だけで、書き換えられるのは枚数だけ。
 - 状態を知らない計算は、この型と一緒に非公開の子モジュールに入れる。子モジュールの外から向聴数を得るには、手牌の `adjust_xiangting` を通る。
-- `xiangting()`・`xiangting_yiban()`・`tingpai()` は、中でこの型を使う。公開の形は変えない。
+- `xiangting()`・`xiangting_yiban()`・`xiangting_guoshi()`・`xiangting_qidui()`・`tingpai()` は、中でこの型を使う。公開の形は変えない。
 - `xiangting_counts()` は消す。
 
 ### CPU 0201（`cpu/player_0201.rs`）
