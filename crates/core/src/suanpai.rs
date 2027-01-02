@@ -419,10 +419,10 @@ mod tests {
         own.feed(&gang(OWN, "s5550"));
         assert_eq!(counts(&own.suanpai(), 's'), [0, 4, 4, 4, 4, 0, 4, 4, 4, 4]);
 
-        let mut ankan = table();
-        ankan.feed(&gang(OTHER, "s5550"));
+        let mut angang = table();
+        angang.feed(&gang(OTHER, "s5550"));
         assert_eq!(
-            counts(&ankan.suanpai(), 's'),
+            counts(&angang.suanpai(), 's'),
             [0, 4, 4, 4, 4, 0, 4, 4, 4, 4]
         );
 

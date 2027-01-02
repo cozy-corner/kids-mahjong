@@ -82,7 +82,7 @@ impl OpenShoupai {
     fn gang(&mut self, gang: Gang) {
         self.zimo = false;
         match gang {
-            Gang::Ankan(_) => {
+            Gang::Angang(_) => {
                 self.decrease_bingpai(4);
                 self.melds.push(gang.into());
             }
@@ -477,7 +477,7 @@ mod tests {
     fn gang_of(s: &str) -> Gang {
         match Fulou::parse(s).unwrap() {
             Fulou::Kakan(m) => Gang::Kakan(m),
-            Fulou::Ankan(m) => Gang::Ankan(m),
+            Fulou::Angang(m) => Gang::Angang(m),
             m => panic!("カンではない: {m}"),
         }
     }

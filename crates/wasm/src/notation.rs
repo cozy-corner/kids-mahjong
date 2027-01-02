@@ -2,7 +2,7 @@
 
 use mahjong_core::pai::NPai;
 use mahjong_core::rule::{
-    Extension, GameLength, Hongpai as CoreHongpai, Kuikae, Lianzhuang, LizhiAnkan, RankPoint,
+    Extension, GameLength, Hongpai as CoreHongpai, Kuikae, Lianzhuang, LizhiAngang, RankPoint,
     RankPoints, Rule as CoreRule, SimultaneousWins, StartingDefen,
 };
 use mahjong_core::{
@@ -562,7 +562,7 @@ pub fn reply(reply: &Reply) -> Result<mahjong_core::Reply, ParseError> {
         Reply::Daopai { .. } => Core::Daopai,
         Reply::Gang { gang } => Core::Gang(match Fulou::parse(gang)? {
             Fulou::Kakan(m) => Gang::Kakan(m),
-            Fulou::Ankan(m) => Gang::Ankan(m),
+            Fulou::Angang(m) => Gang::Angang(m),
             _ => return Err(ParseError::InvalidFulou),
         }),
         Reply::Fulou { fulou } => Core::Fulou(match Fulou::parse(fulou)? {
@@ -673,7 +673,7 @@ pub struct Rule {
         rename = "リーチ後暗槓許可レベル",
         skip_serializing_if = "Option::is_none"
     )]
-    pub lizhi_ankan: Option<u8>,
+    pub lizhi_angang: Option<u8>,
     #[serde(rename = "役満の複合あり", skip_serializing_if = "Option::is_none")]
     pub damanguan_compound: Option<bool>,
     #[serde(rename = "ダブル役満あり", skip_serializing_if = "Option::is_none")]
@@ -820,14 +820,14 @@ pub fn rule(rule: &Rule) -> Result<CoreRule, RuleError> {
                 _ => None,
             },
         )?,
-        lizhi_ankan: item(
+        lizhi_angang: item(
             "リーチ後暗槓許可レベル",
-            rule.lizhi_ankan,
-            default.lizhi_ankan,
+            rule.lizhi_angang,
+            default.lizhi_angang,
             |n| match n {
-                0 => Some(LizhiAnkan::Forbidden),
-                1 => Some(LizhiAnkan::KeepShape),
-                2 => Some(LizhiAnkan::KeepWaits),
+                0 => Some(LizhiAngang::Forbidden),
+                1 => Some(LizhiAngang::KeepShape),
+                2 => Some(LizhiAngang::KeepWaits),
                 _ => None,
             },
         )?,
@@ -866,10 +866,10 @@ pub fn rule(rule: &Rule) -> Result<CoreRule, RuleError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{ankan, chi, peng};
+    use crate::testing::{angang, chi, peng};
     use mahjong_core::pai::NPai;
     use mahjong_core::rule::{
-        Extension, GameLength, Hongpai, Kuikae, Lianzhuang, LizhiAnkan, RankPoints, Rule,
+        Extension, GameLength, Hongpai, Kuikae, Lianzhuang, LizhiAngang, RankPoints, Rule,
         SimultaneousWins, StartingDefen,
     };
     use mahjong_core::{
@@ -911,7 +911,7 @@ mod tests {
 
     #[test]
     fn reply_reads_each_notation() {
-        let ankan = ankan("m5550");
+        let angang = angang("m5550");
         let peng = peng("z111=");
         assert_eq!(
             core_reply(json!({"dapai": "m0_*"})),
@@ -935,7 +935,7 @@ mod tests {
         );
         assert_eq!(
             core_reply(json!({"gang": "m5550"})),
-            Some(Ok(mahjong_core::Reply::Gang(ankan.into())))
+            Some(Ok(mahjong_core::Reply::Gang(angang.into())))
         );
         assert_eq!(
             core_reply(json!({"fulou": "z111="})),
@@ -1042,10 +1042,10 @@ mod tests {
             m: chi.into(),
         });
         assert_eq!(json_of(fulou), json!({"fulou": {"l": 3, "m": "m1-23"}}));
-        let ankan = ankan("z1111");
+        let angang = angang("z1111");
         let gang = Message::Gang(GangMessage {
             menfeng: Wind::East,
-            m: ankan.into(),
+            m: angang.into(),
         });
         assert_eq!(json_of(gang), json!({"gang": {"l": 0, "m": "z1111"}}));
         let kaigang = Message::Kaigang(Kaigang { baopai: pai("z7") });
@@ -1201,7 +1201,7 @@ mod tests {
             gang_fubaopai: false,
             gang_baopai_delayed: false,
             lizhi_without_draw: true,
-            lizhi_ankan: LizhiAnkan::Forbidden,
+            lizhi_angang: LizhiAngang::Forbidden,
             damanguan_compound: false,
             double_damanguan: false,
             counted_damanguan: false,

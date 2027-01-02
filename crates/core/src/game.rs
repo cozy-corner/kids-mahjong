@@ -689,13 +689,13 @@ mod tests {
 
     /// 暗槓: カンドラが開き、嶺上牌をツモる。
     #[test]
-    fn ankan_opens_a_kan_dora_and_draws_from_the_dead_wall() {
+    fn angang_opens_a_kan_dora_and_draws_from_the_dead_wall() {
         let wall = wall(["z111m123456p123s5", "", "", ""], &[(52, "z1")]);
-        let ankan = Gang::Ankan(crate::fulou::Ankan::new([pai("z1"); 4]).unwrap());
+        let angang = Gang::Angang(crate::fulou::Angang::new([pai("z1"); 4]).unwrap());
         let east: Behavior = Box::new(move |msg| match msg {
             Message::Zimo(ZimoMessage {
                 pai: Some(drawn), ..
-            }) if *drawn == pai("z1") => Response::Reply(Reply::Gang(ankan)),
+            }) if *drawn == pai("z1") => Response::Reply(Reply::Gang(angang)),
             _ => tsumogiri(msg),
         });
         let mut game = game(wall, [east, cpu(), cpu(), cpu()]);
@@ -1332,13 +1332,13 @@ mod tests {
     }
 
     /// 第一ツモで、その席の4枚目の風牌を暗槓する。
-    fn ankan_of(name: &str) -> Behavior {
+    fn angang_of(name: &str) -> Behavior {
         let kind = pai(name);
-        let ankan = Gang::Ankan(crate::fulou::Ankan::new([kind; 4]).unwrap());
+        let angang = Gang::Angang(crate::fulou::Angang::new([kind; 4]).unwrap());
         Box::new(move |msg| match msg {
             Message::Zimo(ZimoMessage {
                 pai: Some(drawn), ..
-            }) if *drawn == kind => Response::Reply(Reply::Gang(ankan)),
+            }) if *drawn == kind => Response::Reply(Reply::Gang(angang)),
             _ => tsumogiri(msg),
         })
     }
@@ -1355,10 +1355,10 @@ mod tests {
 
     fn four_gang_players() -> [Behavior; 4] {
         [
-            ankan_of("z1"),
-            ankan_of("z2"),
-            ankan_of("z3"),
-            ankan_of("z4"),
+            angang_of("z1"),
+            angang_of("z2"),
+            angang_of("z3"),
+            angang_of("z4"),
         ]
     }
 
@@ -1386,7 +1386,7 @@ mod tests {
     }
 
     /// 風牌をツモるたびに暗槓する。
-    fn ankan_of_every_wind() -> Behavior {
+    fn angang_of_every_wind() -> Behavior {
         Box::new(|msg| match msg {
             Message::Zimo(ZimoMessage {
                 pai: Some(drawn), ..
@@ -1394,8 +1394,8 @@ mod tests {
             | Message::Gangzimo(ZimoMessage {
                 pai: Some(drawn), ..
             }) if (1..=4).any(|n| *drawn == pai(&format!("z{n}"))) => {
-                let ankan = crate::fulou::Ankan::new([*drawn; 4]).unwrap();
-                Response::Reply(Reply::Gang(Gang::Ankan(ankan)))
+                let angang = crate::fulou::Angang::new([*drawn; 4]).unwrap();
+                Response::Reply(Reply::Gang(Gang::Angang(angang)))
             }
             _ => tsumogiri(msg),
         })
@@ -1408,7 +1408,7 @@ mod tests {
             ["z111z222z333z444m1", "", "", ""],
             &[(52, "z1"), (135, "z2"), (134, "z3"), (133, "z4")],
         );
-        let mut game = game(wall, [ankan_of_every_wind(), cpu(), cpu(), cpu()]);
+        let mut game = game(wall, [angang_of_every_wind(), cpu(), cpu(), cpu()]);
         let delivered = run(&mut game).delivered;
         let mianzi = messages_for(&delivered, EAST)
             .into_iter()
@@ -2678,7 +2678,7 @@ mod tests {
 
     /// 暗槓は槍槓できない
     #[test]
-    fn an_ankan_cannot_be_robbed() {
+    fn an_angang_cannot_be_robbed() {
         let mut game = init_game(Param {
             shoupai: ["m11145p456s11789", "", "", "m23456p123s67899"],
             zimo: &["m1"],
