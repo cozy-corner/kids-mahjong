@@ -95,7 +95,7 @@ pub fn board(board: &mahjong_core::Board) -> Board {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{daiminkan, peng};
+    use crate::testing::{daminggang, peng};
     use mahjong_core::rule::Rule;
     use mahjong_core::{
         Damanguan, DamanguanMultiple, Dapai, DapaiFrom, DapaiKind, DapaiMessage, FulouMessage,
@@ -239,7 +239,7 @@ mod tests {
         let mut core = dealt();
         core.apply(&zimo(Wind::East, Some("m2")));
         core.apply(&dapai(Wind::East, "m2"));
-        let gang = daiminkan("m2222-");
+        let gang = daminggang("m2222-");
         core.apply(&Message::Fulou(FulouMessage {
             menfeng: Wind::South,
             m: gang.into(),

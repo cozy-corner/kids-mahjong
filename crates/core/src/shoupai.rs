@@ -1,6 +1,6 @@
 //! 手牌の型と、その表記の読み書き。
 
-use crate::fulou::{Angang, Call, Chi, Daiminkan, Fulou, Gang, Kakan, NFulou, Peng, Relative};
+use crate::fulou::{Angang, Call, Chi, Daminggang, Fulou, Gang, Kakan, NFulou, Peng, Relative};
 use crate::pai::{N_KIND, NPai, Pai, PaiKind, ParseError, Rank, Shupai, Suit, ZIPAI_LETTER, Zipai};
 use crate::rule::Kuikae;
 use std::ops::{Index, IndexMut};
@@ -411,14 +411,14 @@ impl Bingpai {
             .collect()
     }
 
-    fn get_daiminkan_mianzi(&self, pai: Pai, from: Relative) -> Vec<Daiminkan> {
+    fn get_daminggang_mianzi(&self, pai: Pai, from: Relative) -> Vec<Daminggang> {
         let kind = pai.kind();
         if self.counts[kind].get() != 3 {
             return Vec::new();
         }
         let gang = <[Pai; 3]>::try_from(self.pai_of(kind))
             .ok()
-            .and_then(|own| Daiminkan::new(own, pai, from).ok());
+            .and_then(|own| Daminggang::new(own, pai, from).ok());
         gang.into_iter().collect()
     }
 
@@ -775,9 +775,9 @@ impl WaitingZimo {
     }
 
     /// 他家の打牌 `pai` を大明槓する候補。リーチ中は候補がない。
-    pub fn get_daiminkan_mianzi(&self, pai: Pai, from: Relative) -> Vec<Daiminkan> {
+    pub fn get_daminggang_mianzi(&self, pai: Pai, from: Relative) -> Vec<Daminggang> {
         self.openable().map_or_else(Vec::new, |(bingpai, _)| {
-            bingpai.get_daiminkan_mianzi(pai, from)
+            bingpai.get_daminggang_mianzi(pai, from)
         })
     }
 }
@@ -829,7 +829,7 @@ fn open(mut bingpai: Bingpai, mut melds: Vec<Fulou>, fulou: Call) -> Shoupai {
     let called = match fulou {
         Call::Chi(chi) => ChiOrPeng::Chi(chi),
         Call::Peng(peng) => ChiOrPeng::Peng(peng),
-        Call::Daiminkan(gang) => {
+        Call::Daminggang(gang) => {
             assert!(bingpai.decrease_all(&gang.own()), "手の内にない牌");
             melds.push(fulou.into());
             return Shoupai::WaitingZimo(WaitingZimo::Fulou(FulouShoupai {
@@ -1655,7 +1655,7 @@ mod tests {
         fn get_dapai(&self, kuikae: Kuikae) -> Option<Vec<Dapai>>;
         fn get_chi_mianzi(&self, pai: Pai, from: Relative, kuikae: Kuikae) -> Option<Vec<Chi>>;
         fn get_peng_mianzi(&self, pai: Pai, from: Relative) -> Option<Vec<Peng>>;
-        fn get_daiminkan_mianzi(&self, pai: Pai, from: Relative) -> Option<Vec<Daiminkan>>;
+        fn get_daminggang_mianzi(&self, pai: Pai, from: Relative) -> Option<Vec<Daminggang>>;
         fn get_gang_mianzi(&self) -> Option<Vec<Gang>>;
     }
 
@@ -1707,9 +1707,9 @@ mod tests {
             }
         }
 
-        fn get_daiminkan_mianzi(&self, pai: Pai, from: Relative) -> Option<Vec<Daiminkan>> {
+        fn get_daminggang_mianzi(&self, pai: Pai, from: Relative) -> Option<Vec<Daminggang>> {
             match self {
-                Shoupai::WaitingZimo(shoupai) => Some(shoupai.get_daiminkan_mianzi(pai, from)),
+                Shoupai::WaitingZimo(shoupai) => Some(shoupai.get_daminggang_mianzi(pai, from)),
                 _ => None,
             }
         }
@@ -1738,7 +1738,7 @@ mod tests {
         match fulou(s) {
             Fulou::Chi(m) => Call::Chi(m),
             Fulou::Peng(m) => Call::Peng(m),
-            Fulou::Daiminkan(m) => Call::Daiminkan(m),
+            Fulou::Daminggang(m) => Call::Daminggang(m),
             m => panic!("副露ではない: {m}"),
         }
     }
@@ -2336,8 +2336,8 @@ mod tests {
         assert_eq!(peng("m112p456s789z1234*", "m1", Relative::Next), strs(&[]));
     }
 
-    fn daiminkan(start: &str, called: &str, from: Relative) -> Option<Vec<String>> {
-        shown(shoupai(start).get_daiminkan_mianzi(pai(called), from))
+    fn daminggang(start: &str, called: &str, from: Relative) -> Option<Vec<String>> {
+        shown(shoupai(start).get_daminggang_mianzi(pai(called), from))
     }
 
     fn own_gang(start: &str) -> Option<Vec<String>> {
@@ -2350,34 +2350,34 @@ mod tests {
 
     /// 大明槓できるメンツがない場合 / 下家・対面・上家から大明槓できること / リーチ後は大明槓できないこと
     #[test]
-    fn get_gang_mianzi_calls_a_daiminkan() {
+    fn get_gang_mianzi_calls_a_daminggang() {
         assert_eq!(
-            daiminkan("m123p456s789z1122", "z1", Relative::Next),
+            daminggang("m123p456s789z1122", "z1", Relative::Next),
             strs(&[])
         );
         assert_eq!(
-            daiminkan("m111p456s789z1234", "m1", Relative::Next),
+            daminggang("m111p456s789z1234", "m1", Relative::Next),
             canon(&["m1111+"])
         );
         assert_eq!(
-            daiminkan("m123p444s789z1234", "p4", Relative::Across),
+            daminggang("m123p444s789z1234", "p4", Relative::Across),
             canon(&["p4444="])
         );
         assert_eq!(
-            daiminkan("m123p456s777z1234", "s7", Relative::Prev),
+            daminggang("m123p456s777z1234", "s7", Relative::Prev),
             canon(&["s7777-"])
         );
         assert_eq!(
-            daiminkan("m111p456s789z1234*", "m1", Relative::Next),
+            daminggang("m111p456s789z1234*", "m1", Relative::Next),
             strs(&[])
         );
     }
 
     /// 赤牌で大明槓できること / 赤牌入りの大明槓ができること
     #[test]
-    fn get_gang_mianzi_calls_a_daiminkan_with_red_tiles() {
+    fn get_gang_mianzi_calls_a_daminggang_with_red_tiles() {
         assert_eq!(
-            daiminkan("m123p555s789z1234", "p0", Relative::Next),
+            daminggang("m123p555s789z1234", "p0", Relative::Next),
             canon(&["p5550+"])
         );
         for (s, expected) in [
@@ -2386,7 +2386,7 @@ mod tests {
             ("m123p000s789z1234", "p0005+"),
         ] {
             assert_eq!(
-                daiminkan(s, "p5", Relative::Next),
+                daminggang(s, "p5", Relative::Next),
                 canon(&[expected]),
                 "{s}"
             );
@@ -2611,7 +2611,7 @@ mod tests {
     }
 
     #[test]
-    fn daiminkan_opens_the_shoupai() {
+    fn daminggang_opens_the_shoupai() {
         let h = after("m123p456s789z1112", |h| h.fulou(call("z1111=")));
         assert!(matches!(h, Shoupai::WaitingZimo(WaitingZimo::Fulou(_))));
     }

@@ -26,7 +26,7 @@ pub use board::{Board, OpenShoupai};
 pub use choice::{Diyizimo, NGang, NengRong};
 pub use cpu::{Player0102, Player0201, Strategy};
 pub use fulou::{
-    Angang, Call, Chi, Daiminkan, Fulou, FulouPai, Gang, Kakan, NFulou, Peng, Relative,
+    Angang, Call, Chi, Daminggang, Fulou, FulouPai, Gang, Kakan, NFulou, Peng, Relative,
 };
 pub use game::{Game, Player, Response, State, Step, StepError, Utterance};
 pub use he::{He, HeDapai};

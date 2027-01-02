@@ -68,8 +68,8 @@ fn action_dapai(player: &Player, message: &Message, dapai: &DapaiMessage) -> Vec
         let pai = dapai.dapai.pai;
         replies.extend(rong(player, message));
         replies.extend(fulou(
-            player.get_daiminkan_mianzi(shoupai, pai, from),
-            Call::Daiminkan,
+            player.get_daminggang_mianzi(shoupai, pai, from),
+            Call::Daminggang,
         ));
         replies.extend(fulou(
             player.get_peng_mianzi(shoupai, pai, from),
@@ -85,7 +85,7 @@ fn action_dapai(player: &Player, message: &Message, dapai: &DapaiMessage) -> Vec
 }
 
 fn action_fulou(player: &Player, message: &FulouMessage) -> Vec<Reply> {
-    if message.menfeng != player.menfeng() || matches!(message.m, Call::Daiminkan(_)) {
+    if message.menfeng != player.menfeng() || matches!(message.m, Call::Daminggang(_)) {
         return vec![NONE];
     }
     player

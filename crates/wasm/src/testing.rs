@@ -1,4 +1,4 @@
-use mahjong_core::{Angang, Chi, Daiminkan, Fulou, Kakan, Peng};
+use mahjong_core::{Angang, Chi, Daminggang, Fulou, Kakan, Peng};
 
 macro_rules! fulou_of {
     ($name:ident, $variant:ident) => {
@@ -13,6 +13,6 @@ macro_rules! fulou_of {
 
 fulou_of!(chi, Chi);
 fulou_of!(peng, Peng);
-fulou_of!(daiminkan, Daiminkan);
+fulou_of!(daminggang, Daminggang);
 fulou_of!(kakan, Kakan);
 fulou_of!(angang, Angang);

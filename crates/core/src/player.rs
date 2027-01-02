@@ -2,7 +2,7 @@
 
 use crate::board::Board;
 use crate::choice::{self, Diyizimo, NGang, NengRong};
-use crate::fulou::{Chi, Daiminkan, Gang, Peng, Relative};
+use crate::fulou::{Chi, Daminggang, Gang, Peng, Relative};
 use crate::he::He;
 use crate::hule::{Rong, Win};
 use crate::hupai::Tianhu;
@@ -235,13 +235,13 @@ impl Player {
     }
 
     /// 他家の打牌 `pai` を大明槓する候補。
-    pub fn get_daiminkan_mianzi(
+    pub fn get_daminggang_mianzi(
         &self,
         shoupai: &Shoupai,
         pai: Pai,
         from: Relative,
-    ) -> Option<Vec<Daiminkan>> {
-        choice::get_daiminkan_mianzi(shoupai, pai, from, self.model.paishu(), self.n_gang)
+    ) -> Option<Vec<Daminggang>> {
+        choice::get_daminggang_mianzi(shoupai, pai, from, self.model.paishu(), self.n_gang)
     }
 
     /// ツモ牌のあとの加槓・暗槓の候補。
