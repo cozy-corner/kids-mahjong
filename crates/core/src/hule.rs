@@ -734,7 +734,7 @@ mod tests {
     }
 
     #[test]
-    fn only_the_rows_of_fulou_carry_their_mianzi() {
+    fn only_the_rows_of_fulou_carry_their_fulou() {
         let win = Win::Rong(rong("m1", Relative::Across));
         let result = hule(&shoupai("m23z55,p222=,z7777,s333-"), win, &param())
             .unwrap()
