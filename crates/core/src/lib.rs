@@ -52,6 +52,6 @@ pub use xiangting::{
     Xiangting, tingpai, xiangting, xiangting_guoshi, xiangting_qidui, xiangting_yiban,
 };
 pub use yaku::{
-    Damanguan, DamanguanMultiple, FanpaiKind, Fanshu, GuoshiWait, Haidi, JiulianWait, Sanyuanpai,
-    SiankeWait, Sixihu, Tianhu, Value, Yaku,
+    Damanguan, DamanguanMultiple, FanpaiKind, Fanshu, GuoshiWait, Haidi, HupaiName, JiulianWait,
+    Sanyuanpai, SiankeWait, Sixihu, Tianhu, Value,
 };

@@ -5,7 +5,7 @@ use super::mianzi::{Mianzi, Shape};
 use super::param::{Completion, HuleParam, LizhiKind, Win};
 use super::sum_fanshu;
 use crate::pai::{Pai, PaiKind, Rank, Suit, Zipai};
-use crate::yaku::{FanpaiKind, Fanshu, Haidi, Sanyuanpai, Yaku};
+use crate::yaku::{FanpaiKind, Fanshu, Haidi, HupaiName, Sanyuanpai};
 
 const ONE: Fanshu = Fanshu::new(1).unwrap();
 const TWO: Fanshu = Fanshu::new(2).unwrap();
@@ -13,24 +13,24 @@ const THREE: Fanshu = Fanshu::new(3).unwrap();
 const FIVE: Fanshu = Fanshu::new(5).unwrap();
 const SIX: Fanshu = Fanshu::new(6).unwrap();
 
-pub(super) type FanshuList = Vec<(Yaku, Fanshu)>;
+pub(super) type FanshuList = Vec<(HupaiName, Fanshu)>;
 
 pub(super) fn pre_hupai(param: &HuleParam, win: Win) -> FanshuList {
     let mut yaku = Vec::new();
     if let Some(lizhi) = &param.lizhi {
         yaku.push(match lizhi.kind {
-            LizhiKind::Single => (Yaku::Lizhi, ONE),
-            LizhiKind::Double => (Yaku::DoubleLizhi, TWO),
+            LizhiKind::Single => (HupaiName::Lizhi, ONE),
+            LizhiKind::Double => (HupaiName::DoubleLizhi, TWO),
         });
         if lizhi.yifa {
-            yaku.push((Yaku::Yifa, ONE));
+            yaku.push((HupaiName::Yifa, ONE));
         }
     }
     match win {
-        Win::Haidimoyue => yaku.push((Yaku::Haidi(Haidi::Haidimoyue), ONE)),
-        Win::Hedilaoyu(_) => yaku.push((Yaku::Haidi(Haidi::Hedilaoyu), ONE)),
-        Win::Lingshang => yaku.push((Yaku::Lingshang, ONE)),
-        Win::Qianggang(_) => yaku.push((Yaku::Qianggang, ONE)),
+        Win::Haidimoyue => yaku.push((HupaiName::Haidi(Haidi::Haidimoyue), ONE)),
+        Win::Hedilaoyu(_) => yaku.push((HupaiName::Haidi(Haidi::Hedilaoyu), ONE)),
+        Win::Lingshang => yaku.push((HupaiName::Lingshang, ONE)),
+        Win::Qianggang(_) => yaku.push((HupaiName::Qianggang, ONE)),
         Win::Zimo | Win::Tianhu(_) | Win::Rong(_) => {}
     }
     yaku
@@ -51,10 +51,13 @@ fn count_baopai(pai: &[Pai], indicators: &[Pai]) -> Option<Fanshu> {
 
 pub(super) fn post_hupai(pai: &[Pai], param: &HuleParam) -> FanshuList {
     let counts = [
-        (Yaku::Baopai, count_baopai(pai, &param.baopai)),
-        (Yaku::Hongpai, count(pai.iter().filter(|t| t.is_hongpai()))),
+        (HupaiName::Baopai, count_baopai(pai, &param.baopai)),
         (
-            Yaku::Fubaopai,
+            HupaiName::Hongpai,
+            count(pai.iter().filter(|t| t.is_hongpai())),
+        ),
+        (
+            HupaiName::Fubaopai,
             param
                 .lizhi
                 .as_ref()
@@ -166,7 +169,7 @@ pub(super) fn n_gangzi(mianzi: &[Mianzi]) -> usize {
         .count()
 }
 
-fn when(holds: bool, yaku: Yaku, fanshu: Fanshu) -> Option<(Yaku, Fanshu)> {
+fn when(holds: bool, yaku: HupaiName, fanshu: Fanshu) -> Option<(HupaiName, Fanshu)> {
     holds.then_some((yaku, fanshu))
 }
 
@@ -196,7 +199,7 @@ fn fanpai(mianzi: &[Mianzi], param: &HuleParam) -> FanshuList {
             },
         )
     })
-    .map(|kind| (Yaku::Fanpai(kind), ONE))
+    .map(|kind| (HupaiName::Fanpai(kind), ONE))
     .collect()
 }
 
@@ -221,24 +224,24 @@ pub(super) fn yiban_hupai(
         .any(|g| matches!(g.shape, Shape::Jiangpai(PaiKind::Zipai(h)) if h.is_sanyuanpai()));
 
     let zimo = completion == Completion::Zimo;
-    let mut yaku: FanshuList = when(menqian && zimo, Yaku::Menqianqing, ONE)
+    let mut yaku: FanshuList = when(menqian && zimo, HupaiName::Menqianqing, ONE)
         .into_iter()
         .collect();
     yaku.extend(fanpai(mianzi, param));
     yaku.extend(
         [
-            when(hudi.pinghu, Yaku::Pinghu, ONE),
+            when(hudi.pinghu, HupaiName::Pinghu, ONE),
             when(
                 pai.all_simple && (param.rule.open_duanyao || menqian),
-                Yaku::Duanyaojiu,
+                HupaiName::Duanyaojiu,
                 ONE,
             ),
-            when(beikou == 1, Yaku::Yibeikou, ONE),
+            when(beikou == 1, HupaiName::Yibeikou, ONE),
             when(
                 Rank::ALL
                     .iter()
                     .any(|&n| Suit::ALL.iter().all(|&s| has_shunzi(mianzi, s, n))),
-                Yaku::Sansetongshun,
+                HupaiName::Sansetongshun,
                 by_menqian(TWO, ONE),
             ),
             when(
@@ -248,42 +251,42 @@ pub(super) fn yiban_hupai(
                         .step_by(3)
                         .all(|&n| has_shunzi(mianzi, s, n))
                 }),
-                Yaku::Yiqitongguan,
+                HupaiName::Yiqitongguan,
                 by_menqian(TWO, ONE),
             ),
             when(
                 all_yaojiu && n_shunzi > 0 && n_zipai > 0,
-                Yaku::Hunquandaiyaojiu,
+                HupaiName::Hunquandaiyaojiu,
                 by_menqian(TWO, ONE),
             ),
-            when(kezi(mianzi).count() == 4, Yaku::Duiduihu, TWO),
+            when(kezi(mianzi).count() == 4, HupaiName::Duiduihu, TWO),
             when(
                 mianzi.iter().filter(|g| g.is_ankezi(completion)).count() == 3,
-                Yaku::Sananke,
+                HupaiName::Sananke,
                 TWO,
             ),
-            when(n_gangzi(mianzi) == 3, Yaku::Sangangzi, TWO),
+            when(n_gangzi(mianzi) == 3, HupaiName::Sangangzi, TWO),
             when(
                 Rank::ALL
                     .iter()
                     .any(|&n| Suit::ALL.iter().all(|&s| has_shupai_kezi(mianzi, s, n))),
-                Yaku::Sansetongke,
+                HupaiName::Sansetongke,
                 TWO,
             ),
-            when(pai.hunlaotou(), Yaku::Hunlaotou, TWO),
+            when(pai.hunlaotou(), HupaiName::Hunlaotou, TWO),
             when(
                 sanyuanpai_kezi == 2 && sanyuanpai_jiangpai,
-                Yaku::Xiaosanyuan,
+                HupaiName::Xiaosanyuan,
                 TWO,
             ),
-            when(pai.hunyise(), Yaku::Hunyise, by_menqian(THREE, TWO)),
+            when(pai.hunyise(), HupaiName::Hunyise, by_menqian(THREE, TWO)),
             when(
                 all_yaojiu && n_shunzi > 0 && n_zipai == 0,
-                Yaku::Chunquandaiyaojiu,
+                HupaiName::Chunquandaiyaojiu,
                 by_menqian(THREE, TWO),
             ),
-            when(beikou == 2, Yaku::Erbeikou, THREE),
-            when(pai.qingyise(), Yaku::Qingyise, by_menqian(SIX, FIVE)),
+            when(beikou == 2, HupaiName::Erbeikou, THREE),
+            when(pai.qingyise(), HupaiName::Qingyise, by_menqian(SIX, FIVE)),
         ]
         .into_iter()
         .flatten(),
@@ -293,12 +296,12 @@ pub(super) fn yiban_hupai(
 
 pub(super) fn qidui_hupai(pai: &PaiSet, completion: Completion) -> FanshuList {
     [
-        when(completion == Completion::Zimo, Yaku::Menqianqing, ONE),
-        when(pai.all_simple, Yaku::Duanyaojiu, ONE),
-        Some((Yaku::Qiduizi, TWO)),
-        when(pai.hunlaotou(), Yaku::Hunlaotou, TWO),
-        when(pai.hunyise(), Yaku::Hunyise, THREE),
-        when(pai.qingyise(), Yaku::Qingyise, SIX),
+        when(completion == Completion::Zimo, HupaiName::Menqianqing, ONE),
+        when(pai.all_simple, HupaiName::Duanyaojiu, ONE),
+        Some((HupaiName::Qiduizi, TWO)),
+        when(pai.hunlaotou(), HupaiName::Hunlaotou, TWO),
+        when(pai.hunyise(), HupaiName::Hunyise, THREE),
+        when(pai.qingyise(), HupaiName::Qingyise, SIX),
     ]
     .into_iter()
     .flatten()
@@ -331,7 +334,7 @@ mod tests {
         }
     }
 
-    fn yaku_of(shoupai: &str, rong: Option<&str>) -> Option<Vec<(Yaku, Value)>> {
+    fn yaku_of(shoupai: &str, rong: Option<&str>) -> Option<Vec<(HupaiName, Value)>> {
         let param = HuleParam::new(
             Rule::default(),
             Wind::East,
@@ -345,12 +348,12 @@ mod tests {
         Some(
             r.yaku
                 .into_iter()
-                .filter(|(y, _)| *y != Yaku::Baopai)
+                .filter(|(y, _)| *y != HupaiName::Baopai)
                 .collect(),
         )
     }
 
-    fn fanshu(list: &[(Yaku, u8)]) -> Option<Vec<(Yaku, Value)>> {
+    fn fanshu(list: &[(HupaiName, u8)]) -> Option<Vec<(HupaiName, Value)>> {
         Some(
             list.iter()
                 .map(|&(y, n)| (y, Value::Fanshu(Fanshu::new(n.into()).unwrap())))
@@ -360,70 +363,90 @@ mod tests {
 
     #[test]
     fn yiban_hand_yaku() {
-        const WHITE: Yaku = Yaku::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::White));
-        const GREEN: Yaku = Yaku::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::Green));
+        const WHITE: HupaiName = HupaiName::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::White));
+        const GREEN: HupaiName = HupaiName::Fanpai(FanpaiKind::Sanyuanpai(Sanyuanpai::Green));
         let cases: &[(&str, Option<&str>, HanTable)] = &[
-            ("m33455p111s33789", Some("m4="), &[(Yaku::Yibeikou, 1)]),
-            ("m567p567s2256799", Some("s9="), &[(Yaku::Sansetongshun, 2)]),
+            ("m33455p111s33789", Some("m4="), &[(HupaiName::Yibeikou, 1)]),
+            (
+                "m567p567s2256799",
+                Some("s9="),
+                &[(HupaiName::Sansetongshun, 2)],
+            ),
             (
                 "m567s2256799,p56-7",
                 Some("s9="),
-                &[(Yaku::Sansetongshun, 1)],
+                &[(HupaiName::Sansetongshun, 1)],
             ),
-            ("m12456789s33789", Some("m3="), &[(Yaku::Yiqitongguan, 2)]),
+            (
+                "m12456789s33789",
+                Some("m3="),
+                &[(HupaiName::Yiqitongguan, 2)],
+            ),
             (
                 "m12789s33789,m4-56",
                 Some("m3="),
-                &[(Yaku::Yiqitongguan, 1)],
+                &[(HupaiName::Yiqitongguan, 1)],
             ),
             (
                 "m123999p789z33s12",
                 Some("s3="),
-                &[(Yaku::Hunquandaiyaojiu, 2)],
+                &[(HupaiName::Hunquandaiyaojiu, 2)],
             ),
             (
                 "m123p789z33s12,m999+",
                 Some("s3="),
-                &[(Yaku::Hunquandaiyaojiu, 1)],
+                &[(HupaiName::Hunquandaiyaojiu, 1)],
             ),
-            ("m55888z333s22,p111=", Some("s2="), &[(Yaku::Duiduihu, 2)]),
-            ("p99s111m555,p345-,s3333", None, &[(Yaku::Sananke, 2)]),
+            (
+                "m55888z333s22,p111=",
+                Some("s2="),
+                &[(HupaiName::Duiduihu, 2)],
+            ),
+            ("p99s111m555,p345-,s3333", None, &[(HupaiName::Sananke, 2)]),
             (
                 "p11m45,s2222+,m888=8,z4444",
                 Some("m3="),
-                &[(Yaku::Sangangzi, 2)],
+                &[(HupaiName::Sangangzi, 2)],
             ),
             (
                 "s12377m22,p222-,s222-",
                 Some("m2="),
-                &[(Yaku::Sansetongke, 2)],
+                &[(HupaiName::Sansetongke, 2)],
             ),
             (
                 "z11p11199,m111=,z333+",
                 Some("p9="),
-                &[(Yaku::Duiduihu, 2), (Yaku::Hunlaotou, 2)],
+                &[(HupaiName::Duiduihu, 2), (HupaiName::Hunlaotou, 2)],
             ),
             (
                 "z55577m567p22,z666-",
                 Some("p2="),
-                &[(WHITE, 1), (GREEN, 1), (Yaku::Xiaosanyuan, 2)],
+                &[(WHITE, 1), (GREEN, 1), (HupaiName::Xiaosanyuan, 2)],
             ),
-            ("m111234789z1133", Some("z3="), &[(Yaku::Hunyise, 3)]),
-            ("z11333p23478,p111+", Some("p9="), &[(Yaku::Hunyise, 2)]),
+            ("m111234789z1133", Some("z3="), &[(HupaiName::Hunyise, 3)]),
+            (
+                "z11333p23478,p111+",
+                Some("p9="),
+                &[(HupaiName::Hunyise, 2)],
+            ),
             (
                 "m11s123p789s789m99",
                 Some("m9="),
-                &[(Yaku::Chunquandaiyaojiu, 3)],
+                &[(HupaiName::Chunquandaiyaojiu, 3)],
             ),
             (
                 "m11s123p789s78,m999=",
                 Some("s9="),
-                &[(Yaku::Chunquandaiyaojiu, 2)],
+                &[(HupaiName::Chunquandaiyaojiu, 2)],
             ),
-            ("m223344p667788s9", Some("s9="), &[(Yaku::Erbeikou, 3)]),
-            ("m222233334444s9", Some("s9="), &[(Yaku::Erbeikou, 3)]),
-            ("m1113456677778", Some("m9="), &[(Yaku::Qingyise, 6)]),
-            ("p2344555,p12-3,p7-89", Some("p1="), &[(Yaku::Qingyise, 5)]),
+            ("m223344p667788s9", Some("s9="), &[(HupaiName::Erbeikou, 3)]),
+            ("m222233334444s9", Some("s9="), &[(HupaiName::Erbeikou, 3)]),
+            ("m1113456677778", Some("m9="), &[(HupaiName::Qingyise, 6)]),
+            (
+                "p2344555,p12-3,p7-89",
+                Some("p1="),
+                &[(HupaiName::Qingyise, 5)],
+            ),
         ];
         for &(shoupai, rong, expected) in cases {
             assert_eq!(yaku_of(shoupai, rong), fanshu(expected), "{shoupai}");
@@ -433,31 +456,31 @@ mod tests {
     #[test]
     fn qidui_yaku() {
         let cases: &[(&str, Option<&str>, HanTable)] = &[
-            ("m115599p2233s8z22", Some("s8="), &[(Yaku::Qiduizi, 2)]),
+            ("m115599p2233s8z22", Some("s8="), &[(HupaiName::Qiduizi, 2)]),
             (
                 "m2255p4488s33667",
                 Some("s7="),
-                &[(Yaku::Duanyaojiu, 1), (Yaku::Qiduizi, 2)],
+                &[(HupaiName::Duanyaojiu, 1), (HupaiName::Qiduizi, 2)],
             ),
             (
                 "m1199p11s99z11335",
                 Some("z5="),
-                &[(Yaku::Qiduizi, 2), (Yaku::Hunlaotou, 2)],
+                &[(HupaiName::Qiduizi, 2), (HupaiName::Hunlaotou, 2)],
             ),
             (
                 "s11224488z22557",
                 Some("z7="),
-                &[(Yaku::Qiduizi, 2), (Yaku::Hunyise, 3)],
+                &[(HupaiName::Qiduizi, 2), (HupaiName::Hunyise, 3)],
             ),
             (
                 "s1122445577889",
                 Some("s9="),
-                &[(Yaku::Qiduizi, 2), (Yaku::Qingyise, 6)],
+                &[(HupaiName::Qiduizi, 2), (HupaiName::Qingyise, 6)],
             ),
             (
                 "m2255p88s1166z1155",
                 None,
-                &[(Yaku::Menqianqing, 1), (Yaku::Qiduizi, 2)],
+                &[(HupaiName::Menqianqing, 1), (HupaiName::Qiduizi, 2)],
             ),
         ];
         for &(shoupai, rong, expected) in cases {

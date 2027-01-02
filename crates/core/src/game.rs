@@ -289,7 +289,7 @@ mod tests {
     use crate::shoupai::DapaiFrom;
     use crate::shoupai::DapaiKind;
     use crate::shoupai::Shoupai;
-    use crate::yaku::Yaku;
+    use crate::yaku::HupaiName;
     use crate::yaku::{Haidi, Tianhu};
 
     struct FnPlayer(Box<dyn FnMut(&Message) -> Response>);
@@ -1017,8 +1017,8 @@ mod tests {
         let wins = hules(&run(&mut game).delivered);
         assert_eq!(wins.len(), 1);
         let yaku: Vec<_> = wins[0].result.yaku.iter().map(|(y, _)| *y).collect();
-        assert!(yaku.contains(&Yaku::DoubleLizhi), "{yaku:?}");
-        assert!(yaku.contains(&Yaku::Yifa), "{yaku:?}");
+        assert!(yaku.contains(&HupaiName::DoubleLizhi), "{yaku:?}");
+        assert!(yaku.contains(&HupaiName::Yifa), "{yaku:?}");
         assert_eq!(game.shared.round.jicun.lizhibang, 0);
     }
 
@@ -1696,7 +1696,7 @@ mod tests {
         wins[0].clone()
     }
 
-    fn hupai_of(step: &Step) -> Vec<Yaku> {
+    fn hupai_of(step: &Step) -> Vec<HupaiName> {
         hule_of(step).result.yaku.iter().map(|(y, _)| *y).collect()
     }
 
@@ -1723,16 +1723,16 @@ mod tests {
     #[test]
     fn lizhi_and_yifa() {
         let yaku = hupai_of(&lizhi_then_rong(Rule::default()));
-        assert!(yaku.contains(&Yaku::Lizhi), "{yaku:?}");
-        assert!(yaku.contains(&Yaku::Yifa), "{yaku:?}");
+        assert!(yaku.contains(&HupaiName::Lizhi), "{yaku:?}");
+        assert!(yaku.contains(&HupaiName::Yifa), "{yaku:?}");
     }
 
     /// リーチ
     #[test]
     fn lizhi_after_the_first_round_is_not_double_lizhi() {
         let yaku = hupai_of(&lizhi_then_rong(Rule::default()));
-        assert!(yaku.contains(&Yaku::Lizhi), "{yaku:?}");
-        assert!(!yaku.contains(&Yaku::DoubleLizhi), "{yaku:?}");
+        assert!(yaku.contains(&HupaiName::Lizhi), "{yaku:?}");
+        assert!(!yaku.contains(&HupaiName::DoubleLizhi), "{yaku:?}");
     }
 
     /// 一発なし
@@ -1743,8 +1743,8 @@ mod tests {
             ..Rule::default()
         };
         let yaku = hupai_of(&lizhi_then_rong(rule));
-        assert!(yaku.contains(&Yaku::Lizhi), "{yaku:?}");
-        assert!(!yaku.contains(&Yaku::Yifa), "{yaku:?}");
+        assert!(yaku.contains(&HupaiName::Lizhi), "{yaku:?}");
+        assert!(!yaku.contains(&HupaiName::Yifa), "{yaku:?}");
     }
 
     /// 槍槓
@@ -1758,7 +1758,7 @@ mod tests {
         next(&mut game);
         reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m111=1")));
         let yaku = hupai_of(&reply_from(&mut game, Wind::West, Reply::Hule));
-        assert!(yaku.contains(&Yaku::Qianggang), "{yaku:?}");
+        assert!(yaku.contains(&HupaiName::Qianggang), "{yaku:?}");
     }
 
     /// 槍槓でダブロン
@@ -1783,12 +1783,12 @@ mod tests {
         let second = next(&mut game);
         for step in [first, second] {
             let yaku = hupai_of(&step);
-            assert!(yaku.contains(&Yaku::Qianggang), "{yaku:?}");
+            assert!(yaku.contains(&HupaiName::Qianggang), "{yaku:?}");
         }
     }
 
     /// 嶺上開花の配牌で、加槓して嶺上牌の s9 をツモ和了する。
-    fn hupai_on_lingshang(mut game: Game) -> Vec<Yaku> {
+    fn hupai_on_lingshang(mut game: Game) -> Vec<HupaiName> {
         next(&mut game);
         reply_from(&mut game, Wind::East, Reply::Gang(gang_of("m111=1")));
         next(&mut game);
@@ -1807,7 +1807,7 @@ mod tests {
             ..Param::default()
         });
         let yaku = hupai_on_lingshang(game);
-        assert!(yaku.contains(&Yaku::Lingshang), "{yaku:?}");
+        assert!(yaku.contains(&HupaiName::Lingshang), "{yaku:?}");
     }
 
     /// 最終牌で嶺上開花
@@ -1821,8 +1821,11 @@ mod tests {
         });
         drain(&mut game, 2);
         let yaku = hupai_on_lingshang(game);
-        assert!(yaku.contains(&Yaku::Lingshang), "{yaku:?}");
-        assert!(!yaku.contains(&Yaku::Haidi(Haidi::Haidimoyue)), "{yaku:?}");
+        assert!(yaku.contains(&HupaiName::Lingshang), "{yaku:?}");
+        assert!(
+            !yaku.contains(&HupaiName::Haidi(Haidi::Haidimoyue)),
+            "{yaku:?}"
+        );
     }
 
     /// 海底摸月
@@ -1836,7 +1839,10 @@ mod tests {
         drain(&mut game, 1);
         next(&mut game);
         let yaku = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
-        assert!(yaku.contains(&Yaku::Haidi(Haidi::Haidimoyue)), "{yaku:?}");
+        assert!(
+            yaku.contains(&HupaiName::Haidi(Haidi::Haidimoyue)),
+            "{yaku:?}"
+        );
     }
 
     /// 河底撈魚
@@ -1851,7 +1857,10 @@ mod tests {
         next(&mut game);
         reply_from(&mut game, Wind::East, tsumokiri("z2"));
         let yaku = hupai_of(&reply_from(&mut game, Wind::West, Reply::Hule));
-        assert!(yaku.contains(&Yaku::Haidi(Haidi::Hedilaoyu)), "{yaku:?}");
+        assert!(
+            yaku.contains(&HupaiName::Haidi(Haidi::Hedilaoyu)),
+            "{yaku:?}"
+        );
     }
 
     /// 天和
@@ -1864,7 +1873,10 @@ mod tests {
         });
         next(&mut game);
         let yaku = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
-        assert!(yaku.contains(&Yaku::Tianhu(Tianhu::Tianhu)), "{yaku:?}");
+        assert!(
+            yaku.contains(&HupaiName::Tianhu(Tianhu::Tianhu)),
+            "{yaku:?}"
+        );
     }
 
     /// 地和
@@ -1878,7 +1890,7 @@ mod tests {
         next(&mut game);
         tsumokiri_passed(&mut game, Wind::East, "m1");
         let yaku = hupai_of(&reply_from(&mut game, Wind::South, Reply::Hule));
-        assert!(yaku.contains(&Yaku::Tianhu(Tianhu::Dihu)), "{yaku:?}");
+        assert!(yaku.contains(&HupaiName::Tianhu(Tianhu::Dihu)), "{yaku:?}");
     }
 
     fn assert_invalid(game: &mut Game, wind: Wind, reply: Reply) {
@@ -1914,7 +1926,7 @@ mod tests {
         tsumokiri_passed(&mut game, Wind::East, "p9");
         reply_from(&mut game, Wind::South, tsumokiri("z1"));
         let yaku = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
-        assert!(!yaku.contains(&Yaku::Yifa), "{yaku:?}");
+        assert!(!yaku.contains(&HupaiName::Yifa), "{yaku:?}");
     }
 
     /// 一発がなくなること
@@ -1931,7 +1943,7 @@ mod tests {
         reply_from(&mut game, Wind::South, Reply::Fulou(call("m123-")));
         reply_from(&mut game, Wind::South, from_hand("z1"));
         let yaku = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
-        assert!(!yaku.contains(&Yaku::Yifa), "{yaku:?}");
+        assert!(!yaku.contains(&HupaiName::Yifa), "{yaku:?}");
     }
 
     /// 一発がなくなること
@@ -1951,7 +1963,7 @@ mod tests {
         next(&mut game);
         reply_from(&mut game, Wind::South, tsumokiri("z1"));
         let yaku = hupai_of(&reply_from(&mut game, Wind::East, Reply::Hule));
-        assert!(!yaku.contains(&Yaku::Yifa), "{yaku:?}");
+        assert!(!yaku.contains(&HupaiName::Yifa), "{yaku:?}");
     }
 
     /// 国士無双十三面の聴牌の配牌。九種九牌を宣言できる。
